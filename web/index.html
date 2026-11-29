@@ -393,7 +393,7 @@ details.grp>.grpBody>.card{margin:0 0 10px}
         <select id="reciter"></select>
         <div class="switch"><span>إضافة البسملة في البداية</span><input type="checkbox" id="addBasmala"></div>
         <div class="switch"><span>تلاوة متصلة بلا انقطاع بين الآيات</span><input type="checkbox" id="continuous"></div>
-        <div class="hint" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0">💡 القرّاء والتسجيلات هنا هي نفسها التي في «المصحف الذكي». «التلاوة المتصلة» تؤخذ من تسجيل السورة كاملاً فتخرج طبيعية بلا وصلات، و«آية بآية» تُستعمل تلقائياً إن لم تتوفر.</div>
+        <div class="hint" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0">💡 القرّاء هنا هم قرّاء «المصحف الذكي». «تلاوة متصلة» تخرج طبيعية بلا وصلات.</div>
         <button class="btn small" id="dlReciter" style="width:100%;margin:6px 0">تنزيل السورة للعمل بلا إنترنت ‹</button>
         <details>
           <summary class="hint" style="cursor:pointer">قارئ غير موجود في القائمة؟</summary>
@@ -1250,14 +1250,40 @@ function mp3TimeAt(info, byte){
   }
   return rel/info.bps;
 }
+/* طول إطار MP3 عند الموضع i، أو 0 إن لم يكن رأس إطار صحيحاً */
+function mp3FrameAt(u, i){
+  if (i+4 > u.length || u[i]!==0xFF || (u[i+1]&0xE0)!==0xE0) return null;
+  const ver = (u[i+1]>>3)&3, layer = (u[i+1]>>1)&3, bi = u[i+2]>>4, si = (u[i+2]>>2)&3, pad = (u[i+2]>>1)&1;
+  if (ver===1 || layer!==1 || bi===0 || bi===15 || si===3) return null;
+  const br = MP3_BR[ver===3?1:2][bi]*1000, sr = MP3_SR[ver][si];
+  return {len: Math.floor((ver===3?144:72)*br/sr) + pad, key: ver*4+si};
+}
+/* القطعة المجلوبة تبدأ وتنتهي وسط إطار؛ متصفح سفاري (الآيفون) يرفض فكّها، فتُقصّ على حدود الإطارات */
+function mp3Align(u){
+  let start = -1;
+  for (let i=0; i+4<u.length && i<200000; i++){
+    const a = mp3FrameAt(u, i); if (!a) continue;
+    const b = mp3FrameAt(u, i+a.len); if (!b || b.key!==a.key) continue;
+    const c = mp3FrameAt(u, i+a.len+b.len); if (!c || c.key!==a.key) continue;
+    start = i; break;
+  }
+  if (start < 0) return [0, u.length];
+  let pos = start;
+  for (;;){ const f = mp3FrameAt(u, pos); if (!f || pos+f.len > u.length) break; pos += f.len; }
+  if (pos - start < (u.length - start)*0.9) pos = u.length;   // توقف مبكر غير متوقع: تُترك النهاية كما هي
+  return [start, pos];
+}
 /* يجلب من ملف السورة ما بين الثانيتين ويفكّه؛ يعيد المقطع وزمن بدايته داخل الملف */
 async function loadSpan(url, t0, t1){
   const info = await mp3Info(url);
   const b0 = mp3ByteAt(info, Math.max(0, t0-1)), b1 = mp3ByteAt(info, t1+1);
   const r = await fetchRange(url, b0, b1);
   if (!r.buf.byteLength) throw new Error("تعذّر جلب التلاوة المتصلة");
-  const buffer = await decode(r.buf);
-  return {buffer, origin: mp3TimeAt(info, b0)};
+  const u = new Uint8Array(r.buf), [fs, fe] = mp3Align(u);
+  let buffer;
+  try { buffer = await decode(u.slice(fs, fe).buffer); }
+  catch(e){ throw new Error("تعذّر فكّ التلاوة المتصلة ("+(e && e.message || e)+")"); }
+  return {buffer, origin: mp3TimeAt(info, b0 + fs)};
 }
 /* يبني خطة الصوت والعناصر من التلاوة المتصلة؛ يرمي خطأً إن لم تتوفر، فيُرجع إلى «آية بآية» */
 async function buildContinuous(rec, txt, list, readId){
@@ -1395,8 +1421,8 @@ async function prepare(){
     if (S.audioMode==="reciter" && (useTimed || S.continuous!==false) && !(S.customFolder||"").trim()){
       try { const c = await buildContinuous(RECITERS[S.reciter]||RECITERS[0], txt, list, useTimed ? S.timedId : null); items = c.items; plan = c.plan; total = c.total; contNote = " — تلاوة متصلة"; }
       catch(e){ console.warn("continuous:", e);
-        if (useTimed && S.timedNoAyah) throw new Error("تعذّر تحميل التلاوة المتصلة لهذا القارئ. تأكد من الإنترنت أو اختر قارئاً من قسم «آية بآية».");
-        items = []; plan = []; total = 0; contNote = " — آية بآية (التلاوة المتصلة غير متاحة لهذا الاختيار)"; }
+        if (useTimed && S.timedNoAyah) throw new Error("تعذّر تحميل التلاوة المتصلة لهذا القارئ. تأكد من الإنترنت أو اختر قارئاً من قسم «آية بآية». [السبب: "+String(e && e.message || e).slice(0,90)+"]");
+        items = []; plan = []; total = 0; contNote = " — آية بآية (التلاوة المتصلة غير متاحة: "+String(e && e.message || e).slice(0,60)+")"; }
     }
     if (S.audioMode==="reciter" && plan.length){ /* جاهزة من التلاوة المتصلة */ }
     else if (S.audioMode==="reciter"){
@@ -2870,7 +2896,7 @@ $("pfIdBtn").addEventListener("click", async ()=>{
   catch(e){ setStatus("رقمك: " + PROF.id, ""); }
 });
 if (!window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc)) $("apkRow").style.display = "";
-if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone)) $("installRow").style.display = "";
+if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) && !window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc)) $("installRow").style.display = "";
 window.__profReady = true;
 paintProfile();
 $("customFolder").addEventListener("change", ()=>{ S.customFolder = $("customFolder").value.trim(); saveSettings(); invalidate(); });
@@ -2921,6 +2947,13 @@ groupInto("p-text", "p-ayat", "النصوص والتفسير والترجمة", 
 groupInto("p-design", "setGroups", "التصميم والألوان", false);
 groupInto("p-fav", "setGroups", "المفضلة", false);
 groupInto("p-export", "p-publish", "صناعة الفيديو", true);
+/* زر واضح في آخر تبويب القرآن يوصل إلى صناعة الفيديو مباشرة */
+(function(){
+  const b = document.createElement("button"); b.className = "btn primary"; b.id = "goMake";
+  b.style.cssText = "width:100%;margin:14px 0 4px"; b.textContent = "التالي: صناعة الفيديو ‹";
+  b.addEventListener("click", ()=>{ showTab("p-publish"); const x = $("exportBtn"); const d = x && x.closest("details"); if (d) d.open = true; if (x) setTimeout(()=>x.scrollIntoView({behavior:"smooth", block:"center"}), 60); });
+  $("p-ayat").appendChild(b);
+})();
 /* التنزيل بلا إنترنت: يحفظ الملفات في Cache Storage، ويقرأها fetchWithRetry قبل الشبكة */
 let offRun = null;
 const offSetStatus = t => { $("offStatus").textContent = t; };
