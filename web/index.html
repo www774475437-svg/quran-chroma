@@ -2397,17 +2397,88 @@ function mergeSelectedParts(){
   renderSegList(); invalidate();
   setStatus("دُمجت أجزاء الآية ✓", "ok");
 }
-/* التقسيم التلقائي: الآية الطويلة (أكثر من 14 كلمة) تُقسم عند أهدأ وقفات التلاوة، ويتوزع نصها وتفسيرها وترجمتها بحسب زمن كل جزء */
+/* الوقفات الحقيقية داخل الآية: سكوت واضح لا يقل عن 0.3 ثانية، بعيد عن طرفيها */
+function realPauses(a, b, buf){
+  const ch = buf.getChannelData(0), sr = buf.sampleRate;
+  const W = Math.max(1, Math.round(0.02*sr));
+  const i0 = Math.max(0, Math.floor(a*sr)), i1 = Math.min(ch.length, Math.floor(b*sr));
+  const env = [];
+  for (let i=i0; i+W<=i1; i+=W){ let e=0; for (let k=0;k<W;k++){ const v=ch[i+k]; e+=v*v; } env.push(Math.sqrt(e/W)); }
+  const L = env.length; if (L < 100) return [];
+  const sorted = env.slice().sort((x,y)=>x-y), ref = sorted[Math.floor(L*0.9)] || 0;
+  if (ref <= 0) return [];
+  const thr = ref*0.06, edge = Math.round(1.5/0.02), minLen = Math.round(0.3/0.02);
+  const out = []; let s = -1;
+  for (let j=0;j<=L;j++){
+    const quiet = j<L && env[j] < thr;
+    if (quiet && s<0) s = j;
+    else if (!quiet && s>=0){
+      if (j-s >= minLen && s > edge && j < L-edge) out.push({s:a+s*0.02, e:a+j*0.02});
+      s = -1;
+    }
+  }
+  return out;
+}
+const AR_MARKS = /[ً-ٰٟۖ-ۭـ]/g, WAQF = /[ۖ-ۛ]/;
+function wordWeight(w){
+  const base = w.replace(AR_MARKS, "").replace(/[^ء-يٱ-ۓ]/g, "").length;
+  if (!base) return 0.5;
+  return base + (w.match(/ّ/g)||[]).length + 2*(w.match(/ٓ/g)||[]).length;
+}
+/* حدود كلمات الآية عند نسب زمن النطق: بحسب طول الكلمات، مع تفضيل علامة الوقف القريبة */
+function verseBounds(W, fr){
+  const n = fr.length+1, cum = [0];
+  for (const w of W) cum.push(cum[cum.length-1] + wordWeight(w));
+  const tot = cum[W.length] || 1, out = [0];
+  for (let k=1;k<n;k++){
+    const lo = out[k-1]+1, hi = W.length-(n-k);
+    let best = lo, bd = Infinity;
+    for (let b=lo; b<=hi; b++){
+      let d = Math.abs(cum[b]/tot - fr[k-1]);
+      if (WAQF.test(W[b-1])) d -= 0.09;
+      else if (b<W.length && /^[\u0648\u0641]\u064E/.test(W[b])) d -= 0.03; // الجزء التالي يبدأ بواو أو فاء
+      if (d < bd){ bd = d; best = b; }
+    }
+    out.push(best);
+  }
+  out.push(W.length); return out;
+}
+/* حدود التفسير والترجمة: عند النسبة نفسها مع تفضيل علامة الترقيم القريبة */
+function textBounds(T, fr){
+  const n = fr.length+1, len = T.length, out = [0];
+  if (len < n) return wordBounds(len, fr);
+  for (let k=1;k<n;k++){
+    const lo = out[k-1]+1, hi = len-(n-k);
+    let best = Math.max(lo, Math.min(hi, Math.round(fr[k-1]*len))), bd = Infinity;
+    for (let b=lo; b<=hi; b++){
+      let d = Math.abs(b/len - fr[k-1]);
+      if (/[،؛:.,;!؟?»)\]]$/.test(T[b-1])) d -= 0.12;
+      if (d < bd){ bd = d; best = b; }
+    }
+    out.push(best);
+  }
+  out.push(len); return out;
+}
+/* التقسيم التلقائي: الآية الطويلة تُقسم فقط حيث يقف القارئ فعلاً، فإن لم يقف بقيت كاملة */
 function autoSplitItems(items, buf){
   const out = [];
   for (const it of items){
-    const W = wordsOf(it.verse), dur = it.end - it.start;
-    const n = Math.min(5, Math.ceil(W.length/11), Math.floor(dur/3));
-    if (it.kind!=="ayah" || it.parts>1 || W.length<=14 || n<2){ out.push(it); continue; }
-    let cuts; try { cuts = pauseCuts(it.start, it.end, n, buf); } catch(e){ out.push(it); continue; }
-    const pts = [it.start, ...cuts, it.end], fr = cuts.map(c => (c-it.start)/dur);
+    const W = wordsOf(it.verse);
+    if (it.kind!=="ayah" || it.parts>1 || W.length<8){ out.push(it); continue; }
+    let ps; try { ps = realPauses(it.start, it.end, buf); } catch(e){ ps = []; }
+    ps = ps.sort((x,y)=>(y.e-y.s)-(x.e-x.s)).slice(0, Math.min(4, Math.floor(W.length/4)-1)).sort((x,y)=>x.s-y.s);
+    // لا جزء أقصر من ثانيتين
+    for (let k=0;k<ps.length;){
+      const prev = k ? ps[k-1].e : it.start, next = k<ps.length-1 ? ps[k+1].s : it.end;
+      if (ps[k].s-prev < 2 || (k===ps.length-1 && next-ps[k].e < 2)) ps.splice(k,1); else k++;
+    }
+    if (!ps.length){ out.push(it); continue; }
+    const n = ps.length+1, sil = ps.reduce((x,p)=>x+(p.e-p.s),0), voiced = Math.max(0.1, it.end-it.start-sil);
+    const fr = []; let acc = 0, prev = it.start;
+    for (const p of ps){ acc += p.s-prev; prev = p.e; fr.push(acc/voiced); }
+    const pts = [it.start, ...ps.map(p=>+Math.max(p.s, p.e-0.12).toFixed(2)), it.end];
     const T = wordsOf(it.tafsir), R = wordsOf(it.trans);
-    const bw = wordBounds(W.length, fr), bt = wordBounds(T.length, fr), br = wordBounds(R.length, fr);
+    const bw = verseBounds(W, fr), bt = textBounds(T, fr), br = textBounds(R, fr);
     for (let k=0;k<n;k++) out.push({kind:it.kind, num:k===n-1 ? it.num : null, verse:W.slice(bw[k], bw[k+1]).join(" "), tafsir:T.slice(bt[k], bt[k+1]).join(" "), trans:R.slice(br[k], br[k+1]).join(" "), start:pts[k], end:pts[k+1], part:k+1, parts:n});
   }
   return out;
