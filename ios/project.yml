@@ -7,7 +7,11 @@ targets:
   QuranChroma:
     type: application
     platform: iOS
-    sources: [QuranChroma]
+    sources:
+      - QuranChroma
+      - path: ../web
+        type: folder
+        buildPhase: resources
     info:
       path: QuranChroma/Info.plist
       properties:

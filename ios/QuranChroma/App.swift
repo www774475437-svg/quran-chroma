@@ -26,8 +26,42 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+/// يقدّم ملفات التطبيق المضمّنة داخله (مجلد web) عند تعذّر الوصول إلى الموقع، فيعمل التطبيق بلا إنترنت من أول مرة.
+final class LocalFiles: NSObject, WKURLSchemeHandler {
+    static let scheme = "qclocal"
+    static let start = URL(string: "qclocal://app/index.html")!
+    private static let types: [String: String] = [
+        "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+        "json": "application/json; charset=utf-8", "webmanifest": "application/manifest+json", "txt": "text/plain; charset=utf-8",
+        "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "svg": "image/svg+xml", "webp": "image/webp",
+        "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "otf": "font/otf",
+        "mp4": "video/mp4", "mp3": "audio/mpeg",
+    ]
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, let root = Bundle.main.resourceURL?.appendingPathComponent("web", isDirectory: true) else {
+            task.didFailWithError(URLError(.badURL)); return
+        }
+        var rel = url.path
+        if rel.isEmpty || rel == "/" { rel = "/index.html" }
+        let file = root.appendingPathComponent(String(rel.dropFirst())).standardizedFileURL
+        guard file.path.hasPrefix(root.standardizedFileURL.path), let data = try? Data(contentsOf: file) else {
+            let r = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil)!
+            task.didReceive(r); task.didReceive(Data()); task.didFinish(); return
+        }
+        let type = LocalFiles.types[file.pathExtension.lowercased()] ?? "application/octet-stream"
+        let r = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
+            "Content-Type": type, "Content-Length": String(data.count), "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache",
+        ])!
+        task.didReceive(r); task.didReceive(data); task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
 final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
     private var web: WKWebView!
+    private var usingLocal = false
     private let errorBox = UIStackView()
     private var saveHandle: FileHandle?
     private var saveURL: URL?
@@ -38,29 +72,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         super.viewDidLoad()
         view.backgroundColor = bg
 
-        let cfg = WKWebViewConfiguration()
-        cfg.allowsInlineMediaPlayback = true
-        cfg.mediaTypesRequiringUserActionForPlayback = []
-        cfg.limitsNavigationsToAppBoundDomains = true   // يلزم لعمل التخزين بلا إنترنت (Service Worker)
-        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "qc")
-
-        web = WKWebView(frame: .zero, configuration: cfg)
-        web.navigationDelegate = self
-        web.uiDelegate = self
-        web.isOpaque = false
-        web.backgroundColor = bg
-        web.scrollView.backgroundColor = bg
-        web.scrollView.bounces = false
-        web.scrollView.contentInsetAdjustmentBehavior = .never
-        web.allowsLinkPreview = false
-        web.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(web)
-        NSLayoutConstraint.activate([
-            web.topAnchor.constraint(equalTo: view.topAnchor),
-            web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-        ])
+        installWeb(local: false)
 
         // صفحة «لا يوجد اتصال»
         let label = UILabel()
@@ -90,8 +102,42 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         reload()
     }
 
+    /// ينشئ نافذة العرض: من الموقع (الأصل)، أو من الملفات المضمّنة داخل التطبيق (عند تعذّر الاتصال)
+    private func installWeb(local: Bool) {
+        if web != nil {
+            web.configuration.userContentController.removeScriptMessageHandler(forName: "qc", contentWorld: .page)
+            web.removeFromSuperview()
+        }
+        usingLocal = local
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        if local { cfg.setURLSchemeHandler(LocalFiles(), forURLScheme: LocalFiles.scheme) }
+        else { cfg.limitsNavigationsToAppBoundDomains = true }   // يلزم لعمل التخزين بلا إنترنت (Service Worker)
+        cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "qc")
+
+        web = WKWebView(frame: .zero, configuration: cfg)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.isOpaque = false
+        web.backgroundColor = bg
+        web.scrollView.backgroundColor = bg
+        web.scrollView.bounces = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsLinkPreview = false
+        web.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(web, at: 0)
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: view.topAnchor),
+            web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
+    }
+
     @objc private func reload() {
         errorBox.isHidden = true
+        if usingLocal { installWeb(local: false) }
         web.isHidden = false
         web.load(URLRequest(url: startURL))
     }
@@ -107,7 +153,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
         let scheme = url.scheme ?? ""
-        if scheme == "about" || scheme == "blob" || scheme == "data" { decisionHandler(.allow); return }
+        if scheme == "about" || scheme == "blob" || scheme == "data" || scheme == LocalFiles.scheme { decisionHandler(.allow); return }
         let inApp = (scheme == "https" && (url.host == appHost || url.host == "www." + appHost))
         if navigationAction.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
         if inApp && navigationAction.targetFrame != nil { decisionHandler(.allow); return }
@@ -124,7 +170,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code == NSURLErrorCancelled { return }
-        showError()
+        if usingLocal { showError(); return }
+        // تعذّر الوصول إلى الموقع: يُفتح التطبيق من ملفاته المضمّنة
+        installWeb(local: true)
+        web.load(URLRequest(url: LocalFiles.start))
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reload() }
@@ -150,7 +199,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host.hasSuffix(appHost),
+        let origin = message.frameInfo.securityOrigin
+        let trusted = origin.host.hasSuffix(appHost) || (origin.protocol == LocalFiles.scheme && origin.host == "app")
+        guard message.frameInfo.isMainFrame, trusted,
               let body = message.body as? [String: Any], let op = body["op"] as? String else {
             replyHandler(false, nil); return
         }
