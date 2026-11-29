@@ -1875,9 +1875,9 @@ async function doExport(opts0){
     $("resultInfo").textContent = "الصيغة: "+ext.toUpperCase()+" · الحجم: "+(blob.size/1048576).toFixed(1)+" ميغابايت · "+W+"×"+H + (ext==="webm" ? " — ملاحظة: صيغة WebM قد لا يقبلها بعض برامج المونتاج، والأفضل استخدام Chrome حديثاً على الحاسوب لتخرج MP4." : "");
     $("resultBox").style.display="block";
     const file = new File([blob], name, {type});
-    if (window.QCBridge){
-      // داخل تطبيق الأندرويد: الحفظ في معرض الصور
-      a.textContent = "💾 حفظ الفيديو في المعرض";
+    if (window.QCBridge || NB){
+      // داخل تطبيق الأندرويد أو الآيفون: الحفظ في معرض الصور
+      a.textContent = NB ? "💾 حفظ الفيديو في الصور" : "💾 حفظ الفيديو في المعرض";
       let saved = false;
       const saveIt = async ()=>{
         if (saved) return true;
@@ -1888,7 +1888,7 @@ async function doExport(opts0){
       };
       a.onclick = ev=>{ ev.preventDefault(); saveIt(); };
       $("shareBtn").style.display="block";
-      $("shareBtn").onclick = async ()=>{ if (await saveIt()){ track("shares"); try{ QCBridge.share(); }catch(e){} } };
+      $("shareBtn").onclick = async ()=>{ if (await saveIt()){ track("shares"); try{ (NB || QCBridge).share(); }catch(e){} } };
     } else if (navigator.canShare && navigator.canShare({files:[file]})){
       $("shareBtn").style.display="block";
       $("shareBtn").onclick = ()=>{ track("shares"); navigator.share({files:[file], title:name}).catch(()=>{}); };
@@ -1903,17 +1903,23 @@ async function doExport(opts0){
     $("exportBtn").disabled = false; $("cancelBtn").style.display="none";
   }
 }
+/* جسر نسخة الآيفون: الرسائل ترجع وعداً، وجسر الأندرويد يرجع القيمة مباشرة؛ await تجمع الاثنين */
+const QCI = (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc) || null;
+const NB = QCI ? {begin:(n,m)=>QCI.postMessage({op:"begin",name:n,mime:m}), chunk:d=>QCI.postMessage({op:"chunk",data:d}), finish:()=>QCI.postMessage({op:"finish"}), share:()=>QCI.postMessage({op:"share"})} : null;
 async function saveViaBridge(blob, name, type){
-  if (!QCBridge.begin(name, type)) throw new Error("save-begin");
+  const QCBridge = NB || window.QCBridge;
+  if (!(await QCBridge.begin(name, type))) throw new Error("save-begin");
   const CH = 786432; // من مضاعفات 3 حتى لا ينقطع ترميز base64
   for (let o=0; o<blob.size; o+=CH){
     const buf = new Uint8Array(await blob.slice(o, o+CH).arrayBuffer());
     let s = ""; for (let i=0;i<buf.length;i+=32768) s += String.fromCharCode.apply(null, buf.subarray(i,i+32768));
-    if (!QCBridge.chunk(btoa(s))) throw new Error("save-chunk");
+    if (!(await QCBridge.chunk(btoa(s)))) throw new Error("save-chunk");
     setStatus("جاري الحفظ… "+Math.round(Math.min(1,(o+CH)/blob.size)*100)+"%");
     await sleep(0);
   }
-  return QCBridge.finish();
+  const where = await QCBridge.finish();
+  if (NB && !where) throw new Error("save-finish");
+  return where;
 }
 $("exportBtn").addEventListener("click", ()=>doExport());
 $("downloadLink").addEventListener("click", ()=>{ if (!window.QCBridge) track("saves"); });
@@ -2576,7 +2582,7 @@ function track(key, n){
 function dayKey(d){ return "d"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"); }
 (function trackOpen(){
   try{
-    const plat = window.QCBridge ? "app" : "web";
+    const plat = window.QCBridge ? "app" : (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc) ? "ios" : "web";
     track("opens");
     if (!localStorage.getItem("qc_uid")){ localStorage.setItem("qc_uid", String(Date.now())); track("users"); track("users-"+plat); }
     const dk = dayKey(new Date());
@@ -2863,7 +2869,7 @@ $("pfIdBtn").addEventListener("click", async ()=>{
   try{ await navigator.clipboard.writeText(PROF.id); setStatus("تم نسخ الرقم ✓", "ok"); }
   catch(e){ setStatus("رقمك: " + PROF.id, ""); }
 });
-if (!window.QCBridge) $("apkRow").style.display = "";
+if (!window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc)) $("apkRow").style.display = "";
 if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone)) $("installRow").style.display = "";
 window.__profReady = true;
 paintProfile();
