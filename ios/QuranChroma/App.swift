@@ -4,6 +4,7 @@ import UIKit
 import WebKit
 import Photos
 import AVFoundation
+import AuthenticationServices
 
 private let startURL = URL(string: "https://chromaquran.com/")!
 private let appHost = "chromaquran.com"
@@ -59,7 +60,8 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
+final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private var appleReply: ((Any?, String?) -> Void)?
     private var web: WKWebView!
     private var usingLocal = false
     private let errorBox = UIStackView()
@@ -233,6 +235,18 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                     DispatchQueue.main.async { replyHandler(ok ? "في تطبيق الصور" : "", nil) }
                 })
             }
+        case "apple":
+            // تسجيل الدخول بحساب Apple: يرجع رمز الهوية ليتحقق منه Firebase
+            let hashed = (body["nonce"] as? String) ?? ""
+            appleReply?(["error": "cancelled"], nil)
+            appleReply = replyHandler
+            let req = ASAuthorizationAppleIDProvider().createRequest()
+            req.requestedScopes = [.fullName, .email]
+            req.nonce = hashed
+            let c = ASAuthorizationController(authorizationRequests: [req])
+            c.delegate = self
+            c.presentationContextProvider = self
+            c.performRequests()
         case "share":
             guard let url = saveURL else { replyHandler(false, nil); return }
             let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
@@ -242,6 +256,23 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         default:
             replyHandler(false, nil)
         }
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let tokData = cred.identityToken, let tok = String(data: tokData, encoding: .utf8) else {
+            appleReply?(["error": "notoken"], nil); appleReply = nil; return
+        }
+        var name = ""
+        if let n = cred.fullName { name = [n.givenName, n.familyName].compactMap { $0 }.joined(separator: " ") }
+        appleReply?(["token": tok, "name": name], nil); appleReply = nil
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        let code = (error as NSError).code
+        appleReply?(["error": code == ASAuthorizationError.canceled.rawValue ? "cancelled" : "failed:\(code)"], nil); appleReply = nil
     }
 
     private func closeSave() {

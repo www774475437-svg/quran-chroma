@@ -824,6 +824,8 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
         <input type="text" class="acInp" id="acName" maxlength="40" placeholder="الاسم الظاهر (عند إنشاء حساب)">
         <input type="text" class="acInp" id="acEmail" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني">
         <input type="password" class="acInp" id="acPass" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور (٦ أحرف فأكثر)">
+        <button class="btn" id="acApple" type="button" style="display:none;background:#111;color:#fff;border-color:#111;margin-top:10px">الدخول بحساب Apple</button>
+        <button class="btn" id="acGoogle" type="button" style="display:none;margin-top:8px">الدخول بحساب Google</button>
         <div class="resActs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn primary" id="acIn" type="button" style="margin:0">دخول</button><button class="btn" id="acUp" type="button" style="margin:0">إنشاء حساب</button></div>
       </div>
       <div id="acInBox" style="display:none"><div class="hint" id="acWho"></div><button class="btn small" id="acLogout" type="button">تسجيل الخروج</button></div>
@@ -3428,6 +3430,15 @@ async function acGo(up){
   try{ if (up) await F.signUp(em, pw, $("acName").value.trim() || PROF.name); else await F.signIn(em, pw); $("acPass").value = ""; acMsg(""); }
   catch(e){ acMsg(acErr(e), true); }
 }
+const IN_IOS = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), IN_APP = IN_IOS || !!window.QCBridge;
+if (IN_IOS) $("acApple").style.display = ""; if (!IN_APP) $("acGoogle").style.display = "";
+async function acProv(kind){
+  const F = window.QCFB; if (!F){ acMsg("خدمة الحساب غير متاحة الآن، تحقق من الإنترنت.", true); return; }
+  acMsg("لحظة…");
+  try{ await (kind==="apple" ? F.signApple() : F.signGoogle()); acMsg(""); }
+  catch(e){ const c = (e && e.code)||""; if (c==="cancelled" || c.includes("popup-closed") || c.includes("cancelled-popup")){ acMsg(""); return; } acMsg(c.includes("unauthorized-domain") ? "هذا الموقع غير مسموح له بتسجيل Google بعد." : c.includes("operation-not-allowed") ? "هذه الطريقة غير مفعّلة بعد." : "تعذّر الدخول"+(e && e.detail ? " ("+e.detail+")" : ""), true); }
+}
+$("acApple").addEventListener("click", ()=>acProv("apple")); $("acGoogle").addEventListener("click", ()=>acProv("google"));
 $("acIn").addEventListener("click", ()=>acGo(false)); $("acUp").addEventListener("click", ()=>acGo(true));
 $("acLogout").addEventListener("click", ()=>{ if (window.QCFB) window.QCFB.signOut(); });
 window.addEventListener("qcfb", paintAcct);
@@ -3576,6 +3587,17 @@ try{
   AU.onAuthStateChanged(auth, u=>{ F.user = u; fire(); });
   F.signUp = async (em, pw, name)=>{ const c = await AU.createUserWithEmailAndPassword(auth, em, pw); await AU.updateProfile(c.user, {displayName:name}); await FS.setDoc(FS.doc(db,"users",c.user.uid), {name, at:Date.now()}); F.user = auth.currentUser; fire(); };
   F.signIn = (em, pw)=> AU.signInWithEmailAndPassword(auth, em, pw);
+  const afterProv = async (u, fallback)=>{ if (!u.displayName && fallback){ await AU.updateProfile(u, {displayName:fallback}); } const nm = auth.currentUser.displayName || fallback || "مستخدم"; await FS.setDoc(FS.doc(db,"users",u.uid), {name:nm, at:Date.now()}, {merge:true}); F.user = auth.currentUser; fire(); };
+  F.signGoogle = async ()=>{ const c = await AU.signInWithPopup(auth, new AU.GoogleAuthProvider()); await afterProv(c.user, ""); };
+  F.signApple = async ()=>{
+    const raw = crypto.randomUUID()+crypto.randomUUID();
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    const r = await window.webkit.messageHandlers.qc.postMessage({op:"apple", nonce:hash});
+    if (!r || !r.token) throw {code: r && r.error==="cancelled" ? "cancelled" : "apple-failed", detail: r && r.error};
+    const cred = new AU.OAuthProvider("apple.com").credential({idToken:r.token, rawNonce:raw});
+    const c = await AU.signInWithCredential(auth, cred);
+    await afterProv(c.user, r.name || "");
+  };
   F.signOut = ()=> AU.signOut(auth);
   F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); };
   const ar = n=> String(n).replace(/\d/g, d=>"٠١٢٣٤٥٦٧٨٩"[d]);

@@ -29,6 +29,10 @@ targets:
         UIViewControllerBasedStatusBarAppearance: true
         NSPhotoLibraryAddUsageDescription: لحفظ الفيديو الذي تصنعه في الصور.
         WKAppBoundDomains: [chromaquran.com, www.chromaquran.com]
+    entitlements:
+      path: QuranChroma/QuranChroma.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.abualathari.quranChroma
