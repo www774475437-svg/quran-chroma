@@ -390,6 +390,12 @@ label.f{margin:10px 0 5px!important;font-size:13px!important;font-weight:700}
 #resultBox .resActs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #resultBox .resActs .btn{margin:0!important;padding:10px 8px!important;font-size:14px!important}
 video.result{max-height:34vh;width:100%;border-radius:14px;background:#000}
+input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;border-radius:16px}
+.acInp{width:100%;box-sizing:border-box;margin-top:8px}
+.postRow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.postRow:last-child{border-bottom:none}
+.postRow .no{flex:none;min-width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--onaccent);display:flex;align-items:center;justify-content:center;font-weight:800}
+.postRow .tx{flex:1;min-width:0;font-size:14px}.postRow .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -799,7 +805,7 @@ video.result{max-height:34vh;width:100%;border-radius:14px;background:#000}
       <div class="pfAv" id="pfAv">أ</div>
       <div class="pfName" id="pfName">—</div>
       <button class="pfId" id="pfIdBtn" type="button">رقمي: <span id="pfIdNum">—</span> · نسخ</button>
-      <div class="pfBadges"><span class="chip">محفوظ على هذا الجهاز</span></div>
+      <div class="pfBadges"><span class="chip" id="pfBadge">محفوظ على هذا الجهاز</span></div>
       <div class="pfStats">
         <div><b id="pfVids">0</b><span>مقاطع</span></div>
         <div><b id="pfLikes">0</b><span>إعجاب</span></div>
@@ -811,13 +817,27 @@ video.result{max-height:34vh;width:100%;border-radius:14px;background:#000}
         <button class="btn primary" id="pfNameSave" type="button">حفظ الاسم</button>
       </div>
     </div>
+    <div class="card" id="acctCard" style="margin-top:14px">
+      <h3>حسابي</h3>
+      <div id="acOutBox">
+        <div class="hint">سجّل حساباً لتنشر مقاطعك للمجتمع، فيُرسل كل مقطع تنشره إلى قناة تيليجرام برقم تسلسلي.</div>
+        <input type="text" class="acInp" id="acName" maxlength="40" placeholder="الاسم الظاهر (عند إنشاء حساب)">
+        <input type="text" class="acInp" id="acEmail" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني">
+        <input type="password" class="acInp" id="acPass" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور (٦ أحرف فأكثر)">
+        <div class="resActs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn primary" id="acIn" type="button" style="margin:0">دخول</button><button class="btn" id="acUp" type="button" style="margin:0">إنشاء حساب</button></div>
+      </div>
+      <div id="acInBox" style="display:none"><div class="hint" id="acWho"></div><button class="btn small" id="acLogout" type="button">تسجيل الخروج</button></div>
+      <div class="hint" id="acMsg" style="margin-top:6px"></div>
+    </div>
     <div class="seg" id="pfTabs" style="margin-top:16px">
       <button data-v="mine" class="on">مقاطعي</button>
+      <button data-v="posts">منشوراتي</button>
       <button data-v="likes">أعجبني</button>
     </div>
     <div class="pfGrid" id="pfGrid"></div>
+    <div id="pfPosts" style="display:none;border:1px solid var(--line);border-radius:18px;background:var(--panel2);overflow:hidden"></div>
     <div class="hint" id="pfEmpty" style="display:none;text-align:center;padding:24px 0"></div>
-    <div class="hint" style="text-align:center">مقاطعك تُحفظ على هذا الجهاز (آخر ٢٤ مقطعاً). نشرها للمجتمع يُفعَّل بعد ربط Firebase.</div>
+    <div class="hint" style="text-align:center">مقاطعك تُحفظ على هذا الجهاز (آخر ٢٤ مقطعاً). افتح المقطع واضغط «نشر للمجتمع» ليُرسل إلى تيليجرام.</div>
   </div>
 
   <!-- ========== تصدير ========== -->
@@ -2202,7 +2222,7 @@ async function libAdd(blob, type, name, pr, W, H){
     drawFrame(c.getContext("2d"), tw, th, Math.min(pr.total*0.2, 3), pr.items, pr.total); thumb = c.toDataURL("image/jpeg", 0.7); } catch(e){}
   const rec = RECITERS[S.reciter];
   const cap = pr.chromaName ? "فيديو للنشر" : SURAH_NAMES[S.surah-1]+" · "+toAr(S.from)+(S.to>S.from ? "–"+toAr(S.to) : "");
-  const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" && rec ? rec.name : ""};
+  const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" && rec ? rec.name : "", meta: pr.chromaName ? null : {surah:S.surah, from:S.from, to:S.to}};
   await libDb("readwrite", st=>st.put(item));
   libCache = null;
   const all = await libList();
@@ -2218,8 +2238,8 @@ function libOpen(it){
   w.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;color:#fff"><b id="lvCap"></b><button class="btn small" id="lvClose" style="width:auto">إغلاق ✕</button></div>'
     + '<video id="lvVideo" controls playsinline style="flex:1;min-height:0;width:100%;background:#000;border-radius:16px"></video>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn primary" id="lvSave">💾 حفظ</button><button class="btn" id="lvShare">↗ مشاركة</button>'
-    + '<button class="btn" id="lvPublish" disabled style="opacity:.55">نشر للمجتمع (قريباً)</button><button class="btn" id="lvDel" style="color:var(--danger);border-color:var(--danger)">حذف</button></div>'
-    + '<div class="hint" id="lvMsg" style="text-align:center;color:#ddd">النشر للمجتمع يُفعَّل بعد ربط Firebase.</div>';
+    + '<button class="btn" id="lvPublish">نشر للمجتمع</button><button class="btn" id="lvDel" style="color:var(--danger);border-color:var(--danger)">حذف</button></div>'
+    + '<div class="hint" id="lvMsg" style="text-align:center;color:#ddd">النشر يرسل المقطع إلى قناة تيليجرام برقم تسلسلي.</div>';
   document.body.appendChild(w);
   $("lvCap").textContent = it.cap; $("lvVideo").src = url;
   const msg = t => { $("lvMsg").textContent = t; };
@@ -2235,6 +2255,20 @@ function libOpen(it){
   $("lvShare").onclick = async ()=>{
     if (window.QCBridge || NB){ if (await nativeSave()){ try{ (NB || QCBridge).share(); }catch(e){} } return; }
     if (navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file], title:it.name}).catch(()=>{}); else msg("المشاركة غير متاحة في هذا المتصفح، استعمل «حفظ».");
+  };
+  const pubBtn = $("lvPublish");
+  if (it.pubNum){ pubBtn.disabled = true; pubBtn.style.opacity = ".6"; pubBtn.textContent = "نُشر ✓ رقم "+toAr(it.pubNum); }
+  pubBtn.onclick = async ()=>{
+    const F = window.QCFB;
+    if (!F){ msg("خدمة النشر غير متاحة الآن، تحقق من الإنترنت."); return; }
+    if (!F.user){ msg("سجّل الدخول من صفحتك الشخصية أولاً."); close(); openProfile("mine"); return; }
+    pubBtn.disabled = true; msg("جاري النشر…");
+    try{
+      const r = await F.publish(it, msg);
+      it.pubNum = r.num; await libDb("readwrite", st=>st.put(it)); libCache = null;
+      pubBtn.textContent = "نُشر ✓ رقم "+toAr(r.num); pubBtn.style.opacity = ".6";
+      msg(r.tg ? "نُشر وأُرسل إلى تيليجرام ✓ رقم "+toAr(r.num) : "نُشر ✓ رقم "+toAr(r.num)+" (إرسال تيليجرام غير مفعّل بعد)");
+    }catch(e){ console.error(e); pubBtn.disabled = false; msg("⚠️ تعذّر النشر: "+(e && e.message ? e.message : "حاول مرة أخرى")); }
   };
   let armed = false;
   $("lvDel").onclick = async ()=>{
@@ -3293,7 +3327,26 @@ function paintProfile(){
   renderPfGrid();
 }
 async function renderPfGrid(){
-  const g = $("pfGrid");
+  const g = $("pfGrid"), P = $("pfPosts");
+  P.style.display = pfMode==="posts" ? "" : "none"; g.style.display = pfMode==="posts" ? "none" : "";
+  if (pfMode === "posts"){
+    P.innerHTML = ""; const F = window.QCFB;
+    if (!F || !F.user){ $("pfEmpty").style.display = ""; $("pfEmpty").textContent = "سجّل الدخول لترى منشوراتك."; return; }
+    $("pfEmpty").style.display = ""; $("pfEmpty").textContent = "جاري التحميل…";
+    let list = []; try{ list = await F.myPosts(); }catch(e){ $("pfEmpty").textContent = "تعذّر تحميل المنشورات."; return; }
+    if (pfMode !== "posts") return;
+    for (const v of list){
+      const r = document.createElement("div"); r.className = "postRow";
+      r.innerHTML = '<div class="no"></div><div class="tx"></div>';
+      r.firstChild.textContent = "#"+toAr(v.num);
+      r.lastChild.textContent = v.cap || "";
+      const sm = document.createElement("small"); sm.textContent = (v.reciter ? v.reciter+" · " : "")+fmt(v.dur||0); r.lastChild.appendChild(sm);
+      r.addEventListener("click", ()=>{ const u = F.videoUrl(v); if (u) window.open(u, "_blank"); });
+      P.appendChild(r);
+    }
+    $("pfEmpty").style.display = list.length ? "none" : ""; $("pfEmpty").textContent = "لم تنشر أي مقطع بعد.";
+    return;
+  }
   if (pfMode === "mine"){
     const list = await libList();
     if (pfMode !== "mine") return;
@@ -3347,7 +3400,7 @@ $("pfEdit").addEventListener("click", ()=>{
 });
 $("pfNameSave").addEventListener("click", ()=>{
   const v = $("pfNameIn").value.trim();
-  if (v){ PROF.name = v; saveProf(); paintProfile(); }
+  if (v){ PROF.name = v; saveProf(); paintProfile(); if (window.QCFB && window.QCFB.user) window.QCFB.setName(v).catch(()=>{}); }
   $("pfNameEdit").style.display = "none";
 });
 $("pfIdBtn").addEventListener("click", async ()=>{
@@ -3358,6 +3411,27 @@ if (!window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.mess
 if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) && !window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc)) $("installRow").style.display = "";
 window.__profReady = true;
 paintProfile();
+/* الحساب: يُربط بـ Firebase عند توفّره */
+function acMsg(t, bad){ const m = $("acMsg"); m.textContent = t || ""; m.style.color = bad ? "var(--danger)" : ""; }
+function paintAcct(){
+  const F = window.QCFB, u = F && F.user;
+  $("acOutBox").style.display = u ? "none" : ""; $("acInBox").style.display = u ? "" : "none";
+  if (u){ $("acWho").textContent = "مسجّل باسم: "+(u.displayName||PROF.name)+" — "+u.email; if (u.displayName && u.displayName !== PROF.name){ PROF.name = u.displayName; saveProf(); paintProfile(); } }
+  $("pfBadge").textContent = u ? "حساب مسجّل" : "محفوظ على هذا الجهاز";
+}
+const acErr = e => { const c = (e && e.code)||""; return c.includes("invalid-email") ? "البريد غير صحيح" : c.includes("weak-password") ? "كلمة المرور قصيرة (٦ أحرف على الأقل)" : c.includes("email-already") ? "هذا البريد مسجّل من قبل، اضغط دخول" : (c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) ? "البريد أو كلمة المرور غير صحيحة" : c.includes("network") ? "لا يوجد اتصال بالإنترنت" : "تعذّر تنفيذ الطلب"; };
+async function acGo(up){
+  const F = window.QCFB; if (!F){ acMsg("خدمة الحساب غير متاحة الآن، تحقق من الإنترنت.", true); return; }
+  const em = $("acEmail").value.trim(), pw = $("acPass").value;
+  if (!em || !pw){ acMsg("اكتب البريد وكلمة المرور.", true); return; }
+  acMsg("لحظة…");
+  try{ if (up) await F.signUp(em, pw, $("acName").value.trim() || PROF.name); else await F.signIn(em, pw); $("acPass").value = ""; acMsg(""); }
+  catch(e){ acMsg(acErr(e), true); }
+}
+$("acIn").addEventListener("click", ()=>acGo(false)); $("acUp").addEventListener("click", ()=>acGo(true));
+$("acLogout").addEventListener("click", ()=>{ if (window.QCFB) window.QCFB.signOut(); });
+window.addEventListener("qcfb", paintAcct);
+paintAcct();
 $("customFolder").addEventListener("change", ()=>{ S.customFolder = $("customFolder").value.trim(); saveSettings(); invalidate(); });
 $("addBasmala").addEventListener("change", ()=>{ S.addBasmala = $("addBasmala").checked; saveSettings(); invalidate(); });
 $("dlReciter").addEventListener("click", ()=>{
@@ -3488,6 +3562,46 @@ $("offReciter").value = String(S.reciter || 0);
 refreshOffInfo();
 restoreUpload().catch(()=>setStatus("تعذّر استعادة الصوت المحفوظ، ارفعه من جديد.", "err"));
 ensureFonts().then(()=>{ layoutCache.clear(); renderStill(); });
+</script>
+<script type="module">
+/* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
+const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
+const TG_WORKER = "";
+try{
+  const V = "10.14.1", B = "https://www.gstatic.com/firebasejs/"+V+"/";
+  const [A, AU, FS] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js"), import(B+"firebase-firestore.js")]);
+  const app = A.initializeApp(CFG), auth = AU.getAuth(app), db = FS.getFirestore(app);
+  const F = { user:null, ready:true };
+  const fire = ()=> window.dispatchEvent(new Event("qcfb"));
+  AU.onAuthStateChanged(auth, u=>{ F.user = u; fire(); });
+  F.signUp = async (em, pw, name)=>{ const c = await AU.createUserWithEmailAndPassword(auth, em, pw); await AU.updateProfile(c.user, {displayName:name}); await FS.setDoc(FS.doc(db,"users",c.user.uid), {name, at:Date.now()}); F.user = auth.currentUser; fire(); };
+  F.signIn = (em, pw)=> AU.signInWithEmailAndPassword(auth, em, pw);
+  F.signOut = ()=> AU.signOut(auth);
+  F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); };
+  const ar = n=> String(n).replace(/\d/g, d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+  F.publish = async (it, say)=>{
+    const u = auth.currentUser; if (!u) throw new Error("سجّل الدخول أولاً");
+    say && say("جاري أخذ رقم الفيديو…");
+    const ref = FS.doc(db,"meta","counter");
+    const num = await FS.runTransaction(db, async t=>{ const s = await t.get(ref); const n = s.exists() ? s.data().n+1 : 1; t.set(ref, {n}); return n; });
+    const m = it.meta, name = u.displayName || "—";
+    const where = m ? "سورة "+SURAH_NAMES[m.surah-1]+" — "+(m.to>m.from ? "الآيات "+ar(m.from)+" إلى "+ar(m.to) : "الآية "+ar(m.from)) : it.cap;
+    const caption = "🎬 فيديو رقم "+ar(num)+"\n📖 "+where+"\n🎙 القارئ: "+(it.reciter||"—")+"\n👤 الناشر: "+name;
+    let tg = null;
+    if (TG_WORKER){
+      say && say("جاري الإرسال إلى تيليجرام…");
+      const fd = new FormData(); fd.append("caption", caption); fd.append("video", it.blob, "video.mp4");
+      const r = await fetch(TG_WORKER, {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken()}, body:fd});
+      if (!r.ok) throw new Error("تيليجرام: "+r.status);
+      tg = await r.json();
+    }
+    await FS.addDoc(FS.collection(db,"videos"), {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now()});
+    return {num, tg};
+  };
+  F.myPosts = async ()=>{ const q = FS.query(FS.collection(db,"videos"), FS.where("uid","==",auth.currentUser.uid)); const s = await FS.getDocs(q); return s.docs.map(d=>d.data()).sort((a,b)=>b.num-a.num); };
+  F.videoUrl = v=> v.tg && TG_WORKER ? TG_WORKER.replace(/\/$/,"")+"/f/"+v.tg : "";
+  window.QCFB = F; fire();
+}catch(e){ console.warn("firebase:", e); }
 </script>
 </body>
 </html>
