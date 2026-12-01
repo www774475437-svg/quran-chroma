@@ -1947,7 +1947,7 @@ async function doExport(opts0){
     const vStream = cv.captureStream(30);
     const dest = ctx.createMediaStreamDestination();
     const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const opts = {videoBitsPerSecond: S.quality==="720" ? 5_000_000 : 9_000_000, audioBitsPerSecond: 192000};
+    const opts = {videoBitsPerSecond: S.quality==="720" ? 2_500_000 : 4_000_000, audioBitsPerSecond: 192000};
     if (mime) opts.mimeType = mime;
     let rec;
     try { rec = new MediaRecorder(stream, opts); } catch(e){ rec = new MediaRecorder(stream); }
@@ -2046,7 +2046,7 @@ async function fastExport(pr, W, H, opt){
   opt = opt || {};
   const fps = 30, total = pr.total, nF = Math.max(1, Math.ceil(total*fps));
   const abuf = pr.plan[0].buffer, sr = abuf.sampleRate;
-  const vBit = S.quality==="720" ? 5e6 : 9e6;
+  const vBit = S.quality==="720" ? 2.5e6 : 4e6;
   let vcfg = null;
   for (const codec of ["avc1.640028","avc1.4D0028","avc1.42E028"]){
     const c = {codec, width:W, height:H, bitrate:vBit, framerate:fps, avc:{format:"avc"}};
@@ -3584,6 +3584,7 @@ try{
     say && say("جاري أخذ رقم الفيديو…");
     const ref = FS.doc(db,"meta","counter");
     const num = await FS.runTransaction(db, async t=>{ const s = await t.get(ref); const n = s.exists() ? s.data().n+1 : 1; t.set(ref, {n}); return n; });
+    if (TG_WORKER && it.blob.size > 49*1048576) throw new Error("المقطع أكبر من ٤٩ ميغابايت (حد تيليجرام). اصنعه بجودة 720 أو بمدة أقصر.");
     const m = it.meta, name = u.displayName || "—";
     const where = m ? "سورة "+SURAH_NAMES[m.surah-1]+" — "+(m.to>m.from ? "الآيات "+ar(m.from)+" إلى "+ar(m.to) : "الآية "+ar(m.from)) : it.cap;
     const caption = "🎬 فيديو رقم "+ar(num)+"\n📖 "+where+"\n🎙 القارئ: "+(it.reciter||"—")+"\n👤 الناشر: "+name;
