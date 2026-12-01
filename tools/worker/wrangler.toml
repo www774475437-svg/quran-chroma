@@ -1,0 +1,7 @@
+name = "quran-chroma-tg"
+main = "telegram-proxy.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+CHAT_ID = "-1005718544999"
+FB_KEY = "AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4"
