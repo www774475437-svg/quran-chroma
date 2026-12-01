@@ -371,6 +371,25 @@ body.pvMin .canvasWrap{display:none}
   .skipBtn{width:40px;height:40px}
   .time{font-size:11px;white-space:nowrap;flex:none}
 }
+
+/* تنظيم وتصغير الأزرار */
+.btn{padding:11px 16px!important;font-size:15px!important;margin-top:8px!important;font-weight:700!important}
+.btn.small{padding:8px 12px!important;font-size:13.5px!important}
+.card{padding:14px!important;border-radius:22px!important}
+.card h3{font-size:16px!important;margin-bottom:8px!important}
+.seg button{padding:8px 6px!important;font-size:13px!important}
+.chip{padding:7px 14px!important;font-size:13.5px!important}
+.segRow{display:flex;flex-wrap:wrap;gap:6px}
+.segRow button.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.segRow button{padding:6px 12px!important;font-size:13px}
+select,input[type=number],input[type=text],textarea{padding:10px 12px!important;font-size:15px!important}
+.switch{padding:8px 0!important;font-size:14px!important}
+label.f{margin:10px 0 5px!important;font-size:13px!important;font-weight:700}
+.hint{font-size:12.5px!important;line-height:1.7!important}
+#resultBox{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+#resultBox .resActs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#resultBox .resActs .btn{margin:0!important;padding:10px 8px!important;font-size:14px!important}
+video.result{max-height:34vh;width:100%;border-radius:14px;background:#000}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -432,7 +451,9 @@ body.pvMin .canvasWrap{display:none}
 
       <div id="reciterBox">
         <label class="f">القارئ</label>
-        <input type="text" inputmode="search" id="recSearch" placeholder="ابحث باسم القارئ…" autocomplete="off" style="margin-bottom:8px">
+        <input type="text" inputmode="search" id="recSearch" placeholder="ابحث باسم القارئ أو الرواية…" autocomplete="off" style="margin-bottom:8px">
+        <div class="segRow" id="recFilter" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="fav">★ المفضّلة</button><button data-f="timed">متصلة</button><button data-f="ayah">آية بآية</button><button data-f="warsh">ورش</button><button data-f="muj">مجوّد</button></div>
+        <div class="hint" id="recCount" style="margin:0 0 6px"></div>
         <div style="display:flex;gap:8px;align-items:center">
           <select id="reciter" style="flex:1;min-width:0"></select>
           <button class="btn small" id="recFav" aria-label="إضافة القارئ إلى المفضّلين" style="flex:none;width:46px;padding:0;height:46px;font-size:20px">☆</button>
@@ -818,8 +839,8 @@ body.pvMin .canvasWrap{display:none}
       <div class="hint">اترك الصفحة مفتوحة والشاشة مضاءة حتى تنتهي الصناعة. بعدها تحفظ الفيديو أو تشاركه، ويبقى محفوظاً في «مقاطعي» بصفحتك.</div>
       <div id="resultBox" style="display:none">
         <video class="result" id="resultVideo" controls playsinline></video>
-        <a class="btn green" id="downloadLink" style="text-align:center;text-decoration:none">تحميل الفيديو</a>
-        <button class="btn" id="shareBtn" style="display:none">مشاركة (واتساب وغيره)</button>
+        <div class="resActs"><a class="btn green" id="downloadLink" style="text-align:center;text-decoration:none">حفظ</a>
+        <button class="btn" id="shareBtn" style="display:none">مشاركة</button></div>
         <div class="hint" id="resultInfo"></div>
       </div>
     </div>
@@ -1973,7 +1994,7 @@ async function finishExport(blob, type, pr, W, H, publish){
   const file = new File([blob], name, {type});
   if (window.QCBridge || NB){
     // داخل تطبيق الأندرويد أو الآيفون: الحفظ في معرض الصور
-    a.textContent = NB ? "💾 حفظ الفيديو في الصور" : "💾 حفظ الفيديو في المعرض";
+    a.textContent = NB ? "💾 حفظ في الصور" : "💾 حفظ في المعرض";
     let saved = false;
     const saveIt = async ()=>{
       if (saved) return true;
@@ -3106,17 +3127,21 @@ function fillSurahs(){
 /* قائمة القرّاء كما في «المصحف الذكي»: التلاوات المتصلة (MP3Quran) أولاً ثم «آية بآية» (EveryAyah) */
 function loadRecFavs(){ try{ const a = JSON.parse(localStorage.getItem("qc_recfav")||"[]"); return Array.isArray(a) ? a.map(String) : []; }catch(e){ return []; } }
 function curRecVal(){ const timedOk = !!S.timedId && timedReads && timedReads.some(r=>r.id===S.timedId); return timedOk ? "t:"+S.timedId : String(S.reciter); }
+let recFilter = "all";
 function fillReciters(){
   const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const q = normName($("recSearch").value), cur = curRecVal(), favs = loadRecFavs();
   const tLabel = r => r.name+(r.rewaya?" — "+r.rewaya:"");
   // القارئ المختار يبقى ظاهراً دائماً حتى لا يتغير الاختيار أثناء البحث
-  const hitT = r => !q || normName(tLabel(r)).includes(q) || "t:"+r.id===cur;
-  const hitA = i => !q || normName(RECITERS[i].name).includes(q) || String(i)===cur;
+  const F = recFilter, isFav = v => favs.includes(v);
+  const okT = r => F==="all" || F==="timed" || (F==="fav" && isFav("t:"+r.id)) || (F==="warsh" && (r.name+" "+r.rewaya).includes("ورش")) || (F==="muj" && (r.name+" "+r.rewaya).includes("مجود"));
+  const okA = i => F==="all" || F==="ayah" || (F==="fav" && isFav(String(i))) || (F==="warsh" && RECITERS[i].name.includes("ورش")) || (F==="muj" && RECITERS[i].name.includes("مجود"));
+  const hitT = r => F!=="ayah" && (("t:"+r.id===cur) || (okT(r) && (!q || normName(tLabel(r)).includes(q))));
+  const hitA = i => F!=="timed" && ((String(i)===cur) || (okA(i) && (!q || normName(RECITERS[i].name).includes(q))));
   const tOpt = r => '<option value="t:'+r.id+'">'+esc(tLabel(r))+'</option>';
   const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+'</option>';
   let h = "";
-  if (favs.length && !q){
+  if (favs.length && !q && F==="all"){
     let f = "";
     for (const v of favs){
       if (v.startsWith("t:")){ const r = (timedReads||[]).find(x=>"t:"+x.id===v); if (r) f += '<option value="'+v+'">★ '+esc(tLabel(r))+' (متصلة)</option>'; }
@@ -3127,6 +3152,8 @@ function fillReciters(){
   if (timedReads && timedReads.length){ const l = timedReads.filter(hitT); if (l.length) h += '<optgroup label="تلاوة متصلة (سورة كاملة بتوقيت الآيات)">' + l.map(tOpt).join("") + '</optgroup>'; }
   const la = recOrder().filter(hitA); if (la.length) h += '<optgroup label="آية بآية">' + la.map(aOpt).join("") + '</optgroup>';
   $("reciter").innerHTML = h;
+  const nT = (timedReads||[]).filter(hitT).length, nA = recOrder().filter(hitA).length;
+  if ($("recCount")) $("recCount").textContent = (q||F!=="all") ? ("النتائج: "+toAr(nT+nA)+" قارئ"+(nT||nA ? "" : " — لا توجد نتائج")) : "";
   syncReciterSel();
 }
 function syncReciterSel(){
@@ -3199,6 +3226,7 @@ $("reciter").addEventListener("change", ()=>{ const v = $("reciter").value;
   if (v.startsWith("t:")) pickTimed(+v.slice(2)); else { S.reciter = +v; S.timedId = 0; S.timedNoAyah = false; }
   saveSettings(); syncReciterSel(); invalidate(); });
 $("recSearch").addEventListener("input", ()=>fillReciters());
+$("recFilter").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; recFilter = b.dataset.f; [...$("recFilter").children].forEach(x=>x.classList.toggle("on", x===b)); fillReciters(); });
 $("recFav").addEventListener("click", ()=>{ const cur = curRecVal(); let f = loadRecFavs(); const had = f.includes(cur);
   f = had ? f.filter(v=>v!==cur) : [cur].concat(f).slice(0, 30);
   try{ localStorage.setItem("qc_recfav", JSON.stringify(f)); }catch(e){}
