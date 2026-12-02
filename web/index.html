@@ -828,8 +828,9 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
         <button class="btn" id="acGoogle" type="button" style="display:none;margin-top:8px">الدخول بحساب Google</button>
         <div class="resActs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn primary" id="acIn" type="button" style="margin:0">دخول</button><button class="btn" id="acUp" type="button" style="margin:0">إنشاء حساب</button></div>
       </div>
-      <div id="acInBox" style="display:none"><div class="hint" id="acWho"></div><button class="btn small" id="acLogout" type="button">تسجيل الخروج</button></div>
+      <div id="acInBox" style="display:none"><div class="hint" id="acWho"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="acLogout" type="button">تسجيل الخروج</button><button class="btn small" id="acDel" type="button" style="color:#c0392b;border-color:#c0392b">حذف الحساب</button></div></div>
       <div class="hint" id="acMsg" style="margin-top:6px"></div>
+      <div class="hint" style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap"><a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية والشروط</a><a href="https://t.me/alhsaar4" target="_blank" rel="noopener">إبلاغ عن مشكلة أو محتوى مسيء</a></div>
     </div>
     <div class="seg" id="pfTabs" style="margin-top:16px">
       <button data-v="mine" class="on">مقاطعي</button>
@@ -3343,6 +3344,10 @@ async function renderPfGrid(){
       r.firstChild.textContent = "#"+toAr(v.num);
       r.lastChild.textContent = v.cap || "";
       const sm = document.createElement("small"); sm.textContent = (v.reciter ? v.reciter+" · " : "")+fmt(v.dur||0); r.lastChild.appendChild(sm);
+      const dl = document.createElement("button"); dl.type = "button"; dl.className = "btn small"; dl.textContent = "حذف"; dl.style.cssText = "margin-inline-start:auto;flex:none";
+      let arm = 0;
+      dl.addEventListener("click", async e=>{ e.stopPropagation(); if (!arm){ arm = 1; dl.textContent = "تأكيد؟"; setTimeout(()=>{ arm = 0; dl.textContent = "حذف"; }, 5000); return; } try{ await F.deletePost(v); r.remove(); }catch(x){ dl.textContent = "تعذّر"; } });
+      r.appendChild(dl);
       r.addEventListener("click", ()=>{ const u = F.videoUrl(v); if (u) window.open(u, "_blank"); });
       P.appendChild(r);
     }
@@ -3441,6 +3446,14 @@ async function acProv(kind){
 $("acApple").addEventListener("click", ()=>acProv("apple")); $("acGoogle").addEventListener("click", ()=>acProv("google"));
 $("acIn").addEventListener("click", ()=>acGo(false)); $("acUp").addEventListener("click", ()=>acGo(true));
 $("acLogout").addEventListener("click", ()=>{ if (window.QCFB) window.QCFB.signOut(); });
+let delArm = 0;
+$("acDel").addEventListener("click", async ()=>{
+  const F = window.QCFB; if (!F || !F.user) return;
+  if (!delArm){ delArm = 1; $("acDel").textContent = "اضغط مرة أخرى لتأكيد الحذف النهائي"; acMsg("سيُحذف حسابك وكل منشوراتك نهائياً ولا يمكن التراجع."); setTimeout(()=>{ delArm = 0; $("acDel").textContent = "حذف الحساب"; }, 8000); return; }
+  delArm = 0; $("acDel").textContent = "حذف الحساب"; acMsg("جاري حذف الحساب…");
+  try{ await F.deleteAccount(); acMsg("تم حذف حسابك ومنشوراتك."); }
+  catch(e){ const c = (e && e.code)||""; acMsg(c.includes("requires-recent-login") ? "لأمانك: سجّل الخروج ثم ادخل من جديد، ثم اضغط حذف الحساب مباشرة." : "تعذّر حذف الحساب. حاول لاحقاً أو راسلنا.", true); }
+});
 window.addEventListener("qcfb", paintAcct);
 paintAcct();
 $("customFolder").addEventListener("change", ()=>{ S.customFolder = $("customFolder").value.trim(); saveSettings(); invalidate(); });
@@ -3622,6 +3635,15 @@ try{
     return {num, tg};
   };
   F.myPosts = async ()=>{ const q = FS.query(FS.collection(db,"videos"), FS.where("uid","==",auth.currentUser.uid)); const s = await FS.getDocs(q); return s.docs.map(d=>d.data()).sort((a,b)=>b.num-a.num); };
+  F.deletePost = async v=>{ const q = FS.query(FS.collection(db,"videos"), FS.where("uid","==",auth.currentUser.uid), FS.where("num","==",v.num)); const sn = await FS.getDocs(q); for (const d of sn.docs) await FS.deleteDoc(d.ref); };
+  F.deleteAccount = async ()=>{
+    const u = auth.currentUser; if (!u) return;
+    const sn = await FS.getDocs(FS.query(FS.collection(db,"videos"), FS.where("uid","==",u.uid)));
+    for (const d of sn.docs) await FS.deleteDoc(d.ref);
+    try{ await FS.deleteDoc(FS.doc(db,"users",u.uid)); }catch(e){}
+    await AU.deleteUser(u);
+    F.user = null; fire();
+  };
   F.videoUrl = v=> v.tg && TG_WORKER ? TG_WORKER.replace(/\/$/,"")+"/f/"+v.tg : "";
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
