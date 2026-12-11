@@ -1,0 +1,14 @@
+name: جلب نصوص المطابقة
+on:
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/fetch_texts.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: texts
+          path: out
+          retention-days: 3
