@@ -2651,16 +2651,27 @@ function autoCutsWT(it, W, n, buf){
   }
   return list;
 }
-function piecesOf(it, W, n, cuts){
+/* يزيح حدود التفسير أو الترجمة بما ضبطه المستخدم بيده، مع بقاء كلمة على الأقل في كل قطعة */
+function shiftBounds(b, cuts, offs, len){
+  if (!offs) return b;
+  const out = b.slice(), m = out.length-1;
+  for (let k=1;k<m;k++){ const d = +offs[cuts[k-1].i] || 0; if (d) out[k] += d; }
+  for (let k=1;k<m;k++) out[k] = clamp(out[k], out[k-1] + (len>=m ? 1 : 0), len - (len>=m ? (m-k) : 0));
+  return out;
+}
+function piecesOf(it, W, n, cuts, ov){
   if (!cuts.length) return [Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt})];
   const m = cuts.length+1, bi = [0, ...cuts.map(c=>c.i+1), n], ts = [it.start, ...cuts.map(c=>c.t), it.end];
-  const dur = Math.max(0.1, it.end-it.start), fr = cuts.map(c=>clamp((c.t-it.start)/dur, 0.01, 0.99));
-  const T = wordsOf(it.tafsir), R = wordsOf(it.trans), bt = textBounds(T, fr), br = textBounds(R, fr);
+  // نصيب كل قطعة من التفسير والترجمة بحسب طول نصّها العربي لا بحسب زمنها (المدود والوقفات تطيل الزمن لا المعنى)
+  const cum = [0]; for (let k=0;k<n;k++) cum.push(cum[k] + wordWeight(W[k]));
+  const fr = cuts.map(c=>clamp(cum[c.i+1]/(cum[n]||1), 0.01, 0.99));
+  const T = wordsOf(it.tafsir), R = wordsOf(it.trans);
+  const bt = shiftBounds(textBounds(T, fr), cuts, ov && ov.tf, T.length), br = shiftBounds(textBounds(R, fr), cuts, ov && ov.tr, R.length);
   const out = [];
   for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
     verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
     tafsir:T.slice(bt[k], bt[k+1]).join(" "), trans:R.slice(br[k], br[k+1]).join(" "),
-    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], wtOk:!!it.wt});
+    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt});
   return out;
 }
 function splitAll(items, buf){
@@ -2673,12 +2684,13 @@ function splitAll(items, buf){
       const cuts = idx.map(i=>({i, t:cutTime(it, W, n, i, buf) + ((ov.n && +ov.n[i]) || 0)}));
       let prev = it.start;
       for (const c of cuts){ c.t = clamp(c.t, prev+0.25, it.end-0.25); prev = c.t; }
-      out.push(...piecesOf(it, W, n, cuts.filter((c,k)=>k===0 || c.t > cuts[k-1].t)));
+      out.push(...piecesOf(it, W, n, cuts.filter((c,k)=>k===0 || c.t > cuts[k-1].t), ov));
     } else if (S.autoSplit && it.wt){
       out.push(...piecesOf(it, W, n, autoCutsWT(it, W, n, buf)));
     } else if (S.autoSplit){
       let w = 0;
-      for (const p of autoSplitItems([it], buf)){ const c = realCount(wordsOf(p.verse)); p.an = it.num; p.w0 = w; p.w1 = w+c; w += c; out.push(p); }
+      let tw = 0, rw = 0;
+      for (const p of autoSplitItems([it], buf)){ const c = realCount(wordsOf(p.verse)); p.an = it.num; p.w0 = w; p.w1 = w+c; w += c; tw += wordsOf(p.tafsir).length; rw += wordsOf(p.trans).length; p.tb1 = tw; p.rb1 = rw; out.push(p); }
     } else out.push(Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt}));
   }
   return out;
@@ -2692,9 +2704,11 @@ async function cutPlayAt(t, len){
   setTimeout(()=>{ if (tok===cutPlayTok && playing) stopPreview(); }, (len||3.5)*1000);
 }
 function cutBaseOf(an){ return project && project.base ? project.base.find(x=>x.kind==="ayah" && x.num===an) : null; }
-function cutCurrent(an){ const ps = project.items.filter(p=>p.kind==="ayah" && p.an===an); return ps.slice(0,-1).map(p=>({i:p.w1-1, t:p.end})); }
+function cutCurrent(an){ const ps = project.items.filter(p=>p.kind==="ayah" && p.an===an); return ps.slice(0,-1).map(p=>({i:p.w1-1, t:p.end, tb:p.tb1, rb:p.rb1})); }
+function cutTextNudge(an, i, key, d){ const ov = cutMaterialize(an); ov[key] = ov[key] || {}; ov[key][i] = ((+ov[key][i])||0) + d; cutsChanged(); }
 function cutMaterialize(an){
   const k = cutKey(an); if (CUTS[k] && Array.isArray(CUTS[k].c)) { CUTS[k].n = CUTS[k].n || {}; return CUTS[k]; }
+  if (!CUTS[k] && cutCurrent(an).length){ /* تثبيت القطع الحالية كما هي قبل أي تعديل */ }
   const base = cutBaseOf(an), W = wordsOf(base.verse), n = realCount(W), buf = project.plan[0].buffer, ov = {c:[], n:{}};
   for (const c of cutCurrent(an)){ ov.c.push(c.i); const d = c.t - cutTime(base, W, n, c.i, buf); if (Math.abs(d) > 0.005) ov.n[c.i] = +d.toFixed(2); }
   return (CUTS[k] = ov);
@@ -2746,6 +2760,20 @@ async function cutRender(){
       const mk = (txt, lab, fn)=>{ const b = document.createElement("button"); b.textContent = txt; b.setAttribute("aria-label", lab); b.onclick = fn; return b; };
       r.append(nm, mk("−", "تقديم القصّ عُشر ثانية", ()=>cutNudge(an, c.i, -0.1)), mk("+", "تأخير القصّ عُشر ثانية", ()=>cutNudge(an, c.i, 0.1)), mk("▶", "سماع موضع القصّ", ()=>cutPlayAt(c.t-1.2, 2.6)));
       box.appendChild(r);
+      const T = wordsOf(base.tafsir), R = wordsOf(base.trans);
+      const txtRow = (lab, words, b, key, ltr)=>{
+        if (b==null || words.length<2) return;
+        const rr = document.createElement("div"); rr.className = "cutRow";
+        const tx = document.createElement("span"); tx.className = "nm"; tx.style.cssText = "white-space:normal;direction:"+(ltr?"ltr":"rtl")+";text-align:"+(ltr?"left":"right");
+        const a = document.createElement("span"); a.textContent = lab+": …"+words.slice(Math.max(0,b-4), b).join(" ")+" ";
+        const bar = document.createElement("b"); bar.textContent = " ✂ "; bar.style.color = "#b08a3c";
+        const z = document.createElement("span"); z.textContent = " "+words.slice(b, b+4).join(" ")+"…";
+        tx.append(a, bar, z);
+        rr.append(tx, mk("−", "كلمة أقل لهذه القطعة", ()=>cutTextNudge(an, c.i, key, -1)), mk("+", "كلمة أكثر لهذه القطعة", ()=>cutTextNudge(an, c.i, key, 1)));
+        box.appendChild(rr);
+      };
+      if (S.showTrans) txtRow("الترجمة", R, c.rb, "tr", !RTL_LANGS.includes((S.trans||"en").split(".")[0]));
+      if (S.showTafsir) txtRow("التفسير", T, c.tb, "tf", false);
     }
     body.appendChild(box);
   }
