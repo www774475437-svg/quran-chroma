@@ -1,14 +1,19 @@
 name: جلب نصوص المطابقة
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: python3 tool/fetch_texts.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: texts
-          path: out
-          retention-days: 3
+      - name: حفظ مؤقت في فرع جانبي
+        run: |
+          mkdir /tmp/b && cp -r out /tmp/b/ && cd /tmp/b
+          git init -q -b tmp-texts
+          git config user.name "www774475437-svg"
+          git config user.email "www774475437-svg@users.noreply.github.com"
+          git add -A && git commit -q -m "نصوص مؤقتة لتجهيز المطابقة"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-texts
