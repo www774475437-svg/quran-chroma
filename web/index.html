@@ -1585,7 +1585,7 @@ async function prepare(){
     }
     plan = [{buffer: renderPlan(plan, total), at:0, offset:0, dur:total}];
     let base = null;
-    if (S.audioMode==="reciter" && S.pubSource!=="chroma"){ base = items; items = splitAll(base, plan[0].buffer); }
+    if (S.audioMode==="reciter" && S.pubSource!=="chroma"){ base = items; await attachAlign(base); items = splitAll(base, plan[0].buffer); }
     project = {key, items, plan, total, base};
     layoutCache.clear();
     setStatus("جاهز ✓ — "+items.length+" مقطع، المدة "+fmt(total)+contNote, "ok");
@@ -2607,6 +2607,25 @@ function wtWords(flat, n){
   }
   return out.length===n ? out : null;
 }
+const alCache = new Map();
+async function loadAlign(surah){
+  if (alCache.has(surah)) return alCache.get(surah);
+  let d = null;
+  try { const r = await fetch("align/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
+  alCache.set(surah, d); return d;
+}
+/* يلحق بكل آية جدول مطابقتها (للتفسير الميسر وترجمة Saheeh فقط) */
+async function attachAlign(items){
+  const useT = S.tafsir==="ar.muyassar", useR = S.trans==="en.sahih";
+  if (!useT && !useR) return;
+  const d = await loadAlign(S.surah); if (!d) return;
+  for (const it of items){
+    if (it.kind!=="ayah" || it.al) continue;
+    const a = d[it.num], n = realCount(wordsOf(it.verse));
+    if (!a || a.length !== 2 + 2*(n-1)) continue;
+    it.al = {m: useR ? a[0] : -1, t: useT ? a[1] : -1, br: a.slice(2, 2+n-1), bt: a.slice(2+n-1)};
+  }
+}
 let CUTS = {}; try { CUTS = JSON.parse(localStorage.getItem("qc_cuts")||"{}") || {}; } catch(e){ CUTS = {}; }
 let cutsVer = 0;
 function saveCuts(){ try { localStorage.setItem("qc_cuts", JSON.stringify(CUTS)); } catch(e){} }
@@ -2665,8 +2684,12 @@ function piecesOf(it, W, n, cuts, ov){
   // نصيب كل قطعة من التفسير والترجمة بحسب طول نصّها العربي لا بحسب زمنها (المدود والوقفات تطيل الزمن لا المعنى)
   const cum = [0]; for (let k=0;k<n;k++) cum.push(cum[k] + wordWeight(W[k]));
   const fr = cuts.map(c=>clamp(cum[c.i+1]/(cum[n]||1), 0.01, 0.99));
-  const T = wordsOf(it.tafsir), R = wordsOf(it.trans);
-  const bt = shiftBounds(textBounds(T, fr), cuts, ov && ov.tf, T.length), br = shiftBounds(textBounds(R, fr), cuts, ov && ov.tr, R.length);
+  const T = wordsOf(it.tafsir), R = wordsOf(it.trans), al = it.al;
+  // جدول المطابقة المجهّز مسبقاً يحدد أين تنتهي كل عبارة في التفسير والترجمة؛ وإن لم يطابق النص فالتقدير بحسب الطول
+  const fromAl = (arr, len)=>{ const b = [0]; for (const c of cuts) b.push(clamp(arr[c.i]|0, b[b.length-1], len)); b.push(len); return b; };
+  const bt0 = (al && al.t===T.length && T.length) ? fromAl(al.bt, T.length) : textBounds(T, fr);
+  const br0 = (al && al.m===R.length && R.length) ? fromAl(al.br, R.length) : textBounds(R, fr);
+  const bt = shiftBounds(bt0, cuts, ov && ov.tf, T.length), br = shiftBounds(br0, cuts, ov && ov.tr, R.length);
   const out = [];
   for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
     verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
@@ -2688,9 +2711,10 @@ function splitAll(items, buf){
     } else if (S.autoSplit && it.wt){
       out.push(...piecesOf(it, W, n, autoCutsWT(it, W, n, buf)));
     } else if (S.autoSplit){
-      let w = 0;
-      let tw = 0, rw = 0;
-      for (const p of autoSplitItems([it], buf)){ const c = realCount(wordsOf(p.verse)); p.an = it.num; p.w0 = w; p.w1 = w+c; w += c; tw += wordsOf(p.tafsir).length; rw += wordsOf(p.trans).length; p.tb1 = tw; p.rb1 = rw; out.push(p); }
+      // القارئ بلا توقيت كلمات: مواضع القصّ من وقفاته، ثم التفسير والترجمة من جدول المطابقة
+      const parts = autoSplitItems([it], buf), cuts = []; let w = 0;
+      for (let k=0;k<parts.length-1;k++){ w += realCount(wordsOf(parts[k].verse)); if (w>0 && w<n) cuts.push({i:w-1, t:parts[k].end}); }
+      out.push(...piecesOf(it, W, n, cuts));
     } else out.push(Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt}));
   }
   return out;
