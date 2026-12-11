@@ -398,6 +398,17 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
 .postRow:last-child{border-bottom:none}
 .postRow .no{flex:none;min-width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--onaccent);display:flex;align-items:center;justify-content:center;font-weight:800}
 .postRow .tx{flex:1;min-width:0;font-size:14px}.postRow .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.cutAyah{border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 10px}
+.cutHead{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700}
+.cutHead .sp{flex:1}
+.cutWords{direction:rtl;display:flex;flex-wrap:wrap;align-items:center;row-gap:8px;font-family:"KFGQPC Hafs","Amiri",serif;font-size:22px;line-height:1.9}
+.cutWords .w{padding:0 2px}
+.cutWords .g{flex:none;width:22px;height:38px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}
+.cutWords .g::before{content:"";position:absolute;top:6px;bottom:6px;right:10px;border-right:1px dashed var(--line)}
+.cutWords .g.on::before{top:0;bottom:0;right:8px;border-right:5px solid #b08a3c;border-radius:3px}
+.cutRow{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}
+.cutRow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cutRow button{flex:none;min-width:44px;height:36px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-size:14px}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -469,6 +480,8 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
         <div class="switch"><span>إضافة البسملة في البداية</span><input type="checkbox" id="addBasmala"></div>
         <div class="switch"><span>تلاوة متصلة بلا انقطاع بين الآيات</span><input type="checkbox" id="continuous"></div>
         <div class="switch"><span>تقسيم الآيات الطويلة تلقائياً عند الوقفات</span><input type="checkbox" id="autoSplit"></div>
+        <div class="switch"><span>تقسيم دقيق كلمةً بكلمة (للقرّاء المدعومين)</span><input type="checkbox" id="precise"></div>
+        <div class="hint" style="margin:2px 0 6px">التقسيم الدقيق متاح الآن مع: العفاسي، السديس، الشريم، الشاطري، هاني الرفاعي، المنشاوي (مرتل)، الطبلاوي، عبد الباسط (مرتل ومجود)، الحصري. مع غيرهم تُقسم الآية عند وقفات القارئ، وتضبطها بيدك من «محرر التقسيم».</div>
         <div class="hint" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0">💡 القرّاء هنا هم قرّاء «المصحف الذكي». «تلاوة متصلة» تخرج طبيعية بلا وصلات.</div>
         <button class="btn small" id="dlReciter" style="width:100%;margin:6px 0">تنزيل السورة للعمل بلا إنترنت ‹</button>
         <details>
@@ -527,10 +540,12 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
         </details>
       </div>
     </div>
-  </div>
-
-  <!-- ========== النصوص ========== -->
-  <div class="panel" id="p-text">
+  <div class="card" id="cutCard">
+      <h3>✂ محرر التقسيم</h3>
+      <div class="hint" style="margin:0 0 8px">اضغط بين كلمتين لتقصّ الآية هناك أو لتلغي القصّ. كل قطعة تظهر في شاشة وحدها مع صوت القارئ.</div>
+      <button class="btn" id="cutOpen">فتح محرر التقسيم</button>
+      <div id="cutBody" style="display:none;margin-top:10px"></div>
+    </div>
     <div class="card">
       <h3>النموذج</h3>
       <div class="seg" id="template" style="flex-wrap:wrap">
@@ -541,6 +556,10 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
       </div>
       <p class="hint" style="margin:8px 0 0">النماذج السوداء: الآية وحدها على شاشة سوداء، وكل وقفة للقارئ في شاشة مستقلة.</p>
     </div>
+  </div>
+
+  <!-- ========== النصوص ========== -->
+  <div class="panel" id="p-text">
     <div class="card">
       <h3>ماذا يظهر في الفيديو؟</h3>
       <div class="chips">
@@ -761,7 +780,7 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
     <div id="setGroups"></div>
 
     <div class="hint" style="margin-top:14px;text-align:center">تُحفظ الإعدادات والمفضلة والحساب في هذا الجهاز فقط.</div>
-    <footer>تطوير: أبو عبد الرحمن أحمد الأثري · <a href="https://t.me/alhsaar4" target="_blank" rel="noopener">تيليجرام</a><br>النصوص من alquran.cloud · التلاوات من everyayah.com</footer>
+    <footer>تطوير: أبو عبد الرحمن أحمد الأثري · <a href="https://t.me/alhsaar4" target="_blank" rel="noopener">تيليجرام</a><br>النصوص من alquran.cloud · التلاوات من everyayah.com · توقيت الكلمات من quran-align (CC BY 4.0)</footer>
   </div>
 
   <!-- ========== المقاطع ========== -->
@@ -992,7 +1011,7 @@ const DEFAULTS = {
   aspect:"16:9", position:"center",
   cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6",
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
-  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig"
+  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true
 };
 let S = Object.assign({}, DEFAULTS);
 try { const saved = JSON.parse(localStorage.getItem("qc_settings")||"null"); if (saved && typeof saved==="object") for (const k in DEFAULTS) if (k in saved && typeof saved[k]===typeof DEFAULTS[k]) S[k]=saved[k]; } catch(e){}
@@ -1231,7 +1250,7 @@ function buildItemTexts(list){
 }
 function projectKey(){
   if (S.pubSource==="chroma") return JSON.stringify(["chroma", chromaFileKey]);
-  return JSON.stringify([S.autoSplit?1:0,S.timedId|0,S.continuous!==false,S.surah,S.from,S.to,S.audioMode,S.reciter,S.customFolder,S.addBasmala,S.tafsir,S.trans, S.audioMode==="upload"?[uploadName,segments.map(s=>[s.start,s.end])]:0]);
+  return JSON.stringify([S.autoSplit?1:0,S.precise!==false?1:0,cutsVer,S.timedId|0,S.continuous!==false,S.surah,S.from,S.to,S.audioMode,S.reciter,S.customFolder,S.addBasmala,S.tafsir,S.trans, S.audioMode==="upload"?[uploadName,segments.map(s=>[s.start,s.end])]:0]);
 }
 async function altAudioUrls(edition, surah){
   const key = "alt|"+edition+"|"+surah;
@@ -1525,7 +1544,9 @@ async function prepare(){
     let items=[], plan=[], total=0;
     let contNote = "";
     const useTimed = !!S.timedId && !(S.customFolder||"").trim();
-    if (S.audioMode==="reciter" && (useTimed || S.continuous!==false) && !(S.customFolder||"").trim()){
+    const precise = preciseOn();
+    if (precise) contNote = " — تقسيم دقيق";
+    if (S.audioMode==="reciter" && !precise && (useTimed || S.continuous!==false) && !(S.customFolder||"").trim()){
       try { const c = await buildContinuous(RECITERS[S.reciter]||RECITERS[0], txt, list, useTimed ? S.timedId : null); items = c.items; plan = c.plan; total = c.total; contNote = " — تلاوة متصلة"; }
       catch(e){ console.warn("continuous:", e);
         if (useTimed && S.timedNoAyah) throw new Error("تعذّر تحميل التلاوة المتصلة لهذا القارئ. تأكد من الإنترنت أو اختر قارئاً من قسم «آية بآية». [السبب: "+String(e && e.message || e).slice(0,90)+"]");
@@ -1539,11 +1560,14 @@ async function prepare(){
       const bufs = new Array(jobs.length); let done=0, next=0;
       const worker = async ()=>{ while(next<jobs.length){ const i=next++; bufs[i]=await loadAyahAudio(jobs[i].s, jobs[i].a); done++; setStatus("جاري تحميل التلاوة… "+done+" / "+jobs.length); } };
       await Promise.all([worker(),worker(),worker(),worker()]);
+      const wtd = precise ? await loadWT((RECITERS[S.reciter]||RECITERS[0]).folder, S.surah) : null;
       // قصّ الصمت من أول كل ملف وآخره حتى تتصل الآيات بلا انقطاع
       let t = 0.4; // الآيات تتداخل بتلاشٍ متساوي القدرة (XF) بلا أي صمت بينها
       jobs.forEach((j,i)=>{ const b=bufs[i]; const tr=trimOf(b); const d=tr.end-tr.start;
         plan.push({buffer:b, at:t, offset:tr.start, dur:d});
-        items.push({kind:j.kind, num:j.kind==="ayah"?j.num:null, verse:j.verse, tafsir:j.tafsir, trans:j.trans, start:t, end:t+d});
+        const item = {kind:j.kind, num:j.kind==="ayah"?j.num:null, verse:j.verse, tafsir:j.tafsir, trans:j.trans, start:t, end:t+d};
+        if (wtd && j.kind==="ayah"){ const ww = wtWords(wtd[j.num], realCount(wordsOf(j.verse))); if (ww) item.wt = ww.map(x=>[clamp(t+x[0]-tr.start, t, t+d), clamp(t+x[1]-tr.start, t, t+d)]); }
+        items.push(item);
         t += d - XF; });
       total = t + XF + 0.7;
     } else {
@@ -1560,8 +1584,9 @@ async function prepare(){
       plan.push({buffer:uploadBuf, at:0, offset:clipStart, dur:total});
     }
     plan = [{buffer: renderPlan(plan, total), at:0, offset:0, dur:total}];
-    if (S.autoSplit && S.audioMode==="reciter" && S.pubSource!=="chroma") items = autoSplitItems(items, plan[0].buffer);
-    project = {key, items, plan, total};
+    let base = null;
+    if (S.audioMode==="reciter" && S.pubSource!=="chroma"){ base = items; items = splitAll(base, plan[0].buffer); }
+    project = {key, items, plan, total, base};
     layoutCache.clear();
     setStatus("جاهز ✓ — "+items.length+" مقطع، المدة "+fmt(total)+contNote, "ok");
     updateTime(0);
@@ -1864,6 +1889,7 @@ function stopPreview(){
 }
 function invalidate(){
   if (playing) stopPreview();
+  { const cb = $("cutBody"); if (cb && cb.style.display!=="none"){ cb.style.display = "none"; cb.innerHTML = ""; $("cutOpen").textContent = "فتح محرر التقسيم"; } }
   project = null; layoutCache.clear(); seekPos = 0;
   renderStill(); updateTime(0);
 }
@@ -2554,6 +2580,176 @@ function autoSplitItems(items, buf){
     for (let k=0;k<n;k++) out.push({kind:it.kind, num:k===n-1 ? it.num : null, verse:W.slice(bw[k], bw[k+1]).join(" "), tafsir:T.slice(bt[k], bt[k+1]).join(" "), trans:R.slice(br[k], br[k+1]).join(" "), start:pts[k], end:pts[k+1], part:k+1, parts:n});
   }
   return out;
+}
+/* ===== التقسيم الدقيق ومحرر التقسيم =====
+   توقيت الكلمات من مشروع cpfair/quran-align (رخصة CC BY 4.0) لملفات everyayah آيةً بآية */
+const WT_FOLDERS = new Set(["Alafasy_128kbps","Abdurrahmaan_As-Sudais_192kbps","Saood_ash-Shuraym_128kbps","Abu_Bakr_Ash-Shaatree_128kbps","Hani_Rifai_192kbps","Minshawy_Murattal_128kbps","Mohammad_al_Tablaway_128kbps","Abdul_Basit_Mujawwad_128kbps","Abdul_Basit_Murattal_192kbps","Husary_128kbps"]);
+const wtCache = new Map();
+function wtAvail(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.audioMode==="reciter" && !S.timedId && !(S.customFolder||"").trim() && WT_FOLDERS.has(rec.folder); }
+function preciseOn(){ return S.precise!==false && wtAvail(); }
+async function loadWT(folder, surah){
+  const k = folder+"|"+surah; if (wtCache.has(k)) return wtCache.get(k);
+  let d = {};
+  try { const r = await fetch("timings/"+folder+"/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
+  wtCache.set(k, d); return d;
+}
+function isNumTok(w){ return /^[٠-٩۰-۹0-9۝]+$/.test(w||""); }
+function realCount(W){ return W.length - (W.length && isNumTok(W[W.length-1]) ? 1 : 0); }
+/* يحوّل بيانات الآية إلى [بداية، نهاية] لكل كلمة بالثواني داخل الملف، أو null إن لم تطابق عدد الكلمات */
+function wtWords(flat, n){
+  if (!flat || !flat.length || n<1) return null;
+  const out = []; let ws = 0;
+  for (let k=0;k+2<flat.length;k+=3){
+    const we = flat[k], s = flat[k+1]/100, e = flat[k+2]/100;
+    if (we<=ws || we>n || e<s) return null;
+    const c = we-ws; for (let j=0;j<c;j++) out.push([s+(e-s)*j/c, s+(e-s)*(j+1)/c]);
+    ws = we;
+  }
+  return out.length===n ? out : null;
+}
+let CUTS = {}; try { CUTS = JSON.parse(localStorage.getItem("qc_cuts")||"{}") || {}; } catch(e){ CUTS = {}; }
+let cutsVer = 0;
+function saveCuts(){ try { localStorage.setItem("qc_cuts", JSON.stringify(CUTS)); } catch(e){} }
+function recKey(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn()) ? "|c" : ""); }
+function cutKey(num){ return recKey()+"|"+S.surah+"|"+num; }
+function itemPauses(it, buf){ if (!it._ps){ try { it._ps = realPauses(it.start, it.end, buf); } catch(e){ it._ps = []; } } return it._ps; }
+/* زمن القصّ بعد الكلمة i: من توقيت الكلمات إن وُجد، وإلا تقدير بحسب طول الكلمات مع الالتصاق بأقرب وقفة حقيقية */
+function cutTime(it, W, n, i, buf){
+  if (it.wt) return it.wt[i+1][0] - 0.05;
+  const ps = itemPauses(it, buf);
+  const cum = [0]; for (let k=0;k<n;k++) cum.push(cum[k] + wordWeight(W[k]));
+  const sil = ps.reduce((x,p)=>x+(p.e-p.s),0), voiced = Math.max(0.1, it.end-it.start-sil);
+  const target = (cum[i+1]/(cum[n]||1))*voiced;
+  let acc = 0, prev = it.start, t = null, best = null, bd = Infinity;
+  for (const p of ps){
+    const seg = p.s-prev;
+    if (t==null && acc+seg >= target) t = prev + (target-acc);
+    acc += seg; prev = p.e;
+    const d = Math.abs(acc-target); if (d < bd){ bd = d; best = p; }
+  }
+  if (t==null) t = prev + (target-acc);
+  if (best && bd < Math.max(0.6, voiced*0.08)) t = Math.max(best.s, best.e-0.12);
+  return t;
+}
+/* القصّ التلقائي الدقيق: حيث يقف القارئ فعلاً، وعند علامات الوقف في المصحف */
+function autoCutsWT(it, W, n, buf){
+  const cuts = new Map();
+  for (const p of itemPauses(it, buf)){
+    let bi = -1, bd = 0.6;
+    for (let i=0;i<n-1;i++){ const d = Math.abs(it.wt[i+1][0]-p.e); if (d < bd){ bd = d; bi = i; } }
+    if (bi>=0) cuts.set(bi, {i:bi, t:Math.max(p.s, p.e-0.12), hard:true});
+  }
+  for (let i=0;i<n-1;i++) if (!cuts.has(i) && /[ۖۗۘۚۛ]/.test(W[i])) cuts.set(i, {i, t:it.wt[i+1][0]-0.05, hard:false});
+  let list = [...cuts.values()].sort((a,b)=>a.i-b.i);
+  for (let guard=0; guard<50; guard++){
+    const ts = [it.start, ...list.map(c=>c.t), it.end];
+    let k = -1; for (let j=0;j<ts.length-1;j++) if (ts[j+1]-ts[j] < 1.2){ k = j; break; }
+    if (k<0 || !list.length) break;
+    const a = k-1, b = k;            // القصّان المحيطان بالقطعة القصيرة
+    let drop = (b<list.length && !list[b].hard) ? b : (a>=0 && !list[a].hard) ? a : (b<list.length ? b : a);
+    list.splice(drop, 1);
+  }
+  return list;
+}
+function piecesOf(it, W, n, cuts){
+  if (!cuts.length) return [Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt})];
+  const m = cuts.length+1, bi = [0, ...cuts.map(c=>c.i+1), n], ts = [it.start, ...cuts.map(c=>c.t), it.end];
+  const dur = Math.max(0.1, it.end-it.start), fr = cuts.map(c=>clamp((c.t-it.start)/dur, 0.01, 0.99));
+  const T = wordsOf(it.tafsir), R = wordsOf(it.trans), bt = textBounds(T, fr), br = textBounds(R, fr);
+  const out = [];
+  for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
+    verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
+    tafsir:T.slice(bt[k], bt[k+1]).join(" "), trans:R.slice(br[k], br[k+1]).join(" "),
+    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], wtOk:!!it.wt});
+  return out;
+}
+function splitAll(items, buf){
+  const out = [];
+  for (const it of items){
+    if (it.kind!=="ayah"){ out.push(it); continue; }
+    const W = wordsOf(it.verse), n = realCount(W), ov = CUTS[cutKey(it.num)];
+    if (ov && Array.isArray(ov.c)){
+      const idx = [...new Set(ov.c)].filter(i=>i>=0 && i<n-1).sort((a,b)=>a-b);
+      const cuts = idx.map(i=>({i, t:cutTime(it, W, n, i, buf) + ((ov.n && +ov.n[i]) || 0)}));
+      let prev = it.start;
+      for (const c of cuts){ c.t = clamp(c.t, prev+0.25, it.end-0.25); prev = c.t; }
+      out.push(...piecesOf(it, W, n, cuts.filter((c,k)=>k===0 || c.t > cuts[k-1].t)));
+    } else if (S.autoSplit && it.wt){
+      out.push(...piecesOf(it, W, n, autoCutsWT(it, W, n, buf)));
+    } else if (S.autoSplit){
+      let w = 0;
+      for (const p of autoSplitItems([it], buf)){ const c = realCount(wordsOf(p.verse)); p.an = it.num; p.w0 = w; p.w1 = w+c; w += c; out.push(p); }
+    } else out.push(Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt}));
+  }
+  return out;
+}
+/* ---------- المحرر ---------- */
+let cutPlayTok = 0;
+async function cutPlayAt(t, len){
+  const tok = ++cutPlayTok;
+  if (playing) stopPreview();
+  seekPos = Math.max(0, t); await togglePlay();
+  setTimeout(()=>{ if (tok===cutPlayTok && playing) stopPreview(); }, (len||3.5)*1000);
+}
+function cutBaseOf(an){ return project && project.base ? project.base.find(x=>x.kind==="ayah" && x.num===an) : null; }
+function cutCurrent(an){ const ps = project.items.filter(p=>p.kind==="ayah" && p.an===an); return ps.slice(0,-1).map(p=>({i:p.w1-1, t:p.end})); }
+function cutMaterialize(an){
+  const k = cutKey(an); if (CUTS[k] && Array.isArray(CUTS[k].c)) { CUTS[k].n = CUTS[k].n || {}; return CUTS[k]; }
+  const base = cutBaseOf(an), W = wordsOf(base.verse), n = realCount(W), buf = project.plan[0].buffer, ov = {c:[], n:{}};
+  for (const c of cutCurrent(an)){ ov.c.push(c.i); const d = c.t - cutTime(base, W, n, c.i, buf); if (Math.abs(d) > 0.005) ov.n[c.i] = +d.toFixed(2); }
+  return (CUTS[k] = ov);
+}
+function cutsChanged(){
+  cutsVer++; saveCuts();
+  if (project && project.base){
+    if (playing) stopPreview();
+    project.items = splitAll(project.base, project.plan[0].buffer); project.key = projectKey();
+    layoutCache.clear(); renderStill();
+  } else invalidate();
+  cutRender();
+}
+function cutToggle(an, i){ const ov = cutMaterialize(an); if (ov.c.includes(i)){ ov.c = ov.c.filter(x=>x!==i); delete ov.n[i]; } else ov.c.push(i); cutsChanged(); }
+function cutNudge(an, i, d){ const ov = cutMaterialize(an); ov.n[i] = +(((+ov.n[i])||0) + d).toFixed(2); cutsChanged(); const c = cutCurrent(an).find(x=>x.i===i); if (c) cutPlayAt(c.t-1.2, 2.6); }
+function cutReset(an){ delete CUTS[cutKey(an)]; cutsChanged(); }
+async function cutRender(){
+  const body = $("cutBody"); if (!body || body.style.display==="none") return;
+  if (S.audioMode!=="reciter"){ body.innerHTML = '<div class="hint">هذا المحرر للقارئ من القائمة. للصوت الذي ترفعه أنت استخدم محرر التوقيت في قسم «صوت أو فيديو من عندي».</div>'; return; }
+  if (!project){ body.innerHTML = '<div class="hint">جاري تحميل التلاوة…</div>'; }
+  let pr; try { pr = await prepare(); } catch(e){ body.innerHTML = ""; showError(e); return; }
+  if (!pr.base){ body.innerHTML = ""; return; }
+  const sc = window.scrollY;
+  body.innerHTML = "";
+  const exact = pr.items.some(x=>x.wtOk);
+  const note = document.createElement("div"); note.className = "hint"; note.style.margin = "0 0 10px";
+  note.textContent = exact ? "✓ هذا القارئ له توقيت دقيق لكل كلمة: القصّ يقع عند بداية الكلمة تماماً." : "هذا القارئ بلا توقيت للكلمات: موضع القصّ تقديري. اضغط ▶ لتسمعه، وقدّمه أو أخّره بزرّي − و +.";
+  body.appendChild(note);
+  for (const base of pr.base){
+    if (base.kind!=="ayah") continue;
+    const an = base.num, W = wordsOf(base.verse), n = realCount(W), cuts = cutCurrent(an), on = new Map(cuts.map(c=>[c.i, c]));
+    const box = document.createElement("div"); box.className = "cutAyah";
+    const head = document.createElement("div"); head.className = "cutHead";
+    const ttl = document.createElement("span"); ttl.textContent = "الآية " + toAr(an) + (cuts.length ? " — " + toAr(cuts.length+1) + " قطع" : "");
+    const sp = document.createElement("span"); sp.className = "sp";
+    const pl = document.createElement("button"); pl.className = "btn small"; pl.textContent = "▶"; pl.style.cssText = "flex:none;width:44px;padding:0"; pl.onclick = ()=>cutPlayAt(Math.max(0, base.start-0.1), base.end-base.start+0.4);
+    head.append(ttl, sp, pl);
+    if (CUTS[cutKey(an)]){ const rs = document.createElement("button"); rs.className = "btn small"; rs.textContent = "إرجاع التلقائي"; rs.style.flex = "none"; rs.onclick = ()=>cutReset(an); head.appendChild(rs); }
+    box.appendChild(head);
+    const row = document.createElement("div"); row.className = "cutWords";
+    for (let j=0;j<n;j++){
+      const w = document.createElement("span"); w.className = "w"; w.textContent = W[j]; row.appendChild(w);
+      if (j<n-1){ const g = document.createElement("button"); g.className = "g" + (on.has(j) ? " on" : ""); g.setAttribute("aria-label", on.has(j) ? "إلغاء القصّ هنا" : "قصّ هنا"); g.onclick = ()=>cutToggle(an, j); row.appendChild(g); }
+    }
+    box.appendChild(row);
+    for (const c of cuts){
+      const r = document.createElement("div"); r.className = "cutRow";
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = "القصّ بعد «" + W[c.i].replace(/[ۖ-ۛ]/g,"") + "» عند " + (c.t-base.start).toFixed(1) + " ث";
+      const mk = (txt, lab, fn)=>{ const b = document.createElement("button"); b.textContent = txt; b.setAttribute("aria-label", lab); b.onclick = fn; return b; };
+      r.append(nm, mk("−", "تقديم القصّ عُشر ثانية", ()=>cutNudge(an, c.i, -0.1)), mk("+", "تأخير القصّ عُشر ثانية", ()=>cutNudge(an, c.i, 0.1)), mk("▶", "سماع موضع القصّ", ()=>cutPlayAt(c.t-1.2, 2.6)));
+      box.appendChild(r);
+    }
+    body.appendChild(box);
+  }
+  window.scrollTo(0, sc);
 }
 /* يحوّل المقاطع إلى عناصر الفيديو: كل جزء يأخذ نصيبه من الكلمات بحسب زمنه */
 function buildUploadItems(all, clipStart){
@@ -3247,7 +3443,7 @@ function syncUI(){
   $("fromAyah").max = n; $("toAyah").max = n;
   $("fromAyah").value = S.from; $("toAyah").value = S.to;
   syncReciterSel(); $("customFolder").value = S.customFolder;
-  $("continuous").checked = S.continuous!==false; $("autoSplit").checked = !!S.autoSplit; $("fastExport").checked = S.fastExport!==false;
+  $("continuous").checked = S.continuous!==false; $("autoSplit").checked = !!S.autoSplit; $("precise").checked = S.precise!==false; $("fastExport").checked = S.fastExport!==false;
   $("addBasmala").checked = S.addBasmala; $("hasIstiadha").checked = S.hasIstiadha; $("hasBasmala").checked = S.hasBasmala;
   syncSeg("audioMode", S.audioMode);
   $("reciterBox").style.display = S.audioMode==="reciter" ? "" : "none";
@@ -3479,6 +3675,8 @@ $("dlReciter").addEventListener("click", ()=>{
 });
 $("fastExport").addEventListener("change", ()=>{ S.fastExport = $("fastExport").checked; saveSettings(); });
 $("autoSplit").addEventListener("change", ()=>{ S.autoSplit = $("autoSplit").checked; saveSettings(); invalidate(); });
+$("precise").addEventListener("change", ()=>{ S.precise = $("precise").checked; saveSettings(); invalidate(); });
+$("cutOpen").addEventListener("click", ()=>{ const cb = $("cutBody"), open = cb.style.display==="none"; cb.style.display = open ? "" : "none"; $("cutOpen").textContent = open ? "إغلاق المحرر" : "فتح محرر التقسيم"; if (open) cutRender(); else cb.innerHTML = ""; });
 $("continuous").addEventListener("change", ()=>{ S.continuous = $("continuous").checked; saveSettings(); invalidate(); });
 $("hasIstiadha").addEventListener("change", ()=>{ S.hasIstiadha = $("hasIstiadha").checked; saveSettings(); onRangeChange(); });
 $("hasBasmala").addEventListener("change", ()=>{ S.hasBasmala = $("hasBasmala").checked; saveSettings(); onRangeChange(); });
