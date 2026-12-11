@@ -20,6 +20,8 @@
 @font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Bold.ttf) format("truetype");font-weight:700 800;font-display:swap}
 @font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Poppins";src:url(fonts/Poppins-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Share Tech Mono";src:url(fonts/ShareTechMono-Regular.ttf) format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Michroma";src:url(fonts/Michroma-Regular.ttf) format("truetype");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Amiri";src:url(fonts/Amiri-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Amiri";src:url(fonts/Amiri-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 
@@ -530,6 +532,16 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
   <!-- ========== النصوص ========== -->
   <div class="panel" id="p-text">
     <div class="card">
+      <h3>النموذج</h3>
+      <div class="seg" id="template" style="flex-wrap:wrap">
+        <button data-v="orig" class="on">الأصلي</button>
+        <button data-v="mono">سوداء بترجمة</button>
+        <button data-v="caps">سوداء بحروف كبيرة</button>
+        <button data-v="plain">سوداء بلا ترجمة</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">النماذج السوداء: الآية وحدها على شاشة سوداء، وكل وقفة للقارئ في شاشة مستقلة.</p>
+    </div>
+    <div class="card">
       <h3>ماذا يظهر في الفيديو؟</h3>
       <div class="chips">
         <button class="chip on" data-toggle="showTafsir">التفسير</button>
@@ -626,6 +638,8 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
       <label class="f">خط الترجمة</label>
       <select id="fTrans">
         <option value="Poppins">Poppins</option>
+        <option value="Share Tech Mono">خط الآلة الكاتبة (مثل الكرومات)</option>
+        <option value="Michroma">حروف كبيرة عريضة (مثل الكرومات)</option>
         <option value="Inter">Inter</option>
         <option value="Amiri">Amiri</option>
       </select>
@@ -978,7 +992,7 @@ const DEFAULTS = {
   aspect:"16:9", position:"center",
   cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6",
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
-  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true
+  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig"
 };
 let S = Object.assign({}, DEFAULTS);
 try { const saved = JSON.parse(localStorage.getItem("qc_settings")||"null"); if (saved && typeof saved==="object") for (const k in DEFAULTS) if (k in saved && typeof saved[k]===typeof DEFAULTS[k]) S[k]=saved[k]; } catch(e){}
@@ -1629,7 +1643,7 @@ function getLayout(ctx, item, W, H){
   let trans = null;
   if (S.showTrans && item.trans){
     ctx.direction = transRtl ? "rtl" : "ltr";
-    trans = fitBlock(ctx, item.trans, maxW, S.sTrans*unit, 0.75, portrait?5:3, "500", transRtl ? "Noto Naskh Arabic" : S.fTrans, "sans-serif");
+    trans = fitBlock(ctx, (!transRtl && S.fTrans==="Michroma") ? item.trans.toUpperCase() : item.trans, maxW, S.sTrans*unit*((!transRtl && S.fTrans==="Michroma") ? 0.72 : 1), 0.75, portrait?5:3, "500", transRtl ? "Noto Naskh Arabic" : S.fTrans, "sans-serif");
   }
   L = {verse, tafsir, trans, transRtl, unit};
   layoutCache.set(key, L);
@@ -3241,7 +3255,7 @@ function syncUI(){
   document.querySelectorAll("[data-toggle]").forEach(c=>c.classList.toggle("on", !!S[c.dataset.toggle]));
   $("tafsirSel").value = S.tafsir;
   $("transSel").value = S.trans;
-  syncSeg("aspect", S.aspect); syncSeg("position", S.position); syncSeg("quality", S.quality);
+  syncSeg("aspect", S.aspect); syncSeg("position", S.position); syncSeg("template", S.template||"orig"); syncSeg("quality", S.quality);
   for (const k of ["cBg","cVerse","cTafsir","cTrans"]) $(k).value = S[k];
   document.querySelectorAll("#bgPresets .preset").forEach(p=>p.classList.toggle("on", p.dataset.c.toLowerCase()===S.cBg.toLowerCase()));
   for (const k of ["fVerse","fTafsir","fTrans"]) $(k).value = S[k];
@@ -3475,6 +3489,13 @@ bindSeg("aspect","aspect", ()=>{ syncUI(); layoutCache.clear(); if (!playing) re
 bindSeg("pubAspect","aspect", ()=>{ syncUI(); layoutCache.clear(); if (!playing) renderStill(); else sizePreview(); });
 bindSeg("pubSource","pubSource", ()=>{ syncUI(); invalidate(); });
 bindSeg("position","position", ()=>{ if (!playing) renderStill(); });
+const TEMPLATES = {
+  orig:  {showTafsir:true,  showTrans:true,  fTrans:"Poppins",         sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", fVerse:"KFGQPC Hafs"},
+  mono:  {showTafsir:false, showTrans:true,  fTrans:"Share Tech Mono", sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true},
+  caps:  {showTafsir:false, showTrans:true,  fTrans:"Michroma",        sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true},
+  plain: {showTafsir:false, showTrans:false, cBg:"#000000", cVerse:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true}
+};
+bindSeg("template","template", async ()=>{ Object.assign(S, TEMPLATES[S.template]||{}); saveSettings(); syncUI(); invalidate(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill(); });
 bindSeg("quality","quality");
 for (const k of ["cBg","cVerse","cTafsir","cTrans"]) $(k).addEventListener("input", ()=>{ S[k]=$(k).value; saveSettings(); if (k==="cBg") syncUI(); if (!playing) renderStill(); });
 document.querySelectorAll("#bgPresets .preset").forEach(p=>p.addEventListener("click", ()=>{ S.cBg=p.dataset.c; saveSettings(); syncUI(); if (!playing) renderStill(); }));
