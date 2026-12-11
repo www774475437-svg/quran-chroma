@@ -1,6 +1,10 @@
 name: جلب نصوص المطابقة
 on:
   workflow_dispatch:
+    inputs:
+      cleanup:
+        description: حذف الفرع المؤقت فقط
+        default: "no"
 permissions:
   contents: write
 jobs:
@@ -8,8 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tool/fetch_texts.py
+      - name: حذف الفرع المؤقت
+        if: inputs.cleanup == 'yes'
+        run: git push origin --delete tmp-texts || true
+      - if: inputs.cleanup != 'yes'
+        run: python3 tool/fetch_texts.py
       - name: حفظ مؤقت في فرع جانبي
+        if: inputs.cleanup != 'yes'
         run: |
           mkdir /tmp/b && cp -r out /tmp/b/ && cd /tmp/b
           git init -q -b tmp-texts
