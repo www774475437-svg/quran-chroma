@@ -648,6 +648,17 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 .dvAdd input{flex:1;margin:0}
 .dvAdd button{flex:none;width:auto;margin:0}
 #devPanel .card{border-radius:22px}
+.cxUR{display:none}
+@media (max-width:979px){
+  body.ed[data-tab="p-ayat"] .skipBtn{display:none}
+  body.ed[data-tab="p-ayat"] .cxUR{display:flex;gap:10px;position:absolute;right:14px;top:50%;transform:translateY(-50%)}
+  body.ed[data-tab="p-ayat"] .controls{position:relative;min-height:48px}
+  body.ed[data-tab="p-ayat"] .controls .time{left:14px;right:auto;top:50%;transform:translateY(-50%)}
+  .cxUR button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .cxUR button svg{width:20px;height:20px}
+  .cxUR button:disabled{opacity:.3}
+  .cxUR button:not(:disabled):active{transform:scale(.9)}
+}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -4372,6 +4383,23 @@ function cxPeaks(){
   if (mx>0) for (let i=0;i<N;i++) pk[i] = Math.sqrt(pk[i]/mx);
   CX.peaks = pk; CX.peaksKey = pr.key; return pk;
 }
+/* مواضع وقوف القارئ في التلاوة كلها (سكتات أطول من ثلث ثانية) تُعلَّم على الموجة */
+function cxStops(){
+  const pr = project; if (!pr || !pr.plan || !pr.plan[0] || !pr.plan[0].buffer) return [];
+  if (CX.stopsKey===pr.key && CX.stops) return CX.stops;
+  const b = pr.plan[0].buffer, ch = b.getChannelData(0), sr = b.sampleRate, W = Math.max(1, Math.round(0.02*sr)), st = Math.max(1, Math.floor(W/40));
+  const env = []; for (let i=0; i+W<=ch.length; i+=W){ let e = 0, n = 0; for (let k=0;k<W;k+=st){ const v = ch[i+k]; e += v*v; n++; } env.push(Math.sqrt(e/n)); }
+  const out = []; const L = env.length;
+  if (L > 50){
+    const ref = env.slice().sort((x,y)=>x-y)[Math.floor(L*0.9)] || 0, thr = ref*0.07, minLen = Math.round(0.32/0.02);
+    let a = -1;
+    for (let j=0;j<=L;j++){
+      const q = j<L && env[j] < thr;
+      if (q && a<0) a = j; else if (!q && a>=0){ if (j-a >= minLen && a > 5 && j < L-5) out.push({s:a*0.02, e:j*0.02}); a = -1; }
+    }
+  }
+  CX.stops = out; CX.stopsKey = pr.key; return out;
+}
 function cxFit(g, text, maxW){
   if (!text || maxW < 14) return "";
   if (g.measureText(text).width <= maxW) return text;
@@ -4458,6 +4486,14 @@ function cxDraw(){
       const h = Math.max(1, m*amp); g.fillRect(x, mid - h/2, 1.4, h);
     }
   }
+  // علامات الوقف: حيث سكت القارئ (شريط ذهبي خفيف ومثلث صغير فوق الموجة)
+  for (const p of cxStops()){
+    if (p.e < tMin || p.s > tMax) continue;
+    const xs = cxX(p.e, c), xe = cxX(p.s, c), mx = (xs + xe)/2;
+    g.fillStyle = light ? "rgba(166,124,46,.20)" : "rgba(212,173,90,.20)"; g.fillRect(xs, L.yW, Math.max(2, xe - xs), L.hw);
+    g.fillStyle = light ? "#a67c2e" : "#d4ad5a"; g.beginPath(); g.moveTo(mx - 5, L.yW - 1); g.lineTo(mx + 5, L.yW - 1); g.lineTo(mx, L.yW + 6); g.closePath(); g.fill();
+    if (xe - xs > 26){ g.font = "700 9.5px system-ui, sans-serif"; g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("وقف", mx, L.yW + L.hw/2); }
+  }
   // الفواصل بين عبارات الآية الواحدة: مقبض أبيض يُسحب
   CX.handles = [];
   for (let k=0;k<items.length-1;k++){
@@ -4540,7 +4576,7 @@ cxCv.addEventListener("pointermove", e=>{
     let t = clamp(d.t0 - dx/CX.pps, d.min, d.max), snapped = null;
     const base = cutBaseOf(d.an);
     if (base){
-      const cands = cxPauses(base).map(p=>Math.max(p.s, p.e - 0.12));
+      const cands = cxPauses(base).map(p=>Math.max(p.s, p.e - 0.12)).concat(cxStops().filter(p=>p.e > base.start && p.s < base.end).map(p=>Math.max(p.s, p.e - 0.12)));
       if (base.wt) for (let j=1;j<base.wt.length;j++) cands.push(base.wt[j][0] - 0.05);
       for (const ct of cands) if (Math.abs(ct - t)*CX.pps < 9){ snapped = ct; break; }
     }
@@ -4568,6 +4604,11 @@ cxCv.addEventListener("pointerup", cxUp); cxCv.addEventListener("pointercancel",
 cxCv.addEventListener("wheel", e=>{ e.preventDefault(); if (e.ctrlKey){ CX.pps = clamp(CX.pps*(e.deltaY < 0 ? 1.12 : 1/1.12), 12, 640); CX.dirty = true; } else { if (playing) stopPreview(); cxSetView(CX.tView + (e.deltaX || e.deltaY)/CX.pps); } }, {passive:false});
 function cxTap(x, y){
   const c = cxWrap.clientWidth/2, t = cxT(x, c), L = cxLanes(cxWrap.clientHeight, project);
+  // ضغطة على علامة وقف في الموجة: ينتقل الخط إلى موضع الوقف، فيكون التقسيم هناك بضغطة واحدة
+  if (y >= L.yW - 8 && y <= L.yW + L.hw + 4){
+    const st = cxStops().find(p=>{ const a = cxX(p.e, c) - 10, b = cxX(p.s, c) + 10; return x >= a && x <= b; });
+    if (st){ if (playing) stopPreview(); CX.sel = null; cxSetView(Math.max(st.s, st.e - 0.12)); CX.actsKey = ""; try{ navigator.vibrate && navigator.vibrate(5); }catch(e){} return; }
+  }
   const k = project.items.findIndex(it=>t >= it.start && t < it.end);
   if (k >= 0 && y >= L.top - 4){
     const it = project.items[k];
@@ -4664,6 +4705,41 @@ function cxLoop(){
 requestAnimationFrame(cxLoop);
 /* أرقام الوقت تُحدَّث عشر مرات في الثانية فقط بدل كل إطار، لتخفيف التقطّع */
 { const _ut = updateTime; let lastT = 0, lastV = -1; updateTime = function(t){ const now = performance.now(), v = Math.round(t*10); if (v === lastV && now - lastT < 250) return; if (playing && now - lastT < 90) return; lastT = now; lastV = v; _ut(t); }; }
+/* ----- إرجاع وإعادة (مثل كاب كت): كل تقسيم أو سحب فاصل أو تغيير في التصميم يُحفظ خطوة، فترجع إليه أو تعيده ----- */
+const HIST = {st:[], i:-1, busy:false};
+const HIST_BIG = ["surah","from","to","reciter","audioMode","customFolder","timedId","continuous","tafsir","trans","showTafsir","showTrans","autoSplit"];
+function histSnap(){ const o = {c:CUTS, s:{}}; for (const k of TPL_KEYS.concat(HIST_BIG)) o.s[k] = S[k]; return JSON.stringify(o); }
+function histPush(){
+  if (HIST.busy) return; let j; try{ j = histSnap(); }catch(e){ return; }
+  if (HIST.st[HIST.i] === j) return;
+  HIST.st = HIST.st.slice(0, HIST.i+1); HIST.st.push(j); if (HIST.st.length > 80) HIST.st.shift(); HIST.i = HIST.st.length-1; urPaint();
+}
+function histGo(d){
+  const j = HIST.st[HIST.i + d]; if (!j) return;
+  if (playing) stopPreview();
+  HIST.i += d; HIST.busy = true;
+  try{
+    const o = JSON.parse(j), before = {}; for (const k of HIST_BIG) before[k] = S[k];
+    CUTS = o.c || {}; saveCuts(); cutsVer++;
+    Object.assign(S, o.s); saveSettings(); try{ syncUI(); }catch(e){}
+    const big = HIST_BIG.some(k=>JSON.stringify(before[k]) !== JSON.stringify(S[k]));
+    layoutCache.clear();
+    if (big) invalidate();
+    else { if (project && project.base){ project.items = splitAll(project.base, project.plan[0].buffer); project.key = projectKey(); } renderStill(); }
+    CX.sel = null; CX.actsKey = ""; CX.dirty = true; paintSum(true);
+    try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}
+  }finally{ HIST.busy = false; urPaint(); }
+}
+function urPaint(){ const u = $("urUndo"), r = $("urRedo"); if (!u) return; u.disabled = HIST.i <= 0; r.disabled = HIST.i >= HIST.st.length-1; }
+{
+  const ctl = document.querySelector(".stage .controls");
+  const box = document.createElement("div"); box.className = "cxUR";
+  box.innerHTML = '<button type="button" id="urUndo" aria-label="تراجع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
+    + '<button type="button" id="urRedo" aria-label="إعادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>';
+  if (ctl) ctl.appendChild(box);
+  $("urUndo").onclick = ()=> histGo(-1); $("urRedo").onclick = ()=> histGo(1);
+  setTimeout(()=>{ histPush(); setInterval(()=>{ if (!CX.drag) histPush(); }, 600); }, 1500);
+}
 /* المراقبة: الملخص في الأعلى */
 function edTick(){
   if (!document.body.classList.contains("ed")) return;

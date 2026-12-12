@@ -4,7 +4,7 @@ on:
     inputs:
       editions:
         description: الإصدارات
-        default: "ar.muyassar,en.sahih"
+        default: "auto"
   schedule:
     - cron: "17 */3 * * *"
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: تقسيم
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          EDITIONS: ${{ inputs.editions || 'ar.muyassar,en.sahih' }}
+          EDITIONS: ${{ inputs.editions || 'auto' }}
           MINUTES: "42"
         run: python3 tool/ai_align.py
       - name: حفظ النتائج

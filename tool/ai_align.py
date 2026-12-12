@@ -5,11 +5,15 @@ import json, os, re, sys, time, urllib.request, urllib.error
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
 KEY = os.environ.get("GEMINI_API_KEY", "")
-EDITIONS = (os.environ.get("EDITIONS") or "ar.muyassar,en.sahih").split(",")
+GROUPS = [["ar.muyassar", "en.sahih"], ["ar.jalalayn", "en.hilali"], ["en.pickthall", "en.yusufali"], ["fr.hamidullah", "ur.jalandhry"],
+          ["id.indonesian", "tr.diyanet"], ["ru.kuliev", "ms.basmeih"], ["de.bubenheim", "es.cortes"], ["bn.bengali"]]
+_ENV = (os.environ.get("EDITIONS") or "auto").strip()
+EDITIONS = GROUPS[0] if _ENV == "auto" else _ENV.split(",")
 BUDGET = float(os.environ.get("MINUTES", "40")) * 60
 MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]
 ORDER = list(range(78, 115)) + [1] + list(range(2, 78))
 T0 = time.time()
+STOP = False
 
 def http(url, body=None, tries=4, timeout=180):
     for k in range(tries):
@@ -28,10 +32,11 @@ def http(url, body=None, tries=4, timeout=180):
 
 _texts = {}
 def texts(s):
-    if s not in _texts:
+    k = (s, ",".join(EDITIONS))
+    if k not in _texts:
         j = http("https://api.alquran.cloud/v1/surah/%d/editions/%s" % (s, ",".join(EDITIONS)))
-        _texts[s] = {d["edition"]["identifier"]: [a["text"] for a in d["ayahs"]] for d in j["data"]}
-    return _texts[s]
+        _texts[k] = {d["edition"]["identifier"]: [a["text"] for a in d["ayahs"]] for d in j["data"]}
+    return _texts[k]
 
 def app_words(v):
     W = v.replace(" ", " ").split()
@@ -105,7 +110,8 @@ def main():
             except urllib.error.HTTPError as e:
                 if e.code == 429:
                     if mi + 1 < len(MODELS): mi += 1; i -= len(batch); print("switching model:", MODELS[mi]); time.sleep(20); continue
-                    print("daily limit reached; will continue next run"); return done_any
+                    global STOP
+                    STOP = True; print("daily limit reached; will continue next run"); return done_any
                 raise
             except Exception as e:
                 print("batch failed:", s, [b[0] for b in batch], str(e)[:200]); time.sleep(5); continue
@@ -130,4 +136,12 @@ def main():
     print("ALL DONE"); return done_any
 
 if __name__ == "__main__":
-    main()
+    if _ENV != "auto":
+        main()
+    else:
+        # الإصدارات كلها بالترتيب: كل مجموعة تكمل مرورها على القرآن ثم تبدأ التالية، والأخطاء القليلة تُعاد في الدورات اللاحقة
+        for g in GROUPS:
+            EDITIONS = g
+            print("== editions:", ",".join(g))
+            main()
+            if STOP or time.time() - T0 > BUDGET: break
