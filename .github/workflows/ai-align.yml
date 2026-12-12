@@ -1,0 +1,33 @@
+name: تقسيم العبارات بالذكاء الاصطناعي
+on:
+  workflow_dispatch:
+    inputs:
+      editions:
+        description: الإصدارات
+        default: "ar.muyassar,en.sahih"
+  schedule:
+    - cron: "17 */3 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: ai-align
+  cancel-in-progress: false
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: تقسيم
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EDITIONS: ${{ inputs.editions || 'ar.muyassar,en.sahih' }}
+          MINUTES: "42"
+        run: python3 tool/ai_align.py
+      - name: حفظ النتائج
+        if: always()
+        run: |
+          git config user.name "www774475437-svg"
+          git config user.email "www774475437-svg@users.noreply.github.com"
+          git add web/align-ai || true
+          if ! git diff --cached --quiet; then git commit -q -m "تقسيم العبارات بالذكاء الاصطناعي: دفعة جديدة" && git pull -q --rebase && git push -q; fi
