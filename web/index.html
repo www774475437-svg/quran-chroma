@@ -3000,9 +3000,16 @@ async function loadAlign(surah){
 }
 /* جدول المطابقة بالذكاء الاصطناعي لكل إصدار (align-ai/<الإصدار>/<السورة>.json)، وإن لم يوجد فالجدول الآلي القديم */
 const alAiCache = new Map();
+const ALIGN_CLOUD = "https://quran-align.www774475437.workers.dev";
 async function loadAlignAI(ed, surah){
   const k = ed+"|"+surah; if (alAiCache.has(k)) return alAiCache.get(k);
   let d = null; try { const r = await fetch("align-ai/"+ed+"/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
+  /* ما لم يُضمَّن في التطبيق بعد: من خادم التقسيم على Cloudflare، ويُحفظ على الجهاز ليعمل بلا إنترنت */
+  if (!d){
+    const lk = "qc_al_"+k;
+    try { const r = await fetch(ALIGN_CLOUD+"/align-ai/"+ed+"/"+surah+".json"); if (r.ok){ d = await r.json(); try { localStorage.setItem(lk, JSON.stringify(d)); } catch(e){} } } catch(e){}
+    if (!d){ try { d = JSON.parse(localStorage.getItem(lk)||"null"); } catch(e){ d = null; } }
+  }
   alAiCache.set(k, d); return d;
 }
 let attachAlign = async function(items){

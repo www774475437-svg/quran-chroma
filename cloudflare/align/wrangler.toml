@@ -1,0 +1,13 @@
+# تقسيم العبارات بالذكاء الاصطناعي على Cloudflare (بديل عمل GitHub القديم ai-align)
+# المفتاح GEMINI_API_KEY يُوضع كـ Secret في إعدادات الـ Worker.
+name = "quran-align"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[r2_buckets]]
+binding = "ALIGN"
+bucket_name = "quran-audio"

@@ -1,0 +1,218 @@
+// تقسيم العبارات بالذكاء الاصطناعي (Gemini) على Cloudflare.
+// لكل آية، ولكل موضع قصّ بين كلمتين: كم كلمة من التفسير أو الترجمة تخص ما قبله.
+// يعمل كل دقيقة على دفعات صغيرة، ويحفظ النتائج في R2 (align-ai/<الإصدار>/<السورة>.json)
+// بنفس صيغة ملفات التطبيق: لكل آية [عدد كلمات النص، ثم ن-1 حدًّا].
+// يبدأ مما أُنجز سابقًا (ملفات الموقع chromaquran.com)، ويقف عند حدّ Gemini اليومي ثم يكمل وحده.
+//   GET /status                      → كم أُنجز
+//   GET /align-ai/<الإصدار>/<س>.json → النتيجة (يقرؤها التطبيق والموقع)
+
+const SITE = 'https://chromaquran.com';
+const EDITIONS = ['ar.muyassar', 'en.sahih'];
+const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+// يبدأ بما بقي (9–77) ثم يمرّ على البقية ليكمل أي آية فاتت
+const ORDER = [...Array.from({ length: 69 }, (_, i) => 9 + i), ...Array.from({ length: 8 }, (_, i) => 1 + i), ...Array.from({ length: 37 }, (_, i) => 78 + i)];
+const BATCHES_PER_RUN = 3;
+
+const PROMPT = `You align Quran verses with a parallel text (a translation or an Arabic tafsir) phrase by phrase.
+For every verse you get the Arabic words numbered from 0, and for each named text its words numbered from 0.
+For each text return "cuts": exactly n-1 integers (n = number of Arabic words). cuts[k] is the number of words at the start of that text that express Arabic words 0..k, so the rest of the text belongs to Arabic words k+1 onward.
+Rules: cuts are non-decreasing, between 0 and the text's word count. Keep explanatory words, brackets and commentary with the Arabic phrase they explain. When the text reorders meaning, pick the split a careful human editor would pick so each piece reads naturally beside its Arabic phrase. Never split inside [...] or (...).
+Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[cuts...]}}]}`;
+
+const CORS = { 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8' };
+
+function appWords(v) {
+  const W = String(v || '').trim().split(/\s+/).filter(Boolean);
+  if (W.length && /^[٠-٩۰-۹0-9۝]+$/.test(W[W.length - 1])) W.pop();
+  return W;
+}
+
+async function getJSON(env, key) {
+  const o = await env.ALIGN.get(key);
+  return o ? o.json() : null;
+}
+async function putJSON(env, key, obj) {
+  await env.ALIGN.put(key, JSON.stringify(obj), { httpMetadata: { contentType: 'application/json' } });
+}
+
+// ما أُنجز للسورة: من R2، وإلا من ملفات الموقع (ما أُنجز قبل النقل)
+async function loadOut(env, ed, s) {
+  const k = `align-ai/${ed}/${s}.json`;
+  let d = await getJSON(env, k);
+  if (d) return d;
+  try {
+    const r = await fetch(`${SITE}/align-ai/${ed}/${s}.json`);
+    if (r.ok) d = await r.json();
+  } catch (_) {}
+  return d && typeof d === 'object' ? d : {};
+}
+
+function clean(c, n, m) {
+  if (!Array.isArray(c) || c.length !== n - 1) return null;
+  const out = [];
+  let prev = 0;
+  for (const x of c) {
+    if (typeof x !== 'number' || !isFinite(x)) return null;
+    const v = Math.trunc(Math.max(prev, Math.min(m, x)));
+    out.push(v);
+    prev = v;
+  }
+  return out;
+}
+
+async function ask(env, batch, model) {
+  const parts = [];
+  for (const [a, W, T] of batch) {
+    parts.push(`Verse ${a}\nArabic: ${W.map((w, i) => i + ':' + w).join(' ')}`);
+    for (const ed of EDITIONS) parts.push(`${ed}: ${T[ed].map((w, i) => i + ':' + w).join(' ')}`);
+    parts.push('');
+  }
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: PROMPT + '\n\n' + parts.join('\n') }] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
+  };
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+  let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (r.status === 400) {
+    delete body.generationConfig.thinkingConfig;
+    r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  if (r.status === 429) return { limit: true };
+  if (!r.ok) return { error: 'gemini ' + r.status };
+  const j = await r.json();
+  const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+  try {
+    let res = JSON.parse(txt);
+    if (Array.isArray(res)) res = { verses: res };
+    return { res };
+  } catch (_) {
+    return { error: 'bad json' };
+  }
+}
+
+async function runOnce(env) {
+  if (!env.GEMINI_API_KEY) return 'no key';
+  const st = (await getJSON(env, 'align-ai/state.json')) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0 };
+  const now = Date.now();
+  if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
+  if (st.idx >= ORDER.length) return 'all done';
+  st.lockUntil = now + 55000;
+  await putJSON(env, 'align-ai/state.json', st);
+
+  let msg = '';
+  try {
+    // تخطّي السور المكتملة (حتى 6 في الدورة الواحدة)
+    let s, q, outs, todo;
+    for (let hop = 0; ; hop++) {
+      s = ORDER[st.idx];
+      q = await (await fetch(`${SITE}/quran/${s}.json`)).json();
+      outs = {};
+      for (const ed of EDITIONS) outs[ed] = await loadOut(env, ed, s);
+      todo = [];
+      q.forEach((v, i) => {
+        const n = appWords(v).length;
+        if (n >= 2 && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
+      });
+      if (todo.length || hop >= 5) break;
+      st.idx++;
+      if (st.idx >= ORDER.length) break;
+    }
+    if (!todo.length) {
+      msg = 'surah ' + s + ' complete';
+      if (st.idx < ORDER.length && ORDER[st.idx] === s) st.idx++;
+    } else {
+      let i = 0;
+      for (let b = 0; b < BATCHES_PER_RUN && i < todo.length; b++) {
+        // نصوص الإصدارين لهذه الدفعة فقط (أخف على الخادم)
+        const first = todo[i];
+        const batch = [];
+        let words = 0;
+        const lastPossible = Math.min(todo.length, i + 8);
+        const span = todo[lastPossible - 1] - first + 1;
+        const tr = await (await fetch(`https://api.alquran.cloud/v1/surah/${s}/editions/${EDITIONS.join(',')}?offset=${first - 1}&limit=${span}`)).json();
+        const tx = {}; // الإصدار → رقم الآية → النص
+        for (const d of tr.data) {
+          tx[d.edition.identifier] = {};
+          for (const a of d.ayahs) tx[d.edition.identifier][a.numberInSurah] = a.text;
+        }
+        while (i < todo.length && batch.length < 8 && words < 520) {
+          const a = todo[i];
+          const k = a - first;
+          if (k >= span) break;
+          const W = appWords(q[a - 1]);
+          const T = {};
+          for (const ed of EDITIONS) T[ed] = String((tx[ed] || {})[a] || '').split(/\s+/).filter(Boolean);
+          if (EDITIONS.some((ed) => !T[ed].length)) { i++; continue; }
+          batch.push([a, W, T]);
+          words += W.length + EDITIONS.reduce((x, ed) => x + T[ed].length, 0);
+          i++;
+        }
+        const r = await ask(env, batch, MODELS[st.model] || MODELS[0]);
+        if (r.limit) {
+          if (st.model + 1 < MODELS.length) {
+            st.model++;
+          } else {
+            st.model = 0;
+            st.pausedUntil = Date.now() + 60 * 60 * 1000; // حدّ اليوم: نعيد المحاولة بعد ساعة
+          }
+          msg = 'limit';
+          break;
+        }
+        if (r.error) {
+          msg = r.error;
+          continue;
+        }
+        const got = {};
+        for (const v of r.res?.verses || []) {
+          if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
+        }
+        for (const [a, W, T] of batch) {
+          const g = got[a] || {};
+          for (const ed of EDITIONS) {
+            const c = clean(g[ed], W.length, T[ed].length);
+            if (c) {
+              outs[ed][String(a)] = [T[ed].length, ...c];
+              st.done++;
+            }
+          }
+        }
+        msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
+      }
+      for (const ed of EDITIONS) {
+        const sorted = Object.fromEntries(Object.entries(outs[ed]).sort((x, y) => +x[0] - +y[0]));
+        await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
+      }
+    }
+  } catch (e) {
+    msg = 'error ' + String(e).slice(0, 200);
+  }
+  st.lockUntil = 0;
+  st.last = msg;
+  st.at = new Date().toISOString();
+  await putJSON(env, 'align-ai/state.json', st);
+  return msg;
+}
+
+export default {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runOnce(env));
+  },
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === '/status') {
+      const st = (await getJSON(env, 'align-ai/state.json')) || {};
+      const s = ORDER[st.idx || 0];
+      return new Response(
+        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
+        { headers: CORS },
+      );
+    }
+    const m = url.pathname.match(/^\/align-ai\/([a-z.]+)\/(\d+)\.json$/);
+    if (m) {
+      const o = await env.ALIGN.get(`align-ai/${m[1]}/${m[2]}.json`);
+      if (!o) return new Response('{}', { status: 404, headers: CORS });
+      return new Response(o.body, { headers: { ...CORS, 'cache-control': 'public, max-age=300' } });
+    }
+    return new Response(JSON.stringify({ ok: true }), { headers: CORS });
+  },
+};
