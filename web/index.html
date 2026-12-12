@@ -537,6 +537,117 @@ html.light #welc .wX{background:rgba(0,0,0,.07)}
 #welc .wApple{background:#000;color:#fff;border:1px solid #333}
 #welc .wSkip{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;margin-top:12px;cursor:pointer;text-decoration:underline}
 .hint a{color:var(--accent)}
+/* ===== التنظيم الجذري: المحرر مثل كاب كت (معاينة أكبر، خط زمني يملأ المساحة، أزرار تتغيّر بحسب الاختيار) ===== */
+.cxTl{position:relative;flex:1 1 auto;min-height:150px;max-height:320px;border-radius:20px;overflow:hidden;margin:2px 0 0}
+.cxTl canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.cxZoom{position:absolute;top:22px;left:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.cxZoom button{width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(20,17,12,.55);color:#f3ead8;font-size:17px;line-height:1;padding:0;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html.light .cxZoom button{background:rgba(255,255,255,.7);color:#2b251c;border-color:rgba(0,0,0,.08)}
+.cxHint{flex:none;font-size:12px;color:var(--muted);text-align:center;min-height:17px;margin:7px 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxActs{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 2px 2px;align-items:center}
+.cxActs::-webkit-scrollbar{display:none}
+.cxActs > *{flex:none}
+.cxActs button{border-radius:999px;padding:9px 15px;font:inherit;font-size:13px;font-weight:700;color:inherit;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.cxActs button.pri{background:var(--accent);color:var(--onaccent);border-color:transparent;box-shadow:0 6px 16px -8px rgba(179,139,63,.7)}
+.cxActs button.dang{color:var(--danger)}
+.cxActs button:disabled{opacity:.38}
+.cxPair{display:flex;align-items:center;gap:3px;border-radius:999px;padding:3px 3px 3px 10px;font-size:12px;font-weight:700}
+.cxPair small{color:var(--muted);font-weight:700;margin-inline-end:4px}
+.cxPair button{width:32px;height:32px;padding:0;border:none;background:rgba(255,255,255,.08);font-size:18px;line-height:1}
+html.light .cxPair button{background:rgba(0,0,0,.06)}
+.edSum .chev{color:var(--muted);font-size:11px;margin-inline-start:6px}
+@media (max-width:979px){
+  body.ed[data-tab="p-ayat"] #preview{max-height:34vh}
+  body.ed #preview{outline:none;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+  body.ed .sizeTag{display:none}
+  body.ed[data-tab="p-ayat"] .stage .seek, body.ed[data-tab="p-ayat"] .stage .seekTip{display:none !important}
+  body.ed[data-tab="p-ayat"] .stage .status:not(.err){display:none}
+  body.ed[data-tab="p-ayat"] .controls{justify-content:center;gap:18px;margin-top:6px}
+  body.ed[data-tab="p-ayat"] .controls .time{position:absolute;inset-inline-start:14px;min-width:0;font-size:12px}
+  body.ed[data-tab="p-ayat"] .stage{position:relative;padding-bottom:6px}
+  body.ed[data-tab="p-ayat"] main{display:flex;flex-direction:column;overflow:hidden;padding-top:4px}
+  body.ed[data-tab="p-ayat"] #p-ayat.active{flex:1;min-height:0;display:flex !important;flex-direction:column}
+  body.ed[data-tab="p-ayat"] #p-ayat > .edHome{flex:1;min-height:0;display:flex !important;flex-direction:column}
+  body.ed[data-tab="p-ayat"] .edSum{margin-bottom:6px}
+}
+/* اختيار الآيات بعجلتين */
+.rgSheet{position:fixed;inset:0;z-index:150;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.rgSheet .rgBack{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
+.rgSheet .rgCard{background:color-mix(in srgb,var(--panel) 96%,transparent) !important;position:relative;width:min(560px,100%);margin:0 8px calc(8px + env(safe-area-inset-bottom));border-radius:26px;padding:4px 14px 14px;transform:translateY(110%);transition:transform .34s cubic-bezier(.2,.85,.2,1)}
+.rgSheet.show{pointer-events:auto}
+.rgSheet.show .rgBack{opacity:1}
+.rgSheet.show .rgCard{transform:none}
+.rgHead{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.rgHead b{flex:1;text-align:center;font-size:16px}
+.rgHead button{border:none;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;color:inherit;background:rgba(255,255,255,.08)}
+html.light .rgHead button{background:rgba(0,0,0,.06)}
+.rgHead .rgOk{background:var(--accent);color:var(--onaccent)}
+.rgCols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rgCol{position:relative;text-align:center}
+.rgCol small{display:block;color:var(--muted);font-weight:700;font-size:12px;margin-bottom:4px}
+.rgCol::after{content:"";position:absolute;left:4px;right:4px;bottom:88px;height:44px;border-radius:14px;background:rgba(212,173,90,.14);border:1px solid rgba(212,173,90,.45);pointer-events:none}
+.rgWheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.rgWheel::-webkit-scrollbar{display:none}
+.rgPad{height:88px}
+.rgIt{height:44px;line-height:44px;scroll-snap-align:center;font-size:20px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer;transition:color .15s,transform .15s}
+.rgIt.on{color:var(--text);transform:scale(1.12)}
+.rgPrev{margin:12px 2px 6px;min-height:56px}
+.rgCount{text-align:center;font-size:12px;font-weight:800;color:var(--accent);margin-bottom:6px}
+.rgV{font-family:"KFGQPC Hafs","Amiri",serif;font-size:16px;line-height:1.7;padding:4px 2px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rgV small{display:inline-block;min-width:26px;font-family:system-ui,sans-serif;font-size:11px;font-weight:800;color:var(--accent);margin-inline-end:6px}
+.rgRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.rgRow button{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;padding:12px;font:inherit;font-weight:700;font-size:14px;color:inherit;cursor:pointer}
+.rgRow svg{width:18px;height:18px}
+/* الصفحة الشخصية مثل «دفتر الحسابات الذكي» */
+.pfTop{display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px}
+.pfHero{background:none !important;border:none !important;padding:10px 16px 4px !important;text-align:center}
+.pfAv{width:96px !important;height:96px !important;background:linear-gradient(135deg,#2a2113,#0f0c07) !important;color:#e9c46a !important;border:4px solid var(--accent);box-sizing:border-box;font-size:40px !important}
+.pfName{font-size:25px !important;margin-top:12px}
+.pfId{color:var(--muted) !important;font-size:15px !important;font-weight:700;margin-top:2px}
+.pfMail{color:var(--muted);font-size:13px;direction:ltr;margin-top:2px}
+.pfBadges{margin:10px 0 0}
+.pfSoft{display:inline-flex;align-items:center;gap:8px;margin-top:14px;height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.pfSoft svg{width:18px;height:18px}
+.pfStats{display:flex !important;align-items:center;margin:18px 0 4px !important;background:var(--panel);border:1px solid var(--line) !important;border-radius:26px;padding:16px 6px !important;text-align:center}
+.pfStats div{flex:1}
+.pfStats i{width:1px;align-self:stretch;background:var(--line)}
+.pfStats b{display:block;font-size:22px !important;font-weight:800}
+.pfStats span{font-size:12px;color:var(--muted)}
+.pfJoin{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:14px;border-radius:22px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))}
+.pfJoin .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pfJoin small{color:var(--muted);font-size:12.5px;line-height:1.6}
+.pfJoin .btn{width:auto;margin:0;flex:none;padding:10px 16px}
+.pfNote{font-size:12px;color:var(--muted);text-align:center;margin:10px 8px 0;line-height:1.7}
+.grpT{font-size:13px;font-weight:800;color:var(--muted);margin:24px 8px 8px}
+#acctCard{margin:0}
+#acctCard .setRow:last-child{border-bottom:none}
+details.pfForm>summary{list-style:none}
+details.pfForm>summary::-webkit-details-marker{display:none}
+details.pfForm>summary .chev{transition:transform .2s}
+details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
+.pfFormBody{padding:2px 14px 14px;border-bottom:1px solid var(--line)}
+.pfOut{display:block;width:100%;height:56px;margin:20px 0 0;border-radius:999px;border:1.5px solid var(--muted);background:none;color:var(--text);font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.pfDel{display:block;margin:16px auto 6px;background:none;border:none;color:var(--danger);font:inherit;font-size:13px;cursor:pointer;opacity:.85}
+/* خانة المطوّر: القوالب قائمة مرتبة، وأزرار كل قالب في قائمة تفتح عند الحاجة */
+.dvList{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel2)}
+.dvRow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.dvList > :last-child, .dvList > .dvMenu:last-child{border-bottom:none}
+.dvRow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dvRow .tx b{font-size:15px}
+.dvRow .tx small{font-size:12px;color:var(--muted)}
+.dvRow .chip{flex:none}
+.dvRow .more{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:18px;line-height:1;cursor:pointer}
+.dvMenu{display:none;padding:6px 10px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dvMenu.open{display:block}
+.dvMenu .nm{display:flex;gap:8px;margin:4px 0 8px}
+.dvMenu .nm input{flex:1;margin:0}
+.dvMenu .nm button{flex:none;width:auto;margin:0}
+.dvMenu .it{display:block;width:100%;text-align:right;background:none;border:none;border-top:1px solid var(--line);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:12px 4px;cursor:pointer}
+.dvMenu .it.dang{color:var(--danger)}
+.dvAdd{display:flex;gap:8px;margin-top:10px}
+.dvAdd input{flex:1;margin:0}
+.dvAdd button{flex:none;width:auto;margin:0}
+#devPanel .card{border-radius:22px}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -959,39 +1070,29 @@ html.light #welc .wX{background:rgba(0,0,0,.07)}
   <div class="panel" id="p-profile">
     <div class="pfTop">
       <button class="iconBtn" id="pfBack" type="button" aria-label="رجوع">›</button>
-      <b>صفحتي الشخصية</b>
+      <b>حسابي</b>
       <button class="iconBtn" id="pfSettings" type="button" aria-label="الإعدادات"></button>
     </div>
     <div class="pfHero">
       <div class="pfAv" id="pfAv">أ</div>
       <div class="pfName" id="pfName">—</div>
-      <button class="pfId" id="pfIdBtn" type="button">رقمي: <span id="pfIdNum">—</span> · نسخ</button>
+      <button class="pfId" id="pfIdBtn" type="button">#<span id="pfIdNum">—</span></button>
+      <div class="pfMail" id="pfMail"></div>
       <div class="pfBadges"><span class="chip" id="pfBadge">محفوظ على هذا الجهاز</span></div>
-      <div class="pfStats">
-        <div><b id="pfVids">0</b><span>مقاطع</span></div>
-        <div><b id="pfLikes">0</b><span>إعجاب</span></div>
-        <div><b id="pfDays">1</b><span>يوم في التطبيق</span></div>
-      </div>
-      <button class="btn small" id="pfEdit" type="button">تعديل الاسم</button>
+      <button class="pfSoft" id="pfEdit" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>تغيير الاسم</button>
       <div id="pfNameEdit" style="display:none;margin-top:10px">
         <input id="pfNameIn" maxlength="40" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit">
         <button class="btn primary" id="pfNameSave" type="button">حفظ الاسم</button>
       </div>
     </div>
-    <div class="card" id="acctCard" style="margin-top:14px">
-      <h3>حسابي</h3>
-      <div id="acOutBox">
-        <div class="hint">سجّل حساباً لتنشر مقاطعك للمجتمع، فيُرسل كل مقطع تنشره إلى قناة تيليجرام برقم تسلسلي.</div>
-        <input type="text" class="acInp" id="acName" maxlength="40" placeholder="الاسم الظاهر (عند إنشاء حساب)">
-        <input type="text" class="acInp" id="acEmail" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني">
-        <input type="password" class="acInp" id="acPass" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور (٦ أحرف فأكثر)">
-        <button class="btn" id="acApple" type="button" style="display:none;background:#111;color:#fff;border-color:#111;margin-top:10px">الدخول بحساب Apple</button>
-        <button class="btn" id="acGoogle" type="button" style="display:none;margin-top:8px">الدخول بحساب Google</button>
-        <div class="resActs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn primary" id="acIn" type="button" style="margin:0">دخول</button><button class="btn" id="acUp" type="button" style="margin:0">إنشاء حساب</button></div>
-      </div>
-      <div id="acInBox" style="display:none"><div class="hint" id="acWho"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="acLogout" type="button">تسجيل الخروج</button><button class="btn small" id="acDel" type="button" style="color:#c0392b;border-color:#c0392b">حذف الحساب</button></div></div>
-      <div class="hint" id="acMsg" style="margin-top:6px"></div>
-      <div class="hint" style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap"><a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية والشروط</a><a href="https://t.me/alhsaar4" target="_blank" rel="noopener">إبلاغ عن مشكلة أو محتوى مسيء</a></div>
+    <div class="pfStats">
+      <div><b id="pfVids">0</b><span>مقاطع</span></div><i></i>
+      <div><b id="pfLikes">0</b><span>إعجاب</span></div><i></i>
+      <div><b id="pfDays">1</b><span>يوم في التطبيق</span></div>
+    </div>
+    <div class="pfJoin" id="pfJoin" style="display:none">
+      <div class="tx"><b>انشر مقاطعك باسمك</b><small>سجّل الدخول مرة واحدة، فتظهر مقاطعك في المجتمع وفي القناة برقمك.</small></div>
+      <button class="btn primary" id="pfLogin" type="button">تسجيل الدخول</button>
     </div>
     <div class="seg" id="pfTabs" style="margin-top:16px">
       <button data-v="mine" class="on">مقاطعي</button>
@@ -1001,7 +1102,32 @@ html.light #welc .wX{background:rgba(0,0,0,.07)}
     <div class="pfGrid" id="pfGrid"></div>
     <div id="pfPosts" style="display:none;border:1px solid var(--line);border-radius:18px;background:var(--panel2);overflow:hidden"></div>
     <div class="hint" id="pfEmpty" style="display:none;text-align:center;padding:24px 0"></div>
-    <div class="hint" style="text-align:center">مقاطعك تُحفظ على هذا الجهاز (آخر ٢٤ مقطعاً). افتح المقطع واضغط «نشر للمجتمع» ليُرسل إلى تيليجرام.</div>
+    <div class="pfNote">مقاطعك تُحفظ على هذا الجهاز (آخر ٢٤ مقطعاً). افتح المقطع واضغط «نشر للمجتمع» ليصل إلى المجتمع وقناة تيليجرام.</div>
+
+    <div class="grpT">الحساب والخصوصية</div>
+    <div class="setGroup" id="acctCard">
+      <div id="acInBox" style="display:none">
+        <div class="setRow" style="cursor:default"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"/></svg></span><span class="tx"><b>حسابك مسجّل</b><small id="acWho"></small></span></div>
+      </div>
+      <details id="acctWrap" class="pfForm">
+        <summary id="acOutBox" class="setRow"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span><span class="tx"><b>الدخول بالبريد الإلكتروني</b><small>أو إنشاء حساب جديد بالبريد</small></span><span class="chev">‹</span></summary>
+        <div class="pfFormBody">
+          <input type="text" class="acInp" id="acName" maxlength="40" placeholder="الاسم الظاهر (عند إنشاء حساب)">
+          <input type="text" class="acInp" id="acEmail" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني">
+          <input type="password" class="acInp" id="acPass" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور (٦ أحرف فأكثر)">
+          <button class="btn" id="acApple" type="button" style="display:none;background:#111;color:#fff;border-color:#111;margin-top:10px">الدخول بحساب Apple</button>
+          <button class="btn" id="acGoogle" type="button" style="display:none;margin-top:8px">الدخول بحساب Google</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn primary" id="acIn" type="button" style="margin:0">دخول</button><button class="btn" id="acUp" type="button" style="margin:0">إنشاء حساب</button></div>
+        </div>
+      </details>
+      <a class="setRow" href="privacy.html" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span><span class="tx"><b>سياسة الخصوصية والشروط</b></span><span class="chev">‹</span></a>
+      <a class="setRow" href="https://t.me/alhsaar4" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="tx"><b>إبلاغ عن مشكلة أو محتوى مسيء</b></span><span class="chev">‹</span></a>
+    </div>
+    <div class="hint" id="acMsg" style="margin:8px 4px 0;text-align:center"></div>
+    <div id="acOutActs">
+      <button class="pfOut" id="acLogout" type="button">تسجيل الخروج</button>
+      <button class="pfDel" id="acDel" type="button">حذف الحساب نهائياً</button>
+    </div>
   </div>
 
   <!-- ========== تصدير ========== -->
@@ -4102,17 +4228,19 @@ const WELC = (function(){
   let seen = false; try{ seen = localStorage.getItem("qc_welcome")==="1"; }catch(e){}
   return {open:(why)=>{ el.querySelector("p").textContent = why || "سجّل الدخول لتكون لك صفحة شخصية تحفظ مقاطعك المنشورة باسمك ورقمك، وتنشر مقاطعك للمجتمع. يكفي أن تسجّل مرة واحدة."; open(); }, close};
 })();
-/* الصفحة الشخصية: المقاطع أولاً، والحساب في قسم مرتب آخر الصفحة، وزر دخول واحد في الأعلى لغير المسجّل */
+/* الصفحة الشخصية (مثل «دفتر الحسابات الذكي»): الصورة والاسم والرقم، ثم الأرقام، ثم المقاطع، ثم الحساب والخصوصية،
+   وتسجيل الخروج كبيراً في الآخر، وحذف الحساب صغيراً تحته */
 (function(){
-  const card = $("acctCard"), pf = $("p-profile"); if (!card || !pf) return;
-  const d = document.createElement("details"); d.className = "grp"; d.id = "acctWrap";
-  const sm = document.createElement("summary"); sm.textContent = "الحساب وتسجيل الدخول والخصوصية"; d.appendChild(sm);
-  const body = document.createElement("div"); body.className = "grpBody"; d.appendChild(body);
-  body.appendChild(card); card.style.marginTop = "0"; pf.appendChild(d);
-  const b = document.createElement("button"); b.className = "btn primary"; b.id = "pfLogin"; b.textContent = "تسجيل الدخول"; b.style.cssText = "margin:10px 0 0;display:none";
-  const hero = pf.querySelector(".pfHero"); if (hero) hero.appendChild(b);
-  b.onclick = ()=> WELC.open();
-  setInterval(()=>{ const F = window.QCFB; b.style.display = (F && !F.user) ? "" : "none"; }, 1200);
+  $("pfLogin").onclick = ()=> WELC.open();
+  const sync = ()=>{
+    const F = window.QCFB, u = F && F.user;
+    $("pfJoin").style.display = (F && !u) ? "" : "none";
+    $("acOutActs").style.display = u ? "" : "none";
+    $("acctWrap").style.display = u ? "none" : "";
+    $("pfMail").textContent = u && u.email ? u.email : "";
+    $("pfMail").style.display = u && u.email ? "" : "none";
+  };
+  sync(); setInterval(sync, 1200);
 })();
 
 /* ===== المحرر على الجوال والآيباد الطولي (مثل كاب كت): المعاينة ثابتة في الأعلى، والخط الزمني تحتها،
@@ -4175,10 +4303,8 @@ const EDP = makeEditor({tab:"p-publish", tools:[
 ]});
 EDP.home.innerHTML = '<div class="edSum" id="edSumP"></div><div class="hint" style="margin:4px 2px 0">اختر المقطع والخلفية من الأدوات في الأسفل، ثم اضغط «إنشاء» في الأعلى.</div>';
 ED.home.innerHTML = '<div class="edSum" id="edSum"></div>'
-  + '<div class="tlBox glass" id="tlBox"><div class="tlZoom"><button type="button" id="tlOut" aria-label="تبعيد">−</button><button type="button" id="tlIn" aria-label="تقريب">+</button></div><div class="tlScroll" id="tlScroll"><div class="tlInner" id="tlInner"></div></div><div class="tlHead"></div></div>'
-  + '<div class="tlInfo" id="tlInfo"></div>'
-  + '<div class="tlActs"><button type="button" class="glass pri" id="tlSplit">✂ تقسيم هنا</button><button type="button" class="glass" id="tlPrev" aria-label="القصّ كلمة إلى الخلف">‹ كلمة</button><button type="button" class="glass" id="tlNext" aria-label="القصّ كلمة إلى الأمام">كلمة ›</button><button type="button" class="glass" id="tlUndo">إرجاع التلقائي</button></div>'
-  + '<div class="hint" id="edHint">اضغط ▶ لترى المعاينة، واسحب الخط الزمني لتختار الموضع، وقرّب بإصبعين. ثم اضغط «إنشاء» في الأعلى.</div>';
+  + '<div class="cxTl glass" id="cxTl"><canvas id="cxCv"></canvas></div>'
+  + '<div class="cxHint" id="cxHint"></div><div class="cxActs" id="cxActs"></div>';
 const hm = document.createElement("button"); hm.id = "hdrMake"; hm.type = "button"; hm.textContent = "إنشاء";
 { const hb = document.querySelector(".hdrBtns"); if (hb) hb.insertBefore(hm, hb.firstChild); }
 hm.onclick = ()=>{ if (document.body.dataset.tab==="p-publish") EDP.toggle("make", true); else ED.toggle("make", true); };
@@ -4202,13 +4328,12 @@ function paintSum(force){
     const tplB = document.querySelector('#template button.on');
     const k = [S.surah, S.from, S.to, rec, tplB ? tplB.textContent : ""].join("|");
     if (k===sumKey && !force) return; sumKey = k;
-    $("edSum").innerHTML = '<button type="button" class="glass" data-t="ayat">سورة '+escH(SURAH_NAMES[S.surah-1])+'</button>'
-      + '<span class="edRange glass"><small>من</small><button type="button" data-r="f-">−</button><b>'+toAr(S.from)+'</b><button type="button" data-r="f+">+</button></span>'
-      + '<span class="edRange glass"><small>إلى</small><button type="button" data-r="t-">−</button><b>'+toAr(S.to)+'</b><button type="button" data-r="t+">+</button></span>'
+    $("edSum").innerHTML = '<button type="button" class="glass" data-t="ayat">سورة '+escH(SURAH_NAMES[S.surah-1])+'<span class="chev">▾</span></button>'
+      + '<button type="button" class="glass" data-g="rg"><small>الآيات</small>'+(S.from===S.to ? toAr(S.from) : toAr(S.from)+' – '+toAr(S.to))+'<span class="chev">▾</span></button>'
       + '<button type="button" class="glass" data-t="rec"><small>القارئ:</small>'+escH(rec)+'</button>'
       + '<button type="button" class="glass" data-t="tpl"><small>القالب:</small>'+escH(tplB ? tplB.textContent : "")+'</button>';
     $("edSum").querySelectorAll("button[data-t]").forEach(b=>b.onclick = ()=> ED.open(b.dataset.t));
-    $("edSum").querySelectorAll("button[data-r]").forEach(b=>b.onclick = ()=>{ const r = b.dataset.r; if (r==="f-") setRange(S.from-1, S.to); if (r==="f+") setRange(S.from+1, Math.max(S.to, S.from+1)); if (r==="t-") setRange(Math.min(S.from, S.to-1), S.to-1); if (r==="t+") setRange(S.from, S.to+1); });
+    $("edSum").querySelectorAll("button[data-g]").forEach(b=>b.onclick = ()=> RG.open());
   } else if (document.body.dataset.tab==="p-publish"){
     const src = document.querySelector("#pubSource button.on"), asp = document.querySelector("#pubAspect button.on");
     const k = [src && src.textContent, bgMedia ? 1 : 0, asp && asp.textContent].join("|"); if (k===sumKeyP && !force) return; sumKeyP = k;
@@ -4219,94 +4344,398 @@ function paintSum(force){
   }
 }
 
-/* ----- الخط الزمني: قطعة لكل عبارة، خط التشغيل في الوسط، تقريب وتبعيد، تقسيم يلتصق بأقرب كلمة ----- */
-const TLV = {pps:70, key:"", busy:false, pinch:null, lastDraw:0};
-const tlScroll = $("tlScroll"), tlInner = $("tlInner");
-function tlPad(){ return tlScroll.clientWidth/2; }
+/* ----- الخط الزمني (مثل كاب كت): لوحة واحدة مرسومة فيها عبارات الآيات والموجة الصوتية والترجمة والتفسير.
+   اسحب لتتنقّل، وقرّب بإصبعين، واضغط على عبارة لتختارها، واسحب الفاصل الأبيض بين عبارتين لتقدّم أو تؤخّر
+   ظهور العبارة التالية بالضبط على صوت القارئ. ----- */
+const CX = {pps:80, tView:0, sel:null, drag:null, ptrs:new Map(), pinch:null, vel:0, inert:0, dirty:true,
+  peaks:null, peaksKey:"", pkey:"", pvPending:false, actsKey:"", actsT:0, fitT:0, wasPlaying:false};
+const cxCv = $("cxCv"), cxWrap = $("cxTl");
 function tlNow(){ return playing ? clamp(playing.from + (getCtx().currentTime - playing.when), 0, project ? project.total : 0) : seekPos; }
-function tlBuild(){
-  const pr = project; tlInner.innerHTML = "";
-  if (!pr){ tlInner.style.width = "100%"; $("tlInfo").textContent = ""; return; }
-  const pad = tlPad(), pps = TLV.pps, W = pr.total*pps;
-  tlInner.style.width = (W + pad*2)+"px";
-  const ruler = document.createElement("div"); ruler.className = "tlRuler"; ruler.style.right = pad+"px"; ruler.style.width = W+"px";
-  const step = pps>=120 ? 1 : pps>=50 ? 2 : pps>=25 ? 5 : 10;
-  for (let s=0; s<=pr.total+0.01; s+=step){ const i = document.createElement("i"); i.style.right = (s*pps)+"px"; ruler.appendChild(i); const sp = document.createElement("span"); sp.style.right = (s*pps)+"px"; sp.textContent = fmt(s); ruler.appendChild(sp); }
-  tlInner.appendChild(ruler);
-  const frag = document.createDocumentFragment();
-  pr.items.forEach((it, k)=>{
-    const c = document.createElement("div"); c.className = "tlClip"+(it.part===1 || !it.part ? " ay" : "");
-    c.style.right = (pad + it.start*pps + 1)+"px"; c.style.width = Math.max(4, (it.end-it.start)*pps - 2)+"px";
-    c.innerHTML = "<span>"+escH(it.verse||"")+"</span>"; c._k = k;
-    c.onclick = ()=>{ tlSeek(it.start + 0.05, true); };
-    frag.appendChild(c);
-    if (S.showTrans && it.trans){ const tr = document.createElement("div"); tr.className = "tlTr"; tr.style.right = (pad + it.start*pps)+"px"; tr.style.width = Math.max(4, (it.end-it.start)*pps)+"px"; tr.textContent = it.trans; frag.appendChild(tr); }
-    const nx = pr.items[k+1];
-    if (nx && nx.kind==="ayah" && it.kind==="ayah" && nx.an===it.an){ const m = document.createElement("div"); m.className = "tlCut"; m.style.right = (pad + it.end*pps)+"px"; frag.appendChild(m); }
-  });
-  tlInner.appendChild(frag);
-  TLV.key = pr.key+"|"+pr.items.length+"|"+pps+"|"+tlScroll.clientWidth+"|"+(S.showTrans?1:0);
-  tlScrollTo(tlNow());
-  tlState();
+const cxX = (t, c)=> c + (CX.tView - t)*CX.pps;          // الزمن يجري من اليمين إلى اليسار مثل القراءة
+const cxT = (x, c)=> CX.tView - (x - c)/CX.pps;
+const fmtD = t => { t = Math.max(0, t); const m = Math.floor(t/60), s = t - m*60; return m+":"+(s<10?"0":"")+s.toFixed(1); };
+function cxPeaks(){
+  const pr = project; if (!pr || !pr.plan) return null;
+  if (CX.peaksKey===pr.key && CX.peaks) return CX.peaks;
+  const R = 100, N = Math.ceil(pr.total*R)+2, pk = new Float32Array(N);
+  for (const p of pr.plan){
+    const b = p.buffer; if (!b || !b.getChannelData) continue;
+    const sr = b.sampleRate, ch = b.getChannelData(0), len = ch.length, per = Math.max(1, Math.ceil(sr/R)), stride = Math.max(1, Math.floor(per/90));
+    const i0 = Math.max(0, Math.floor(p.at*R)), i1 = Math.min(N-1, Math.ceil((p.at+p.dur)*R));
+    for (let i=i0;i<i1;i++){
+      const s0 = Math.max(0, Math.floor((p.offset + (i/R - p.at))*sr)), s1 = Math.min(len, s0 + per);
+      let m = 0; for (let s=s0; s<s1; s+=stride){ const v = ch[s]; const a = v<0 ? -v : v; if (a>m) m = a; }
+      if (m>pk[i]) pk[i] = m;
+    }
+  }
+  let mx = 0; for (let i=0;i<N;i++) if (pk[i]>mx) mx = pk[i];
+  if (mx>0) for (let i=0;i<N;i++) pk[i] = Math.sqrt(pk[i]/mx);
+  CX.peaks = pk; CX.peaksKey = pr.key; return pk;
 }
-function tlScrollTo(t){ TLV.busy = true; const x = t*TLV.pps; tlScroll.scrollLeft = (getComputedStyle(tlScroll).direction==="rtl" && tlScroll.scrollLeft<=0) ? -x : -x; if (tlScroll.scrollLeft===0 && x>1) tlScroll.scrollLeft = x; requestAnimationFrame(()=>{ TLV.busy = false; }); }
-function tlTimeFromScroll(){ return Math.abs(tlScroll.scrollLeft)/TLV.pps; }
-function tlSeek(t, scroll){
-  if (!project) return; t = clamp(t, 0, project.total);
-  if (playing) stopPreview();
-  seekPos = t; if (scroll) tlScrollTo(t);
-  const now = performance.now(); if (now - TLV.lastDraw > 40){ TLV.lastDraw = now; renderStill(); }
-  updateTime(t); tlState();
+function cxFit(g, text, maxW){
+  if (!text || maxW < 14) return "";
+  if (g.measureText(text).width <= maxW) return text;
+  const W = text.split(/\s+/); let lo = 0, hi = W.length;
+  while (lo < hi){ const mid = (lo+hi+1)>>1; if (g.measureText(W.slice(0, mid).join(" ")+" …").width <= maxW) lo = mid; else hi = mid-1; }
+  return lo ? W.slice(0, lo).join(" ")+" …" : "…";
 }
-tlScroll.addEventListener("scroll", ()=>{ if (TLV.busy || !project) return; tlSeek(tlTimeFromScroll(), false); clearTimeout(TLV.t); TLV.t = setTimeout(()=>{ renderStill(); }, 80); }, {passive:true});
-function tlZoom(f, keepT){ const t = keepT==null ? tlNow() : keepT; TLV.pps = clamp(TLV.pps*f, 18, 420); tlBuild(); tlScrollTo(t); }
-$("tlIn").onclick = ()=> tlZoom(1.5); $("tlOut").onclick = ()=> tlZoom(1/1.5);
-tlScroll.addEventListener("touchstart", e=>{ if (e.touches.length===2){ const d = Math.abs(e.touches[0].clientX - e.touches[1].clientX); TLV.pinch = {d:Math.max(20,d), pps:TLV.pps, t:tlNow()}; } }, {passive:true});
-tlScroll.addEventListener("touchmove", e=>{ if (TLV.pinch && e.touches.length===2){ const d = Math.max(20, Math.abs(e.touches[0].clientX - e.touches[1].clientX)); const np = clamp(TLV.pinch.pps * d/TLV.pinch.d, 18, 420); if (Math.abs(np-TLV.pps)/TLV.pps > 0.04){ TLV.pps = np; tlBuild(); tlScrollTo(TLV.pinch.t); } } }, {passive:true});
-tlScroll.addEventListener("touchend", e=>{ if (e.touches.length<2) TLV.pinch = null; }, {passive:true});
-tlScroll.addEventListener("wheel", e=>{ if (e.ctrlKey){ e.preventDefault(); tlZoom(e.deltaY<0 ? 1.15 : 1/1.15); } }, {passive:false});
-/* أين يقف خط التشغيل: داخل أي آية، وأقرب حدّ كلمة، وهل يوجد قصّ قريب */
-function tlWhere(){
-  const pr = project; if (!pr || !pr.base) return null;
-  const t = tlNow();
+function cxRR(g, x, y, w, h, r){ r = Math.min(r, w/2, h/2); g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+h, r); g.arcTo(x+w, y+h, x, y+h, r); g.arcTo(x, y+h, x, y, r); g.arcTo(x, y, x+w, y, r); g.closePath(); }
+const isAr = s => /[؀-ۿ]/.test(s||"");
+function cxLanes(H, pr){
+  const showTr = !!(S.showTrans && pr && pr.items.some(i=>i.trans)), showTf = !!(S.showTafsir && pr && pr.items.some(i=>i.tafsir));
+  const top = 24, extra = (showTr ? 22 : 0) + (showTf ? 22 : 0), avail = Math.max(60, H - top - extra - 8);
+  const hc = Math.max(38, Math.round(avail*0.56)), hw = Math.max(22, avail - hc - 6);
+  const yW = top + hc + 6, yTr = yW + hw + 4, yTf = yTr + (showTr ? 22 : 0);
+  return {top, hc, hw, yW, yTr, yTf, showTr, showTf};
+}
+function cxDraw(){
+  CX.dirty = false;
+  const W = cxWrap.clientWidth, H = cxWrap.clientHeight; if (!W || !H) return;
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  if (cxCv.width !== Math.round(W*dpr) || cxCv.height !== Math.round(H*dpr)){ cxCv.width = Math.round(W*dpr); cxCv.height = Math.round(H*dpr); }
+  const g = cxCv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const light = document.documentElement.classList.contains("light");
+  const C = light
+    ? {txt:"#3b2f1d", mut:"rgba(60,45,25,.55)", tick:"rgba(60,45,25,.25)", a:"#eadcc0", b:"#e1cfac", x:"#ece6da", sel:"#a67c2e", wbg:"rgba(47,158,95,.10)", wave:"#2f9e5f", tr:"#5f5546", tf:"#9a6b00", cut:"#ffffff", cutLine:"rgba(30,20,5,.85)", head:"#1d1408", dim:"rgba(0,0,0,.04)"}
+    : {txt:"#f3ead8", mut:"rgba(243,234,216,.55)", tick:"rgba(243,234,216,.22)", a:"#2b241a", b:"#362c1f", x:"#24221f", sel:"#d4ad5a", wbg:"rgba(52,199,89,.08)", wave:"#34c759", tr:"rgba(243,234,216,.78)", tf:"#ffd84a", cut:"#ffffff", cutLine:"rgba(255,255,255,.95)", head:"#ffffff", dim:"rgba(255,255,255,.03)"};
+  const pr = project, c = W/2;
+  if (!pr){
+    g.fillStyle = C.mut; g.font = "600 13px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl";
+    g.fillText("جاري تجهيز التلاوة…", c, H/2); return;
+  }
+  const total = pr.total, L = cxLanes(H, pr), pps = CX.pps;
+  const tMin = cxT(W, c), tMax = cxT(0, c);
+  // خارج التلاوة باهت
+  g.fillStyle = C.dim; const x0 = cxX(0, c), xE = cxX(total, c);
+  if (x0 < W) g.fillRect(x0, 0, W - x0, H); if (xE > 0) g.fillRect(0, 0, xE, H);
+  // المسطرة
+  const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]; let step = steps[steps.length-1];
+  for (const s of steps) if (s*pps >= 64){ step = s; break; }
+  g.font = "600 10.5px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "top"; g.direction = "ltr";
+  for (let s = Math.max(0, Math.floor(tMin/step)*step); s <= Math.min(total, tMax)+0.001; s += step){
+    const x = cxX(s, c); g.fillStyle = C.tick; g.fillRect(x, 14, 1, 6);
+    g.fillStyle = C.mut; g.fillText(step < 1 ? fmtD(s) : fmt(s), x, 2);
+    const hx = cxX(s + step/2, c); if (s + step/2 <= total){ g.fillStyle = C.tick; g.fillRect(hx, 17, 1, 3); }
+  }
+  // العبارات
+  const items = pr.items, sel = CX.sel;
+  g.textBaseline = "middle";
+  for (let k=0;k<items.length;k++){
+    const it = items[k]; if (it.end < tMin - 1 || it.start > tMax + 1) continue;
+    const xr = cxX(it.start, c), xl = cxX(it.end, c), w = xr - xl; if (w < 1) continue;
+    const isSel = sel && sel.type==="clip" && sel.k===k;
+    g.fillStyle = it.kind!=="ayah" ? C.x : ((it.an||it.num||0) % 2 ? C.a : C.b);
+    cxRR(g, xl+1, L.top, w-2, L.hc, 9); g.fill();
+    if (isSel){ g.lineWidth = 2.5; g.strokeStyle = C.sel; g.stroke(); }
+    if (w > 22){
+      const fs = clamp(Math.round(L.hc*0.34), 13, 19);
+      g.font = fs+'px "KFGQPC Hafs","Amiri",serif'; g.direction = "rtl"; g.textAlign = "center"; g.fillStyle = C.txt;
+      const label = cxFit(g, (it.verse||"").replace(/\s*[٠-٩۰-۹0-9]+\s*$/, ""), w - 16);
+      const vx = clamp((Math.min(xr, W) + Math.max(xl, 0))/2, xl + 8, xr - 8);
+      g.fillText(label, w > W ? vx : (xl+xr)/2, L.top + L.hc/2 + 1);
+    }
+    if (it.kind==="ayah" && (!it.part || it.part===1) && w > 34){
+      const n = it.an || it.num; const bx = Math.min(xr, W) - 13, by = L.top + 12;
+      g.fillStyle = light ? "rgba(166,124,46,.9)" : "rgba(212,173,90,.92)"; g.beginPath(); g.arc(bx, by, 9, 0, Math.PI*2); g.fill();
+      g.fillStyle = light ? "#fff" : "#1d1408"; g.font = "700 10px system-ui, sans-serif"; g.direction = "ltr"; g.textAlign = "center";
+      g.fillText(toAr(n), bx, by + 0.5);
+    }
+    // الترجمة والتفسير تحت كل عبارة
+    const lane = (txt, y, col)=>{ if (!txt || w < 26) return; g.font = (isAr(txt) ? "600 12px \"Noto Naskh Arabic\",system-ui" : "500 11.5px system-ui, sans-serif"); g.direction = isAr(txt) ? "rtl" : "ltr"; g.textAlign = "center"; g.fillStyle = col; g.fillText(cxFit(g, txt, w - 10), (xl+xr)/2, y + 10); };
+    if (L.showTr) lane(it.trans, L.yTr, C.tr);
+    if (L.showTf) lane(it.tafsir, L.yTf, C.tf);
+  }
+  // الموجة الصوتية
+  const xa = Math.max(0, cxX(total, c)), xb = Math.min(W, cxX(0, c));
+  if (xb > xa){ g.fillStyle = C.wbg; cxRR(g, xa, L.yW, xb - xa, L.hw, 8); g.fill(); }
+  const pk = cxPeaks();
+  if (pk){
+    g.fillStyle = C.wave; const mid = L.yW + L.hw/2, amp = L.hw - 6;
+    for (let x = Math.floor(xa); x < xb; x += 2){
+      const ta = cxT(x + 2, c), tb = cxT(x, c); if (tb < 0 || ta > total) continue;
+      const i0 = Math.max(0, Math.floor(ta*100)), i1 = Math.min(pk.length-1, Math.ceil(tb*100));
+      let m = 0; for (let i=i0;i<=i1;i++) if (pk[i] > m) m = pk[i];
+      const h = Math.max(1, m*amp); g.fillRect(x, mid - h/2, 1.4, h);
+    }
+  }
+  // الفواصل بين عبارات الآية الواحدة: مقبض أبيض يُسحب
+  CX.handles = [];
+  for (let k=0;k<items.length-1;k++){
+    const it = items[k], nx = items[k+1];
+    if (it.kind!=="ayah" || nx.kind!=="ayah" || nx.an!==it.an) continue;
+    const x = cxX(it.end, c); if (x < -30 || x > W + 30) continue;
+    const i = it.w1 - 1, isSel = sel && sel.type==="cut" && sel.an===it.an && sel.i===i;
+    const ov = CUTS[cutKey(it.an)], manual = !!(ov && ov.n && +ov.n[i]);
+    g.fillStyle = isSel ? C.sel : C.cutLine; g.fillRect(x - (isSel ? 1.5 : 1), L.top - 2, isSel ? 3 : 2, L.yW + L.hw - L.top + 4);
+    const gy = L.top + L.hc/2 - 15;
+    g.fillStyle = isSel ? C.sel : C.cut; cxRR(g, x - 7, gy, 14, 30, 7); g.fill();
+    g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 1; g.stroke();
+    g.fillStyle = isSel ? "#1d1408" : "rgba(0,0,0,.45)"; g.fillRect(x - 2.5, gy + 9, 1.2, 12); g.fillRect(x + 1.3, gy + 9, 1.2, 12);
+    if (manual){ g.fillStyle = C.sel; g.beginPath(); g.arc(x, L.top - 4, 3, 0, Math.PI*2); g.fill(); }
+    CX.handles.push({x, an:it.an, i, k});
+  }
+  // خط التشغيل في الوسط
+  g.fillStyle = C.head; g.fillRect(c - 1, 18, 2, H - 18);
+  g.beginPath(); g.moveTo(c - 6, 16); g.lineTo(c + 6, 16); g.lineTo(c, 23); g.closePath(); g.fill();
+  const lbl = fmtD(CX.tView); g.font = "700 11px system-ui, sans-serif"; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle";
+  const tw = g.measureText(lbl).width + 14; g.fillStyle = light ? "#2b251c" : "#f3ead8"; cxRR(g, c - tw/2, 0, tw, 15, 7.5); g.fill();
+  g.fillStyle = light ? "#fff" : "#14110c"; g.fillText(lbl, c, 8);
+}
+/* أين يقف الخط: داخل أي آية، وأقرب حدّ كلمة إليه */
+function cxWhere(t){
+  const pr = project; if (!pr || !pr.base || !pr.plan || !pr.plan[0]) return null;
   const base = pr.base.find(b=>b.kind==="ayah" && t>=b.start && t<b.end); if (!base) return {t};
   const W = wordsOf(base.verse), n = realCount(W), buf = pr.plan[0].buffer;
-  const cuts = cutCurrent(base.num);
-  const near = cuts.reduce((b, c)=> (Math.abs(c.t - t) < Math.min(0.45, b ? Math.abs(b.t-t) : 1e9)) ? c : b, null);
   let bi = -1, bd = 1e9;
   for (let i=0;i<n-1;i++){ const ct = cutTime(base, W, n, i, buf); const d = Math.abs(ct - t); if (d < bd){ bd = d; bi = i; } }
-  return {t, base, W, n, near, bi, has: cuts.some(c=>c.i===bi)};
+  const has = cutCurrent(base.num).some(c=>c.i===bi);
+  return {t, base, W, n, bi, has};
 }
-function tlState(){
-  const w = tlWhere(), sp = $("tlSplit"), pv = $("tlPrev"), nx = $("tlNext"), un = $("tlUndo");
-  if (!w || !w.base){ sp.disabled = true; pv.disabled = nx.disabled = true; un.disabled = true; $("tlInfo").textContent = project ? "قف داخل آية لتقسمها" : ""; return; }
-  un.disabled = !CUTS[cutKey(w.base.num)];
-  if (w.near){ sp.textContent = "✕ إزالة القصّ"; sp.disabled = false; pv.disabled = w.near.i<=0; nx.disabled = w.near.i>=w.n-2;
-    $("tlInfo").textContent = "قصّ بعد «"+w.W[w.near.i].replace(/[ۖ-ۛ]/g,"")+"» — الآية "+toAr(w.base.num); }
-  else { sp.textContent = "✂ تقسيم هنا"; sp.disabled = w.bi<0 || w.has; pv.disabled = nx.disabled = true;
-    $("tlInfo").textContent = w.bi>=0 ? "يُقصّ بعد «"+w.W[w.bi].replace(/[ۖ-ۛ]/g,"")+"» — الآية "+toAr(w.base.num) : "آية من كلمة واحدة"; }
+function cxCutItem(sel){
+  if (!project || !sel || sel.type!=="cut") return -1;
+  const it = project.items; for (let k=0;k<it.length-1;k++) if (it[k].kind==="ayah" && it[k].an===sel.an && it[k+1].an===sel.an && it[k].w1-1===sel.i) return k;
+  return -1;
 }
-$("tlSplit").onclick = ()=>{ const w = tlWhere(); if (!w || !w.base) return; if (w.near) cutToggle(w.base.num, w.near.i); else if (w.bi>=0 && !w.has) cutToggle(w.base.num, w.bi); };
-function tlMove(dir){
-  const w = tlWhere(); if (!w || !w.near) return; const i = w.near.i, j = i+dir; if (j<0 || j>w.n-2) return;
-  const ov = cutMaterialize(w.base.num); if (ov.c.includes(j)) return;
-  ov.c = ov.c.filter(x=>x!==i); delete ov.n[i]; ov.c.push(j); cutsChanged();
-  const c = cutCurrent(w.base.num).find(x=>x.i===j); if (c){ seekPos = c.t; tlScrollTo(c.t); renderStill(); tlState(); }
+function cxHit(x, y){
+  const L = cxLanes(cxWrap.clientHeight, project);
+  if (y < L.top - 8 || y > L.yW + L.hw + 8) return null;
+  let best = null, bd = 18;
+  for (const h of CX.handles||[]){ const d = Math.abs(h.x - x); if (d < bd){ bd = d; best = h; } }
+  return best;
 }
-$("tlPrev").onclick = ()=> tlMove(-1); $("tlNext").onclick = ()=> tlMove(1);
-$("tlUndo").onclick = ()=>{ const w = tlWhere(); if (w && w.base) cutReset(w.base.num); };
-/* المراقبة: إعادة رسم الخط الزمني عند تغيّر المشروع، ومتابعة التشغيل */
+function cxPreview(){
+  if (CX.pvPending) return; CX.pvPending = true;
+  requestAnimationFrame(()=>{ CX.pvPending = false; renderStill(); updateTime(seekPos); });
+}
+function cxSetView(t){ if (!project) return; CX.tView = clamp(t, 0, project.total); seekPos = CX.tView; CX.dirty = true; cxPreview(); }
+function cxPauses(base){ try{ return itemPauses(base, project.plan[0].buffer) || []; }catch(e){ return []; } }
+/* اللمس: سحب للتنقّل، إصبعان للتقريب، سحب الفاصل لضبط وقت ظهور العبارة */
+cxCv.addEventListener("pointerdown", e=>{
+  try{ cxCv.setPointerCapture(e.pointerId); }catch(x){}
+  CX.ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  cancelAnimationFrame(CX.inert); CX.vel = 0;
+  if (CX.ptrs.size === 2){ const [a, b] = [...CX.ptrs.values()]; CX.pinch = {d:Math.max(24, Math.hypot(a.x-b.x, a.y-b.y)), pps:CX.pps}; CX.drag = null; return; }
+  if (!project) return;
+  const r = cxCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const h = cxHit(x, y);
+  if (h){
+    const it = project.items[h.k], nx = project.items[h.k+1];
+    if (playing) stopPreview();
+    CX.drag = {mode:"cut", x0:e.clientX, t0:it.end, t:null, k:h.k, an:h.an, i:h.i, min:it.start + 0.25, max:nx.end - 0.25, moved:false, snap:null};
+    CX.sel = {type:"cut", an:h.an, i:h.i}; CX.dirty = true; CX.actsKey = ""; try{ navigator.vibrate && navigator.vibrate(6); }catch(x){}
+    return;
+  }
+  CX.drag = {mode:"pan", x0:e.clientX, y0:e.clientY, tv0:CX.tView, moved:false, lx:e.clientX, lt:performance.now(), v:0, rx:x, ry:y};
+});
+cxCv.addEventListener("pointermove", e=>{
+  if (!CX.ptrs.has(e.pointerId)) return;
+  CX.ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (CX.pinch && CX.ptrs.size >= 2){
+    const [a, b] = [...CX.ptrs.values()]; const d = Math.max(24, Math.hypot(a.x-b.x, a.y-b.y));
+    CX.pps = clamp(CX.pinch.pps * d / CX.pinch.d, 12, 640); CX.dirty = true; return;
+  }
+  const d = CX.drag; if (!d || !project) return;
+  if (d.mode==="cut"){
+    const dx = e.clientX - d.x0; if (Math.abs(dx) > 2) d.moved = true; if (!d.moved) return;
+    let t = clamp(d.t0 - dx/CX.pps, d.min, d.max), snapped = null;
+    const base = cutBaseOf(d.an);
+    if (base){
+      const cands = cxPauses(base).map(p=>Math.max(p.s, p.e - 0.12));
+      if (base.wt) for (let j=1;j<base.wt.length;j++) cands.push(base.wt[j][0] - 0.05);
+      for (const ct of cands) if (Math.abs(ct - t)*CX.pps < 9){ snapped = ct; break; }
+    }
+    if (snapped!=null){ t = clamp(snapped, d.min, d.max); if (d.snap !== snapped){ d.snap = snapped; try{ navigator.vibrate && navigator.vibrate(4); }catch(x){} } } else d.snap = null;
+    d.t = t; const it = project.items[d.k], nx = project.items[d.k+1]; it.end = t; nx.start = t;
+    seekPos = t + 0.03; CX.dirty = true; cxPreview(); return;
+  }
+  const dx = e.clientX - d.x0;
+  if (!d.moved && Math.abs(dx) > 6){ d.moved = true; if (playing){ stopPreview(); d.tv0 = CX.tView; d.x0 = e.clientX; } }
+  if (!d.moved) return;
+  const now = performance.now(), dt = Math.max(1, now - d.lt); d.v = 0.7*d.v + 0.3*((e.clientX - d.lx)/dt); d.lx = e.clientX; d.lt = now;
+  cxSetView(d.tv0 + (e.clientX - d.x0)/CX.pps);
+});
+function cxUp(e){
+  CX.ptrs.delete(e.pointerId);
+  if (CX.pinch){ if (CX.ptrs.size < 2){ CX.pinch = null; CX.drag = null; } return; }
+  const d = CX.drag; CX.drag = null; if (!d || !project) return;
+  if (d.mode==="cut"){ if (d.moved && d.t!=null) cxCommitCut(d); else { seekPos = d.t0 + 0.03; CX.dirty = true; cxPreview(); } return; }
+  if (!d.moved){ cxTap(d.rx, d.ry); return; }
+  CX.vel = Math.abs(d.v) > 0.15 ? d.v : 0;
+  const step = ()=>{ if (Math.abs(CX.vel) < 0.02 || !project){ CX.vel = 0; return; } cxSetView(CX.tView + CX.vel*16/CX.pps); CX.vel *= 0.92; CX.inert = requestAnimationFrame(step); };
+  if (CX.vel) CX.inert = requestAnimationFrame(step);
+}
+cxCv.addEventListener("pointerup", cxUp); cxCv.addEventListener("pointercancel", cxUp);
+cxCv.addEventListener("wheel", e=>{ e.preventDefault(); if (e.ctrlKey){ CX.pps = clamp(CX.pps*(e.deltaY < 0 ? 1.12 : 1/1.12), 12, 640); CX.dirty = true; } else { if (playing) stopPreview(); cxSetView(CX.tView + (e.deltaX || e.deltaY)/CX.pps); } }, {passive:false});
+function cxTap(x, y){
+  const c = cxWrap.clientWidth/2, t = cxT(x, c), L = cxLanes(cxWrap.clientHeight, project);
+  const k = project.items.findIndex(it=>t >= it.start && t < it.end);
+  if (k >= 0 && y >= L.top - 4){
+    const it = project.items[k];
+    CX.sel = (CX.sel && CX.sel.type==="clip" && CX.sel.k===k) ? null : {type:"clip", k, an:it.an};
+  } else CX.sel = null;
+  if (playing) stopPreview();
+  cxSetView(t); CX.actsKey = "";
+}
+function cxCommitCut(d){
+  const base = cutBaseOf(d.an); if (!base) return;
+  const W = wordsOf(base.verse), n = realCount(W), buf = project.plan[0].buffer;
+  const ov = cutMaterialize(d.an); if (!ov.c.includes(d.i)) ov.c.push(d.i);
+  ov.n = ov.n || {}; ov.n[d.i] = +(d.t - cutTime(base, W, n, d.i, buf)).toFixed(2);
+  cutsChanged(); seekPos = d.t + 0.03; CX.tView = d.t; CX.dirty = true; CX.actsKey = ""; renderStill();
+}
+function cxMoveWord(dir){
+  const sel = CX.sel; if (!sel || sel.type!=="cut") return;
+  const base = cutBaseOf(sel.an); if (!base) return;
+  const W = wordsOf(base.verse), n = realCount(W), buf = project.plan[0].buffer, i = sel.i, j = i + dir;
+  if (j < 0 || j > n - 2) return;
+  const ov = cutMaterialize(sel.an); if (ov.c.includes(j)) return;
+  const k = cxCutItem(sel), tNow = k >= 0 ? project.items[k].end : null, manual = ov.n && +ov.n[i];
+  ov.c = ov.c.filter(x=>x!==i); if (ov.n) delete ov.n[i];
+  ["tr","tf"].forEach(key=>{ if (ov[key] && ov[key][i]!=null){ ov[key][j] = ov[key][i]; delete ov[key][i]; } });
+  ov.c.push(j);
+  if (manual && tNow!=null) ov.n[j] = +(tNow - cutTime(base, W, n, j, buf)).toFixed(2);   // الوقت الذي ضبطه بيده يبقى كما هو
+  CX.sel = {type:"cut", an:sel.an, i:j}; cutsChanged(); CX.actsKey = "";
+  const k2 = cxCutItem(CX.sel); if (k2 >= 0){ seekPos = project.items[k2].end + 0.03; CX.tView = project.items[k2].end; CX.dirty = true; renderStill(); }
+}
+/* أزرار العمل تحت الخط الزمني: تتغيّر بحسب ما اخترته (مثل كاب كت) */
+const cxActs = $("cxActs"), cxHint = $("cxHint");
+function cxPaintActs(force){
+  const pr = project, sel = CX.sel;
+  let key, html = "", hint = "";
+  const B = (a, label, dis, cls)=> '<button type="button" class="glass'+(cls ? " "+cls : "")+'" data-a="'+a+'"'+(dis ? " disabled" : "")+'>'+label+'</button>';
+  const P = (title, a1, a2)=> '<span class="cxPair glass"><small>'+title+'</small><button type="button" data-a="'+a1+'">−</button><button type="button" data-a="'+a2+'">+</button></span>';
+  if (!pr){ key = "none"; hint = "جاري تجهيز التلاوة…"; }
+  else if (sel && sel.type==="cut" && cxCutItem(sel) >= 0){
+    const k = cxCutItem(sel), it = pr.items[k], W = wordsOf(cutBaseOf(sel.an).verse), w = (W[sel.i]||"").replace(/[ۖ-ۛ]/g, "");
+    key = "cut|"+sel.an+"|"+sel.i+"|"+it.end.toFixed(2)+"|"+pr.key;
+    hint = "اسحب الفاصل ليظهر النص في وقته — بعد «"+w+"»، الآية "+toAr(sel.an);
+    html = B("listen", "▶ استمع") + P("كلمات العبارة", "w-", "w+") + (it.trans ? P("الترجمة", "tr-", "tr+") : "") + (it.tafsir && S.showTafsir ? P("التفسير", "tf-", "tf+") : "")
+      + B("del", "حذف الفاصل", false, "dang") + B("reset", "↺ تلقائي") + P("التقريب", "z-", "z+");
+  } else {
+    if (sel && sel.type==="cut") CX.sel = null;
+    const w = cxWhere(CX.tView);
+    const ok = !!(w && w.base && w.bi >= 0 && !w.has);
+    key = "idle|"+(w && w.base ? w.base.num+"|"+w.bi+"|"+(w.has?1:0) : "-")+"|"+(sel ? sel.k : "")+"|"+pr.key;
+    hint = !w || !w.base ? "حرّك الخط إلى داخل آية لتقسمها"
+      : (w.bi < 0 ? "آية من كلمة واحدة" : (w.has ? "هنا فاصل: اضغط المقبض الأبيض لتعديله" : "التقسيم بعد «"+w.W[w.bi].replace(/[ۖ-ۛ]/g, "")+"» — الآية "+toAr(w.base.num)));
+    html = B("split", "✂ تقسيم عند الخط", !ok, "pri")
+      + (w && w.base ? B("reset", "↺ تقسيم تلقائي للآية", !CUTS[cutKey(w.base.num)]) : "") + P("التقريب", "z-", "z+");
+  }
+  if (!force && key === CX.actsKey) return;
+  CX.actsKey = key; cxActs.innerHTML = html; cxHint.textContent = hint;
+}
+cxActs.addEventListener("click", e=>{
+  const b = e.target.closest("button[data-a]"); if (!b || b.disabled || !project) return;
+  const a = b.dataset.a, sel = CX.sel;
+  if (a==="split"){ const w = cxWhere(CX.tView); if (w && w.base && w.bi >= 0 && !w.has){ cutToggle(w.base.num, w.bi); CX.sel = {type:"cut", an:w.base.num, i:w.bi}; } }
+  else if (a==="z+" || a==="z-"){ CX.pps = clamp(CX.pps*(a==="z+" ? 1.5 : 1/1.5), 12, 640); CX.dirty = true; return; }
+  else if (a==="listen"){ const k = cxCutItem(sel); if (k >= 0) cutPlayAt(Math.max(0, project.items[k].end - 1.6), 3.2); }
+  else if (a==="w-") cxMoveWord(-1); else if (a==="w+") cxMoveWord(1);
+  else if (a==="tr-" || a==="tr+" || a==="tf-" || a==="tf+"){ if (sel) cutTextNudge(sel.an, sel.i, a.slice(0,2), a.endsWith("+") ? 1 : -1); }
+  else if (a==="del"){ if (sel) cutToggle(sel.an, sel.i); CX.sel = null; }
+  else if (a==="reset"){ const an = sel && sel.type==="cut" ? sel.an : (cxWhere(CX.tView)||{}).base ? cxWhere(CX.tView).base.num : null; if (an) cutReset(an); CX.sel = null; }
+  CX.actsKey = ""; CX.dirty = true; cxPaintActs(true);
+});
+/* المساحة: الخط الزمني يملأ ما بين المعاينة وشريط الأدوات، فلا يبقى فراغ */
+function cxLayout(){
+  if (!document.body.classList.contains("ed")) return;
+  const m = document.querySelector("main"); if (!m) return;
+  const tab = document.body.dataset.tab;
+  if (tab!=="p-ayat" && tab!=="p-publish"){ m.style.paddingBottom = ""; return; }
+  const st = document.querySelector('.edStrip[data-for="'+tab+'"]'); if (!st) return;
+  const top = st.getBoundingClientRect().top; if (!top) return;
+  m.style.paddingBottom = Math.max(90, window.innerHeight - top + 8)+"px";
+}
+window.addEventListener("resize", ()=>{ cxLayout(); CX.dirty = true; });
+/* الحلقة: ترسم الخط الزمني مع التشغيل بسلاسة (لا يُعاد بناء شيء أثناء التشغيل) */
+function cxLoop(){
+  requestAnimationFrame(cxLoop);
+  if (!document.body.classList.contains("ed") || document.body.dataset.tab!=="p-ayat") return;
+  const pr = project, now = performance.now();
+  const k = pr ? pr.key+"|"+pr.items.length+"|"+cutsVer : "";
+  if (k !== CX.pkey){ CX.pkey = k; CX.dirty = true; CX.actsKey = ""; if (CX.sel && CX.sel.type==="clip" && pr && !pr.items[CX.sel.k]) CX.sel = null; }
+  if (playing && pr){ const t = tlNow(); if (Math.abs(t - CX.tView) > 0.0005){ CX.tView = t; CX.dirty = true; } CX.wasPlaying = true; }
+  else if (!CX.drag && !CX.vel && Math.abs(seekPos - CX.tView) > 0.02){ CX.tView = seekPos; CX.dirty = true; }
+  if (CX.wasPlaying && !playing){ CX.wasPlaying = false; CX.actsKey = ""; }
+  if (CX.dirty) cxDraw();
+  if (now - CX.actsT > 160 && !CX.drag){ CX.actsT = now; cxPaintActs(false); }
+  if (now - CX.fitT > 700){ CX.fitT = now; cxLayout(); }
+}
+requestAnimationFrame(cxLoop);
+/* أرقام الوقت تُحدَّث عشر مرات في الثانية فقط بدل كل إطار، لتخفيف التقطّع */
+{ const _ut = updateTime; let lastT = 0, lastV = -1; updateTime = function(t){ const now = performance.now(), v = Math.round(t*10); if (v === lastV && now - lastT < 250) return; if (playing && now - lastT < 90) return; lastT = now; lastV = v; _ut(t); }; }
+/* المراقبة: الملخص في الأعلى */
 function edTick(){
   if (!document.body.classList.contains("ed")) return;
   paintSum(false);
-  if (document.body.dataset.tab!=="p-ayat") return;
-  const pr = project;
-  const k = pr ? pr.key+"|"+pr.items.length+"|"+TLV.pps+"|"+tlScroll.clientWidth+"|"+(S.showTrans?1:0) : "";
-  if (k!==TLV.key){ if (pr) tlBuild(); else { TLV.key = ""; tlInner.innerHTML = ""; tlState(); } }
-  $("edHint").style.display = pr ? "none" : "";
-  if (playing && pr){ tlScrollTo(tlNow()); tlState(); }
 }
-setInterval(edTick, 120);
+setInterval(edTick, 250);
+
+/* ----- اختيار الآيات: عجلتان (من / إلى) تُقلَّبان بالإصبع، مع نص أول آية وآخر آية، أو الاختيار من المصحف ----- */
+const RG = (function(){
+  const sh = document.createElement("div"); sh.className = "rgSheet"; sh.id = "rgSheet";
+  const book = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6M8 11h6"/></svg>';
+  const find = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  sh.innerHTML = '<div class="rgBack"></div><div class="rgCard glass"><div class="edGrab"></div>'
+    + '<div class="rgHead"><button type="button" class="rgSur" id="rgSur"></button><b>اختر الآيات</b><button type="button" class="rgOk" id="rgOk">تم</button></div>'
+    + '<div class="rgCols"><div class="rgCol"><small>من الآية</small><div class="rgWheel" id="rgFrom"></div></div><div class="rgCol"><small>إلى الآية</small><div class="rgWheel" id="rgTo"></div></div></div>'
+    + '<div class="rgPrev" id="rgPrev"></div>'
+    + '<div class="rgRow"><button type="button" class="glass" id="rgMushaf">'+book+'من المصحف</button><button type="button" class="glass" id="rgSearch">'+find+'بحث عن آية</button></div></div>';
+  document.body.appendChild(sh);
+  const q = id => document.getElementById(id), RH = 44;
+  let N = 1, f = 1, t = 1, verses = null, tok = 0;
+  function build(el, val){
+    let h = ""; for (let i=1;i<=N;i++) h += '<div class="rgIt" data-n="'+i+'">'+toAr(i)+'</div>';
+    el.innerHTML = '<div class="rgPad"></div>'+h+'<div class="rgPad"></div>';
+    el.scrollTop = (val-1)*RH; mark(el, val);
+  }
+  function mark(el, val){ el.querySelectorAll(".rgIt.on").forEach(x=>x.classList.remove("on")); const it = el.querySelector('.rgIt[data-n="'+val+'"]'); if (it) it.classList.add("on"); }
+  const valOf = el => clamp(Math.round(el.scrollTop/RH)+1, 1, N);
+  function wire(el, which){
+    let tm = 0;
+    el.addEventListener("scroll", ()=>{
+      const v = valOf(el); mark(el, v);
+      clearTimeout(tm); tm = setTimeout(()=>{
+        const v2 = valOf(el);
+        if (which==="f"){ f = v2; if (t < f){ t = f; q("rgTo").scrollTo({top:(t-1)*RH, behavior:"smooth"}); mark(q("rgTo"), t); } }
+        else { t = v2; if (t < f){ f = t; q("rgFrom").scrollTo({top:(f-1)*RH, behavior:"smooth"}); mark(q("rgFrom"), f); } }
+        try{ navigator.vibrate && navigator.vibrate(3); }catch(x){}
+        prev();
+      }, 110);
+    }, {passive:true});
+    el.addEventListener("click", e=>{ const it = e.target.closest(".rgIt"); if (it) el.scrollTo({top:(+it.dataset.n-1)*RH, behavior:"smooth"}); });
+  }
+  wire(q("rgFrom"), "f"); wire(q("rgTo"), "t");
+  const short = s => { const W = String(s||"").trim().split(/\s+/); return W.length > 7 ? W.slice(0, 7).join(" ")+" …" : W.join(" "); };
+  function prev(){
+    const n = t - f + 1;
+    let h = '<div class="rgCount">'+(n===1 ? "آية واحدة" : toAr(n)+" آيات")+'</div>';
+    if (verses){
+      h += '<div class="rgV"><small>'+toAr(f)+'</small>'+escH(short(verses[f-1]))+'</div>';
+      if (t!==f) h += '<div class="rgV"><small>'+toAr(t)+'</small>'+escH(short(verses[t-1]))+'</div>';
+    }
+    q("rgPrev").innerHTML = h;
+  }
+  async function loadText(s){
+    const my = ++tok; verses = null; prev();
+    try{ let v = textCache.get("q|"+s); if (!v){ v = await fetchWithRetry("quran/"+s+".json", "json"); textCache.set("q|"+s, v); } if (my===tok){ verses = v; prev(); } }catch(e){}
+  }
+  function open(){
+    N = AYAH_COUNTS[S.surah-1]; f = clamp(S.from, 1, N); t = clamp(S.to, f, N);
+    q("rgSur").textContent = "سورة "+SURAH_NAMES[S.surah-1]+" ▾";
+    sh.classList.add("show");
+    requestAnimationFrame(()=>{ build(q("rgFrom"), f); build(q("rgTo"), t); prev(); });
+    loadText(S.surah);
+  }
+  function close(){ sh.classList.remove("show"); }
+  sh.querySelector(".rgBack").onclick = close;
+  q("rgOk").onclick = ()=>{ close(); setRange(f, t); };
+  q("rgSur").onclick = ()=>{ close(); ED.open("ayat"); };
+  q("rgMushaf").onclick = ()=>{ close(); mStage = 0; openMushafAt(S.surah, 0); };
+  q("rgSearch").onclick = ()=>{ close(); ED.open("ayat"); setTimeout(()=>{ const i = $("ayahSearch"); if (i) i.focus(); }, 350); };
+  return {open, close};
+})();
+
 /* المشروع يُجهَّز تلقائياً عند فتح الصفحة حتى يظهر الخط الزمني دون ضغط ▶ */
 let edPrepT = 0;
 setInterval(()=>{ if (document.body.classList.contains("ed") && document.body.dataset.tab==="p-ayat" && !project && !exporting && !playing && Date.now()-edPrepT > 4000){ edPrepT = Date.now(); prepare().then(()=>{ renderStill(); }).catch(()=>{}); } }, 1200);
@@ -4385,7 +4814,7 @@ cfgApply(false);
     + '<div class="hint" id="dvWho" style="margin:0 0 10px"></div>'
     + '<div class="card"><h3>اقتراح اليوم</h3><label class="f">السورة</label><select id="dvSur"></select><div class="row"><div><label class="f">من آية</label><input type="number" id="dvFrom" min="1" inputmode="numeric"></div><div><label class="f">إلى آية</label><input type="number" id="dvTo" min="1" inputmode="numeric"></div></div><label class="f">ملاحظة قصيرة (اختيارية)</label><input type="text" id="dvNote" maxlength="80"><div class="row"><button class="btn primary" id="dvSugSave">نشر الاقتراح</button><button class="btn" id="dvSugDel">حذف الاقتراح</button></div></div>'
     + '<div class="card"><h3>القالب الرئيسي</h3><div class="hint" style="margin:0 0 6px">هو ما يراه من يفتح التطبيق أول مرة. من عنده إعدادات محفوظة لا يتغير عليه شيء.</div><select id="dvDef"></select><button class="btn primary" id="dvDefSave">حفظ</button></div>'
-    + '<div class="card"><h3>القوالب</h3><div class="hint" style="margin:0 0 8px">اضبط التصميم من أدوات التطبيق كما تحب (الخط والألوان والمقاس والقارئ)، ثم احفظه هنا في قالب موجود أو قالب جديد.</div><div id="dvTpls"></div><label class="f">قالب جديد باسم</label><input type="text" id="dvNew" maxlength="24" placeholder="اسم القالب"><div class="switch"><span>احفظ معه القارئ الحالي</span><input type="checkbox" id="dvNewRec"></div><button class="btn primary" id="dvAdd">إضافة قالب من إعداداتي الحالية</button></div>'
+    + '<div class="card"><h3>القوالب</h3><div class="hint" style="margin:0 0 10px">اضبط التصميم من أدوات التطبيق (الخط والألوان والمقاس والقارئ)، ثم اضغط ⋯ بجانب القالب لتحفظه فيه، أو أضف قالباً جديداً.</div><div id="dvTpls" class="dvList"></div><label class="f" style="margin-top:14px">قالب جديد من إعداداتي الحالية</label><div class="dvAdd"><input type="text" id="dvNew" maxlength="24" placeholder="اسم القالب"><button class="btn primary" id="dvAdd">إضافة</button></div><div class="switch"><span>احفظ معه القارئ الحالي</span><input type="checkbox" id="dvNewRec"></div></div>'
     + '<div class="card"><h3>الإحصائيات</h3><button class="btn" id="dvStats">فتح لوحة الإحصائيات</button></div><div class="status" id="dvMsg" style="text-align:center"></div></div>';
   document.body.appendChild(ov);
   const q = id => document.getElementById(id), msg = (t, k)=>{ q("dvMsg").textContent = t; q("dvMsg").className = "status "+(k||""); };
@@ -4402,19 +4831,24 @@ cfgApply(false);
     q("dvDef").innerHTML = tplIds().map(id=>'<option value="'+id+'">'+tplName(id)+'</option>').join(""); q("dvDef").value = CFG.def||"orig";
     const box = q("dvTpls"); box.innerHTML = "";
     for (const id of tplIds()){
-      const hid = (CFG.hide||[]).includes(id), custom = !(id in TPL_NAMES), rc = CFG.recs && CFG.recs[id];
-      const r = document.createElement("div"); r.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 8px";
-      r.innerHTML = '<input type="text" maxlength="24" value="'+tplName(id).replace(/"/g,"&quot;")+'"><div class="hint" style="margin:4px 0 6px">'+((CFG.sets && CFG.sets[id]) ? "معدَّل من المطوّر" : "الإعدادات الأصلية")+(rc!=null && rc!=="" ? " · له قارئ خاص" : "")+(hid ? " · مخفي" : "")+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"></div>';
-      const acts = r.lastChild, inp = r.firstChild;
-      const mk = (t, fn)=>{ const b = document.createElement("button"); b.className = "btn small"; b.style.cssText = "width:auto;margin:0;flex:1 1 auto"; b.textContent = t; b.onclick = fn; acts.appendChild(b); };
-      mk("حفظ الاسم", ()=>{ CFG.names = CFG.names||{}; CFG.names[id] = inp.value.trim() || tplName(id); save(); });
-      mk("ضع فيه إعداداتي الحالية", ()=>{ CFG.sets = CFG.sets||{}; CFG.sets[id] = snap(); save(); });
-      mk("ضع فيه القارئ الحالي", ()=>{ CFG.recs = CFG.recs||{}; CFG.recs[id] = curRecVal(); save(); });
-      if (rc!=null && rc!=="") mk("بلا قارئ خاص", ()=>{ delete CFG.recs[id]; save(); });
-      if (CFG.sets && CFG.sets[id] && !custom) mk("إرجاع الأصل", ()=>{ delete CFG.sets[id]; save(); });
-      if (id!=="orig") mk(hid ? "إظهار" : "إخفاء", ()=>{ CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (!hid) CFG.hide.push(id); save(); });
-      if (custom) mk("حذف", ()=>{ delete CFG.sets[id]; if (CFG.names) delete CFG.names[id]; if (CFG.recs) delete CFG.recs[id]; CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (CFG.def===id) CFG.def = "orig"; save(); });
-      box.appendChild(r);
+      const hid = (CFG.hide||[]).includes(id), custom = !(id in TPL_NAMES), rc = CFG.recs && CFG.recs[id], edited = !!(CFG.sets && CFG.sets[id]);
+      const tags = [edited ? "معدَّل منك" : "الإعدادات الأصلية"]; if (rc!=null && rc!=="") tags.push("له قارئ خاص"); if (custom) tags.push("قالب جديد");
+      const r = document.createElement("div"); r.className = "dvRow";
+      r.innerHTML = '<span class="tx"><b></b><small>'+tags.join(" · ")+'</small></span>'+((CFG.def||"orig")===id ? '<span class="chip">الرئيسي</span>' : '')+(hid ? '<span class="chip">مخفي</span>' : '')+'<button type="button" class="more" aria-label="خيارات">⋯</button>';
+      r.querySelector("b").textContent = tplName(id);
+      const m = document.createElement("div"); m.className = "dvMenu";
+      m.innerHTML = '<div class="nm"><input type="text" maxlength="24"><button class="btn small" type="button">حفظ الاسم</button></div>';
+      const inp = m.querySelector("input"); inp.value = tplName(id);
+      m.querySelector(".nm button").onclick = ()=>{ CFG.names = CFG.names||{}; CFG.names[id] = inp.value.trim() || tplName(id); save(); };
+      const it = (t, fn, dang)=>{ const b = document.createElement("button"); b.type = "button"; b.className = "it"+(dang ? " dang" : ""); b.textContent = t; b.onclick = fn; m.appendChild(b); };
+      it("حفظ إعداداتي الحالية في هذا القالب", ()=>{ CFG.sets = CFG.sets||{}; CFG.sets[id] = snap(); save(); });
+      it("جعل القارئ الحالي قارئ هذا القالب", ()=>{ CFG.recs = CFG.recs||{}; CFG.recs[id] = curRecVal(); save(); });
+      if (rc!=null && rc!=="") it("إلغاء القارئ الخاص", ()=>{ delete CFG.recs[id]; save(); });
+      if (edited && !custom) it("إرجاع إعداداته الأصلية", ()=>{ delete CFG.sets[id]; save(); });
+      if (id!=="orig") it(hid ? "إظهاره للمستخدمين" : "إخفاؤه عن المستخدمين", ()=>{ CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (!hid) CFG.hide.push(id); save(); });
+      if (custom) it("حذف القالب", ()=>{ delete CFG.sets[id]; if (CFG.names) delete CFG.names[id]; if (CFG.recs) delete CFG.recs[id]; CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (CFG.def===id) CFG.def = "orig"; save(); }, true);
+      r.onclick = e=>{ const was = m.classList.contains("open"); box.querySelectorAll(".dvMenu.open").forEach(x=>x.classList.remove("open")); if (!was) m.classList.add("open"); };
+      box.append(r, m);
     }
   }
   function open(){ paint(); msg(""); ov.style.display = "block"; }
