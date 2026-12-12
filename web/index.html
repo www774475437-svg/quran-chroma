@@ -659,6 +659,49 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
   .cxUR button:disabled{opacity:.3}
   .cxUR button:not(:disabled):active{transform:scale(.9)}
 }
+/* ===== المحرر على الشاشات العريضة (الماك والآيباد بالعرض) ===== */
+@media (min-width:980px){
+  body.ed[data-tab="p-ayat"] #p-ayat > *, body.ed[data-tab="p-publish"] #p-publish > *{display:none !important}
+  body.ed[data-tab="p-ayat"] #hdrMake, body.ed[data-tab="p-publish"] #hdrMake{display:inline-block}
+  body.ed .pvToggle{display:none}
+  .stage > .edHome{display:none}
+  body.ed[data-tab="p-ayat"] .stage > .edHome[data-for="p-ayat"], body.ed[data-tab="p-publish"] .stage > .edHome[data-for="p-publish"]{display:block;margin-top:10px}
+  body.ed[data-tab="p-ayat"] .edStrip[data-for="p-ayat"], body.ed[data-tab="p-publish"] .edStrip[data-for="p-publish"]{display:grid}
+  body.ed[data-tab="p-ayat"] .edSheet[data-for="p-ayat"], body.ed[data-tab="p-publish"] .edSheet[data-for="p-publish"]{display:flex}
+  .side > .edStrip{order:1;position:static;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:8px 4px;border-radius:22px;margin:0 0 12px}
+  .side > .edStrip button{min-width:0;background:none;border:none;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:2px 0;white-space:nowrap}
+  .side > .edStrip button i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);transition:transform .18s ease,background .18s ease,border-color .18s ease}
+  html.light .side > .edStrip button i{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.08)}
+  .side > .edStrip button svg{width:20px;height:20px}
+  .side > .edStrip button:hover{color:var(--text)}
+  .side > .edStrip button.on{color:var(--accent)}
+  .side > .edStrip button.on i{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .side > .edSheet{order:1;position:static;flex-direction:column;border-radius:22px;overflow:visible;transform:none;opacity:1;pointer-events:auto;margin:0 0 14px}
+  .side > .edSheet .edGrab, .side > .edSheet .edHead button{display:none}
+  .side > .edSheet .edHead{display:flex;align-items:center;padding:14px 16px 4px}
+  .side > .edSheet .edHead b{flex:1;font-size:16px}
+  .side > .edSheet .edBody{padding:4px 10px 12px}
+  .side > .edSheet .edBody > .card,.side > .edSheet .edBody > details > .grpBody > .card{background:transparent;border:none;box-shadow:none;padding:6px 6px 2px;margin:0}
+  .side > .edSheet .edBody > .card > h3{display:none}
+  .side > .edSheet .edBody > .card + .card{border-top:1px solid var(--line);border-radius:0;margin-top:8px;padding-top:12px}
+  .side > .edSheet .edBody > .card + .card > h3{display:block;font-size:13px;color:var(--muted)}
+  body.ed[data-tab="p-ayat"] #preview{max-height:max(240px, calc(100vh - 470px))}
+  body.ed[data-tab="p-ayat"] .sizeTag{display:none}
+  body.ed[data-tab="p-ayat"] .stage .seek, body.ed[data-tab="p-ayat"] .stage .seekTip, body.ed[data-tab="p-ayat"] .skipBtn{display:none !important}
+  body.ed[data-tab="p-ayat"] .stage .status:not(.err){display:none}
+  body.ed[data-tab="p-ayat"] .controls{position:relative;justify-content:center;min-height:52px;margin-top:8px}
+  body.ed[data-tab="p-ayat"] .controls .time{position:absolute;left:6px;right:auto;top:50%;transform:translateY(-50%);min-width:0;font-size:13px}
+  body.ed[data-tab="p-ayat"] .cxUR{display:flex;gap:10px;position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+  .cxUR button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer}
+  .cxUR button svg{width:20px;height:20px}
+  .cxUR button:disabled{opacity:.3;cursor:default}
+  .cxUR button:not(:disabled):hover{border-color:var(--accent)}
+  .stage .edSum{margin:2px 0 8px;padding:2px 0}
+  .stage .cxTl{height:170px;min-height:0;max-height:none}
+  .stage .cxActs{flex-wrap:wrap;justify-content:center;overflow:visible}
+  .stage .cxActs button{cursor:pointer}
+  .stage .cxTl canvas:active{cursor:grabbing}
+}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -2324,7 +2367,7 @@ async function finishExport(blob, type, pr, W, H, publish){
   const file = new File([blob], name, {type});
   if (window.QCBridge || NB){
     // داخل تطبيق الأندرويد أو الآيفون: الحفظ في معرض الصور
-    a.textContent = NB ? "💾 حفظ في الصور" : "💾 حفظ في المعرض";
+    a.textContent = NB ? (window.QC_MAC ? "💾 حفظ في التنزيلات" : "💾 حفظ في الصور") : "💾 حفظ في المعرض";
     let saved = false;
     const saveIt = async ()=>{
       if (saved) return true;
@@ -3630,7 +3673,7 @@ function track(key, n){
 function dayKey(d){ return "d"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"); }
 (function trackOpen(){
   try{
-    const plat = window.QCBridge ? "app" : (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc) ? "ios" : "web";
+    const plat = window.QCBridge ? "app" : (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc) ? (window.QC_MAC ? "mac" : "ios") : "web";
     track("opens");
     if (!localStorage.getItem("qc_uid")){ localStorage.setItem("qc_uid", String(Date.now())); track("users"); track("users-"+plat); }
     const dk = dayKey(new Date());
@@ -4015,6 +4058,8 @@ async function acGo(up){
   catch(e){ acMsg(acErr(e), true); }
 }
 const IN_IOS = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), IN_APP = IN_IOS || !!window.QCBridge;
+/* نسخة الماك: الفيديو يُحفظ في مجلد التنزيلات بدل «الصور» */
+if (window.QC_MAC){ const sp = $("autoSave") && $("autoSave").closest(".switch"); const t = sp && sp.querySelector("span"); if (t) t.textContent = "حفظ الفيديو في مجلد التنزيلات تلقائياً عند اكتماله"; }
 if (IN_IOS) $("acApple").style.display = ""; if (!IN_APP) $("acGoogle").style.display = "";
 async function acProv(kind){
   const F = window.QCFB; if (!F){ acMsg("خدمة الحساب غير متاحة الآن، تحقق من الإنترنت.", true); return; }
@@ -4183,7 +4228,7 @@ const MK = (function(){
     + '<div class="warn onRun">لا تخرج من هذه الصفحة ولا تقفل الشاشة</div>'
     + '<div class="acts"><button class="btn onRun" id="mkCancel">إيقاف</button>'
     + '<button class="btn primary onDone" id="mkShare">مشاركة: واتساب، فيسبوك، وغيرهما</button>'
-    + '<button class="btn onDone" id="mkSave">حفظ في الصور</button>'
+    + '<button class="btn onDone" id="mkSave">'+(window.QC_MAC ? "حفظ في التنزيلات" : "حفظ في الصور")+'</button>'
     + '<button class="btn onDone" id="mkClose">تم</button></div></div>';
   document.body.appendChild(ov);
   const q = id => document.getElementById(id), fg = ov.querySelector(".fg");
@@ -4257,6 +4302,8 @@ const WELC = (function(){
 /* ===== المحرر على الجوال والآيباد الطولي (مثل كاب كت): المعاينة ثابتة في الأعلى، والخط الزمني تحتها،
    وشريط أدوات ثابت في الأسفل، وكل أداة ترفع لوحتها بنعومة فوق الشريط ثم تنزل ===== */
 const ED_MQ = window.matchMedia("(max-width:979px)");
+/* الشاشات العريضة (الماك والآيباد بالعرض): نفس المحرر، لكن المعاينة والخط الزمني يمين، والأدوات ولوحتها يسار */
+const ED_WIDE = window.matchMedia("(min-width:980px)");
 const findCard = t => [...document.querySelectorAll(".card")].find(c=>{ const h = c.querySelector("h3"); return h && h.textContent.trim().indexOf(t)===0; });
 const SVG = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
 const IC = {
@@ -4274,8 +4321,9 @@ function makeEditor(cfg){
   sheet.innerHTML = '<div class="edGrab"></div><div class="edHead"><b></b><button type="button">تم</button></div><div class="edBody"></div>';
   document.body.append(sheet, strip);
   const body = sheet.querySelector(".edBody"), title = sheet.querySelector(".edHead b");
-  let cur = null, marks = [];
+  let cur = null, marks = [], last = null;
   function place(){
+    if (ED_WIDE.matches){ strip.style.bottom = sheet.style.bottom = sheet.style.maxHeight = ""; return; }
     const nav = $("tabs").getBoundingClientRect(), vh = window.innerHeight;
     const sb = Math.max(8, vh - nav.top + 8); strip.style.bottom = sb+"px";
     const sh = strip.getBoundingClientRect().height || 72; sheet.style.bottom = (sb + sh + 8)+"px";
@@ -4292,14 +4340,14 @@ function makeEditor(cfg){
     const t = tools.find(x=>x.id===id); if (!t || !t.els.length) return;
     close(); place(); body.scrollTop = 0;
     for (const el of t.els){ const g = el.closest("details"); if (g) g.open = true; const m = document.createComment("ed"); el.parentNode.insertBefore(m, el); marks.push([m, el]); body.appendChild(el); }
-    title.textContent = t.title || t.name; cur = id; sheet.classList.add("open");
+    title.textContent = t.title || t.name; cur = id; if (!t.hidden) last = id; sheet.classList.add("open");
     strip.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.t===id));
     if (t.onOpen) t.onOpen();
   }
-  function toggle(id, keep){ if (cur===id && !keep) close(); else if (cur!==id) open(id); }
+  function toggle(id, keep){ if (cur===id && !keep){ if (ED_WIDE.matches && last && last!==id) open(last); else if (!ED_WIDE.matches) close(); } else if (cur!==id) open(id); }
   sheet.querySelector(".edHead button").onclick = close;
-  const home = document.createElement("div"); home.className = "edHome"; const panel = $(cfg.tab); panel.insertBefore(home, panel.firstChild);
-  return {open, close, toggle, place, home, get cur(){ return cur; }};
+  const home = document.createElement("div"); home.className = "edHome"; home.dataset.for = cfg.tab; const panel = $(cfg.tab); panel.insertBefore(home, panel.firstChild);
+  return {open, close, toggle, place, home, strip, sheet, tab:cfg.tab, first:(tools.find(x=>!x.hidden && x.els.length)||{}).id, get cur(){ return cur; }, get last(){ return last; }};
 }
 const ED = makeEditor({tab:"p-ayat", tools:[
   {id:"ayat", name:"الآيات", cards:["السورة والآيات"]}, {id:"rec", name:"القارئ", cards:["مصدر الصوت"]},
@@ -4312,17 +4360,38 @@ const EDP = makeEditor({tab:"p-publish", tools:[
   {id:"src", name:"المقطع", cards:["١. المقطع"]}, {id:"bg", name:"الخلفية", cards:["٢. الخلفية"]},
   {id:"size", name:"المقاس", cards:["٣. المقاس"]}, {id:"make", name:"التصدير", title:"صناعة الفيديو", cards:["صناعة الفيديو"]}
 ]});
-EDP.home.innerHTML = '<div class="edSum" id="edSumP"></div><div class="hint" style="margin:4px 2px 0">اختر المقطع والخلفية من الأدوات في الأسفل، ثم اضغط «إنشاء» في الأعلى.</div>';
+EDP.home.innerHTML = '<div class="edSum" id="edSumP"></div><div class="hint" style="margin:4px 2px 0">اختر المقطع والخلفية من الأدوات، ثم اضغط «إنشاء» في الأعلى.</div>';
 ED.home.innerHTML = '<div class="edSum" id="edSum"></div>'
   + '<div class="cxTl glass" id="cxTl"><canvas id="cxCv"></canvas></div>'
   + '<div class="cxHint" id="cxHint"></div><div class="cxActs" id="cxActs"></div>';
 const hm = document.createElement("button"); hm.id = "hdrMake"; hm.type = "button"; hm.textContent = "إنشاء";
 { const hb = document.querySelector(".hdrBtns"); if (hb) hb.insertBefore(hm, hb.firstChild); }
 hm.onclick = ()=>{ if (document.body.dataset.tab==="p-publish") EDP.toggle("make", true); else ED.toggle("make", true); };
-function edApply(){ const on = ED_MQ.matches; document.body.classList.toggle("ed", on); if (!on){ ED.close(); EDP.close(); } else { ED.place(); EDP.place(); } }
+let edWasWide = null;
+function edOpenDefault(){
+  if (!ED_WIDE.matches) return;
+  const tab = document.body.dataset.tab;
+  if (tab==="p-ayat" && !ED.cur) ED.open(ED.last || ED.first);
+  if (tab==="p-publish" && !EDP.cur) EDP.open(EDP.last || EDP.first);
+}
+function edApply(){
+  const wide = ED_WIDE.matches;
+  document.body.classList.add("ed"); document.body.classList.toggle("edW", wide);
+  if (edWasWide !== wide){
+    ED.close(); EDP.close();
+    const stage = document.querySelector(".stage"), side = document.querySelector(".side"), tabs = $("tabs");
+    for (const E of [ED, EDP]){
+      if (wide){ stage.appendChild(E.home); side.insertBefore(E.strip, tabs.nextSibling); E.strip.after(E.sheet); }
+      else { const pn = $(E.tab); pn.insertBefore(E.home, pn.firstChild); document.body.append(E.sheet, E.strip); }
+    }
+    edWasWide = wide;
+  }
+  ED.place(); EDP.place(); edOpenDefault();
+  try{ CX.dirty = true; cxLayout(); }catch(e){}
+}
 ED_MQ.addEventListener ? ED_MQ.addEventListener("change", edApply) : ED_MQ.addListener(edApply);
-window.addEventListener("resize", ()=>{ if (ED_MQ.matches){ ED.place(); EDP.place(); } });
-{ const _show = showTab; showTab = function(id){ ED.close(); EDP.close(); _show(id); if (ED_MQ.matches) setTimeout(()=>{ ED.place(); EDP.place(); }, 0); navLens(); }; }
+window.addEventListener("resize", ()=>{ ED.place(); EDP.place(); });
+{ const _show = showTab; showTab = function(id){ ED.close(); EDP.close(); _show(id); setTimeout(()=>{ ED.place(); EDP.place(); edOpenDefault(); }, 0); navLens(); }; }
 
 /* ----- ملخص الاختيارات: السورة، من آية وإلى آية بأزرار سريعة، القارئ، القالب ----- */
 const escH = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -4677,12 +4746,38 @@ cxActs.addEventListener("click", e=>{
   else if (a==="reset"){ const an = sel && sel.type==="cut" ? sel.an : (cxWhere(CX.tView)||{}).base ? cxWhere(CX.tView).base.num : null; if (an) cutReset(an); CX.sel = null; }
   CX.actsKey = ""; CX.dirty = true; cxPaintActs(true);
 });
+/* الماك والكمبيوتر: عجلة الفأرة ولوحة اللمس تحرّك الخط الزمني، والقرص بإصبعين (أو ⌘ مع العجلة) يقرّب ويبعّد */
+cxCv.addEventListener("wheel", e=>{
+  if (!project) return; e.preventDefault();
+  if (playing) stopPreview();
+  if (e.ctrlKey || e.metaKey){ CX.pps = clamp(CX.pps*Math.exp(-e.deltaY*0.012), 12, 640); CX.dirty = true; CX.actsKey = ""; return; }
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? -e.deltaX : e.deltaY;
+  cxSetView(CX.tView + d / CX.pps);
+}, {passive:false});
+/* اختصارات لوحة المفاتيح (مثل كاب كت على الكمبيوتر):
+   المسافة تشغيل/إيقاف، ⌘B أو S تقسيم عند الخط، ⌘Z تراجع، ⇧⌘Z إعادة، الأسهم تحريك الخط، Delete حذف الفاصل المختار */
+document.addEventListener("keydown", e=>{
+  if (!document.body.classList.contains("ed") || document.body.dataset.tab!=="p-ayat") return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag==="INPUT" || tag==="TEXTAREA" || tag==="SELECT" || (t && t.isContentEditable)) return;
+  if (document.querySelector(".rgSheet.show, #rgSheet.show")) return;
+  const k = e.key, mod = e.metaKey || e.ctrlKey;
+  const act = a=>{ const b = cxActs.querySelector('button[data-a="'+a+'"]'); if (b && !b.disabled){ b.click(); return true; } return false; };
+  if (mod && (k==="z" || k==="Z")){ e.preventDefault(); urGo(e.shiftKey ? 1 : -1); return; }
+  if (mod && (k==="y" || k==="Y")){ e.preventDefault(); urGo(1); return; }
+  if (mod) { if (k==="b" || k==="B"){ e.preventDefault(); act("split"); } return; }
+  if (k===" "){ e.preventDefault(); if (typeof togglePlay==="function") togglePlay(); else $("playBtn").click(); return; }
+  if (k==="s" || k==="S" || k==="س"){ e.preventDefault(); act("split"); return; }
+  if (k==="Delete" || k==="Backspace"){ if (CX.sel && CX.sel.type==="cut"){ e.preventDefault(); act("del"); } return; }
+  if (k==="ArrowLeft" || k==="ArrowRight"){ e.preventDefault(); if (playing) stopPreview(); const st = e.shiftKey ? 1 : 0.1; cxSetView(CX.tView + (k==="ArrowLeft" ? st : -st)); return; }
+  if (k==="+" || k==="="){ act("z+"); return; } if (k==="-"){ act("z-"); return; }
+});
 /* المساحة: الخط الزمني يملأ ما بين المعاينة وشريط الأدوات، فلا يبقى فراغ */
 function cxLayout(){
   if (!document.body.classList.contains("ed")) return;
   const m = document.querySelector("main"); if (!m) return;
   const tab = document.body.dataset.tab;
-  if (tab!=="p-ayat" && tab!=="p-publish"){ m.style.paddingBottom = ""; return; }
+  if ((tab!=="p-ayat" && tab!=="p-publish") || ED_WIDE.matches){ m.style.paddingBottom = ""; return; }
   const st = document.querySelector('.edStrip[data-for="'+tab+'"]'); if (!st) return;
   const top = st.getBoundingClientRect().top; if (!top) return;
   m.style.paddingBottom = Math.max(90, window.innerHeight - top + 8)+"px";
@@ -4706,39 +4801,39 @@ requestAnimationFrame(cxLoop);
 /* أرقام الوقت تُحدَّث عشر مرات في الثانية فقط بدل كل إطار، لتخفيف التقطّع */
 { const _ut = updateTime; let lastT = 0, lastV = -1; updateTime = function(t){ const now = performance.now(), v = Math.round(t*10); if (v === lastV && now - lastT < 250) return; if (playing && now - lastT < 90) return; lastT = now; lastV = v; _ut(t); }; }
 /* ----- إرجاع وإعادة (مثل كاب كت): كل تقسيم أو سحب فاصل أو تغيير في التصميم يُحفظ خطوة، فترجع إليه أو تعيده ----- */
-const HIST = {st:[], i:-1, busy:false};
-const HIST_BIG = ["surah","from","to","reciter","audioMode","customFolder","timedId","continuous","tafsir","trans","showTafsir","showTrans","autoSplit"];
-function histSnap(){ const o = {c:CUTS, s:{}}; for (const k of TPL_KEYS.concat(HIST_BIG)) o.s[k] = S[k]; return JSON.stringify(o); }
-function histPush(){
-  if (HIST.busy) return; let j; try{ j = histSnap(); }catch(e){ return; }
-  if (HIST.st[HIST.i] === j) return;
-  HIST.st = HIST.st.slice(0, HIST.i+1); HIST.st.push(j); if (HIST.st.length > 80) HIST.st.shift(); HIST.i = HIST.st.length-1; urPaint();
+const UR = {st:[], i:-1, busy:false};
+const UR_BIG = ["surah","from","to","reciter","audioMode","customFolder","timedId","continuous","tafsir","trans","showTafsir","showTrans","autoSplit"];
+function urSnap(){ const o = {c:CUTS, s:{}}; for (const k of TPL_KEYS.concat(UR_BIG)) o.s[k] = S[k]; return JSON.stringify(o); }
+function urPush(){
+  if (UR.busy) return; let j; try{ j = urSnap(); }catch(e){ return; }
+  if (UR.st[UR.i] === j) return;
+  UR.st = UR.st.slice(0, UR.i+1); UR.st.push(j); if (UR.st.length > 80) UR.st.shift(); UR.i = UR.st.length-1; urPaint();
 }
-function histGo(d){
-  const j = HIST.st[HIST.i + d]; if (!j) return;
+function urGo(d){
+  const j = UR.st[UR.i + d]; if (!j) return;
   if (playing) stopPreview();
-  HIST.i += d; HIST.busy = true;
+  UR.i += d; UR.busy = true;
   try{
-    const o = JSON.parse(j), before = {}; for (const k of HIST_BIG) before[k] = S[k];
+    const o = JSON.parse(j), before = {}; for (const k of UR_BIG) before[k] = S[k];
     CUTS = o.c || {}; saveCuts(); cutsVer++;
     Object.assign(S, o.s); saveSettings(); try{ syncUI(); }catch(e){}
-    const big = HIST_BIG.some(k=>JSON.stringify(before[k]) !== JSON.stringify(S[k]));
+    const big = UR_BIG.some(k=>JSON.stringify(before[k]) !== JSON.stringify(S[k]));
     layoutCache.clear();
     if (big) invalidate();
     else { if (project && project.base){ project.items = splitAll(project.base, project.plan[0].buffer); project.key = projectKey(); } renderStill(); }
     CX.sel = null; CX.actsKey = ""; CX.dirty = true; paintSum(true);
     try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}
-  }finally{ HIST.busy = false; urPaint(); }
+  }finally{ UR.busy = false; urPaint(); }
 }
-function urPaint(){ const u = $("urUndo"), r = $("urRedo"); if (!u) return; u.disabled = HIST.i <= 0; r.disabled = HIST.i >= HIST.st.length-1; }
+function urPaint(){ const u = $("urUndo"), r = $("urRedo"); if (!u) return; u.disabled = UR.i <= 0; r.disabled = UR.i >= UR.st.length-1; }
 {
   const ctl = document.querySelector(".stage .controls");
   const box = document.createElement("div"); box.className = "cxUR";
   box.innerHTML = '<button type="button" id="urUndo" aria-label="تراجع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
     + '<button type="button" id="urRedo" aria-label="إعادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>';
   if (ctl) ctl.appendChild(box);
-  $("urUndo").onclick = ()=> histGo(-1); $("urRedo").onclick = ()=> histGo(1);
-  setTimeout(()=>{ histPush(); setInterval(()=>{ if (!CX.drag) histPush(); }, 600); }, 1500);
+  $("urUndo").onclick = ()=> urGo(-1); $("urRedo").onclick = ()=> urGo(1);
+  setTimeout(()=>{ urPush(); setInterval(()=>{ if (!CX.drag) urPush(); }, 600); }, 1500);
 }
 /* المراقبة: الملخص في الأعلى */
 function edTick(){

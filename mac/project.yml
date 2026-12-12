@@ -1,0 +1,54 @@
+# نسخة الماك من «القرآن كروما»: تطبيق ماك أصلي (إنتل ومعالجات Apple معاً) يعرض الصفحة نفسها،
+# ويُبنى ويُرفع من سير العمل chroma-mac.yml في مستودع smart-mushaf (حيث التوقيع).
+name: QuranChromaMac
+options:
+  bundleIdPrefix: com.abualathari
+  deploymentTarget:
+    macOS: "11.0"
+targets:
+  QuranChroma:
+    type: application
+    platform: macOS
+    sources:
+      - QuranChroma
+      - path: ../web
+        type: folder
+        buildPhase: resources
+    info:
+      path: QuranChroma/Info.plist
+      properties:
+        CFBundleName: القرآن كروما
+        CFBundleDisplayName: القرآن كروما
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        LSHasLocalizedDisplayName: true
+        LSApplicationCategoryType: public.app-category.education
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSPrincipalClass: NSApplication
+        NSHumanReadableCopyright: تطوير أبو عبد الرحمن أحمد الأثري
+        ITSAppUsesNonExemptEncryption: false
+        WKAppBoundDomains: [chromaquran.com, www.chromaquran.com]
+    entitlements:
+      path: QuranChroma/QuranChroma.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.downloads.read-write: true
+        com.apple.developer.applesignin: [Default]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.abualathari.quranChroma
+        PRODUCT_NAME: Quran Chroma
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        ARCHS: "x86_64 arm64"
+        ONLY_ACTIVE_ARCH: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        COMBINE_HIDPI_IMAGES: YES
