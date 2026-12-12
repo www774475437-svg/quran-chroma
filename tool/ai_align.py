@@ -7,16 +7,16 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
 KEY = os.environ.get("GEMINI_API_KEY", "")
 EDITIONS = (os.environ.get("EDITIONS") or "ar.muyassar,en.sahih").split(",")
 BUDGET = float(os.environ.get("MINUTES", "40")) * 60
-MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]
+MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]
 ORDER = list(range(78, 115)) + [1] + list(range(2, 78))
 T0 = time.time()
 
-def http(url, body=None, tries=4):
+def http(url, body=None, tries=4, timeout=180):
     for k in range(tries):
         try:
             req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
                                          headers={"Content-Type": "application/json", "User-Agent": "quran-chroma-build"})
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 429: raise
@@ -44,6 +44,8 @@ For each text return "cuts": exactly n-1 integers (n = number of Arabic words). 
 Rules: cuts are non-decreasing, between 0 and the text's word count. Keep explanatory words, brackets and commentary with the Arabic phrase they explain. When the text reorders meaning, pick the split a careful human editor would pick so each piece reads naturally beside its Arabic phrase. Never split inside [...] or (...).
 Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[cuts...]}}]}"""
 
+THINK = {"thinkingBudget": 0}
+
 def ask(batch, model):
     parts = []
     for a, W, T in batch:
@@ -54,7 +56,20 @@ def ask(batch, model):
     body = {"contents": [{"role": "user", "parts": [{"text": PROMPT + "\n\n" + "\n".join(parts)}]}],
             "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
     url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, KEY)
-    j = http(url, body)
+    # Fast answers: no long "thinking" (it made each request time out). If the
+    # model does not know the setting, ask again without it.
+    global THINK
+    if THINK:
+        body["generationConfig"]["thinkingConfig"] = THINK
+    try:
+        j = http(url, body, tries=2, timeout=120)
+    except RuntimeError as e:
+        if THINK and "HTTP 400" in str(e):
+            print("model refused the speed setting; asking without it"); THINK = None
+            body["generationConfig"].pop("thinkingConfig", None)
+            j = http(url, body, tries=2, timeout=150)
+        else:
+            raise
     txt = "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
     return json.loads(txt)
 
@@ -82,7 +97,7 @@ def main():
         while i < len(todo):
             if time.time() - T0 > BUDGET: print("time budget reached"); return done_any
             batch, words = [], 0
-            while i < len(todo) and len(batch) < 14 and words < 900:
+            while i < len(todo) and len(batch) < 8 and words < 520:
                 a = todo[i]; W = app_words(q[a - 1]); T = {ed: tx[ed][a - 1].split() for ed in EDITIONS}
                 batch.append((a, W, T)); words += len(W) + sum(len(x) for x in T.values()); i += 1
             try:
