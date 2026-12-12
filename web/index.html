@@ -409,6 +409,86 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
 .cutRow{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}
 .cutRow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cutRow button{flex:none;min-width:44px;height:36px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-size:14px}
+/* ===== الزجاج والمحرر السفلي ===== */
+.glass{background:color-mix(in srgb,var(--panel) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.10);box-shadow:0 10px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10)}
+html.light .glass{border-color:rgba(0,0,0,.08);box-shadow:0 10px 30px rgba(60,40,10,.14),inset 0 1px 0 rgba(255,255,255,.7)}
+#edStrip,#edSheet,#edHome,#hdrMake{display:none}
+#hdrMake{border:none;border-radius:999px;padding:9px 16px;font:inherit;font-weight:800;font-size:14px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+@media (max-width:979px){
+  body.ed[data-tab="p-ayat"] #hdrMake, body.ed[data-tab="p-publish"] #hdrMake{display:inline-block}
+  body.ed[data-tab="p-ayat"] #p-ayat > :not(#edHome){display:none !important}
+  body.ed[data-tab="p-ayat"] #edHome{display:block}
+  body.ed[data-tab="p-ayat"] main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+  body.ed[data-tab="p-ayat"] .pvToggle{display:none}
+  body.ed[data-tab="p-ayat"] header .dev, body.ed[data-tab="p-publish"] header .dev{display:none}
+  body.ed[data-tab="p-ayat"] #edStrip{display:flex}
+  body.ed[data-tab="p-ayat"] #edSheet{display:flex}
+  #edStrip{position:fixed;left:10px;right:10px;z-index:19;gap:2px;padding:8px 6px;border-radius:24px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #edStrip::-webkit-scrollbar{display:none}
+  #edStrip button{flex:none;width:66px;background:none;border:none;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:2px 0;-webkit-tap-highlight-color:transparent}
+  #edStrip button i{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);transition:transform .18s ease,background .18s ease,border-color .18s ease}
+  html.light #edStrip button i{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.08)}
+  #edStrip button svg{width:22px;height:22px}
+  #edStrip button:active i{transform:scale(.92)}
+  #edStrip button.on{color:var(--accent)}
+  #edStrip button.on i{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  #edSheet{position:fixed;left:8px;right:8px;z-index:18;flex-direction:column;border-radius:24px;overflow:hidden;transform:translateY(calc(100% + 260px));opacity:0;pointer-events:none;transition:transform .34s cubic-bezier(.2,.85,.2,1),opacity .2s ease}
+  #edSheet.open{transform:none;opacity:1;pointer-events:auto}
+  #edSheet .edHead{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+  #edSheet .edHead b{flex:1;font-size:15px}
+  #edSheet .edHead button{border:none;background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:6px 16px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+  html.light #edSheet .edHead button{background:rgba(0,0,0,.06)}
+  #edSheet .edGrab{width:38px;height:4px;border-radius:4px;background:var(--line);margin:8px auto 0}
+  #edSheet .edBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 10px 12px}
+  #edSheet .edBody > .card{background:transparent;border:none;box-shadow:none;padding:6px 6px 2px;margin:0}
+  #edSheet .edBody > .card > h3{display:none}
+  #edSheet .edBody > .card + .card{border-top:1px solid var(--line);border-radius:0;margin-top:8px;padding-top:12px}
+  #edSheet .edBody > .card + .card > h3{display:block;font-size:13px;color:var(--muted)}
+}
+@media (min-width:600px) and (max-width:979px){
+  #preview{max-height:34vh}
+  #edStrip{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 20px)}
+  #edSheet{left:50%;right:auto;width:min(640px,calc(100% - 16px));margin-left:calc(min(640px,100% - 16px) / -2)}
+}
+.edSum{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.edSum button{border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;color:inherit;cursor:pointer}
+.edSum button small{color:var(--muted);font-weight:600;margin-inline-end:4px}
+.edPieces{display:flex;flex-direction:column;gap:6px}
+.edPiece{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;text-align:right;font:inherit;color:inherit;width:100%}
+.edPiece.on{border-color:var(--accent)}
+.edPiece span{flex:none;font-size:11.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums;min-width:38px}
+.edPiece b{flex:1;min-width:0;font-family:"KFGQPC Hafs","Amiri",serif;font-weight:400;font-size:18px;line-height:1.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== شاشة الإنشاء ===== */
+#mkOv{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:20px}
+#mkOv.show{display:flex}
+#mkOv .mkBox{width:min(340px,100%);border-radius:28px;padding:26px 20px 20px;text-align:center;color:var(--text)}
+#mkOv .ring{position:relative;width:150px;height:150px;margin:0 auto 14px}
+#mkOv .ring svg{width:150px;height:150px;transform:rotate(-90deg)}
+#mkOv .ring circle{fill:none;stroke-width:9}
+#mkOv .ring .bg{stroke:rgba(255,255,255,.12)}
+html.light #mkOv .ring .bg{stroke:rgba(0,0,0,.10)}
+#mkOv .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+#mkOv .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#mkOv h4{margin:0 0 6px;font-size:17px}
+#mkOv p{margin:0 0 4px;font-size:13px;color:var(--muted);line-height:1.8;min-height:20px}
+#mkOv .warn{color:var(--accent);font-weight:800;font-size:14px;margin:8px 0 14px}
+#mkOv .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#mkOv.done .ring .fg{stroke:#35c46a}
+#mkOv:not(.done) .onDone, #mkOv.done .onRun{display:none}
+/* ===== صفحة الترحيب وتسجيل الدخول ===== */
+#welc{position:fixed;inset:0;z-index:190;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#welc.show{display:flex}
+#welc .wBox{position:relative;width:min(460px,100%);border-radius:28px 28px 0 0;padding:28px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;animation:wUp .36s cubic-bezier(.2,.85,.2,1)}
+@media (min-width:600px){#welc{align-items:center}#welc .wBox{border-radius:28px}}
+@keyframes wUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#welc .wX{position:absolute;top:12px;left:12px;width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.10);color:inherit;font-size:17px;cursor:pointer}
+html.light #welc .wX{background:rgba(0,0,0,.07)}
+#welc h2{margin:6px 0 8px;font-size:21px}
+#welc p{margin:0 0 16px;font-size:14px;color:var(--muted);line-height:1.9}
+#welc .wActs{display:flex;flex-direction:column;gap:10px}
+#welc .wApple{background:#000;color:#fff;border:1px solid #333}
+#welc .wSkip{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;margin-top:12px;cursor:pointer;text-decoration:underline}
+.hint a{color:var(--accent)}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -887,6 +967,7 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
       </div>
       <div class="switch"><span>صناعة سريعة (لا تنتظر مدة التلاوة)</span><input type="checkbox" id="fastExport" checked></div>
       <div class="switch"><span>اسمع الصوت أثناء الصناعة</span><input type="checkbox" id="monitor" checked></div>
+      <div class="switch"><span>حفظ الفيديو في الصور تلقائياً عند اكتماله</span><input type="checkbox" id="autoSave" checked></div>
       <div class="hint" id="makeMode" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0"></div>
       <button class="btn primary" id="exportBtn">صناعة الفيديو</button>
       <button class="btn" id="cancelBtn" style="display:none">إيقاف</button>
@@ -1011,7 +1092,7 @@ const DEFAULTS = {
   aspect:"16:9", position:"center",
   cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6",
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
-  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true
+  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true
 };
 let S = Object.assign({}, DEFAULTS);
 try { const saved = JSON.parse(localStorage.getItem("qc_settings")||"null"); if (saved && typeof saved==="object") for (const k in DEFAULTS) if (k in saved && typeof saved[k]===typeof DEFAULTS[k]) S[k]=saved[k]; } catch(e){}
@@ -1961,7 +2042,7 @@ function pickMime(){
   for (const m of list){ try{ if (MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
   return "";
 }
-async function doExport(opts0){
+async function doExportCore(opts0){
   const publish = !!(opts0 && opts0.publish);
   if (exporting) return;
   if (playing) stopPreview();
@@ -2067,6 +2148,7 @@ async function finishExport(blob, type, pr, W, H, publish){
       finally{ delete a.dataset.busy; }
     };
     a.onclick = ev=>{ ev.preventDefault(); saveIt(); };
+    if (S.autoSave!==false) setTimeout(saveIt, 250);
     $("shareBtn").style.display="block";
     $("shareBtn").onclick = async ()=>{ if (await saveIt()){ track("shares"); try{ (NB || QCBridge).share(); }catch(e){} } };
   } else if (navigator.canShare && navigator.canShare({files:[file]})){
@@ -2077,6 +2159,7 @@ async function finishExport(blob, type, pr, W, H, publish){
   setStatus("تم صناعة الفيديو ✓ اضغط «تحميل الفيديو»", "ok");
   seekPos = 0; renderStill();
   libAdd(blob, type, name, pr, W, H).catch(e=>console.warn("lib:", e));
+  try{ MK.finish(); }catch(e){}
 }
 /* ============ الصناعة السريعة ============
    بدل تسجيل الشاشة بزمن التلاوة نفسه، تُرسم الإطارات وتُضغط مباشرة (WebCodecs) بأقصى سرعة الجهاز،
@@ -2125,7 +2208,9 @@ async function fastExport(pr, W, H, opt){
     await aenc.flush(); aenc.close();
     if (err) throw err;
     if (!aS.length) throw new Error("لم يُرمَّز الصوت");
-    if (!aDesc) aDesc = aacConfig(sr, acfg.numberOfChannels);
+    // بعض الأجهزة تعطي الصوت بترويسة ADTS أو بوصف مختلف الشكل فيخرج الملف صامتاً: تُزال الترويسة ويُكتب الوصف القياسي دائماً
+    for (const x of aS){ const d = x.d; if (d.length>7 && d[0]===0xFF && (d[1]&0xF6)===0xF0){ const fl = ((d[3]&3)<<11)|(d[4]<<3)|(d[5]>>5); if (fl===d.length) x.d = d.subarray((d[1]&1) ? 7 : 9); } }
+    aDesc = aacConfig(sr, acfg.numberOfChannels);
   }
   // الفيديو: إطاراً إطاراً بلا انتظار زمن التلاوة
   const venc = new VideoEncoder({output:(ch, meta)=>{ if (meta && meta.decoderConfig && meta.decoderConfig.description) vDesc = toU8(meta.decoderConfig.description); grab(vS, ch); }, error:e=>{ err = e; }});
@@ -2162,6 +2247,22 @@ async function fastExport(pr, W, H, opt){
   if (err) throw err;
   if (!vS.length || !vDesc) throw new Error("لم يُرمَّز الفيديو");
   const blob = mp4Mux({W, H, fps, vS, vDesc, aS, aDesc, sr, ch: acfg ? acfg.numberOfChannels : 0});
+  // فحص الصوت قبل التسليم: تُفكّ أول ثوانٍ من الملف، فإن كانت صامتة والتلاوة ليست صامتة تُستعمل الطريقة العادية
+  if (acfg){
+    const src = abuf.getChannelData(0), secsT = Math.min(4, total), nS = Math.floor(secsT*sr);
+    let peak = 0; for (let i=0;i<nS;i+=7){ const v = Math.abs(src[i]); if (v>peak) peak = v; }
+    if (peak > 0.01){
+      let ok = false;
+      try{
+        const mini = mp4Mux({W, H, fps, vS:vS.slice(0, Math.max(1, Math.min(vS.length, Math.ceil(secsT*fps)))), vDesc, aS:aS.slice(0, Math.max(1, Math.ceil(secsT*sr/1024))), aDesc, sr, ch:acfg.numberOfChannels});
+        const ab = await mini.arrayBuffer();
+        const dec = await Promise.race([new Promise((res, rej)=>{ try{ const pm = getCtx().decodeAudioData(ab, res, rej); if (pm && pm.catch) pm.catch(rej); }catch(e){ rej(e); } }), new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 6000))]);
+        const dd = dec.getChannelData(0); let p2 = 0; for (let i=0;i<dd.length;i+=5){ const v = Math.abs(dd[i]); if (v>p2) p2 = v; }
+        ok = p2 > peak*0.05;
+      }catch(e){ console.warn("audio check:", e); ok = false; }
+      if (!ok) throw new Error("صوت الملف لم يُتحقق منه");
+    }
+  }
   return {blob, secs:(performance.now()-t0)/1000};
 }
 /* وصف AAC-LC الاحتياطي إن لم يعطه المرمِّز */
@@ -3495,7 +3596,7 @@ function syncUI(){
   $("fromAyah").max = n; $("toAyah").max = n;
   $("fromAyah").value = S.from; $("toAyah").value = S.to;
   syncReciterSel(); $("customFolder").value = S.customFolder;
-  $("continuous").checked = S.continuous!==false; $("autoSplit").checked = !!S.autoSplit; $("precise").checked = S.precise!==false; $("fastExport").checked = S.fastExport!==false;
+  $("continuous").checked = S.continuous!==false; $("autoSave").checked = S.autoSave!==false; $("autoSplit").checked = !!S.autoSplit; $("precise").checked = S.precise!==false; $("fastExport").checked = S.fastExport!==false;
   $("addBasmala").checked = S.addBasmala; $("hasIstiadha").checked = S.hasIstiadha; $("hasBasmala").checked = S.hasBasmala;
   syncSeg("audioMode", S.audioMode);
   $("reciterBox").style.display = S.audioMode==="reciter" ? "" : "none";
@@ -3727,6 +3828,7 @@ $("dlReciter").addEventListener("click", ()=>{
 });
 $("fastExport").addEventListener("change", ()=>{ S.fastExport = $("fastExport").checked; saveSettings(); });
 $("autoSplit").addEventListener("change", ()=>{ S.autoSplit = $("autoSplit").checked; saveSettings(); invalidate(); });
+$("autoSave").addEventListener("change", ()=>{ S.autoSave = $("autoSave").checked; saveSettings(); });
 $("precise").addEventListener("change", ()=>{ S.precise = $("precise").checked; saveSettings(); invalidate(); });
 $("cutOpen").addEventListener("click", ()=>{ const cb = $("cutBody"), open = cb.style.display==="none"; cb.style.display = open ? "" : "none"; $("cutOpen").textContent = open ? "إغلاق المحرر" : "فتح محرر التقسيم"; if (open) cutRender(); else cb.innerHTML = ""; });
 $("continuous").addEventListener("change", ()=>{ S.continuous = $("continuous").checked; saveSettings(); invalidate(); });
@@ -3857,6 +3959,164 @@ $("offReciter").value = String(S.reciter || 0);
 refreshOffInfo();
 restoreUpload().catch(()=>setStatus("تعذّر استعادة الصوت المحفوظ، ارفعه من جديد.", "err"));
 ensureFonts().then(()=>{ layoutCache.clear(); renderStill(); });
+/* ===== شاشة الإنشاء: دائرة تقدّم في الوسط، ثم الحفظ والمشاركة ===== */
+const MK = (function(){
+  const ov = document.createElement("div"); ov.id = "mkOv";
+  ov.innerHTML = '<div class="mkBox glass"><div class="ring"><svg viewBox="0 0 150 150"><circle class="bg" cx="75" cy="75" r="66"/><circle class="fg" cx="75" cy="75" r="66" stroke-dasharray="414.7" stroke-dashoffset="414.7"/></svg><b id="mkPct">٠٪</b></div>'
+    + '<h4 id="mkTitle">جاري إنشاء الفيديو…</h4><p id="mkSub"></p>'
+    + '<div class="warn onRun">لا تخرج من هذه الصفحة ولا تقفل الشاشة</div>'
+    + '<div class="acts"><button class="btn onRun" id="mkCancel">إيقاف</button>'
+    + '<button class="btn primary onDone" id="mkShare">مشاركة: واتساب، فيسبوك، وغيرهما</button>'
+    + '<button class="btn onDone" id="mkSave">حفظ في الصور</button>'
+    + '<button class="btn onDone" id="mkClose">تم</button></div></div>';
+  document.body.appendChild(ov);
+  const q = id => document.getElementById(id), fg = ov.querySelector(".fg");
+  let timer = 0, done = false;
+  const setPct = p => { p = Math.max(0, Math.min(1, p)); fg.style.strokeDashoffset = String(414.7*(1-p)); q("mkPct").textContent = toAr(Math.round(p*100))+"٪"; };
+  function tick(){
+    if (done){ q("mkSub").textContent = $("status").textContent; return; }
+    const w = parseFloat($("prog").style.width)||0; setPct(w/100);
+    const t = $("progPct").textContent || $("status").textContent; q("mkSub").textContent = t;
+  }
+  q("mkCancel").onclick = ()=>{ $("cancelBtn").click(); };
+  q("mkClose").onclick = ()=> hide();
+  q("mkShare").onclick = ()=>{ $("shareBtn").click(); };
+  q("mkSave").onclick = ()=>{ $("downloadLink").click(); };
+  function show(){ done = false; ov.classList.remove("done"); ov.classList.add("show"); setPct(0); q("mkTitle").textContent = "جاري إنشاء الفيديو…"; q("mkSub").textContent = "جاري تجهيز التلاوة…"; clearInterval(timer); timer = setInterval(tick, 200); }
+  function hide(){ ov.classList.remove("show"); clearInterval(timer); }
+  function finish(){
+    done = true; ov.classList.add("done"); setPct(1); q("mkTitle").textContent = "اكتمل الفيديو ✓";
+    q("mkShare").style.display = $("shareBtn").style.display==="none" ? "none" : "";
+    q("mkSave").textContent = $("downloadLink").textContent || "حفظ";
+  }
+  return {show, hide, finish, get done(){ return done; }};
+})();
+async function doExport(o){
+  if (exporting) return;
+  MK.show();
+  try { await doExportCore(o); }
+  finally { if (!MK.done) MK.hide(); }
+}
+
+/* ===== صفحة الترحيب وتسجيل الدخول (اختيارية، تُغلق بعلامة ✕) ===== */
+const WELC = (function(){
+  const el = document.createElement("div"); el.id = "welc";
+  el.innerHTML = '<div class="wBox glass"><button class="wX" id="wX" aria-label="إغلاق">✕</button>'
+    + '<h2>أهلاً بك في القرآن كروما</h2><p>سجّل الدخول لتكون لك صفحة شخصية تحفظ مقاطعك المنشورة باسمك ورقمك. التسجيل اختياري، ويمكنك صنع المقاطع بدونه.</p>'
+    + '<div class="wActs"><button class="btn wApple" id="wApple">الدخول بحساب Apple</button><button class="btn" id="wGoogle">الدخول بحساب Google</button><button class="btn primary" id="wMail">الدخول بالبريد الإلكتروني</button></div>'
+    + '<button class="wSkip" id="wSkip">المتابعة بدون تسجيل</button></div>';
+  document.body.appendChild(el);
+  const q = id => document.getElementById(id);
+  const close = ()=>{ el.classList.remove("show"); try{ localStorage.setItem("qc_welcome","1"); }catch(e){} };
+  function open(){
+    const a = $("acApple"), g = $("acGoogle");
+    q("wApple").style.display = a && a.style.display!=="none" ? "" : "none";
+    q("wGoogle").style.display = g && g.style.display!=="none" ? "" : "none";
+    el.classList.add("show");
+  }
+  q("wX").onclick = close; q("wSkip").onclick = close;
+  el.addEventListener("click", e=>{ if (e.target===el) close(); });
+  q("wApple").onclick = ()=>{ close(); $("acApple").click(); };
+  q("wGoogle").onclick = ()=>{ close(); $("acGoogle").click(); };
+  q("wMail").onclick = ()=>{ close(); showTab("p-profile"); const d = $("acctWrap"); if (d) d.open = true; setTimeout(()=>{ const c = $("acctCard"); if (c) c.scrollIntoView({behavior:"smooth", block:"start"}); }, 150); };
+  // أول فتح للتطبيق فقط، وبعد أن يُعرف هل المستخدم مسجّل أصلاً
+  let seen = false; try{ seen = localStorage.getItem("qc_welcome")==="1"; }catch(e){}
+  if (!seen){ let n = 0; const t = setInterval(()=>{ n++; const F = window.QCFB; if (F && F.user){ clearInterval(t); try{ localStorage.setItem("qc_welcome","1"); }catch(e){} return; } if ((F && n>=3) || n>=8){ clearInterval(t); if (!(F && F.user)) open(); } }, 500); }
+  return {open, close};
+})();
+/* الصفحة الشخصية: المقاطع أولاً، والحساب في قسم مرتب آخر الصفحة، وزر دخول واحد في الأعلى لغير المسجّل */
+(function(){
+  const card = $("acctCard"), pf = $("p-profile"); if (!card || !pf) return;
+  const d = document.createElement("details"); d.className = "grp"; d.id = "acctWrap";
+  const sm = document.createElement("summary"); sm.textContent = "الحساب وتسجيل الدخول والخصوصية"; d.appendChild(sm);
+  const body = document.createElement("div"); body.className = "grpBody"; d.appendChild(body);
+  body.appendChild(card); card.style.marginTop = "0"; pf.appendChild(d);
+  const b = document.createElement("button"); b.className = "btn primary"; b.id = "pfLogin"; b.textContent = "تسجيل الدخول"; b.style.cssText = "margin:10px 0 0;display:none";
+  const hero = pf.querySelector(".pfHero"); if (hero) hero.appendChild(b);
+  b.onclick = ()=> WELC.open();
+  setInterval(()=>{ const F = window.QCFB; b.style.display = (F && !F.user) ? "" : "none"; }, 1200);
+})();
+
+/* ===== وضع المحرر على الجوال والآيباد الطولي: المعاينة ثابتة في الأعلى، وشريط أدوات ثابت في الأسفل،
+   وكل أداة ترفع لوحتها بنعومة فوق الشريط ثم تنزل. لا شيء يتحرك إلا بضغطة المستخدم. ===== */
+const ED = (function(){
+  const mq = window.matchMedia("(max-width:979px)");
+  const findCard = t => [...document.querySelectorAll(".card")].find(c=>{ const h = c.querySelector("h3"); return h && h.textContent.trim().indexOf(t)===0; });
+  const P = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+  const TOOLS = [
+    {id:"ayat", name:"الآيات", cards:["السورة والآيات"], ic:"M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6M8 11h6"},
+    {id:"rec",  name:"القارئ", cards:["مصدر الصوت"], ic:"M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"},
+    {id:"tpl",  name:"القالب", cards:["النموذج"], ic:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"},
+    {id:"cut",  name:"التقسيم", sel:"#cutCard", ic:"M3.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M3.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8 8l12 10M8 16L20 6"},
+    {id:"txt",  name:"النص", cards:["ماذا يظهر في الفيديو؟","التفسير","الترجمة"], ic:"M5 6h14M5 12h14M5 18h9"},
+    {id:"font", name:"الخط", cards:["الخطوط","الأحجام"], ic:"M5 19l5-14h4l5 14M7.5 13h9"},
+    {id:"col",  name:"الألوان", cards:["الألوان"], ic:"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"},
+    {id:"size", name:"المقاس", cards:["مقاس الفيديو"], ic:"M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"},
+    {id:"make", name:"إنشاء الفيديو", cards:["صناعة الفيديو"], hidden:true}
+  ];
+  for (const t of TOOLS) t.els = (t.sel ? [document.querySelector(t.sel)] : t.cards.map(findCard)).filter(Boolean);
+  const strip = document.createElement("div"); strip.id = "edStrip"; strip.className = "glass";
+  for (const t of TOOLS){ if (t.hidden || !t.els.length) continue; const b = document.createElement("button"); b.type = "button"; b.dataset.t = t.id; b.innerHTML = "<i>"+P(t.ic)+"</i>"+t.name; b.onclick = ()=> toggle(t.id); strip.appendChild(b); }
+  const sheet = document.createElement("div"); sheet.id = "edSheet"; sheet.className = "glass";
+  sheet.innerHTML = '<div class="edGrab"></div><div class="edHead"><b id="edTitle"></b><button type="button" id="edDone">تم</button></div><div class="edBody" id="edBody"></div>';
+  document.body.append(sheet, strip);
+  const hm = document.createElement("button"); hm.id = "hdrMake"; hm.type = "button"; hm.textContent = "إنشاء";
+  const hb = document.querySelector(".hdrBtns"); if (hb) hb.insertBefore(hm, hb.firstChild);
+  hm.onclick = ()=>{ if (document.body.dataset.tab==="p-publish"){ const e = $("exportBtn"); const g = e.closest("details"); if (g) g.open = true; e.scrollIntoView({behavior:"smooth", block:"center"}); } else toggle("make", true); };
+  const home = document.createElement("div"); home.id = "edHome";
+  home.innerHTML = '<div class="edSum" id="edSum"></div><div class="edPieces" id="edPieces"></div><div class="hint" id="edHint">اضغط ▶ لترى المعاينة، وعدّل من الأدوات في الأسفل، ثم اضغط «إنشاء» في الأعلى.</div>';
+  const pa = $("p-ayat"); pa.insertBefore(home, pa.firstChild);
+  let cur = null, marks = [];
+  function place(){
+    const nav = $("tabs").getBoundingClientRect(), vh = window.innerHeight;
+    const sb = Math.max(8, vh - nav.top + 8); strip.style.bottom = sb+"px";
+    const sh = strip.getBoundingClientRect().height || 84; sheet.style.bottom = (sb + sh + 8)+"px";
+    const st = document.querySelector(".stage").getBoundingClientRect().bottom;
+    sheet.style.maxHeight = Math.max(250, vh - st - sb - sh - 14)+"px";
+  }
+  function close(){
+    if (!cur) return;
+    marks.forEach(([m, el])=>{ if (m.parentNode){ m.parentNode.insertBefore(el, m); m.remove(); } });
+    marks = []; cur = null; sheet.classList.remove("open");
+    strip.querySelectorAll("button").forEach(b=>b.classList.remove("on"));
+  }
+  function open(id){
+    const t = TOOLS.find(x=>x.id===id); if (!t || !t.els.length) return;
+    close(); place();
+    const body = $("edBody"); body.scrollTop = 0;
+    for (const el of t.els){ const m = document.createComment("ed"); el.parentNode.insertBefore(m, el); marks.push([m, el]); body.appendChild(el); }
+    $("edTitle").textContent = t.name; cur = id; sheet.classList.add("open");
+    strip.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.t===id));
+    if (id==="cut"){ const cb = $("cutBody"); if (cb && cb.style.display==="none") $("cutOpen").click(); }
+  }
+  function toggle(id, keep){ if (cur===id && !keep) close(); else if (cur!==id) open(id); }
+  $("edDone").onclick = close;
+  function apply(){ const on = mq.matches; document.body.classList.toggle("ed", on); if (!on) close(); else place(); }
+  mq.addEventListener ? mq.addEventListener("change", apply) : mq.addListener(apply);
+  window.addEventListener("resize", ()=>{ if (mq.matches) place(); });
+  const _show = showTab; showTab = function(id){ close(); _show(id); if (mq.matches) setTimeout(place, 0); };
+  // ملخص الاختيارات وقائمة مقاطع الفيديو (تضغط المقطع فتنتقل المعاينة إليه)
+  const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  let lastKey = "", lastSum = "";
+  function paint(){
+    if (!document.body.classList.contains("ed") || document.body.dataset.tab!=="p-ayat") return;
+    const recSel = (TOOLS[1].els[0]||document).querySelector("select"), rec = S.audioMode==="reciter" ? (recSel && recSel.selectedOptions[0] ? recSel.selectedOptions[0].textContent : "") : "صوت من عندي";
+    const tplB = document.querySelector('#template button.on');
+    const sum = [["ayat","", "سورة "+SURAH_NAMES[S.surah-1]+" · "+(S.to>S.from ? toAr(S.from)+"–"+toAr(S.to) : "الآية "+toAr(S.from))], ["rec","القارئ", rec.split(" — ")[0]], ["tpl","القالب", tplB ? tplB.textContent : ""]];
+    const sk = JSON.stringify(sum);
+    if (sk!==lastSum){ lastSum = sk; $("edSum").innerHTML = sum.map(x=>'<button type="button" class="glass" data-t="'+x[0]+'">'+(x[1] ? "<small>"+x[1]+":</small>" : "")+esc(x[2])+"</button>").join(""); $("edSum").querySelectorAll("button").forEach(b=>b.onclick = ()=> open(b.dataset.t)); }
+    const pr = (typeof project!=="undefined" && project) ? project : null, key = pr ? pr.key+"|"+pr.items.length : "";
+    if (key!==lastKey){
+      lastKey = key; const box = $("edPieces"); box.innerHTML = "";
+      if (pr) pr.items.forEach(it=>{ const b = document.createElement("button"); b.type = "button"; b.className = "edPiece"; b.innerHTML = "<span>"+fmt(it.start)+"</span><b>"+esc(it.verse||"")+"</b>"; b.onclick = ()=>{ if (playing) stopPreview(); seekPos = it.start + 0.02; renderStill(); try{ updateTime(seekPos); }catch(e){} }; b._it = it; box.appendChild(b); });
+      $("edHint").style.display = pr ? "none" : "";
+    }
+    if (pr){ const t = playing && typeof curTime==="function" ? curTime() : seekPos; $("edPieces").querySelectorAll(".edPiece").forEach(b=>b.classList.toggle("on", t>=b._it.start && t<b._it.end)); }
+  }
+  setInterval(paint, 500);
+  apply();
+  return {open, close, place};
+})();
 </script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -3893,7 +4153,11 @@ try{
     if (TG_WORKER && it.blob.size > 49*1048576) throw new Error("المقطع أكبر من ٤٩ ميغابايت (حد تيليجرام). اصنعه بجودة 720 أو بمدة أقصر.");
     const m = it.meta, name = u.displayName || "—";
     const where = m ? "سورة "+SURAH_NAMES[m.surah-1]+" — "+(m.to>m.from ? "الآيات "+ar(m.from)+" إلى "+ar(m.to) : "الآية "+ar(m.from)) : it.cap;
-    const caption = "🎬 فيديو رقم "+ar(num)+"\n📖 "+where+"\n🎙 القارئ: "+(it.reciter||"—")+"\n👤 الناشر: "+name;
+    const tag = t => "#"+String(t).replace(/[ًٌٍَُِّْـ]/g,"").replace(/[^\u0621-\u064A0-9A-Za-z]+/g,"_").replace(/^_+|_+$/g,"");
+    let myNum = ""; try{ myNum = (document.getElementById("pfIdNum").textContent||"").trim(); }catch(e){}
+    const recN = String(it.reciter||"").split(" — ")[0];
+    const caption = "🎬 فيديو رقم "+ar(num)+"\n📖 "+where+"\n🎙 القارئ: "+(recN||"—")+"\n👤 الناشر: "+name+(myNum && myNum!=="—" ? " — رقمه: "+myNum : "")
+      + "\n\n"+[m ? tag("سورة "+SURAH_NAMES[m.surah-1]) : "", recN ? tag(recN) : "", name!=="—" ? tag(name) : "", myNum && myNum!=="—" ? "#رقم_"+myNum : ""].filter(Boolean).join(" ");
     let tg = null;
     if (TG_WORKER){
       say && say("جاري الإرسال إلى تيليجرام…");
