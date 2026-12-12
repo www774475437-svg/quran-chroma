@@ -2791,7 +2791,7 @@ async function loadAlignAI(ed, surah){
   let d = null; try { const r = await fetch("align-ai/"+ed+"/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
   alAiCache.set(k, d); return d;
 }
-async function attachAlign(items){
+let attachAlign = async function(items){
   const [aiT, aiR, old] = await Promise.all([loadAlignAI(S.tafsir, S.surah), loadAlignAI(S.trans, S.surah), (S.tafsir==="ar.muyassar" || S.trans==="en.sahih") ? loadAlign(S.surah) : null]);
   for (const it of items){
     if (it.kind!=="ayah" || it.al) continue;
@@ -4426,6 +4426,107 @@ cfgApply(false);
   q("dvAdd").onclick = ()=>{ const name = q("dvNew").value.trim(); if (!name){ msg("اكتب اسم القالب أولاً.", "err"); return; } const id = "c"+Date.now().toString(36); CFG.sets = CFG.sets||{}; CFG.names = CFG.names||{}; CFG.recs = CFG.recs||{}; CFG.sets[id] = snap(); CFG.names[id] = name; if (q("dvNewRec").checked) CFG.recs[id] = curRecVal(); q("dvNew").value = ""; save(); };
   q("dvStats").onclick = ()=>{ $("devOverlay").classList.add("show"); loadStats(); };
 })();
+/* ----- مراجعة التقسيم للمطوّر: يمشي على القرآن سورةً سورة، يرى كل عبارة مع ترجمتها وتفسيرها، ويصحّح، فيصل التصحيح للجميع ----- */
+const ALFIX = new Map();
+async function loadAlFix(s){
+  if (ALFIX.has(s)) return ALFIX.get(s);
+  let d = {}; try{ const F = window.QCFB; if (F && F.getAlFix) d = (await F.getAlFix(s)) || {}; }catch(e){}
+  ALFIX.set(s, d); return d;
+}
+(function(){
+  const _att = attachAlign;
+  attachAlign = async function(items){
+    await _att(items);
+    const fx = await loadAlFix(S.surah);
+    for (const it of items){
+      if (it.kind!=="ayah") continue;
+      const n = realCount(wordsOf(it.verse)); if (n<2) continue;
+      const a = fx[S.trans+"|"+it.num], b = fx[S.tafsir+"|"+it.num];
+      if (!a && !b) continue;
+      it.al = it.al || {m:-1, t:-1, br:[], bt:[]};
+      if (a && a.length===n){ it.al.m = a[0]; it.al.br = a.slice(1); }
+      if (b && b.length===n){ it.al.t = b[0]; it.al.bt = b.slice(1); }
+    }
+  };
+})();
+(function(){
+  const box = document.querySelector("#devPanel > div"); if (!box) return;
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = '<h3>مراجعة التقسيم</h3><div class="hint" style="margin:0 0 8px">امشِ على القرآن سورةً سورة: كل آية مقسومة عند علامات الوقف، وتحت كل عبارة ترجمتها وتفسيرها. صحّح بزرّي − و + ثم احفظ، فيصل التصحيح لكل المستخدمين.</div><button class="btn primary" id="rvOpen">فتح المراجعة</button>';
+  box.insertBefore(card, box.querySelector(".card:last-of-type"));
+  const ov = document.createElement("div"); ov.id = "rvPanel"; ov.style.cssText = "position:fixed;inset:0;z-index:185;display:none;background:var(--bg);flex-direction:column";
+  ov.innerHTML = '<div style="flex:none;display:flex;gap:8px;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)"><button class="btn small" id="rvClose" style="width:auto;margin:0">إغلاق</button><button class="btn small" id="rvPrev" style="width:auto;margin:0">›</button><select id="rvSur" style="flex:1;margin:0"></select><button class="btn small" id="rvNext" style="width:auto;margin:0">‹</button></div>'
+    + '<div class="hint" id="rvMsg" style="flex:none;margin:6px 12px"></div><div id="rvList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px 40px"></div>';
+  document.body.appendChild(ov);
+  const q = id => document.getElementById(id);
+  let cur = 1, data = null, fix = {}, dirty = {};
+  const isAdmin = ()=>{ const F = window.QCFB; return !!(F && F.user && String(F.user.email||"").toLowerCase()===ADMIN_EMAIL); };
+  async function load(s){
+    cur = s; q("rvSur").value = s; q("rvList").innerHTML = '<div class="hint">جاري التحميل…</div>'; dirty = {};
+    q("rvMsg").textContent = "الترجمة: "+S.trans+" · التفسير: "+S.tafsir+(isAdmin() ? "" : " · للعرض فقط: الحفظ يحتاج حساب المطوّر");
+    try{
+      const [verses, tx, aiR, aiT, old] = await Promise.all([
+        fetch("quran/"+s+".json").then(r=>r.json()),
+        fetch("https://api.alquran.cloud/v1/surah/"+s+"/editions/"+S.tafsir+","+S.trans).then(r=>r.json()),
+        loadAlignAI(S.trans, s), loadAlignAI(S.tafsir, s), loadAlign(s)]);
+      ALFIX.delete(s); fix = await loadAlFix(s);
+      const byEd = {}; for (const d of tx.data) byEd[d.edition.identifier] = d.ayahs.map(a=>a.text);
+      data = {verses, T:byEd[S.tafsir]||[], R:byEd[S.trans]||[], aiR, aiT, old};
+      paint();
+    }catch(e){ q("rvList").innerHTML = '<div class="hint">⚠️ تعذّر التحميل: '+String(e.message||e).slice(0,80)+'</div>'; }
+  }
+  function bounds(ed, a, n, len){
+    const f = fix[ed+"|"+a]; if (f && f.length===n && f[0]===len) return f.slice(1);
+    const ai = ed===S.trans ? data.aiR : data.aiT; const x = ai && ai[a]; if (x && x.length===n && x[0]===len) return x.slice(1);
+    const o = data.old && data.old[a]; if (o && o.length===2+2*(n-1)){ if (ed==="en.sahih" && o[0]===len) return o.slice(2, 2+n-1); if (ed==="ar.muyassar" && o[1]===len) return o.slice(2+n-1); }
+    const W = data.verses[a-1].replace(/ /g," ").split(/\s+/); const out = []; for (let i=1;i<n;i++) out.push(Math.round(len*i/n)); return out;
+  }
+  function paint(){
+    const list = q("rvList"); list.innerHTML = "";
+    data.verses.forEach((v, idx)=>{
+      const a = idx+1, W = wordsOf(v), n = realCount(W); if (n<2) return;
+      let cuts = []; for (let i=0;i<n-1;i++) if (/[ۖۗۘۚۛ]/.test(W[i])) cuts.push(i);
+      if (!cuts.length && n>=8) cuts = [Math.floor(n/2)-1];
+      if (!cuts.length) return;
+      const R = (data.R[idx]||"").split(/\s+/).filter(Boolean), T = (data.T[idx]||"").split(/\s+/).filter(Boolean);
+      const key = (ed)=>ed+"|"+a;
+      const br = (dirty[key(S.trans)] || [R.length, ...bounds(S.trans, a, n, R.length)]).slice(1), bt = (dirty[key(S.tafsir)] || [T.length, ...bounds(S.tafsir, a, n, T.length)]).slice(1);
+      const el = document.createElement("div"); el.className = "card"; el.style.padding = "10px 12px";
+      el.innerHTML = '<div style="font-weight:800;margin-bottom:6px">الآية '+toAr(a)+((fix[key(S.trans)]||fix[key(S.tafsir)]) ? ' <span class="chip">مصحّحة</span>' : '')+'</div>';
+      const ps = [0, ...cuts.map(c=>c+1), n];
+      for (let k=0;k<ps.length-1;k++){
+        const r0 = k ? br[cuts[k-1]] : 0, r1 = k<cuts.length ? br[cuts[k]] : R.length;
+        const t0 = k ? bt[cuts[k-1]] : 0, t1 = k<cuts.length ? bt[cuts[k]] : T.length;
+        const row = document.createElement("div"); row.style.cssText = "border-top:1px solid var(--line);padding:8px 0";
+        row.innerHTML = '<div style="font-family:\'KFGQPC Hafs\',Amiri,serif;font-size:20px;line-height:1.8">'+escH(W.slice(ps[k], ps[k+1]).join(" "))+'</div>'
+          + '<div style="direction:ltr;text-align:left;font-size:13px;color:var(--muted)">'+escH(R.slice(r0, r1).join(" "))+'</div>'
+          + '<div style="font-size:13px;color:#d9b84a;line-height:1.8">'+escH(T.slice(t0, t1).join(" "))+'</div>';
+        el.appendChild(row);
+        if (k<cuts.length){
+          const i = cuts[k], ctl = document.createElement("div"); ctl.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px";
+          const mk = (t, fn)=>{ const b = document.createElement("button"); b.className = "btn small"; b.style.cssText = "width:auto;margin:0;flex:1 1 auto;padding:6px 8px"; b.textContent = t; b.onclick = fn; ctl.appendChild(b); };
+          const move = (ed, len, arr, d)=>{ const nb = arr.slice(); nb[i] = clamp(nb[i]+d, i ? nb[i-1] : 0, i<nb.length-1 ? nb[i+1] : len); dirty[key(ed)] = [len, ...nb]; paint(); };
+          mk("الترجمة −", ()=>move(S.trans, R.length, br, -1)); mk("الترجمة +", ()=>move(S.trans, R.length, br, 1));
+          mk("التفسير −", ()=>move(S.tafsir, T.length, bt, -1)); mk("التفسير +", ()=>move(S.tafsir, T.length, bt, 1));
+          el.appendChild(ctl);
+        }
+      }
+      list.appendChild(el);
+    });
+    const n = Object.keys(dirty).length;
+    let sv = q("rvSave"); if (!sv){ sv = document.createElement("button"); sv.id = "rvSave"; sv.className = "btn primary"; sv.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:186;width:auto"; ov.appendChild(sv); sv.onclick = save; }
+    sv.style.display = n ? "" : "none"; sv.textContent = "حفظ التصحيحات ("+toAr(n)+")";
+  }
+  async function save(){
+    if (!isAdmin()){ q("rvMsg").textContent = "⚠️ الحفظ يحتاج الدخول بحساب المطوّر ("+ADMIN_EMAIL+")."; return; }
+    try{ const nf = Object.assign({}, fix, dirty); await window.QCFB.setAlFix(cur, nf); fix = nf; ALFIX.set(cur, nf); dirty = {}; alAiCache.clear(); q("rvMsg").textContent = "تم الحفظ ✓ يصل لكل المستخدمين."; paint(); if (S.surah===cur) invalidate(); }
+    catch(e){ q("rvMsg").textContent = "⚠️ تعذّر الحفظ: "+String(e.message||e).slice(0,80); }
+  }
+  q("rvOpen").onclick = ()=>{ if (!q("rvSur").options.length) q("rvSur").innerHTML = $("surah").innerHTML; ov.style.display = "flex"; load(S.surah); };
+  q("rvClose").onclick = ()=>{ ov.style.display = "none"; };
+  q("rvSur").onchange = ()=> load(+q("rvSur").value);
+  q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
+})();
 </script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -4454,6 +4555,8 @@ try{
   F.signOut = ()=> AU.signOut(auth);
   F.getConfig = async ()=>{ const sn = await FS.getDoc(FS.doc(db,"meta","config")); return sn.exists() ? sn.data() : null; };
   F.setConfig = d => FS.setDoc(FS.doc(db,"meta","config"), d);
+  F.getAlFix = async sur=>{ const sn = await FS.getDoc(FS.doc(db,"alignfix",String(sur))); return sn.exists() ? sn.data() : null; };
+  F.setAlFix = (sur, d) => FS.setDoc(FS.doc(db,"alignfix",String(sur)), d);
   F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); };
   const ar = n=> String(n).replace(/\d/g, d=>"٠١٢٣٤٥٦٧٨٩"[d]);
   F.publish = async (it, say)=>{
