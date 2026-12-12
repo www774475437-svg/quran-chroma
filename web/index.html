@@ -702,6 +702,11 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
   .stage .cxActs button{cursor:pointer}
   .stage .cxTl canvas:active{cursor:grabbing}
 }
+.bgPresets{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:4px 0 10px}
+.bgPresets button{background:none;border:none;padding:0;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.bgPresets img{width:100%;aspect-ratio:1;border-radius:14px;border:2px solid transparent;object-fit:cover;display:block}
+.bgPresets button.on{color:var(--accent)}
+.bgPresets button.on img{border-color:var(--accent)}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -860,7 +865,9 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
         <button class="chip on" data-toggle="showTrans">الترجمة</button>
         <button class="chip on" data-toggle="showNumber">رقم الآية</button>
         <button class="chip on" data-toggle="fade">تلاشي ناعم</button>
+        <button class="chip" data-toggle="hiWord">تلوين الكلمة المقروءة</button>
       </div>
+      <div class="hint">«تلوين الكلمة المقروءة»: تتلوّن كل كلمة وقت نطق القارئ لها (مع القرّاء الذين لهم توقيت للكلمات). لونها من «الألوان».</div>
     </div>
     <div class="card">
       <h3>التفسير (باللون الأصفر)</h3>
@@ -922,6 +929,7 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
         <label>الآية <input type="color" id="cVerse" value="#ffffff"></label>
         <label>التفسير <input type="color" id="cTafsir" value="#ffe500"></label>
         <label>الترجمة <input type="color" id="cTrans" value="#e6e6e6"></label>
+        <label>الكلمة المقروءة <input type="color" id="cHi" value="#3ee08f"></label>
       </div>
       <button class="btn small" id="resetColors" style="margin-top:10px">إرجاع ألوان الفيديو الأصلي</button>
     </div>
@@ -993,6 +1001,8 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
         <label class="btn" for="bgImageFile">🖼️ صورة</label>
         <button class="btn" id="bgRemove">✖ إزالة</button>
       </div>
+      <label class="f">خلفيات جاهزة</label>
+      <div class="bgPresets" id="bgReady"></div>
       <input type="file" id="bgVideoFile" accept="video/*,.mp4,.mov,.webm" style="display:none">
       <input type="file" id="bgImageFile" accept="image/*" style="display:none">
       <div class="hint" id="bgInfo">صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط.</div>
@@ -1318,7 +1328,7 @@ const DEFAULTS = {
   showTafsir:true, showTrans:true, showNumber:true, fade:true,
   tafsir:"ar.muyassar", trans:"en.sahih",
   aspect:"16:9", position:"center",
-  cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6",
+  cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", cHi:"#3ee08f", hiWord:false,
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
   sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true
 };
@@ -2071,6 +2081,19 @@ function drawFrame(ctx, W, H, t, items, total){
   ctx.globalAlpha = alpha;
   ctx.textBaseline = "middle";
   // الآية
+  // أي كلمة ينطقها القارئ الآن؟ (من توقيت الكلمات) وفي أي سطر من الصفحة الظاهرة
+  let hi = null;
+  const wtA = S.hiWord && L.verse && it.kind==="ayah" && (it.wtw || it.wt);
+  if (wtA){
+    let g = -1; for (let k=0;k<wtA.length;k++){ if (t >= wtA[k][0] - 0.02) g = k; else break; }
+    const loc = g - (it.w0 || 0);
+    if (g >= 0 && loc >= 0 && t <= wtA[g][1] + 0.6){
+      let before = 0; const pi = L.verse.pages.indexOf(vLines);
+      for (let p=0;p<pi;p++) for (const ln of L.verse.pages[p]) before += wordsOf(ln).length;
+      let k = loc - before;
+      for (let li=0; li<vLines.length && k >= 0; li++){ const c = wordsOf(vLines[li]).length; if (k < c){ hi = {li, k}; break; } k -= c; }
+    }
+  }
   if (L.verse){
     ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
     vLines.forEach((line, li)=>{
@@ -2087,6 +2110,17 @@ function drawFrame(ctx, W, H, t, items, total){
         ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
       } else {
         ctx.textAlign = "center"; ctx.fillText(line, W/2, cy);
+      }
+      if (hi && hi.li===li){
+        // الكلمة التي ينطقها القارئ الآن: تُرسم فوق مكانها بلونها
+        const lw = ctx.measureText(line).width;
+        let right = W/2 + lw/2;
+        if (withMarker){ const r = L.verse.px*0.42, gap = L.verse.px*0.3; right = W/2 + (lw + gap + r*2)/2; }
+        const toks = wordsOf(line), pre = toks.slice(0, hi.k).join(" ");
+        const px = pre ? ctx.measureText(pre + " ").width : 0;
+        ctx.save(); ctx.fillStyle = S.cHi || "#3ee08f"; ctx.textAlign = "right"; ctx.direction = "rtl";
+        ctx.fillText(toks[hi.k], right - px, cy); ctx.restore();
+        ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction = "rtl";
       }
     });
     y += vLines.length*vLH;
@@ -3053,7 +3087,7 @@ function piecesOf(it, W, n, cuts, ov){
   for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
     verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
     tafsir:T.slice(bt[k], bt[k+1]).join(" "), trans:R.slice(br[k], br[k+1]).join(" "),
-    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt});
+    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt, wtw:it.wt});
   return out;
 }
 function splitAll(items, buf){
@@ -3617,6 +3651,48 @@ $("bgImageFile").addEventListener("change", e=>{
 });
 function clearBg(){ setTimeout(updateMakeMode, 0); if (bgMedia){ try{ bgMedia.el.pause && bgMedia.el.pause(); }catch(e){} try{ URL.revokeObjectURL(bgMedia.url); }catch(e){} } bgMedia = null; $("preview").classList.remove("drag"); }
 $("bgRemove").addEventListener("click", ()=>{ clearBg(); $("bgInfo").textContent = "صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط."; refreshStill(); });
+
+/* ---------------- خلفيات جاهزة (تُرسم داخل التطبيق، بلا صور من الإنترنت) ---------------- */
+function bgRand(seed){ let x = seed>>>0; return ()=>{ x = (x*1664525 + 1013904223)>>>0; return x/4294967296; }; }
+function bgDots(g, W, H, n, seed, col, maxR){ const r = bgRand(seed); g.fillStyle = col; for (let i=0;i<n;i++){ const a = r(); g.globalAlpha = 0.25 + r()*0.75; g.beginPath(); g.arc(r()*W, r()*H, (0.4 + a*a*maxR), 0, Math.PI*2); g.fill(); } g.globalAlpha = 1; }
+function bgRadial(g, W, H, c0, c1, cx, cy, rr){ const gr = g.createRadialGradient(W*cx, H*cy, 0, W*cx, H*cy, Math.max(W,H)*rr); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(0,0,W,H); }
+function bgLinear(g, W, H, stops){ const gr = g.createLinearGradient(0,0,0,H); stops.forEach((c,i)=>gr.addColorStop(i/(stops.length-1), c)); g.fillStyle = gr; g.fillRect(0,0,W,H); }
+function bgVignette(g, W, H, a){ const gr = g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75); gr.addColorStop(0,"rgba(0,0,0,0)"); gr.addColorStop(1,"rgba(0,0,0,"+a+")"); g.fillStyle = gr; g.fillRect(0,0,W,H); }
+function bgArches(g, W, H, col){ g.strokeStyle = col; g.lineWidth = W*0.004; for (let i=0;i<5;i++){ const x = W*(0.1+i*0.2), w = W*0.14, top = H*0.55; g.beginPath(); g.moveTo(x-w/2, H); g.lineTo(x-w/2, top); g.quadraticCurveTo(x-w/2, top-w*0.9, x, top-w*1.15); g.quadraticCurveTo(x+w/2, top-w*0.9, x+w/2, top); g.lineTo(x+w/2, H); g.stroke(); } }
+const BG_PRESETS = [
+  {id:"night", name:"ليل", draw:(g,W,H)=>{ bgLinear(g,W,H,["#070b1d","#0f1a3a","#1c2d55"]); bgDots(g,W,H,380,7,"#ffffff",1.6); bgVignette(g,W,H,.45); }},
+  {id:"emerald", name:"زمرّد", draw:(g,W,H)=>{ bgRadial(g,W,H,"#145c45","#03130e",.5,.45,.75); bgVignette(g,W,H,.5); }},
+  {id:"gold", name:"نور ذهبي", draw:(g,W,H)=>{ bgRadial(g,W,H,"#4a3412","#080604",.5,.5,.7); bgDots(g,W,H,120,3,"#e9c46a",1.2); bgVignette(g,W,H,.4); }},
+  {id:"dusk", name:"غروب", draw:(g,W,H)=>{ bgLinear(g,W,H,["#160a24","#3a1638","#7a3a2e","#c98a4b"]); bgVignette(g,W,H,.5); }},
+  {id:"sky", name:"سماء", draw:(g,W,H)=>{ bgLinear(g,W,H,["#06233f","#0d3b66","#1f6a9a"]); bgVignette(g,W,H,.45); }},
+  {id:"sand", name:"رمال", draw:(g,W,H)=>{ bgLinear(g,W,H,["#1e150b","#4b371f","#8a6a3f"]); bgVignette(g,W,H,.55); }},
+  {id:"mosque", name:"أقواس", draw:(g,W,H)=>{ bgLinear(g,W,H,["#050505","#111214","#1b1d21"]); bgArches(g,W,H,"rgba(212,173,90,.22)"); bgVignette(g,W,H,.5); }},
+  {id:"violet", name:"بنفسجي", draw:(g,W,H)=>{ bgRadial(g,W,H,"#2e1d55","#07040f",.5,.4,.8); bgDots(g,W,H,200,11,"#d9d2ff",1.1); bgVignette(g,W,H,.45); }},
+  {id:"ink", name:"رمادي", draw:(g,W,H)=>{ bgRadial(g,W,H,"#2a2a2a","#0a0a0a",.5,.5,.75); }},
+];
+function bgPresetUse(p){
+  const c = document.createElement("canvas"); c.width = c.height = 1600; p.draw(c.getContext("2d"), 1600, 1600);
+  c.toBlob(b=>{
+    if (!b) return;
+    const url = URL.createObjectURL(b), img = new Image();
+    img.onload = ()=>{ clearBg(); bgMedia = {type:"image", el:img, url, preset:p.id}; setTimeout(updateMakeMode, 0); S.bgX=0; S.bgY=0; S.bgScale=100; saveSettings(); syncUI(); $("bgInfo").textContent = "✓ الخلفية: "+p.name; refreshStill(); bgPresetsPaint(); };
+    img.src = url;
+  }, "image/jpeg", 0.92);
+}
+function bgPresetsPaint(){ document.querySelectorAll("#bgReady button").forEach(b=>b.classList.toggle("on", !!(bgMedia && bgMedia.preset===b.dataset.p))); }
+{
+  const box = $("bgReady");
+  if (box){
+    for (const p of BG_PRESETS){
+      const c = document.createElement("canvas"); c.width = c.height = 96; p.draw(c.getContext("2d"), 96, 96);
+      const b = document.createElement("button"); b.type = "button"; b.dataset.p = p.id;
+      b.innerHTML = '<img alt="" src="'+c.toDataURL("image/jpeg", .85)+'"><span>'+p.name+'</span>';
+      b.onclick = ()=> bgPresetUse(p);
+      box.appendChild(b);
+    }
+    $("bgRemove").addEventListener("click", ()=> setTimeout(bgPresetsPaint, 0));
+  }
+}
 for (const k of ["bgScale","bgX","bgY","bgDim"]) $(k).addEventListener("input", ()=>{ S[k] = +$(k).value; saveSettings(); syncBgLabels(); refreshStill(); });
 $("bgCenter").addEventListener("click", ()=>{ S.bgX=0; S.bgY=0; S.bgScale=100; saveSettings(); syncUI(); refreshStill(); });
 function syncBgLabels(){ $("bgScaleV").textContent = S.bgScale+"%"; $("bgXV").textContent = S.bgX; $("bgYV").textContent = S.bgY; $("bgDimV").textContent = S.bgDim+"%"; }
@@ -3863,7 +3939,7 @@ function syncUI(){
   $("tafsirSel").value = S.tafsir;
   $("transSel").value = S.trans;
   syncSeg("aspect", S.aspect); syncSeg("position", S.position); try{ renderTpls(); }catch(e){} syncSeg("quality", S.quality);
-  for (const k of ["cBg","cVerse","cTafsir","cTrans"]) $(k).value = S[k];
+  for (const k of ["cBg","cVerse","cTafsir","cTrans","cHi"]) $(k).value = S[k];
   document.querySelectorAll("#bgPresets .preset").forEach(p=>p.classList.toggle("on", p.dataset.c.toLowerCase()===S.cBg.toLowerCase()));
   for (const k of ["fVerse","fTafsir","fTrans"]) $(k).value = S[k];
   for (const k of ["sVerse","sTafsir","sTrans"]) { $(k).value = S[k]; $(k+"V").textContent = S[k]; }
@@ -4110,9 +4186,9 @@ const TEMPLATES = {
 };
 /* أزرار القوالب تُرسم من القائمة (المدمجة + ما يضيفه المطوّر) في renderTpls */
 bindSeg("quality","quality");
-for (const k of ["cBg","cVerse","cTafsir","cTrans"]) $(k).addEventListener("input", ()=>{ S[k]=$(k).value; saveSettings(); if (k==="cBg") syncUI(); if (!playing) renderStill(); });
+for (const k of ["cBg","cVerse","cTafsir","cTrans","cHi"]) $(k).addEventListener("input", ()=>{ S[k]=$(k).value; saveSettings(); if (k==="cBg") syncUI(); if (!playing) renderStill(); });
 document.querySelectorAll("#bgPresets .preset").forEach(p=>p.addEventListener("click", ()=>{ S.cBg=p.dataset.c; saveSettings(); syncUI(); if (!playing) renderStill(); }));
-$("resetColors").addEventListener("click", ()=>{ for (const k of ["cBg","cVerse","cTafsir","cTrans"]) S[k]=DEFAULTS[k]; saveSettings(); syncUI(); if (!playing) renderStill(); });
+$("resetColors").addEventListener("click", ()=>{ for (const k of ["cBg","cVerse","cTafsir","cTrans","cHi"]) S[k]=DEFAULTS[k]; saveSettings(); syncUI(); if (!playing) renderStill(); });
 for (const k of ["fVerse","fTafsir","fTrans"]) $(k).addEventListener("change", async ()=>{ S[k]=$(k).value; saveSettings(); layoutCache.clear(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill(); });
 for (const k of ["sVerse","sTafsir","sTrans"]) $(k).addEventListener("input", ()=>{ S[k]=+$(k).value; $(k+"V").textContent=S[k]; saveSettings(); layoutCache.clear(); if (!playing) renderStill(); });
 $("monitor").addEventListener("change", ()=>{ S.monitor = $("monitor").checked; saveSettings(); });
@@ -4933,7 +5009,7 @@ const TPL_NAMES = {orig:"الأصلي", mono:"سوداء بترجمة", caps:"س
 TEMPLATES.reel = {aspect:"9:16", showTafsir:false, showTrans:true, fTrans:"Share Tech Mono", sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.wa   = {aspect:"9:16", showTafsir:true, showTrans:false, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#0b0906", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
-const TPL_KEYS = ["showTafsir","showTrans","showNumber","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
+const TPL_KEYS = ["showTafsir","showTrans","showNumber","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
 let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
 try{ const c = JSON.parse(localStorage.getItem("qc_cfg")||"null"); if (c && typeof c==="object") CFG = Object.assign(CFG, c); }catch(e){}
 function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k); return ids; }
