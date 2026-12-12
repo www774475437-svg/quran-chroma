@@ -412,12 +412,16 @@ input[type=password]{width:100%;box-sizing:border-box;border:1px solid var(--lin
 /* ===== الزجاج والمحرر السفلي ===== */
 .glass{background:color-mix(in srgb,var(--panel) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.10);box-shadow:0 10px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10)}
 html.light .glass{border-color:rgba(0,0,0,.08);box-shadow:0 10px 30px rgba(60,40,10,.14),inset 0 1px 0 rgba(255,255,255,.7)}
-#edStrip,#edSheet,#edHome,#hdrMake{display:none}
+#edStrip,#edSheet,#hdrMake{display:none}
+body:not(.ed) #edHome > :not(#sugCard){display:none}
+#sugCard{margin:0 0 10px;padding:12px 14px}
+#template{display:grid !important;grid-template-columns:repeat(2,1fr);gap:8px;background:none;border:none;border-radius:0;padding:0}
+#template button{border:1px solid var(--line);border-radius:14px;padding:12px 6px;background:var(--panel2)}
+#template button.on{border-color:var(--accent)}
 #hdrMake{border:none;border-radius:999px;padding:9px 16px;font:inherit;font-weight:800;font-size:14px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 @media (max-width:979px){
   body.ed[data-tab="p-ayat"] #hdrMake, body.ed[data-tab="p-publish"] #hdrMake{display:inline-block}
   body.ed[data-tab="p-ayat"] #p-ayat > :not(#edHome){display:none !important}
-  body.ed[data-tab="p-ayat"] #edHome{display:block}
   body.ed[data-tab="p-ayat"] main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
   body.ed[data-tab="p-ayat"] .pvToggle{display:none}
   body.ed[data-tab="p-ayat"] header .dev, body.ed[data-tab="p-publish"] header .dev{display:none}
@@ -1094,6 +1098,7 @@ const DEFAULTS = {
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
   sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true
 };
+let QC_FRESH = false; try{ QC_FRESH = !localStorage.getItem("qc_settings"); }catch(e){}
 let S = Object.assign({}, DEFAULTS);
 try { const saved = JSON.parse(localStorage.getItem("qc_settings")||"null"); if (saved && typeof saved==="object") for (const k in DEFAULTS) if (k in saved && typeof saved[k]===typeof DEFAULTS[k]) S[k]=saved[k]; } catch(e){}
 try { if ((+localStorage.getItem("qc_v")||0) < 2){ if (S.fVerse==="Amiri Quran") S.fVerse=HAFS; localStorage.setItem("qc_v","2"); } } catch(e){}
@@ -3604,7 +3609,7 @@ function syncUI(){
   document.querySelectorAll("[data-toggle]").forEach(c=>c.classList.toggle("on", !!S[c.dataset.toggle]));
   $("tafsirSel").value = S.tafsir;
   $("transSel").value = S.trans;
-  syncSeg("aspect", S.aspect); syncSeg("position", S.position); syncSeg("template", S.template||"orig"); syncSeg("quality", S.quality);
+  syncSeg("aspect", S.aspect); syncSeg("position", S.position); try{ renderTpls(); }catch(e){} syncSeg("quality", S.quality);
   for (const k of ["cBg","cVerse","cTafsir","cTrans"]) $(k).value = S[k];
   document.querySelectorAll("#bgPresets .preset").forEach(p=>p.classList.toggle("on", p.dataset.c.toLowerCase()===S.cBg.toLowerCase()));
   for (const k of ["fVerse","fTafsir","fTrans"]) $(k).value = S[k];
@@ -3847,7 +3852,7 @@ const TEMPLATES = {
   caps:  {showTafsir:false, showTrans:true,  fTrans:"Michroma",        sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true},
   plain: {showTafsir:false, showTrans:false, cBg:"#000000", cVerse:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true}
 };
-bindSeg("template","template", async ()=>{ Object.assign(S, TEMPLATES[S.template]||{}); saveSettings(); syncUI(); invalidate(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill(); });
+/* أزرار القوالب تُرسم من القائمة (المدمجة + ما يضيفه المطوّر) في renderTpls */
 bindSeg("quality","quality");
 for (const k of ["cBg","cVerse","cTafsir","cTrans"]) $(k).addEventListener("input", ()=>{ S[k]=$(k).value; saveSettings(); if (k==="cBg") syncUI(); if (!playing) renderStill(); });
 document.querySelectorAll("#bgPresets .preset").forEach(p=>p.addEventListener("click", ()=>{ S.cBg=p.dataset.c; saveSettings(); syncUI(); if (!playing) renderStill(); }));
@@ -4117,6 +4122,105 @@ const ED = (function(){
   apply();
   return {open, close, place};
 })();
+/* ===== إعدادات المطوّر العامة: القوالب، القالب الرئيسي، اقتراح اليوم (تُحفظ في Firestore: meta/config وتصل لكل المستخدمين) ===== */
+const ADMIN_EMAIL = "www774475437@gmail.com";
+const TPL_NAMES = {orig:"الأصلي", mono:"سوداء بترجمة", caps:"سوداء بحروف كبيرة", plain:"سوداء بلا ترجمة", reel:"ريلز طولي", wa:"حالة واتساب", gold:"ذهبي"};
+TEMPLATES.reel = {aspect:"9:16", showTafsir:false, showTrans:true, fTrans:"Share Tech Mono", sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
+TEMPLATES.wa   = {aspect:"9:16", showTafsir:true, showTrans:false, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
+TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#0b0906", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
+const TPL_KEYS = ["showTafsir","showTrans","showNumber","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
+let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
+try{ const c = JSON.parse(localStorage.getItem("qc_cfg")||"null"); if (c && typeof c==="object") CFG = Object.assign(CFG, c); }catch(e){}
+function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k); return ids; }
+function tplName(id){ return (CFG.names && CFG.names[id]) || TPL_NAMES[id] || id; }
+async function applyTpl(id){
+  const set = Object.assign({}, TEMPLATES[id]||{}, (CFG.sets && CFG.sets[id])||{});
+  for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
+  const rc = CFG.recs && CFG.recs[id];
+  if (rc!=null && rc!==""){ if (String(rc).indexOf("t:")===0) S.timedId = +String(rc).slice(2) || 0; else { S.reciter = +rc || 0; S.timedId = 0; } }
+  S.template = id; saveSettings(); syncUI(); try{ fillReciters(); }catch(e){}
+  invalidate(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill();
+}
+function renderTpls(){
+  const el = $("template"); if (!el) return; el.innerHTML = "";
+  for (const id of tplIds()){ if ((CFG.hide||[]).includes(id) && id!==S.template) continue; const b = document.createElement("button"); b.dataset.v = id; b.textContent = tplName(id); if (id===(S.template||"orig")) b.className = "on"; b.onclick = ()=>{ el.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); applyTpl(id); }; el.appendChild(b); }
+}
+function sugPaint(){
+  const c = $("sugCard"); if (!c) return; const g = CFG.sug;
+  if (!g || !g.s || g.s<1 || g.s>114){ c.style.display = "none"; return; }
+  c.style.display = "";
+  $("sugTx").textContent = "سورة "+SURAH_NAMES[g.s-1]+" — "+(g.t>g.f ? "من الآية "+toAr(g.f)+" إلى "+toAr(g.t) : "الآية "+toAr(g.f));
+  $("sugNote").textContent = g.note || ""; $("sugNote").style.display = g.note ? "" : "none";
+}
+(function(){
+  const c = document.createElement("div"); c.id = "sugCard"; c.className = "card glass"; c.style.display = "none";
+  c.innerHTML = '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="hint" style="margin:0">💡 اقتراح اليوم</div><b id="sugTx" style="display:block;margin-top:2px"></b><div class="hint" id="sugNote" style="margin:2px 0 0"></div></div><button class="btn primary small" id="sugUse" style="flex:none;margin:0;width:auto;padding:9px 16px">اصنعه</button></div>';
+  const home = $("edHome"); home.insertBefore(c, home.firstChild);
+  $("sugUse").onclick = ()=>{ const g = CFG.sug; if (!g) return; S.surah = g.s; S.from = g.f; S.to = Math.max(g.f, g.t); saveSettings(); syncUI(); invalidate(); setStatus("اختر القارئ الذي تريده ثم اضغط ▶ أو «إنشاء»."); if (document.body.classList.contains("ed")) ED.open("rec"); };
+})();
+function cfgApply(first){
+  renderTpls(); sugPaint();
+  if (first && QC_FRESH && CFG.def && CFG.def!=="orig" && tplIds().includes(CFG.def) && !localStorage.getItem("qc_tplinit")){ try{ localStorage.setItem("qc_tplinit","1"); }catch(e){} applyTpl(CFG.def).then(renderTpls); }
+}
+cfgApply(false);
+(function(){ let n = 0; const t = setInterval(async ()=>{ n++; const F = window.QCFB; if (!F){ if (n>40) clearInterval(t); return; } clearInterval(t);
+  try{ const c = await F.getConfig(); if (c){ CFG = Object.assign({def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null}, c); try{ localStorage.setItem("qc_cfg", JSON.stringify(CFG)); }catch(e){} } cfgApply(true); }catch(e){ console.warn("config:", e); cfgApply(true); } }, 400); })();
+
+/* ----- خانة المطوّر: تظهر لحساب المطوّر، أو بالضغط ١٥ مرة على رقم الإصدار. الحفظ لا يُقبل إلا من حساب المطوّر ----- */
+(function(){
+  const grp = document.querySelector("#apkRow").parentNode;
+  const ver = document.createElement("div"); ver.className = "setRow"; ver.id = "verRow"; ver.innerHTML = '<span class="tx"><b>الإصدار</b><small>1.1</small></span>'; grp.appendChild(ver);
+  const row = document.createElement("div"); row.className = "setRow"; row.id = "devRow"; row.style.display = "none"; row.innerHTML = '<span class="tx"><b>خانة المطوّر</b><small>القوالب، القالب الرئيسي، اقتراح اليوم، الإحصائيات</small></span><span class="chev">‹</span>'; row.style.cursor = "pointer"; grp.appendChild(row);
+  const isAdmin = ()=>{ const F = window.QCFB; return !!(F && F.user && String(F.user.email||"").toLowerCase()===ADMIN_EMAIL); };
+  let unlocked = false, taps = 0, last = 0;
+  ver.addEventListener("click", ()=>{ const now = Date.now(); taps = (now-last < 1500) ? taps+1 : 1; last = now; if (taps>=15){ taps = 0; unlocked = true; open(); } });
+  setInterval(()=>{ row.style.display = (unlocked || isAdmin()) ? "" : "none"; }, 1200);
+  const ov = document.createElement("div"); ov.id = "devPanel"; ov.style.cssText = "position:fixed;inset:0;z-index:180;display:none;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))";
+  ov.innerHTML = '<div style="max-width:640px;margin:0 auto"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="flex:1;font-size:19px;color:var(--accent)">خانة المطوّر</b><button class="btn small" id="dvClose" style="width:auto;margin:0">إغلاق</button></div>'
+    + '<div class="hint" id="dvWho" style="margin:0 0 10px"></div>'
+    + '<div class="card"><h3>اقتراح اليوم</h3><label class="f">السورة</label><select id="dvSur"></select><div class="row"><div><label class="f">من آية</label><input type="number" id="dvFrom" min="1" inputmode="numeric"></div><div><label class="f">إلى آية</label><input type="number" id="dvTo" min="1" inputmode="numeric"></div></div><label class="f">ملاحظة قصيرة (اختيارية)</label><input type="text" id="dvNote" maxlength="80"><div class="row"><button class="btn primary" id="dvSugSave">نشر الاقتراح</button><button class="btn" id="dvSugDel">حذف الاقتراح</button></div></div>'
+    + '<div class="card"><h3>القالب الرئيسي</h3><div class="hint" style="margin:0 0 6px">هو ما يراه من يفتح التطبيق أول مرة. من عنده إعدادات محفوظة لا يتغير عليه شيء.</div><select id="dvDef"></select><button class="btn primary" id="dvDefSave">حفظ</button></div>'
+    + '<div class="card"><h3>القوالب</h3><div class="hint" style="margin:0 0 8px">اضبط التصميم من أدوات التطبيق كما تحب (الخط والألوان والمقاس والقارئ)، ثم احفظه هنا في قالب موجود أو قالب جديد.</div><div id="dvTpls"></div><label class="f">قالب جديد باسم</label><input type="text" id="dvNew" maxlength="24" placeholder="اسم القالب"><div class="switch"><span>احفظ معه القارئ الحالي</span><input type="checkbox" id="dvNewRec"></div><button class="btn primary" id="dvAdd">إضافة قالب من إعداداتي الحالية</button></div>'
+    + '<div class="card"><h3>الإحصائيات</h3><button class="btn" id="dvStats">فتح لوحة الإحصائيات</button></div><div class="status" id="dvMsg" style="text-align:center"></div></div>';
+  document.body.appendChild(ov);
+  const q = id => document.getElementById(id), msg = (t, k)=>{ q("dvMsg").textContent = t; q("dvMsg").className = "status "+(k||""); };
+  const snap = ()=>{ const o = {}; for (const k of TPL_KEYS) o[k] = S[k]; return o; };
+  async function save(note){
+    if (!isAdmin()){ msg("⚠️ الحفظ يحتاج الدخول بحساب المطوّر ("+ADMIN_EMAIL+").", "err"); return false; }
+    try{ msg("جاري الحفظ…"); await window.QCFB.setConfig(JSON.parse(JSON.stringify(CFG))); try{ localStorage.setItem("qc_cfg", JSON.stringify(CFG)); }catch(e){} cfgApply(false); paint(); msg(note || "تم الحفظ ✓ ويصل لكل المستخدمين عند فتحهم التطبيق.", "ok"); return true; }
+    catch(e){ console.error(e); msg("⚠️ تعذّر الحفظ: "+String(e && e.message || e).slice(0,80), "err"); return false; }
+  }
+  function paint(){
+    q("dvWho").textContent = isAdmin() ? "أنت داخل بحساب المطوّر، والحفظ متاح." : "للعرض فقط: الحفظ يحتاج الدخول بحساب المطوّر.";
+    if (!q("dvSur").options.length) q("dvSur").innerHTML = $("surah").innerHTML;
+    const g = CFG.sug || {s:S.surah, f:S.from, t:S.to, note:""}; q("dvSur").value = g.s; q("dvFrom").value = g.f; q("dvTo").value = g.t; q("dvNote").value = g.note||"";
+    q("dvDef").innerHTML = tplIds().map(id=>'<option value="'+id+'">'+tplName(id)+'</option>').join(""); q("dvDef").value = CFG.def||"orig";
+    const box = q("dvTpls"); box.innerHTML = "";
+    for (const id of tplIds()){
+      const hid = (CFG.hide||[]).includes(id), custom = !(id in TPL_NAMES), rc = CFG.recs && CFG.recs[id];
+      const r = document.createElement("div"); r.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 8px";
+      r.innerHTML = '<input type="text" maxlength="24" value="'+tplName(id).replace(/"/g,"&quot;")+'"><div class="hint" style="margin:4px 0 6px">'+((CFG.sets && CFG.sets[id]) ? "معدَّل من المطوّر" : "الإعدادات الأصلية")+(rc!=null && rc!=="" ? " · له قارئ خاص" : "")+(hid ? " · مخفي" : "")+'</div><div style="display:flex;gap:6px;flex-wrap:wrap"></div>';
+      const acts = r.lastChild, inp = r.firstChild;
+      const mk = (t, fn)=>{ const b = document.createElement("button"); b.className = "btn small"; b.style.cssText = "width:auto;margin:0;flex:1 1 auto"; b.textContent = t; b.onclick = fn; acts.appendChild(b); };
+      mk("حفظ الاسم", ()=>{ CFG.names = CFG.names||{}; CFG.names[id] = inp.value.trim() || tplName(id); save(); });
+      mk("ضع فيه إعداداتي الحالية", ()=>{ CFG.sets = CFG.sets||{}; CFG.sets[id] = snap(); save(); });
+      mk("ضع فيه القارئ الحالي", ()=>{ CFG.recs = CFG.recs||{}; CFG.recs[id] = curRecVal(); save(); });
+      if (rc!=null && rc!=="") mk("بلا قارئ خاص", ()=>{ delete CFG.recs[id]; save(); });
+      if (CFG.sets && CFG.sets[id] && !custom) mk("إرجاع الأصل", ()=>{ delete CFG.sets[id]; save(); });
+      if (id!=="orig") mk(hid ? "إظهار" : "إخفاء", ()=>{ CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (!hid) CFG.hide.push(id); save(); });
+      if (custom) mk("حذف", ()=>{ delete CFG.sets[id]; if (CFG.names) delete CFG.names[id]; if (CFG.recs) delete CFG.recs[id]; CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (CFG.def===id) CFG.def = "orig"; save(); });
+      box.appendChild(r);
+    }
+  }
+  function open(){ paint(); msg(""); ov.style.display = "block"; }
+  row.addEventListener("click", open);
+  q("dvClose").onclick = ()=>{ ov.style.display = "none"; };
+  q("dvSugSave").onclick = ()=>{ const s = +q("dvSur").value, mx = AYAH_COUNTS[s-1], f = Math.min(mx, Math.max(1, +q("dvFrom").value||1)), t = Math.min(mx, Math.max(f, +q("dvTo").value||f)); CFG.sug = {s, f, t, note:q("dvNote").value.trim(), at:Date.now()}; save("تم نشر اقتراح اليوم ✓"); };
+  q("dvSugDel").onclick = ()=>{ CFG.sug = null; save("تم حذف الاقتراح."); };
+  q("dvDefSave").onclick = ()=>{ CFG.def = q("dvDef").value; save(); };
+  q("dvAdd").onclick = ()=>{ const name = q("dvNew").value.trim(); if (!name){ msg("اكتب اسم القالب أولاً.", "err"); return; } const id = "c"+Date.now().toString(36); CFG.sets = CFG.sets||{}; CFG.names = CFG.names||{}; CFG.recs = CFG.recs||{}; CFG.sets[id] = snap(); CFG.names[id] = name; if (q("dvNewRec").checked) CFG.recs[id] = curRecVal(); q("dvNew").value = ""; save(); };
+  q("dvStats").onclick = ()=>{ $("devOverlay").classList.add("show"); loadStats(); };
+})();
 </script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -4143,6 +4247,8 @@ try{
     await afterProv(c.user, r.name || "");
   };
   F.signOut = ()=> AU.signOut(auth);
+  F.getConfig = async ()=>{ const sn = await FS.getDoc(FS.doc(db,"meta","config")); return sn.exists() ? sn.data() : null; };
+  F.setConfig = d => FS.setDoc(FS.doc(db,"meta","config"), d);
   F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); };
   const ar = n=> String(n).replace(/\d/g, d=>"٠١٢٣٤٥٦٧٨٩"[d]);
   F.publish = async (it, say)=>{
