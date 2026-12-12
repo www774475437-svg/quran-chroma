@@ -109,11 +109,18 @@ def main():
                 raise
             except Exception as e:
                 print("batch failed:", s, [b[0] for b in batch], str(e)[:200]); time.sleep(5); continue
-            got = {int(v.get("a", -1)): v.get("texts", {}) for v in res.get("verses", []) if isinstance(v, dict)}
+            if isinstance(res, list): res = {"verses": res}
+            if not isinstance(res, dict): res = {}
+            got = {}
+            for v in res.get("verses", []) or []:
+                if not isinstance(v, dict): continue
+                try: got[int(v.get("a", -1))] = v.get("texts", {}) if isinstance(v.get("texts", {}), dict) else {}
+                except Exception: pass
             for a, W, T in batch:
                 r = got.get(a) or {}
                 for ed in EDITIONS:
-                    c = clean(r.get(ed), len(W), len(T[ed]))
+                    try: c = clean(r.get(ed), len(W), len(T[ed]))
+                    except Exception: c = None
                     if c is not None: outs[ed][str(a)] = [len(T[ed])] + c; done_any += 1
             for ed in EDITIONS:
                 d = os.path.join(ROOT, "align-ai", ed); os.makedirs(d, exist_ok=True)
