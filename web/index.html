@@ -721,6 +721,8 @@ body.fs .fsPlay{display:grid;place-items:center;position:fixed;left:50%;bottom:c
 body.fs.fsHide .fsClose, body.fs.fsHide .fsPlay{opacity:0;pointer-events:none}
 .cxActs button.modeSmart.on{background:rgba(64,140,255,.22) !important;border-color:#4a8cff !important;color:#cfe0ff !important}
 html.light .cxActs button.modeSmart.on{background:rgba(40,110,230,.14) !important;color:#1f5fcf !important}
+.cxActs button.modeFine.on{background:rgba(255,255,255,.14) !important;border-color:var(--text) !important}
+.cxPair button.wd{width:auto !important;min-width:0 !important;padding:0 10px !important;font-size:12.5px !important;font-weight:800}
 .cxActs button.modeMan.on{background:rgba(230,180,60,.24) !important;border-color:#e6b43c !important;color:#f6dc95 !important}
 html.light .cxActs button.modeMan.on{background:rgba(220,160,30,.18) !important;color:#8a5d00 !important}
 /* شرح الأزرار بالضغط المطوّل، والتلميحات أول مرة */
@@ -3733,10 +3735,11 @@ function tipToast(msg){ let t = document.querySelector(".tipToast"); if (!t){ t 
 const TIPS = {
   a:{ smart:["التقسيم الذكي","يقسّم التطبيق كل الآيات وحده عند وقفات القارئ وعلامات الوقف، بلا تعب. قد يخطئ أحياناً، فتصحّحه من «التقسيم الذاتي»."],
       manual:["التقسيم الذاتي","تقسّم بيدك: تظهر الفواصل البيضاء ووقفات القارئ الذهبية. اضغط الفاصل مرة ليتحدد ثم اسحبه."],
+      fine:["ضبط دقيق","يُظهر أزرار التعديل الصغيرة: نقل الفاصل كلمة، وزيادة الترجمة والتفسير أو نقصها، وتكبير الخط الزمني. اضغطه مرة أخرى لإخفائها."],
       split:["قصّ عند الخط","يقسم الآية في موضع الخط الأبيض الذي في الوسط."], reset:["تلقائي","يرجع تقسيم هذه الآية كما يقسمها التطبيق وحده."],
       listen:["استمع","يُسمعك ما حول هذا الفاصل لتتأكد من مكانه."], del:["حذف الفاصل","يزيل هذا الفاصل فتعود العبارتان واحدة."],
       "z+":["تقريب","يكبّر الخط الزمني لتضبط بدقة."], "z-":["تبعيد","يصغّر الخط الزمني لترى أكثر."],
-      "w+":["كلمات العبارة +","ينقل الفاصل كلمة إلى الأمام."], "w-":["كلمات العبارة −","ينقل الفاصل كلمة إلى الوراء."],
+      "w+":["كلمة أكثر","تطول العبارة كلمة، فينتقل الفاصل كلمة إلى الأمام."], "w-":["كلمة أقل","تقصر العبارة كلمة، فينتقل الفاصل كلمة إلى الوراء."],
       "tr+":["الترجمة","يزيد أو ينقص كلمات الترجمة تحت هذه العبارة."], "tr-":["الترجمة","يزيد أو ينقص كلمات الترجمة تحت هذه العبارة."],
       "tf+":["التفسير","يزيد أو ينقص كلمات التفسير تحت هذه العبارة."], "tf-":["التفسير","يزيد أو ينقص كلمات التفسير تحت هذه العبارة."] },
   t:{ ayat:["الآيات","اختر السورة والآيات، وابحث عن آية بكلمة منها."], rec:["القارئ","اختر القارئ، أو أضف صوتاً من عندك."], tpl:["القالب","اختر شكلاً جاهزاً للفيديو بخطوطه وألوانه."],
@@ -5035,21 +5038,26 @@ function cxPaintActs(force){
   const B = (a, label, dis, cls)=> '<button type="button" class="glass'+(cls ? " "+cls : "")+'" data-a="'+a+'"'+(dis ? " disabled" : "")+'>'+label+'</button>';
   const P = (title, a1, a2)=> '<span class="cxPair glass"><small>'+title+'</small><button type="button" data-a="'+a1+'">−</button><button type="button" data-a="'+a2+'">+</button></span>';
   const MODES = B("smart", "💡 التقسيم الذكي", false, S.autoSplit ? "modeSmart on" : "modeSmart") + B("manual", "✂ التقسيم الذاتي", false, CX.manual ? "modeMan on" : "modeMan");
+  // أزرار الضبط الدقيق (زيادة ونقص) لا تظهر إلا بعد ضغط «ضبط دقيق»، وكل زر مكتوب عليه عمله بالكلمات
+  const Q = (title, a1, l1, a2, l2)=> '<span class="cxPair glass"><small>'+title+'</small><button type="button" class="wd" data-a="'+a1+'">'+l1+'</button><button type="button" class="wd" data-a="'+a2+'">'+l2+'</button></span>';
+  const FINE = B("fine", "⚙ ضبط دقيق", false, CX.fine ? "modeFine on" : "modeFine");
+  const ZOOM = Q("الخط الزمني", "z-", "تصغير", "z+", "تكبير");
   if (!pr){ key = "none"; hint = "جاري تجهيز التلاوة…"; }
   else if (!CX.manual){
     if (sel && sel.type==="cut") CX.sel = null;
     key = "clean|"+(S.autoSplit?1:0)+"|"+pr.key;
     hint = S.autoSplit ? "التقسيم الذكي يعمل: كل آية طويلة تُقسَّم وحدها عند وقفات القارئ. للتعديل بيدك اضغط «التقسيم الذاتي»"
       : "الآيات كاملة بلا تقسيم. اضغط «التقسيم الذكي» ليقسّمها التطبيق وحده، أو «التقسيم الذاتي» لتقسّم بيدك";
-    html = MODES + P("التقريب", "z-", "z+");
+    html = MODES;
   }
   else if (sel && sel.type==="cut" && cxCutItem(sel) >= 0){
     const k = cxCutItem(sel), it = pr.items[k], W = wordsOf(cutBaseOf(sel.an).verse), w = (W[sel.i]||"").replace(/[ۖ-ۛ]/g, "");
     key = "cut|"+sel.an+"|"+sel.i+"|"+it.end.toFixed(2)+"|"+pr.key;
     const ovm = CUTS[cutKey(sel.an)], mv = ovm && ovm.n && +ovm.n[sel.i];
     hint = (mv ? "الخط الأخضر مكانه الأصلي، اضغط ↺ لإرجاعه — " : "الفاصل محدَّد: اسحبه الآن ليظهر النص في وقته — ") + "بعد «"+w+"»، الآية "+toAr(sel.an);
-    html = B("listen", "▶ استمع") + P("كلمات العبارة", "w-", "w+") + (it.trans ? P("الترجمة", "tr-", "tr+") : "") + (it.tafsir && S.showTafsir ? P("التفسير", "tf-", "tf+") : "")
-      + B("del", "حذف الفاصل", false, "dang") + B("reset", "↺ تلقائي") + P("التقريب", "z-", "z+");
+    key += "|"+(CX.fine?1:0);
+    html = B("listen", "▶ استمع") + B("del", "حذف الفاصل", false, "dang") + B("reset", "↺ تلقائي") + FINE
+      + (CX.fine ? Q("العبارة", "w-", "كلمة أقل", "w+", "كلمة أكثر") + (it.trans ? Q("الترجمة", "tr-", "أقل", "tr+", "أكثر") : "") + (it.tafsir && S.showTafsir ? Q("التفسير", "tf-", "أقل", "tf+", "أكثر") : "") + ZOOM : "");
   } else {
     if (sel && sel.type==="cut") CX.sel = null;
     const w = cxWhere(CX.tView);
@@ -5057,8 +5065,9 @@ function cxPaintActs(force){
     key = "idle|"+(w && w.base ? w.base.num+"|"+w.bi+"|"+(w.has?1:0) : "-")+"|"+(sel ? sel.k : "")+"|"+pr.key;
     hint = !w || !w.base ? "حرّك الخط إلى داخل آية لتقسمها"
       : (w.bi < 0 ? "آية من كلمة واحدة" : (w.has ? "هنا فاصل: اضغطه مرة ليتحدد، ثم اسحبه" : "التقسيم بعد «"+w.W[w.bi].replace(/[ۖ-ۛ]/g, "")+"» — الآية "+toAr(w.base.num)));
+    key += "|"+(CX.fine?1:0);
     html = MODES + B("split", "قصّ عند الخط", !ok, "pri")
-      + (w && w.base ? B("reset", "↺ تقسيم تلقائي للآية", !CUTS[cutKey(w.base.num)]) : "") + P("التقريب", "z-", "z+");
+      + (w && w.base ? B("reset", "↺ تقسيم تلقائي للآية", !CUTS[cutKey(w.base.num)]) : "") + FINE + (CX.fine ? ZOOM : "");
   }
   if (!force && key === CX.actsKey) return;
   CX.actsKey = key; cxActs.innerHTML = html; cxHint.textContent = hint;
@@ -5073,6 +5082,7 @@ cxActs.addEventListener("click", e=>{
     S.autoSplit = on; saveSettings(); try{ $("autoSplit").checked = on; }catch(x){}
     CX.sel = null; invalidate(); tipToast(on ? "قُسِّمت الآيات تلقائياً عند الوقفات ✓" : "أُلغي التقسيم الذكي: الآيات كاملة");
   }
+  else if (a==="fine"){ CX.fine = !CX.fine; }
   else if (a==="manual"){ CX.manual = !CX.manual; try{ localStorage.setItem("qc_manual", CX.manual ? "1" : "0"); }catch(x){} if (!CX.manual) CX.sel = null; tipToast(CX.manual ? "التقسيم الذاتي: الفواصل ووقفات القارئ ظاهرة الآن" : "أُخفيت أدوات التقسيم الذاتي"); }
   else if (a==="split"){ const w = cxWhere(CX.tView); if (w && w.base && w.bi >= 0 && !w.has){ cutToggle(w.base.num, w.bi); CX.sel = {type:"cut", an:w.base.num, i:w.bi}; } }
   else if (a==="z+" || a==="z-"){ CX.pps = clamp(CX.pps*(a==="z+" ? 1.5 : 1/1.5), 12, 640); CX.dirty = true; return; }
@@ -5107,7 +5117,7 @@ document.addEventListener("keydown", e=>{
   if (k==="s" || k==="S" || k==="س"){ e.preventDefault(); act("split"); return; }
   if (k==="Delete" || k==="Backspace"){ if (CX.sel && CX.sel.type==="cut"){ e.preventDefault(); act("del"); } return; }
   if (k==="ArrowLeft" || k==="ArrowRight"){ e.preventDefault(); if (playing) stopPreview(); const st = e.shiftKey ? 1 : 0.1; cxSetView(CX.tView + (k==="ArrowLeft" ? st : -st)); return; }
-  if (k==="+" || k==="="){ act("z+"); return; } if (k==="-"){ act("z-"); return; }
+  if (k==="+" || k==="=" || k==="-"){ CX.pps = clamp(CX.pps*(k==="-" ? 1/1.5 : 1.5), 12, 640); CX.dirty = true; return; }
 });
 /* المساحة: الخط الزمني يملأ ما بين المعاينة وشريط الأدوات، فلا يبقى فراغ */
 function cxLayout(){
