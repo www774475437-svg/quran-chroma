@@ -118,7 +118,7 @@ async function runOnce(env) {
   const now = Date.now();
   if (!st.v2) { st.v2 = true; st.fails = {}; st.idx = 0; st.phase2 = false; } // الطريقة الجديدة: تبدأ من جديد على كل آية ناقصة
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
-  if (st.idx >= ORDER.length) { if (st.phase2) return 'all done'; st.phase2 = true; st.idx = 0; } // الدورة الثانية: الآيات التي فشلت تُعاد وحدها بالنموذج الأقوى حتى لا تبقى آية
+  if (st.idx >= ORDER.length) { if (st.phase2) return 'all done'; st.phase2 = true; st.idx = 0; } // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) بالنموذج نفسه ذي الحد الكبير حتى لا تبقى آية
   st.lockUntil = now + 55000;
   await putJSON(env, 'align-ai/state.json', st);
 
@@ -137,7 +137,7 @@ async function runOnce(env) {
       todo = [];
       q.forEach((v, i) => {
         const n = appWords(v).length;
-        if (n >= 2 && (F[i + 1] || 0) < (st.phase2 ? 6 : 2) && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
+        if (n >= 2 && (F[i + 1] || 0) < (st.phase2 ? 10 : 2) && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
       });
       if (todo.length || hop >= 5) break;
       st.idx++;
@@ -173,7 +173,7 @@ async function runOnce(env) {
           words += W.length + EDITIONS.reduce((x, ed) => x + T[ed].length, 0);
           i++;
         }
-        const r = await ask(env, batch, st.phase2 ? MODELS[1] : MODELS[st.model] || MODELS[0]);
+        const r = await ask(env, batch, MODELS[st.model] || MODELS[0]);
         if (r.limit) {
           if (st.model + 1 < MODELS.length) {
             st.model++;
