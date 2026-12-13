@@ -894,6 +894,15 @@ body.navMin nav.tabs button{font-size:0 !important;gap:0 !important;padding-top:
 
 .searchBox{border:none !important;background:color-mix(in srgb,var(--text) 7%,var(--panel)) !important;border-radius:14px !important;min-height:46px}
 .searchBox input{background:transparent !important;box-shadow:none !important;min-height:0}
+
+/* توحيد البطاقات والمقاطع في كل الصفحات: بلا إطارات، بخلفية هادئة واحدة */
+.card{border:none !important}
+.seg{border:none !important;background:color-mix(in srgb,var(--text) 7%,var(--panel)) !important}
+.seg button.on{box-shadow:0 4px 12px -6px color-mix(in srgb,var(--accent) 80%,transparent)}
+.chip{border:none !important;background:color-mix(in srgb,var(--text) 7%,var(--panel))}
+.btn:not(.primary){border:none !important;background:color-mix(in srgb,var(--text) 7%,var(--panel))}
+.btn:active,.chip:active,.seg button:active{transform:scale(.96)}
+#p-reels::before{content:"المقاطع";display:block;font-size:34px;font-weight:900;margin:4px 8px 14px;line-height:1.15}
 </style>
 </head>
 <body data-tab="p-ayat">
