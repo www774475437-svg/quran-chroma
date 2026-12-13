@@ -719,6 +719,31 @@ body.fs .edStrip, body.fs .edSheet, body.fs #tabs, body.fs .rgSheet, body.fs #rg
 body.fs .fsClose{display:grid;place-items:center;position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:14px;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:18px;z-index:10000;cursor:pointer;transition:opacity .25s}
 body.fs .fsPlay{display:grid;place-items:center;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:58px;height:58px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:22px;z-index:10000;cursor:pointer;transition:opacity .25s}
 body.fs.fsHide .fsClose, body.fs.fsHide .fsPlay{opacity:0;pointer-events:none}
+.cxActs button.modeSmart.on{background:rgba(64,140,255,.22) !important;border-color:#4a8cff !important;color:#cfe0ff !important}
+html.light .cxActs button.modeSmart.on{background:rgba(40,110,230,.14) !important;color:#1f5fcf !important}
+.cxActs button.modeMan.on{background:rgba(230,180,60,.24) !important;border-color:#e6b43c !important;color:#f6dc95 !important}
+html.light .cxActs button.modeMan.on{background:rgba(220,160,30,.18) !important;color:#8a5d00 !important}
+/* شرح الأزرار بالضغط المطوّل، والتلميحات أول مرة */
+button, .chip, label.btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tipBub{position:fixed;z-index:10050;max-width:min(300px,86vw);background:#1d1a14;color:#f6efe0;border:1px solid rgba(212,173,90,.55);border-radius:14px;padding:10px 13px;font-size:13.5px;line-height:1.6;box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s;direction:rtl;text-align:right}
+.tipBub.show{opacity:1;transform:none}
+.tipBub b{color:#e7c477;display:block;margin-bottom:2px}
+html.light .tipBub{background:#fffaf0;color:#2e2617;border-color:rgba(166,124,46,.5)}
+html.light .tipBub b{color:#8a6420}
+.tipToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:10040;background:rgba(20,18,14,.92);color:#fff;border-radius:999px;padding:8px 16px;font-size:13.5px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.tipToast.show{opacity:1}
+.tour{position:fixed;inset:0;z-index:10060}
+.tour .tourHole{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.66);border:2px solid #d4ad5a;transition:all .25s ease;pointer-events:none}
+.tour .tourCard{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:#1d1a14;color:#f6efe0;border:1px solid rgba(212,173,90,.5);border-radius:18px;padding:14px 16px 12px;direction:rtl;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+html.light .tour .tourCard{background:#fffaf0;color:#2e2617}
+.tour .tourCard b{display:block;font-size:15.5px;color:#e7c477;margin-bottom:4px}
+html.light .tour .tourCard b{color:#8a6420}
+.tour .tourCard p{margin:0 0 12px;font-size:14px;line-height:1.7}
+.tour .tourRow{display:flex;align-items:center;gap:8px}
+.tour .tourRow span{flex:1;font-size:12px;opacity:.7}
+.tour .tourRow button{border:none;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+.tour .tourNext{background:#d4ad5a;color:#1d1408}
+.tour .tourSkip{background:transparent;color:inherit;opacity:.75}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -3671,6 +3696,102 @@ $("bgImageFile").addEventListener("change", e=>{
 function clearBg(){ setTimeout(updateMakeMode, 0); if (bgMedia){ try{ bgMedia.el.pause && bgMedia.el.pause(); }catch(e){} try{ URL.revokeObjectURL(bgMedia.url); }catch(e){} } bgMedia = null; $("preview").classList.remove("drag"); }
 $("bgRemove").addEventListener("click", ()=>{ clearBg(); $("bgInfo").textContent = "صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط."; refreshStill(); });
 
+/* ---------------- شرح كل زر بالضغط المطوّل، وتلميحات أول مرة ---------------- */
+function tipToast(msg){ let t = document.querySelector(".tipToast"); if (!t){ t = document.createElement("div"); t.className = "tipToast"; document.body.appendChild(t); } t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 1800); }
+const TIPS = {
+  a:{ smart:["التقسيم الذكي","يقسّم التطبيق كل الآيات وحده عند وقفات القارئ وعلامات الوقف، بلا تعب. قد يخطئ أحياناً، فتصحّحه من «التقسيم الذاتي»."],
+      manual:["التقسيم الذاتي","تقسّم بيدك: تظهر الفواصل البيضاء ووقفات القارئ الذهبية. اضغط الفاصل مرة ليتحدد ثم اسحبه."],
+      split:["قصّ عند الخط","يقسم الآية في موضع الخط الأبيض الذي في الوسط."], reset:["تلقائي","يرجع تقسيم هذه الآية كما يقسمها التطبيق وحده."],
+      listen:["استمع","يُسمعك ما حول هذا الفاصل لتتأكد من مكانه."], del:["حذف الفاصل","يزيل هذا الفاصل فتعود العبارتان واحدة."],
+      "z+":["تقريب","يكبّر الخط الزمني لتضبط بدقة."], "z-":["تبعيد","يصغّر الخط الزمني لترى أكثر."],
+      "w+":["كلمات العبارة +","ينقل الفاصل كلمة إلى الأمام."], "w-":["كلمات العبارة −","ينقل الفاصل كلمة إلى الوراء."],
+      "tr+":["الترجمة","يزيد أو ينقص كلمات الترجمة تحت هذه العبارة."], "tr-":["الترجمة","يزيد أو ينقص كلمات الترجمة تحت هذه العبارة."],
+      "tf+":["التفسير","يزيد أو ينقص كلمات التفسير تحت هذه العبارة."], "tf-":["التفسير","يزيد أو ينقص كلمات التفسير تحت هذه العبارة."] },
+  t:{ ayat:["الآيات","اختر السورة والآيات، وابحث عن آية بكلمة منها."], rec:["القارئ","اختر القارئ، أو أضف صوتاً من عندك."], tpl:["القالب","اختر شكلاً جاهزاً للفيديو بخطوطه وألوانه."],
+      cut:["التقسيم","إعدادات تقسيم الآيات الطويلة إلى عبارات."], txt:["النص","ماذا يظهر في الفيديو: التفسير، الترجمة، رقم الآية، تلوين الكلمة."], font:["الخط","خط الآية والتفسير والترجمة وأحجامها."],
+      col:["الألوان","ألوان الخلفية والآية والتفسير والترجمة."], size:["المقاس","عرضي ليوتيوب، أو طولي للريلز وحالات واتساب، أو مربع."],
+      src:["المقطع","المقطع الذي تصنعه في التطبيق، أو فيديو كروما جاهز."], bg:["الخلفية","ضع صورة أو فيديو أو خلفية جاهزة خلف الآيات."], make:["التصدير","اصنع الفيديو واحفظه أو شاركه."] },
+  p:{ "p-ayat":["القرآن","صفحة التصميم: الآيات والقارئ والخط الزمني."], "p-publish":["للنشر","فيديو جاهز للنشر بخلفية من اختيارك."], "p-reels":["المقاطع","مقاطع الناس المنشورة، ومقاطعك."], "p-settings":["الإعدادات","حسابك وإعدادات التطبيق والتواصل مع المطوّر."] },
+  id:{ playBtn:["تشغيل","يشغّل المعاينة أو يوقفها."], urUndo:["تراجع","يرجع آخر تعديل عملته."], urRedo:["إعادة","يعيد ما تراجعت عنه."], fsBtn:["ملء الشاشة","يكبّر الفيديو على الشاشة كلها، مثل يوتيوب."],
+      hdrMake:["إنشاء","يصنع الفيديو من تصميمك ويحفظه."], themeBtn:["الوضع الليلي والنهاري","يغيّر ألوان التطبيق بين الداكن والفاتح."], avatarBtn:["حسابي","صفحتك الشخصية ومقاطعك."] },
+  g:{ rg:["الآيات","اختر من آية إلى آية بعجلتين، أو من المصحف."] }
+};
+function tipOf(el){
+  const d = el.dataset || {};
+  if (d.a && TIPS.a[d.a]) return TIPS.a[d.a];
+  if (d.t && TIPS.t[d.t]) return TIPS.t[d.t];
+  if (d.p && TIPS.p[d.p]) return TIPS.p[d.p];
+  if (d.g && TIPS.g[d.g]) return TIPS.g[d.g];
+  if (el.id && TIPS.id[el.id]) return TIPS.id[el.id];
+  const t = (el.getAttribute("aria-label") || el.title || el.textContent || "").trim().replace(/\s+/g, " ");
+  return t && t.length < 60 ? [t, ""] : null;
+}
+{
+  let timer = 0, x0 = 0, y0 = 0, bub = null, justTip = 0;
+  const hide = ()=>{ if (bub){ bub.classList.remove("show"); const b = bub; setTimeout(()=>b.remove(), 200); bub = null; } };
+  document.addEventListener("pointerdown", e=>{
+    hide(); clearTimeout(timer);
+    const el = e.target.closest("button, .chip, label.btn"); if (!el || el.closest(".tour")) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(()=>{
+      const tp = tipOf(el); if (!tp) return;
+      justTip = performance.now();
+      bub = document.createElement("div"); bub.className = "tipBub";
+      bub.innerHTML = "<b>"+escH(tp[0])+"</b>"+(tp[1] ? escH(tp[1]) : "");
+      document.body.appendChild(bub);
+      const r = el.getBoundingClientRect(), bw = bub.offsetWidth, bh = bub.offsetHeight;
+      let top = r.top - bh - 10; if (top < 8) top = r.bottom + 10;
+      bub.style.top = top + "px"; bub.style.left = clamp(r.left + r.width/2 - bw/2, 8, window.innerWidth - bw - 8) + "px";
+      requestAnimationFrame(()=> bub && bub.classList.add("show"));
+      try{ navigator.vibrate && navigator.vibrate(8); }catch(x){}
+    }, 520);
+  }, true);
+  document.addEventListener("pointermove", e=>{ if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(timer); }, true);
+  document.addEventListener("pointerup", ()=>{ clearTimeout(timer); if (bub) setTimeout(hide, 1600); }, true);
+  document.addEventListener("pointercancel", ()=>{ clearTimeout(timer); hide(); }, true);
+  document.addEventListener("click", e=>{ if (performance.now() - justTip < 900){ e.preventDefault(); e.stopPropagation(); justTip = 0; } }, true);
+  document.addEventListener("contextmenu", e=>{ if (e.target.closest("button, .chip, label.btn")) e.preventDefault(); }, true);
+}
+/* جولة التلميحات أول مرة (مثل «تبيان القرآن»): تعرّف المستخدم الجديد بالصفحة خطوة خطوة */
+function tourStart(force){
+  try{ if (!force && localStorage.getItem("qc_tour1")) return; localStorage.setItem("qc_tour1", "1"); }catch(e){}
+  if (document.body.dataset.tab!=="p-ayat") return;
+  const steps = [
+    ["#preview", "المعاينة", "هنا ترى الفيديو كما سيظهر. وزر الزاوية يكبّره على الشاشة كلها."],
+    ["#edSum", "السورة والآيات والقارئ", "اضغط أي واحد منها لتغييره: السورة، من آية إلى آية، القارئ، القالب."],
+    ["#cxTl", "الخط الزمني", "اسحبه يميناً ويساراً لتتنقّل، وقرّب أو بعّد بإصبعين، واضغط على عبارة لتختارها."],
+    ['#cxActs button[data-a="smart"]', "التقسيم الذكي", "ضغطة واحدة، فيقسّم التطبيق كل الآيات وحده عند وقفات القارئ."],
+    ['#cxActs button[data-a="manual"]', "التقسيم الذاتي", "إن أردت أن تقسّم بيدك: تظهر الفواصل ووقفات القارئ، والخط الأخضر يرجع الفاصل إلى مكانه."],
+    [".edStrip[data-for=\"p-ayat\"]", "الأدوات", "الآيات، القارئ، القالب، النص، الخط، الألوان، المقاس."],
+    ["#hdrMake", "إنشاء", "حين تنتهي اضغط «إنشاء» ليُصنع الفيديو ويُحفظ."],
+    [null, "نصيحة", "اضغط مطوّلاً على أي زر ليشرح لك فائدته."]
+  ];
+  const wrap = document.createElement("div"); wrap.className = "tour";
+  wrap.innerHTML = '<div class="tourHole"></div><div class="tourCard"><b></b><p></p><div class="tourRow"><button class="tourSkip" type="button">تخطّي</button><span></span><button class="tourNext" type="button">التالي</button></div></div>';
+  document.body.appendChild(wrap);
+  const hole = wrap.querySelector(".tourHole"), card = wrap.querySelector(".tourCard");
+  let i = -1;
+  const end = ()=> wrap.remove();
+  const next = ()=>{
+    i++; while (i < steps.length && steps[i][0] && !document.querySelector(steps[i][0])) i++;
+    if (i >= steps.length){ end(); return; }
+    const [sel, title, txt] = steps[i], el = sel && document.querySelector(sel);
+    card.querySelector("b").textContent = title; card.querySelector("p").textContent = txt;
+    card.querySelector("span").textContent = toAr(i+1)+" / "+toAr(steps.length);
+    wrap.querySelector(".tourNext").textContent = i === steps.length-1 ? "ابدأ" : "التالي";
+    if (el){
+      const r = el.getBoundingClientRect(), pad = 6;
+      Object.assign(hole.style, {display:"block", top:(r.top-pad)+"px", left:(r.left-pad)+"px", width:(r.width+pad*2)+"px", height:(r.height+pad*2)+"px"});
+      const below = r.bottom + 14, cardH = 170;
+      card.style.top = (below + cardH < window.innerHeight ? below : Math.max(12, r.top - cardH - 14)) + "px"; card.style.bottom = "";
+    } else { hole.style.display = "none"; card.style.top = "40%"; }
+  };
+  wrap.querySelector(".tourNext").onclick = next;
+  wrap.querySelector(".tourSkip").onclick = end;
+  next();
+}
+setTimeout(()=>{ if (document.body.classList.contains("ed")) tourStart(false); }, 3500);
+
 /* اختصارات أيقونة التطبيق (الضغط المطوّل على الأيقونة في الآيفون) */
 window.qcAction = function(a){
   try{
@@ -4556,7 +4677,7 @@ function paintSum(force){
 /* ----- الخط الزمني (مثل كاب كت): لوحة واحدة مرسومة فيها عبارات الآيات والموجة الصوتية والترجمة والتفسير.
    اسحب لتتنقّل، وقرّب بإصبعين، واضغط على عبارة لتختارها، واسحب الفاصل الأبيض بين عبارتين لتقدّم أو تؤخّر
    ظهور العبارة التالية بالضبط على صوت القارئ. ----- */
-const CX = {pps:80, tView:0, sel:null, drag:null, ptrs:new Map(), pinch:null, vel:0, inert:0, dirty:true,
+const CX = {manual:(()=>{ try{ return localStorage.getItem("qc_manual")==="1"; }catch(e){ return false; } })(), pps:80, tView:0, sel:null, drag:null, ptrs:new Map(), pinch:null, vel:0, inert:0, dirty:true,
   peaks:null, peaksKey:"", pkey:"", pvPending:false, actsKey:"", actsT:0, fitT:0, wasPlaying:false};
 const cxCv = $("cxCv"), cxWrap = $("cxTl");
 function tlNow(){ return playing ? clamp(playing.from + (getCtx().currentTime - playing.when), 0, project ? project.total : 0) : seekPos; }
@@ -4690,8 +4811,8 @@ function cxDraw(){
       const h = Math.max(1, m*amp); g.fillRect(x, mid - h/2, 1.4, h);
     }
   }
-  // علامات الوقف: حيث سكت القارئ (شريط ذهبي خفيف ومثلث صغير فوق الموجة)
-  for (const p of cxStops()){
+  // علامات الوقف: حيث سكت القارئ (شريط ذهبي خفيف ومثلث صغير فوق الموجة) — تظهر في «التقسيم الذاتي» فقط
+  for (const p of (CX.manual ? cxStops() : [])){
     if (p.e < tMin || p.s > tMax) continue;
     const xs = cxX(p.e, c), xe = cxX(p.s, c), mx = (xs + xe)/2;
     g.fillStyle = light ? "rgba(166,124,46,.20)" : "rgba(212,173,90,.20)"; g.fillRect(xs, L.yW, Math.max(2, xe - xs), L.hw);
@@ -4700,7 +4821,7 @@ function cxDraw(){
   }
   // الفواصل بين عبارات الآية الواحدة: مقبض أبيض يُسحب
   CX.handles = []; CX.origs = [];
-  for (let k=0;k<items.length-1;k++){
+  for (let k=0;k<(CX.manual ? items.length-1 : 0);k++){
     const it = items[k], nx = items[k+1];
     if (it.kind!=="ayah" || nx.kind!=="ayah" || nx.an!==it.an) continue;
     const x = cxX(it.end, c); if (x < -30 || x > W + 30) continue;
@@ -4712,12 +4833,12 @@ function cxDraw(){
     g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 1; g.stroke();
     g.fillStyle = isSel ? "#1d1408" : "rgba(0,0,0,.45)"; g.fillRect(x - 2.5, gy + 9, 1.2, 12); g.fillRect(x + 1.3, gy + 9, 1.2, 12);
     if (manual){
-      // المكان الأصلي (التلقائي) للفاصل: خط أحمر متقطع، ودائرة حمراء ↺ تعيده إليه بضغطة
+      // المكان الأصلي (التلقائي) للفاصل: خط أخضر متقطع، ودائرة خضراء ↺ تعيده إليه بضغطة
       const xo = cxX(it.end - (+ov.n[i]), c);
       if (Math.abs(xo - x) > 1.5){
-        g.save(); g.strokeStyle = "#ff3b30"; g.lineWidth = 1.6; g.setLineDash([4, 3]);
+        g.save(); g.strokeStyle = "#30d158"; g.lineWidth = 1.8; g.setLineDash([4, 3]);
         g.beginPath(); g.moveTo(xo, L.top - 2); g.lineTo(xo, L.yW + L.hw + 2); g.stroke(); g.restore();
-        g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(xo, L.top - 2, 8, 0, Math.PI*2); g.fill();
+        g.fillStyle = "#30d158"; g.beginPath(); g.arc(xo, L.top - 2, 8, 0, Math.PI*2); g.fill();
         g.fillStyle = "#fff"; g.font = "700 11px system-ui, sans-serif"; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("↺", xo, L.top - 1.5);
         CX.origs.push({x:xo, an:it.an, i});
       }
@@ -4881,12 +5002,20 @@ function cxPaintActs(force){
   let key, html = "", hint = "";
   const B = (a, label, dis, cls)=> '<button type="button" class="glass'+(cls ? " "+cls : "")+'" data-a="'+a+'"'+(dis ? " disabled" : "")+'>'+label+'</button>';
   const P = (title, a1, a2)=> '<span class="cxPair glass"><small>'+title+'</small><button type="button" data-a="'+a1+'">−</button><button type="button" data-a="'+a2+'">+</button></span>';
+  const MODES = B("smart", "💡 التقسيم الذكي", false, S.autoSplit ? "modeSmart on" : "modeSmart") + B("manual", "✂ التقسيم الذاتي", false, CX.manual ? "modeMan on" : "modeMan");
   if (!pr){ key = "none"; hint = "جاري تجهيز التلاوة…"; }
+  else if (!CX.manual){
+    if (sel && sel.type==="cut") CX.sel = null;
+    key = "clean|"+(S.autoSplit?1:0)+"|"+pr.key;
+    hint = S.autoSplit ? "التقسيم الذكي يعمل: كل آية طويلة تُقسَّم وحدها عند وقفات القارئ. للتعديل بيدك اضغط «التقسيم الذاتي»"
+      : "الآيات كاملة بلا تقسيم. اضغط «التقسيم الذكي» ليقسّمها التطبيق وحده، أو «التقسيم الذاتي» لتقسّم بيدك";
+    html = MODES + P("التقريب", "z-", "z+");
+  }
   else if (sel && sel.type==="cut" && cxCutItem(sel) >= 0){
     const k = cxCutItem(sel), it = pr.items[k], W = wordsOf(cutBaseOf(sel.an).verse), w = (W[sel.i]||"").replace(/[ۖ-ۛ]/g, "");
     key = "cut|"+sel.an+"|"+sel.i+"|"+it.end.toFixed(2)+"|"+pr.key;
     const ovm = CUTS[cutKey(sel.an)], mv = ovm && ovm.n && +ovm.n[sel.i];
-    hint = (mv ? "الخط الأحمر مكانه الأصلي، اضغط ↺ لإرجاعه — " : "الفاصل محدَّد: اسحبه الآن ليظهر النص في وقته — ") + "بعد «"+w+"»، الآية "+toAr(sel.an);
+    hint = (mv ? "الخط الأخضر مكانه الأصلي، اضغط ↺ لإرجاعه — " : "الفاصل محدَّد: اسحبه الآن ليظهر النص في وقته — ") + "بعد «"+w+"»، الآية "+toAr(sel.an);
     html = B("listen", "▶ استمع") + P("كلمات العبارة", "w-", "w+") + (it.trans ? P("الترجمة", "tr-", "tr+") : "") + (it.tafsir && S.showTafsir ? P("التفسير", "tf-", "tf+") : "")
       + B("del", "حذف الفاصل", false, "dang") + B("reset", "↺ تلقائي") + P("التقريب", "z-", "z+");
   } else {
@@ -4896,7 +5025,7 @@ function cxPaintActs(force){
     key = "idle|"+(w && w.base ? w.base.num+"|"+w.bi+"|"+(w.has?1:0) : "-")+"|"+(sel ? sel.k : "")+"|"+pr.key;
     hint = !w || !w.base ? "حرّك الخط إلى داخل آية لتقسمها"
       : (w.bi < 0 ? "آية من كلمة واحدة" : (w.has ? "هنا فاصل: اضغطه مرة ليتحدد، ثم اسحبه" : "التقسيم بعد «"+w.W[w.bi].replace(/[ۖ-ۛ]/g, "")+"» — الآية "+toAr(w.base.num)));
-    html = B("split", "✂ تقسيم عند الخط", !ok, "pri")
+    html = MODES + B("split", "قصّ عند الخط", !ok, "pri")
       + (w && w.base ? B("reset", "↺ تقسيم تلقائي للآية", !CUTS[cutKey(w.base.num)]) : "") + P("التقريب", "z-", "z+");
   }
   if (!force && key === CX.actsKey) return;
@@ -4905,7 +5034,15 @@ function cxPaintActs(force){
 cxActs.addEventListener("click", e=>{
   const b = e.target.closest("button[data-a]"); if (!b || b.disabled || !project) return;
   const a = b.dataset.a, sel = CX.sel;
-  if (a==="split"){ const w = cxWhere(CX.tView); if (w && w.base && w.bi >= 0 && !w.has){ cutToggle(w.base.num, w.bi); CX.sel = {type:"cut", an:w.base.num, i:w.bi}; } }
+  if (a==="smart"){
+    // التقسيم الذكي: يقسّم كل الآيات وحده عند وقفات القارئ وعلامات الوقف (والتراجع ↶ يعيد ما كان)
+    const on = !S.autoSplit;
+    if (on){ for (const k of Object.keys(CUTS)) delete CUTS[k]; saveCuts(); cutsVer++; }
+    S.autoSplit = on; saveSettings(); try{ $("autoSplit").checked = on; }catch(x){}
+    CX.sel = null; invalidate(); tipToast(on ? "قُسِّمت الآيات تلقائياً عند الوقفات ✓" : "أُلغي التقسيم الذكي: الآيات كاملة");
+  }
+  else if (a==="manual"){ CX.manual = !CX.manual; try{ localStorage.setItem("qc_manual", CX.manual ? "1" : "0"); }catch(x){} if (!CX.manual) CX.sel = null; tipToast(CX.manual ? "التقسيم الذاتي: الفواصل ووقفات القارئ ظاهرة الآن" : "أُخفيت أدوات التقسيم الذاتي"); }
+  else if (a==="split"){ const w = cxWhere(CX.tView); if (w && w.base && w.bi >= 0 && !w.has){ cutToggle(w.base.num, w.bi); CX.sel = {type:"cut", an:w.base.num, i:w.bi}; } }
   else if (a==="z+" || a==="z-"){ CX.pps = clamp(CX.pps*(a==="z+" ? 1.5 : 1/1.5), 12, 640); CX.dirty = true; return; }
   else if (a==="listen"){ const k = cxCutItem(sel); if (k >= 0) cutPlayAt(Math.max(0, project.items[k].end - 1.6), 3.2); }
   else if (a==="w-") cxMoveWord(-1); else if (a==="w+") cxMoveWord(1);
