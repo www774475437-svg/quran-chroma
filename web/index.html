@@ -3069,17 +3069,17 @@ const ALQ = {trAI:false, tfAI:false};
 function alDotState(){
   const base = project && project.base ? project.base.filter(x=>x.kind==="ayah") : null;
   if (!base || !base.length) return null;
-  const ai = base.filter(x=>x.alq==="ai" || x.alq==="lite"), lite = base.filter(x=>x.alq==="lite"), weak = base.filter(x=>x.alq==="weak"), old = base.filter(x=>x.alq==="old"), est = base.filter(x=>x.alq==="est" || !x.alq);
+  // الدرجات: أخضر = راجعه أقوى نموذج، أخضر مائل إلى الصفرة = Gemini السريع، أصفر = النموذج الأخف (Gemma)، أحمر = فشل أو لم يبدأ
+  const best = base.filter(x=>x.alq==="ai"), lite = base.filter(x=>x.alq==="lite"), weak = base.filter(x=>x.alq==="weak"), none = base.filter(x=>x.alq==="est" || x.alq==="old" || !x.alq);
   const nums = a=>a.map(x=>x.num).slice(0, 12).join("، ") + (a.length>12 ? "…" : "");
-  if (!est.length && !old.length && !weak.length && lite.length) return {c:"l", t:"تقسيم ذكي بالذكاء الاصطناعي (AI)", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي بنموذج Gemini السريع، وهو تقسيم جيد. وفي آخر الأمر يراجعها أقوى نموذج، فتصير النقطة خضراء وحدها مع التحديث."};
-  if (!est.length && !old.length && !weak.length) return {c:"g", t:"تقسيم ذكي بالذكاء الاصطناعي (AI) ✓ — راجعه أقوى نموذج", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي: كل عبارة من الآية معها ما يقابلها من التفسير والترجمة بجمل كاملة."};
-  if (!ai.length && !old.length && !weak.length) return {c:"r", t:"بلا تقسيم ذكي", d:"هذه الآيات لم تُقسَّم بالذكاء الاصطناعي بعد، أو تعذّر تحميل تقسيمها (تأكد من الإنترنت). الآن يوزَّع التفسير والترجمة على العبارات بالتقدير."
-    + ((!ALQ.trAI && S.trans && S.trans!=="en.sahih") || (!ALQ.tfAI && S.tafsir && S.tafsir!=="ar.muyassar") ? " ملاحظة: التقسيم الذكي متاح الآن للتفسير الميسّر والترجمة الإنجليزية (صحيح إنترناشونال)، وبعدها يأتي للأردية والإندونيسية والفرنسية." : "")};
-  if (!est.length && !old.length) return {c:"y", t:"تقسيم ذكي (AI) — يُراجَع", d:"كل الآيات مقسّمة بالذكاء الاصطناعي، لكن الآيات "+nums(weak)+" قسّمها نموذج أخفّ، فهي صفراء حتى يراجعها النموذج الأقوى، ثم تصير خضراء وحدها مع التحديث."};
-  return {c:"y", t:"تقسيم ذكي ناقص", d:"مقسّمة بالذكاء الاصطناعي: "+(ai.length+weak.length)+" من "+base.length+"."
-    + (weak.length ? " بنموذج أخفّ (تُراجَع لاحقاً): الآيات "+nums(weak)+"." : "")
-    + (old.length ? " بالجدول الآلي القديم: الآيات "+nums(old)+"." : "")
-    + (est.length ? " بالتقدير فقط: الآيات "+nums(est)+"." : "") + " ستُكمَّل وحدها حين ينتهي تقسيمها، وتصلك مع التحديث."};
+  const hint = ((!ALQ.trAI && S.trans && S.trans!=="en.sahih") || (!ALQ.tfAI && S.tafsir && S.tafsir!=="ar.muyassar")) ? " ملاحظة: التقسيم الذكي متاح الآن للتفسير الميسّر والترجمة الإنجليزية (صحيح إنترناشونال)، وبعدها يأتي للأردية والإندونيسية والفرنسية." : "";
+  if (none.length) return {c:"r", t: none.length===base.length ? "بلا تقسيم ذكي" : "تقسيم ذكي ناقص",
+    d:(none.length===base.length ? "هذه الآيات لم يبدأ تقسيمها بالذكاء الاصطناعي بعد، أو فشل، أو تعذّر تحميله (تأكد من الإنترنت)."
+      : "الآيات "+nums(none)+" لم تُقسَّم بالذكاء الاصطناعي بعد أو فشل تقسيمها، والباقي ("+(base.length-none.length)+") مقسّم.")
+      + " ما لم يُقسَّم يوزَّع فيه التفسير والترجمة بالتقدير، ويُكمَل وحده ويصلك مع التحديث." + hint};
+  if (weak.length) return {c:"y", t:"تقسيم ذكي (AI) — يُراجَع", d:"كل الآيات مقسّمة بالذكاء الاصطناعي، لكن الآيات "+nums(weak)+" قسّمها النموذج الأخف، فهي صفراء حتى يراجعها نموذج أقوى، ثم يتغيّر لونها وحده مع التحديث."};
+  if (lite.length) return {c:"l", t:"تقسيم ذكي بالذكاء الاصطناعي (AI)", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي بنموذج Gemini السريع، وهو تقسيم جيد. وفي آخر الأمر يراجعها أقوى نموذج، فتصير النقطة خضراء وحدها مع التحديث."};
+  return {c:"g", t:"تقسيم ذكي بالذكاء الاصطناعي (AI) ✓ — راجعه أقوى نموذج", d:"كل الآيات هنا ("+base.length+") قسّمها أو راجعها أقوى نموذج ذكاء اصطناعي: كل عبارة من الآية معها ما يقابلها من التفسير والترجمة بجمل كاملة."};
 }
 function alDotPaint(){
   const el = $("alDot"); if (!el) return;
