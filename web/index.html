@@ -750,6 +750,39 @@ html.light .tour .tourCard b{color:#8a6420}
 .tour .tourRow button{border:none;border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
 .tour .tourNext{background:#d4ad5a;color:#1d1408}
 .tour .tourSkip{background:transparent;color:inherit;opacity:.75}
+
+/* ===== لمسة التصميم: مثل «تبيان القرآن» — زجاج منظم، حركة ناعمة، بطاقات تنبثق ===== */
+:root{--spring:cubic-bezier(.22,1.18,.36,1);--ease:cubic-bezier(.2,.8,.2,1)}
+/* الأزرار: زجاج شفاف بحجم واحد منظم، وتنضغط قليلاً عند اللمس */
+.cxActs button,.cxActs .cxPair{min-height:40px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;letter-spacing:0}
+.cxActs button.glass{background:color-mix(in srgb,var(--panel) 62%,transparent);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.10)}
+html.light .cxActs button.glass{background:rgba(255,255,255,.72);border-color:rgba(60,40,10,.10);box-shadow:0 6px 16px -10px rgba(60,40,10,.35),inset 0 1px 0 #fff}
+button:not(:disabled):active,.btn:active,.chip:active{transform:scale(.95)}
+.cxActs button{transition:transform .16s var(--spring),background-color .2s,border-color .2s,box-shadow .2s}
+/* الصفحات تنزلق عند التنقل من الشريط السفلي */
+@keyframes pgInR{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes pgInL{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.panel.pgR{animation:pgInR .34s var(--ease) both}
+.panel.pgL{animation:pgInL .34s var(--ease) both}
+/* البطاقات (أدوات المحرر) تنبثق بزنبرك خفيف مع تعتيم خلفها */
+@media (max-width:979px){
+  .edSheet{transform:translateY(calc(100% + 260px)) scale(.98);transition:transform .42s var(--spring),opacity .22s ease}
+  .edSheet.open{transform:none}
+  .edSheet .edGrab{width:42px;height:5px;background:color-mix(in srgb,var(--text) 22%,transparent)}
+  .edScrim{position:fixed;inset:0;z-index:17;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .25s ease}
+  .edScrim.on{opacity:1;pointer-events:auto}
+  html.light .edScrim{background:rgba(40,28,8,.14)}
+}
+/* شريط الأدوات: أيقونات زجاجية متساوية */
+.edStrip button i{width:40px;height:40px;border-radius:14px}
+.edStrip button.on i{box-shadow:0 6px 16px -8px color-mix(in srgb,var(--accent) 80%,transparent)}
+/* الشرح عند الضغط المطوّل: بطاقة زجاجية تنبثق */
+.tipBub{background:color-mix(in srgb,#1d1a14 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:16px;transform:translateY(6px) scale(.96);transition:opacity .2s,transform .32s var(--spring)}
+.tipBub.show{transform:none}
+html.light .tipBub{background:color-mix(in srgb,#fffaf0 90%,transparent)}
+/* الخط الزمني: إطار ألطف */
+.cxTl{border-radius:22px;box-shadow:0 14px 34px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+@media (prefers-reduced-motion:reduce){ .panel.pgR,.panel.pgL{animation:none} .edSheet{transition:opacity .2s} }
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -1380,6 +1413,8 @@ let S = Object.assign({}, DEFAULTS);
 try { const saved = JSON.parse(localStorage.getItem("qc_settings")||"null"); if (saved && typeof saved==="object") for (const k in DEFAULTS) if (k in saved && typeof saved[k]===typeof DEFAULTS[k]) S[k]=saved[k]; } catch(e){}
 try { if ((+localStorage.getItem("qc_v")||0) < 2){ if (S.fVerse==="Amiri Quran") S.fVerse=HAFS; localStorage.setItem("qc_v","2"); } } catch(e){}
 try { if ((+localStorage.getItem("qc_v")||0) < 3){ S.reciter=0; if (S.tafsir==="custom") S.tafsir="ar.muyassar"; localStorage.setItem("qc_v","3"); saveSettings(); } } catch(e){}
+/* كل مرة يُفتح التطبيق يبدأ بالتقسيم الذكي (ويُطفأ بزرّه إن أراد الآيات كاملة) */
+S.autoSplit = true;
 function saveSettings(){ try{ localStorage.setItem("qc_settings", JSON.stringify(S)); }catch(e){} }
 
 /* ---------------- أدوات ---------------- */
@@ -4158,9 +4193,16 @@ function applyPvMin(){
   $("pvToggle").textContent = m ? "⌄ إظهار المعاينة" : "⌃ إخفاء المعاينة";
 }
 $("pvToggle").addEventListener("click", ()=>{ const m = !document.body.classList.contains("pvMin"); try{ localStorage.setItem("qc_pvmin", m?"1":"0"); }catch(e){} applyPvMin(); if (!m) renderStill(); });
+let tabPrev = null;
 function showTab(id){
+  const order = [...document.querySelectorAll("#tabs button")].map(b=>b.dataset.p), from = order.indexOf(tabPrev), to = order.indexOf(id);
   document.body.dataset.tab = id;
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active", p.id===id));
+  if (tabPrev && tabPrev !== id && from >= 0 && to >= 0){
+    // الواجهة من اليمين لليسار: القسم التالي يأتي من اليسار، والسابق من اليمين
+    const pn = $(id); if (pn){ pn.classList.remove("pgR","pgL"); void pn.offsetWidth; pn.classList.add(to > from ? "pgL" : "pgR"); setTimeout(()=>pn.classList.remove("pgR","pgL"), 420); }
+  }
+  tabPrev = id;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.p===id));
   if (id==="p-settings") renderFavs();
   if (id==="p-ayat") tlRefresh();
@@ -4714,6 +4756,7 @@ const IC = {
   make:"M12 3v12m0 0-4-4m4 4 4-4M5 19h14"
 };
 function makeEditor(cfg){
+  let scrim = null;
   const tools = cfg.tools.map(t=>Object.assign({}, t, {els:(t.sel ? [document.querySelector(t.sel)] : t.cards.map(findCard)).filter(Boolean)}));
   const strip = document.createElement("div"); strip.className = "edStrip glass"; strip.dataset.for = cfg.tab;
   for (const t of tools){ if (t.hidden || !t.els.length) continue; const b = document.createElement("button"); b.type = "button"; b.dataset.t = t.id; b.innerHTML = "<i>"+SVG(IC[t.id]||IC.txt)+"</i>"+t.name; b.onclick = ()=> toggle(t.id); strip.appendChild(b); }
@@ -4733,19 +4776,20 @@ function makeEditor(cfg){
   function close(){
     if (!cur) return;
     marks.forEach(([m, el])=>{ if (m.parentNode){ m.parentNode.insertBefore(el, m); m.remove(); } });
-    marks = []; cur = null; sheet.classList.remove("open");
+    marks = []; cur = null; sheet.classList.remove("open"); if (scrim) scrim.classList.remove("on");
     strip.querySelectorAll("button").forEach(b=>b.classList.remove("on"));
   }
   function open(id){
     const t = tools.find(x=>x.id===id); if (!t || !t.els.length) return;
     close(); place(); body.scrollTop = 0;
     for (const el of t.els){ const g = el.closest("details"); if (g) g.open = true; const m = document.createComment("ed"); el.parentNode.insertBefore(m, el); marks.push([m, el]); body.appendChild(el); }
-    title.textContent = t.title || t.name; cur = id; if (!t.hidden) last = id; sheet.classList.add("open");
+    title.textContent = t.title || t.name; cur = id; if (!t.hidden) last = id; sheet.classList.add("open"); if (scrim && !ED_WIDE.matches) scrim.classList.add("on");
     strip.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.t===id));
     if (t.onOpen) t.onOpen();
   }
   function toggle(id, keep){ if (cur===id && !keep){ if (ED_WIDE.matches && last && last!==id) open(last); else if (!ED_WIDE.matches) close(); } else if (cur!==id) open(id); }
   sheet.querySelector(".edHead button").onclick = close;
+  scrim = document.createElement("div"); scrim.className = "edScrim"; scrim.onclick = close; document.body.appendChild(scrim);
   const home = document.createElement("div"); home.className = "edHome"; home.dataset.for = cfg.tab; const panel = $(cfg.tab); panel.insertBefore(home, panel.firstChild);
   return {open, close, toggle, place, home, strip, sheet, tab:cfg.tab, first:(tools.find(x=>!x.hidden && x.els.length)||{}).id, get cur(){ return cur; }, get last(){ return last; }};
 }
@@ -4959,8 +5003,9 @@ function cxDraw(){
     const xr = cxX(it.start, c), xl = cxX(it.end, c), w = xr - xl; if (w < 1) continue;
     const isSel = sel && sel.type==="clip" && sel.k===k;
     g.fillStyle = it.kind!=="ayah" ? C.x : ((it.an||it.num||0) % 2 ? C.a : C.b);
-    cxRR(g, xl+1, L.top, w-2, L.hc, 9); g.fill();
+    cxRR(g, xl+1, L.top, w-2, L.hc, 10); g.fill();
     if (isSel){ g.lineWidth = 2.5; g.strokeStyle = C.sel; g.stroke(); }
+    else if (w > 12){ g.lineWidth = 1; g.strokeStyle = light ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.06)"; g.stroke(); }
     if (w > 22){
       const fs = clamp(Math.round(L.hc*0.34), 13, 19);
       g.font = fs+'px "KFGQPC Hafs","Amiri",serif'; g.direction = "rtl"; g.textAlign = "center";
@@ -5038,8 +5083,10 @@ function cxDraw(){
     CX.handles.push({x, an:it.an, i, k});
   }
   // خط التشغيل في الوسط
-  g.fillStyle = C.head; g.fillRect(c - 1, 18, 2, H - 18);
-  g.beginPath(); g.moveTo(c - 6, 16); g.lineTo(c + 6, 16); g.lineTo(c, 23); g.closePath(); g.fill();
+  g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 6;
+  g.fillStyle = C.head; cxRR(g, c - 1.25, 18, 2.5, H - 20, 1.25); g.fill();
+  g.beginPath(); g.arc(c, 22, 5.5, 0, Math.PI*2); g.fill(); g.restore();
+  g.fillStyle = light ? "#fff" : "#14110c"; g.beginPath(); g.arc(c, 22, 2.2, 0, Math.PI*2); g.fill();
   const lbl = fmtD(CX.tView); g.font = "700 11px system-ui, sans-serif"; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle";
   const tw = g.measureText(lbl).width + 14; g.fillStyle = light ? "#2b251c" : "#f3ead8"; cxRR(g, c - tw/2, 0, tw, 15, 7.5); g.fill();
   g.fillStyle = light ? "#fff" : "#14110c"; g.fillText(lbl, c, 8);
@@ -5246,10 +5293,11 @@ cxActs.addEventListener("click", e=>{
   const a = b.dataset.a, sel = CX.sel;
   if (a==="smart"){
     // التقسيم الذكي: يقسّم كل الآيات وحده عند وقفات القارئ وعلامات الوقف (والتراجع ↶ يعيد ما كان)
+    // ضغطة: آية بآية كاملة. ضغطة ثانية: يرجع التقسيم الذكي كما هو تماماً (والتراجع ↶ يعيد تعديلاتك اليدوية)
     const on = !S.autoSplit;
-    if (on){ for (const k of Object.keys(CUTS)) delete CUTS[k]; saveCuts(); cutsVer++; }
+    for (const k of Object.keys(CUTS)) delete CUTS[k]; saveCuts(); cutsVer++;
     S.autoSplit = on; saveSettings(); try{ $("autoSplit").checked = on; }catch(x){}
-    CX.sel = null; invalidate(); tipToast(on ? "قُسِّمت الآيات تلقائياً عند الوقفات ✓" : "أُلغي التقسيم الذكي: الآيات كاملة");
+    CX.sel = null; invalidate(); tipToast(on ? "رجع التقسيم الذكي ✓" : "آية بآية: الآيات كاملة — اضغط الزر مرة أخرى لترجع التقسيم الذكي");
   }
   else if (a==="fine"){ CX.fine = !CX.fine; }
   else if (a==="manual"){ CX.manual = !CX.manual; try{ localStorage.setItem("qc_manual", CX.manual ? "1" : "0"); }catch(x){} if (!CX.manual) CX.sel = null; tipToast(CX.manual ? "التقسيم الذاتي: الفواصل ووقفات القارئ ظاهرة الآن" : "أُخفيت أدوات التقسيم الذاتي"); }
