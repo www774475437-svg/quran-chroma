@@ -295,6 +295,29 @@ export default {
       if (!o) return new Response('{}', { status: 404, headers: CORS });
       return new Response(o.body, { headers: { ...CORS, 'cache-control': 'public, max-age=300' } });
     }
+    // اختبار مؤقت: فرّغ ملف صوت من رابط عام بـGemini (للتجربة فقط)
+    if (url.pathname === '/tx') {
+      const u = url.searchParams.get('u');
+      const model = url.searchParams.get('m') || 'gemini-flash-lite-latest';
+      if (!u) return new Response('no url', { status: 400, headers: CORS });
+      try {
+        const ar = await fetch(u);
+        if (!ar.ok) return new Response('fetch ' + ar.status, { status: 502, headers: CORS });
+        const buf = new Uint8Array(await ar.arrayBuffer());
+        let bin = ''; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+        const b64 = btoa(bin);
+        const mime = u.endsWith('.oga') || u.endsWith('.ogg') ? 'audio/ogg' : u.endsWith('.mp3') ? 'audio/mp3' : u.endsWith('.m4a') ? 'audio/mp4' : 'audio/ogg';
+        const PT = 'فرّغ هذا المقطع الصوتي حرفياً بالعربية الفصحى، بكل كلماته كما نُطقت، مع علامات الترقيم، دون تلخيص ولا شرح ولا زيادة. اكتب النص فقط.';
+        const body = { contents: [{ role: 'user', parts: [{ text: PT }, { inline_data: { mime_type: mime, data: b64 } }] }], generationConfig: { temperature: 0 } };
+        const gu = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+        const r = await fetch(gu, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json();
+        const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+        return new Response(JSON.stringify({ status: r.status, bytes: buf.length, model, text: txt, err: j?.error || null }, null, 1), { headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' } });
+      } catch (e) {
+        return new Response('error ' + String(e).slice(0, 300), { status: 500, headers: CORS });
+      }
+    }
     return new Response(JSON.stringify({ ok: true }), { headers: CORS });
   },
 };
