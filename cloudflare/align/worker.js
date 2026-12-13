@@ -95,7 +95,7 @@ async function runOnce(env) {
   const st = (await getJSON(env, 'align-ai/state.json')) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0 };
   const now = Date.now();
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
-  if (st.idx >= ORDER.length) return 'all done';
+  if (st.idx >= ORDER.length) { if (st.phase2) return 'all done'; st.phase2 = true; st.idx = 0; } // الدورة الثانية: الآيات التي فشلت تُعاد وحدها بالنموذج الأقوى حتى لا تبقى آية
   st.lockUntil = now + 55000;
   await putJSON(env, 'align-ai/state.json', st);
 
@@ -114,7 +114,7 @@ async function runOnce(env) {
       todo = [];
       q.forEach((v, i) => {
         const n = appWords(v).length;
-        if (n >= 2 && (F[i + 1] || 0) < 2 && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
+        if (n >= 2 && (F[i + 1] || 0) < (st.phase2 ? 6 : 2) && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
       });
       if (todo.length || hop >= 5) break;
       st.idx++;
@@ -138,7 +138,7 @@ async function runOnce(env) {
           tx[d.edition.identifier] = {};
           for (const a of d.ayahs) tx[d.edition.identifier][a.numberInSurah] = a.text;
         }
-        while (i < todo.length && batch.length < 8 && words < 520) {
+        while (i < todo.length && batch.length < (st.phase2 ? 1 : 8) && words < 520) {
           const a = todo[i];
           const k = a - first;
           if (k >= span) break;
@@ -150,7 +150,7 @@ async function runOnce(env) {
           words += W.length + EDITIONS.reduce((x, ed) => x + T[ed].length, 0);
           i++;
         }
-        const r = await ask(env, batch, MODELS[st.model] || MODELS[0]);
+        const r = await ask(env, batch, st.phase2 ? MODELS[1] : MODELS[st.model] || MODELS[0]);
         if (r.limit) {
           if (st.model + 1 < MODELS.length) {
             st.model++;
@@ -181,7 +181,7 @@ async function runOnce(env) {
               st.done++;
             } else ok = false;
           }
-          if (!ok) F[a] = (F[a] || 0) + 1;
+          if (!ok) F[a] = (F[a] || 0) + 1; else delete F[a];
         }
         msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
       }
@@ -210,7 +210,7 @@ export default {
       const st = (await getJSON(env, 'align-ai/state.json')) || {};
       const s = ORDER[st.idx || 0];
       return new Response(
-        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
+        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase2 ? 2 : 1, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
         { headers: CORS },
       );
     }
