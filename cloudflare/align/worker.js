@@ -14,10 +14,11 @@ const ORDER = [...Array.from({ length: 69 }, (_, i) => 9 + i), ...Array.from({ l
 const BATCHES_PER_RUN = 3;
 
 const PROMPT = `You align Quran verses with a parallel text (a translation or an Arabic tafsir) phrase by phrase.
-For every verse you get the Arabic words numbered from 0, and for each named text its words numbered from 0.
-For each text return "cuts": exactly n-1 integers (n = number of Arabic words). cuts[k] is the number of words at the start of that text that express Arabic words 0..k, so the rest of the text belongs to Arabic words k+1 onward.
-Rules: cuts are non-decreasing, between 0 and the text's word count. Keep explanatory words, brackets and commentary with the Arabic phrase they explain. When the text reorders meaning, pick the split a careful human editor would pick so each piece reads naturally beside its Arabic phrase. Never split inside [...] or (...).
-Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[cuts...]}}]}`;
+For every verse you get the Arabic words numbered from 0 (n words), and for each named text its words numbered from 0 (m words).
+Split the verse into its natural phrases (where a reciter would pause, usually 2 to 8 words each). For each text return a list of pairs [a, t]:
+a = index of the LAST Arabic word of a phrase, t = how many words at the start of the text belong to the verse up to and including that phrase.
+Rules: a strictly increasing, t non-decreasing, 0 <= t <= m. The last pair must be [n-1, m]. Keep explanatory words, brackets and commentary with the phrase they explain; never split inside [...] or (...).
+Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[[a,t],[a,t],...]}}]}`;
 
 const CORS = { 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8' };
 
@@ -47,12 +48,33 @@ async function loadOut(env, ed, s) {
   return d && typeof d === 'object' ? d : {};
 }
 
+// يقبل الجواب بصيغتين: أزواج [آخر كلمة في العبارة، عدد كلمات النص حتى هنا] (الجديدة)، أو n-1 رقماً (القديمة).
+// من الأزواج يُحسب حدّ كل كلمة بالتقريب بين حدود العبارات، فلا تفشل الآية الطويلة لخطأ في العدّ.
 function clean(c, n, m) {
-  if (!Array.isArray(c) || c.length !== n - 1) return null;
+  if (!Array.isArray(c) || n < 2) return null;
+  const num = (x) => (typeof x === 'number' && isFinite(x)) || (typeof x === 'string' && x.trim() !== '' && isFinite(+x));
+  let cuts = null;
+  if (c.length && c.every((x) => Array.isArray(x) && x.length >= 2 && num(x[0]) && num(x[1]))) {
+    const P = [[-1, 0]];
+    for (const [a0, t0] of c) {
+      const a = Math.max(0, Math.min(n - 1, Math.trunc(+a0))), t = Math.max(0, Math.min(m, Math.round(+t0)));
+      if (a <= P[P.length - 1][0]) continue;
+      P.push([a, Math.max(t, P[P.length - 1][1])]);
+    }
+    if (P[P.length - 1][0] !== n - 1) P.push([n - 1, m]);
+    else P[P.length - 1][1] = m;
+    cuts = [];
+    for (let k = 0; k < n - 1; k++) {
+      let r = 1;
+      while (P[r][0] < k) r++;
+      const [a1, t1] = P[r - 1], [a2, t2] = P[r];
+      cuts.push(k === a2 ? t2 : Math.round(t1 + ((t2 - t1) * (k - a1)) / (a2 - a1)));
+    }
+  } else if (c.length === n - 1 && c.every(num)) cuts = c.map((x) => +x);
+  if (!cuts) return null;
   const out = [];
   let prev = 0;
-  for (const x of c) {
-    if (typeof x !== 'number' || !isFinite(x)) return null;
+  for (const x of cuts) {
     const v = Math.trunc(Math.max(prev, Math.min(m, x)));
     out.push(v);
     prev = v;
@@ -94,6 +116,7 @@ async function runOnce(env) {
   if (!env.GEMINI_API_KEY) return 'no key';
   const st = (await getJSON(env, 'align-ai/state.json')) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0 };
   const now = Date.now();
+  if (!st.v2) { st.v2 = true; st.fails = {}; st.idx = 0; st.phase2 = false; } // الطريقة الجديدة: تبدأ من جديد على كل آية ناقصة
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
   if (st.idx >= ORDER.length) { if (st.phase2) return 'all done'; st.phase2 = true; st.idx = 0; } // الدورة الثانية: الآيات التي فشلت تُعاد وحدها بالنموذج الأقوى حتى لا تبقى آية
   st.lockUntil = now + 55000;
