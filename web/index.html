@@ -3174,22 +3174,45 @@ function shiftBounds(b, cuts, offs, len){
 /* الترجمة والتفسير جملاً واضحة: كل حدّ يلتصق بأقرب نهاية جملة أو عبارة (بعد . ، , ؛ : ! ؟ ) ]) إن كانت قريبة،
    وإذا لم يبقَ لقطعةٍ من الآية نصٌّ خاص بها تبقى جملةُ جارتها ثابتةً تحتها حتى تنتقل الآية إلى الجملة التالية.
    فلا تُقطع جملة إنجليزية في وسط معناها، ولا تنتهي الآية إلا وقد انتهى نصّها. وما عدّله المستخدم بيده يبقى كما هو. */
+/* الترجمة والتفسير «من معنى إلى معنى»: تُقسم عند فواصلها هي (، , ؛ ; : . ! ؟) فلا تُقطع جملة في وسطها.
+   كل حدّ يُختار من هذه الفواصل بأقرب ما يكون إلى موضعه المقدَّر (من جدول الذكاء الاصطناعي أو من طول النص)،
+   وإذا طالت جملة بلا فاصل جاز القطع عند «و/ثم/أو…» أو «and/or/but…». وإن بقيت قطعة من الآية بلا نص خاص بها
+   ظهرت تحتها الجملة التي يقع فيها معناها، ثابتة حتى تنتقل الآية إلى الجملة التالية. وما عدّله المستخدم بيده يبقى كما هو. */
+const CL_END = /[.,،;؛:!?؟]["”»')\]]?$/;
+const CL_WEAK = /^(?:ثم|أو|أم|حتى|لكن|ولكن|لأن|فإن|وإن|إذا|وإذا|and|or|but|so|then|who|which|that|because|while|until|when)$/i;
 function clauseSnap(b, words, nudges, cuts){
-  const len = words.length; if (len < 2 || S.clauseText === false) return b;
-  const safe = [0]; for (let j=0;j<len-1;j++) if (/[.,،;؛:!?؟]["”»')\]]?$/.test(words[j])) safe.push(j+1); safe.push(len);
-  const out = b.slice();
-  for (let k=1;k<b.length-1;k++){
-    if (nudges && cuts[k-1] && nudges[cuts[k-1].i]) continue;
-    let best = b[k], bd = 1e9; for (const x of safe){ const d = Math.abs(x - b[k]); if (d < bd){ bd = d; best = x; } }
-    if (bd <= Math.max(3, Math.round(len*0.12))) out[k] = best;
+  const len = words.length, m = b.length - 1;
+  if (len < 2 || m < 2 || S.clauseText === false) return b;
+  const pts = new Map([[0, 0], [len, 0]]);
+  for (let j=0;j<len-1;j++){ if (CL_END.test(words[j])) pts.set(j+1, 0); else if (CL_WEAK.test(words[j+1]) && !pts.has(j+1)) pts.set(j+1, 1.6); }
+  const P = [...pts.keys()].sort((x,y)=>x-y), E = 2.6;
+  const cand = [[0]], cost = [[0]], from = [[-1]];
+  for (let k=1;k<m;k++){
+    const fixed = nudges && cuts[k-1] && nudges[cuts[k-1].i];
+    const C = fixed ? [b[k]] : P, cs = [], fr = [];
+    for (const x of C){
+      let best = Infinity, bj = -1;
+      cand[k-1].forEach((y, j)=>{ if (y > x) return; const v = cost[k-1][j] + (x===y ? E : 0); if (v < best){ best = v; bj = j; } });
+      cs.push(best + Math.abs(x - b[k]) + (fixed ? 0 : (pts.get(x)||0))); fr.push(bj);
+    }
+    cand.push(C); cost.push(cs); from.push(fr);
   }
-  for (let k=1;k<out.length;k++) out[k] = Math.max(out[k], out[k-1]);
-  out[out.length-1] = len;
+  let bj = -1, best = Infinity;
+  cand[m-1].forEach((y, j)=>{ const v = cost[m-1][j] + (y===len ? E : 0); if (v < best){ best = v; bj = j; } });
+  if (bj < 0) return b;
+  const out = new Array(m+1); out[m] = len;
+  for (let k=m-1;k>=0;k--){ out[k] = cand[k][bj]; bj = from[k][bj]; }
+  out[0] = 0;
   return out;
 }
-function clauseText(words, b, k){
+/* نص القطعة k؛ وإن لم يبقَ لها نص خاص ظهرت الجملة التي يقع فيها معناها المقدَّر (tgt) */
+function clauseText(words, b, k, tgt){
   const m = b.length - 1, seg = j => words.slice(b[j], b[j+1]).join(" ");
   if (b[k] < b[k+1]) return seg(k);
+  if (tgt){
+    const mid = (tgt[k] + tgt[k+1])/2;
+    for (let j=0;j<m;j++) if (b[j] < b[j+1] && mid >= b[j] && (mid < b[j+1] || j===m-1 || b[j+1]===words.length)) return seg(j);
+  }
   for (let j=k+1;j<m;j++) if (b[j] < b[j+1]) return seg(j);
   for (let j=k-1;j>=0;j--) if (b[j] < b[j+1]) return seg(j);
   return "";
@@ -3203,14 +3226,17 @@ function piecesOf(it, W, n, cuts, ov){
   const T = wordsOf(it.tafsir), R = wordsOf(it.trans), al = it.al;
   // جدول المطابقة المجهّز مسبقاً يحدد أين تنتهي كل عبارة في التفسير والترجمة؛ وإن لم يطابق النص فالتقدير بحسب الطول
   const fromAl = (arr, len)=>{ const b = [0]; for (const c of cuts) b.push(clamp(arr[c.i]|0, b[b.length-1], len)); b.push(len); return b; };
-  const bt0 = (al && al.t===T.length && T.length) ? fromAl(al.bt, T.length) : textBounds(T, fr);
-  const br0 = (al && al.m===R.length && R.length) ? fromAl(al.br, R.length) : textBounds(R, fr);
+  // جدول الذكاء الاصطناعي يُقبل إن لم يبتعد كثيراً عن التقدير بطول النص؛ وإلا فقد أخطأ في هذه الآية فيُترك
+  const guard = (ai, X)=>{ const pr = textBounds(X, fr); if (!ai) return pr; const tol = Math.max(3, Math.round(X.length*0.22));
+    const o = ai.map((v, k)=> Math.abs(v - pr[k]) <= tol ? v : pr[k]); for (let k=1;k<o.length;k++) o[k] = Math.max(o[k], o[k-1]); o[o.length-1] = X.length; return o; };
+  const bt0 = guard((al && al.t===T.length && T.length) ? fromAl(al.bt, T.length) : null, T);
+  const br0 = guard((al && al.m===R.length && R.length) ? fromAl(al.br, R.length) : null, R);
   const bt = shiftBounds(bt0, cuts, ov && ov.tf, T.length), br = shiftBounds(br0, cuts, ov && ov.tr, R.length);
   const bts = clauseSnap(bt, T, ov && ov.tf, cuts), brs = clauseSnap(br, R, ov && ov.tr, cuts);
   const out = [];
   for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
     verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
-    tafsir:clauseText(T, bts, k), trans:clauseText(R, brs, k),
+    tafsir:clauseText(T, bts, k, bt), trans:clauseText(R, brs, k, br),
     start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt, wtw:it.wt});
   return out;
 }
@@ -4171,7 +4197,7 @@ function fillReciters(){
   const hitT = r => F!=="ayah" && (("t:"+r.id===cur) || (okT(r) && (!q || normName(tLabel(r)).includes(q))));
   const hitA = i => F!=="timed" && ((String(i)===cur) || (okA(i) && (!q || normName(RECITERS[i].name).includes(q))));
   const tOpt = r => '<option value="t:'+r.id+'">'+esc(tLabel(r))+'</option>';
-  const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+'</option>';
+  const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+(WT_FOLDERS.has(RECITERS[i].folder) ? "  ✓ توقيت دقيق" : "")+'</option>';
   let h = "";
   if (favs.length && !q && F==="all"){
     let f = "";
