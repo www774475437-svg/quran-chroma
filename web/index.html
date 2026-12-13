@@ -711,8 +711,8 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 .fsBtn{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:10px;border:none;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .fsBtn svg{width:18px;height:18px}
 .alDot{position:absolute;right:46px;bottom:8px;width:34px;height:34px;border:none;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;z-index:3}
-.alDot i{width:13px;height:13px;border-radius:50%;background:#888;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px currentColor;color:#888}
-.alDot.g i{background:#3ee08f;color:#3ee08f}.alDot.l i{background:#b6dc45;color:#b6dc45}.alDot.y i{background:#f2c94c;color:#f2c94c}.alDot.r i{background:#ff5a5a;color:#ff5a5a}
+.alDot i{width:9px;height:9px;border-radius:50%;background:#888;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px currentColor;color:#888}
+.alDot.g i{background:#3ee08f;color:#3ee08f}.alDot.l i{background:#f0a23a;color:#f0a23a}.alDot.y i{background:#f2c94c;color:#f2c94c}.alDot.r i{background:#ff5a5a;color:#ff5a5a}
 .alDot[hidden], body.fs .alDot{display:none !important}
 .fsClose,.fsPlay{display:none}
 body.fs{overflow:hidden}
@@ -2941,15 +2941,20 @@ function realPauses(a, b, buf){
   const L = env.length; if (L < 100) return [];
   const sorted = env.slice().sort((x,y)=>x-y), ref = sorted[Math.floor(L*0.9)] || 0;
   if (ref <= 0) return [];
-  const thr = ref*0.06, edge = Math.round(1.5/0.02), minLen = Math.round(0.3/0.02);
-  const out = []; let s = -1;
-  for (let j=0;j<=L;j++){
-    const quiet = j<L && env[j] < thr;
-    if (quiet && s<0) s = j;
-    else if (!quiet && s>=0){
-      if (j-s >= minLen && s > edge && j < L-edge) out.push({s:a+s*0.02, e:a+j*0.02});
-      s = -1;
+  const edge = Math.round(1.5/0.02), need = Math.floor((b-a)/6);
+  let out = [];
+  // يبدأ بالصمت التام، فإن لم يجد وقفات تكفي الآية (قارئ صدى صوته عالٍ) خفّف الشرط قليلاً
+  for (const [f, ml] of [[0.06, 0.3], [0.12, 0.24], [0.18, 0.22]]){
+    const thr = ref*f, minLen = Math.round(ml/0.02); out = []; let s = -1;
+    for (let j=0;j<=L;j++){
+      const quiet = j<L && env[j] < thr;
+      if (quiet && s<0) s = j;
+      else if (!quiet && s>=0){
+        if (j-s >= minLen && s > edge && j < L-edge) out.push({s:a+s*0.02, e:a+j*0.02});
+        s = -1;
+      }
     }
+    if (out.length >= need) break;
   }
   return out;
 }
@@ -3209,6 +3214,34 @@ function piecesOf(it, W, n, cuts, ov){
     start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt, wtw:it.wt});
   return out;
 }
+/* التقسيم الذكي: لا تبقى على الشاشة عبارة طويلة — كل قطعة نحو ٤ إلى ٦ كلمات.
+   أولاً عند وقفات القارئ وعلامات الوقف، ثم ما طال بعد ذلك يُقسم بالتساوي (مع تفضيل علامة الوقف القريبة)،
+   ولا تُترك قطعة من كلمة واحدة ولا أقصر من نصف ثانية. */
+const CH_MAX = 6;
+function chunkCuts(it, W, n, buf, cuts){
+  const list = (cuts||[]).filter(c=>c.i>=0 && c.i<n-1).sort((a,b)=>a.i-b.i), all = [];
+  let prev = -1;
+  for (const c of [...list, {i:n-1, end:true}]){
+    const len = c.i - prev;
+    if (len > CH_MAX){
+      const k = Math.ceil(len/5), size = len/k;
+      for (let j=1;j<k;j++){
+        let ci = prev + Math.round(size*j);
+        for (const d of [0, 1, -1]){ const x = ci + d; if (x > prev+1 && x < c.i-1 && /[ۖۗۘۚۛ]/.test(W[x])){ ci = x; break; } }
+        all.push({i:ci, t:cutTime(it, W, n, ci, buf)});
+      }
+    }
+    if (!c.end) all.push(c);
+    prev = c.i;
+  }
+  all.sort((a,b)=>a.i-b.i);
+  const res = []; let pi = -1, pt = it.start;
+  for (const c of all){
+    if (c.i - pi < 2 || c.t - pt < 0.5 || it.end - c.t < 0.5 || (n-1) - c.i < 2) continue;
+    res.push(c); pi = c.i; pt = c.t;
+  }
+  return res;
+}
 function splitAll(items, buf){
   const out = [];
   for (const it of items){
@@ -3221,12 +3254,12 @@ function splitAll(items, buf){
       for (const c of cuts){ c.t = clamp(c.t, prev+0.25, it.end-0.25); prev = c.t; }
       out.push(...piecesOf(it, W, n, cuts.filter((c,k)=>k===0 || c.t > cuts[k-1].t), ov));
     } else if (S.autoSplit && it.wt){
-      out.push(...piecesOf(it, W, n, autoCutsWT(it, W, n, buf)));
+      out.push(...piecesOf(it, W, n, chunkCuts(it, W, n, buf, autoCutsWT(it, W, n, buf))));
     } else if (S.autoSplit){
       // القارئ بلا توقيت كلمات: مواضع القصّ من وقفاته، ثم التفسير والترجمة من جدول المطابقة
       const parts = autoSplitItems([it], buf), cuts = []; let w = 0;
       for (let k=0;k<parts.length-1;k++){ w += realCount(wordsOf(parts[k].verse)); if (w>0 && w<n) cuts.push({i:w-1, t:parts[k].end}); }
-      out.push(...piecesOf(it, W, n, cuts));
+      out.push(...piecesOf(it, W, n, chunkCuts(it, W, n, buf, cuts)));
     } else out.push(Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt}));
   }
   return out;
@@ -3774,7 +3807,7 @@ $("bgRemove").addEventListener("click", ()=>{ clearBg(); $("bgInfo").textContent
 /* ---------------- شرح كل زر بالضغط المطوّل، وتلميحات أول مرة ---------------- */
 function tipToast(msg){ let t = document.querySelector(".tipToast"); if (!t){ t = document.createElement("div"); t.className = "tipToast"; document.body.appendChild(t); } t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 1800); }
 const TIPS = {
-  a:{ smart:["التقسيم الذكي","يقسّم التطبيق كل الآيات وحده عند وقفات القارئ وعلامات الوقف، بلا تعب. قد يخطئ أحياناً، فتصحّحه من «التقسيم الذاتي»."],
+  a:{ smart:["التقسيم الذكي","يقسّم التطبيق كل آية وحده إلى عبارات قصيرة (نحو ٤ إلى ٦ كلمات) عند وقفات القارئ وعلامات الوقف، فلا تظهر على الشاشة آية طويلة. وتعدّله كما تريد من «التقسيم الذاتي»."],
       manual:["التقسيم الذاتي","تقسّم بيدك: تظهر الفواصل البيضاء ووقفات القارئ الذهبية. اضغط الفاصل مرة ليتحدد ثم اسحبه."],
       fine:["ضبط دقيق","يُظهر أزرار التعديل الصغيرة: نقل الفاصل كلمة، وزيادة الترجمة والتفسير أو نقصها، وتكبير الخط الزمني. اضغطه مرة أخرى لإخفائها."],
       split:["قصّ عند الخط","يقسم الآية في موضع الخط الأبيض الذي في الوسط."], reset:["تلقائي","يرجع تقسيم هذه الآية كما يقسمها التطبيق وحده."],
@@ -4823,6 +4856,37 @@ function cxFit0(g, text, maxW){
   while (lo < hi){ const mid = (lo+hi+1)>>1; if (g.measureText(W.slice(0, mid).join(" ")+" …").width <= maxW) lo = mid; else hi = mid-1; }
   return lo ? W.slice(0, lo).join(" ")+" …" : "…";
 }
+/* حدود كلمات الآية في الزمن (بعد كل كلمة): دقيقة إن كان للقارئ توقيت، وإلا تقديرية عند وقفاته */
+function cxBaseB(base){
+  if (base._B) return base._B;
+  const W = wordsOf(base.verse), n = realCount(W), buf = project.plan[0].buffer, B = []; let p = base.start;
+  for (let i=0;i<n-1;i++){ let t; try { t = cutTime(base, W, n, i, buf); } catch(e){ t = base.start + (base.end-base.start)*(i+1)/n; }
+    t = clamp(t, p + 0.04, base.end - 0.04*(n-1-i)); B.push(t); p = t; }
+  return (base._B = B);
+}
+/* كلمات القطعة بأزمنتها: [{w, s, e}] */
+function cxPieceWords(it){
+  const key = it.start + "|" + it.end; if (it._cw && it._cwk === key) return it._cw;
+  const base = it.an ? cutBaseOf(it.an) : null; if (!base || it.w0==null) return (it._cw = null);
+  const W = wordsOf(base.verse), n = realCount(W), B = cxBaseB(base), out = [], e1 = Math.min(it.w1, n);
+  for (let j=it.w0; j<e1; j++){
+    let s = j===it.w0 ? it.start : B[j-1], e = j===e1-1 ? it.end : B[j];
+    s = clamp(s, it.start, it.end); e = clamp(e, s, it.end); out.push({w:W[j], s, e});
+  }
+  it._cwk = key; return (it._cw = out);
+}
+/* تجميع الكلمات المتجاورة حتى يتسع لها مكانها، فلا تتراكب الكتابة (يتغير مع التقريب) */
+function cxRuns(g, it, ws){
+  const key = CX.pps.toFixed(2) + "|" + it.start + "|" + it.end + "|" + g.font;
+  if (it._rk === key) return it._runs;
+  const runs = []; let a = 0;
+  while (a < ws.length){
+    let b = a, txt;
+    for (;;){ txt = ws.slice(a, b+1).map(o=>o.w).join(" "); if (g.measureText(txt).width <= (ws[b].e - ws[a].s)*CX.pps - 6 || b === ws.length-1) break; b++; }
+    runs.push({txt, s:ws[a].s, e:ws[b].e}); a = b + 1;
+  }
+  it._rk = key; return (it._runs = runs);
+}
 function cxRR(g, x, y, w, h, r){ r = Math.min(r, w/2, h/2); g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+h, r); g.arcTo(x+w, y+h, x, y+h, r); g.arcTo(x, y+h, x, y, r); g.arcTo(x, y, x+w, y, r); g.closePath(); }
 const isAr = s => /[؀-ۿ]/.test(s||"");
 function cxLanes(H, pr){
@@ -4873,10 +4937,21 @@ function cxDraw(){
     if (isSel){ g.lineWidth = 2.5; g.strokeStyle = C.sel; g.stroke(); }
     if (w > 22){
       const fs = clamp(Math.round(L.hc*0.34), 13, 19);
-      g.font = fs+'px "KFGQPC Hafs","Amiri",serif'; g.direction = "rtl"; g.textAlign = "center"; g.fillStyle = C.txt;
-      const label = cxFit(g, (it.verse||"").replace(/\s*[٠-٩۰-۹0-9]+\s*$/, ""), w - 16);
-      const vx = clamp((Math.min(xr, W) + Math.max(xl, 0))/2, xl + 8, xr - 8);
-      g.fillText(label, w > W ? vx : (xl+xr)/2, L.top + L.hc/2 + 1);
+      g.font = fs+'px "KFGQPC Hafs","Amiri",serif'; g.direction = "rtl"; g.textAlign = "center";
+      const ws = it.kind==="ayah" ? cxPieceWords(it) : null;
+      if (ws && ws.length){
+        // الكلمات ثابتة في مواضعها من التلاوة (لا تنزلق مع الخط)، وبين كل كلمتين خط صغير
+        g.fillStyle = light ? "rgba(60,45,25,.28)" : "rgba(243,234,216,.26)";
+        for (let j=1;j<ws.length;j++){ const x = cxX(ws[j].s, c); if (x < xl + 4 || x > xr - 4 || x < -2 || x > W + 2) continue; g.fillRect(x - 0.6, L.top + 5, 1.2, 7); g.fillRect(x - 0.6, L.top + L.hc - 12, 1.2, 7); }
+        g.fillStyle = C.txt;
+        for (const r of cxRuns(g, it, ws)){
+          const a = cxX(r.e, c), b = cxX(r.s, c); if (b < -40 || a > W + 40) continue;
+          g.fillText(cxFit(g, r.txt, Math.max(14, b - a - 6)), (a + b)/2, L.top + L.hc/2 + 1);
+        }
+      } else {
+        g.fillStyle = C.txt;
+        g.fillText(cxFit(g, (it.verse||"").replace(/\s*[٠-٩۰-۹0-9]+\s*$/, ""), w - 16), (xl+xr)/2, L.top + L.hc/2 + 1);
+      }
     }
     if (it.kind==="ayah" && (!it.part || it.part===1) && w > 34){
       const n = it.an || it.num; const bx = Math.min(xr, W) - 13, by = L.top + 12;
@@ -5012,6 +5087,7 @@ cxCv.addEventListener("pointermove", e=>{
     if (base){
       const cands = cxPauses(base).map(p=>Math.max(p.s, p.e - 0.12)).concat(cxStops().filter(p=>p.e > base.start && p.s < base.end).map(p=>Math.max(p.s, p.e - 0.12)));
       if (base.wt) for (let j=1;j<base.wt.length;j++) cands.push(base.wt[j][0] - 0.05);
+      else for (const bt of cxBaseB(base)) cands.push(bt);
       for (const ct of cands) if (Math.abs(ct - t)*CX.pps < 9){ snapped = ct; break; }
     }
     if (snapped!=null){ t = clamp(snapped, d.min, d.max); if (d.snap !== snapped){ d.snap = snapped; try{ navigator.vibrate && navigator.vibrate(4); }catch(x){} } } else d.snap = null;
@@ -5069,7 +5145,18 @@ function cxCommitCut(d){
   const base = cutBaseOf(d.an); if (!base) return;
   const W = wordsOf(base.verse), n = realCount(W), buf = project.plan[0].buffer;
   const ov = cutMaterialize(d.an); if (!ov.c.includes(d.i)) ov.c.push(d.i);
-  ov.n = ov.n || {}; ov.n[d.i] = +(d.t - cutTime(base, W, n, d.i, buf)).toFixed(2);
+  // النص يتبع الخط: الفاصل ينتقل إلى أقرب حدّ بين كلمتين من حيث أفلتّه (بين الفاصلين المجاورين)
+  const others = ov.c.filter(x=>x!==d.i), lo = Math.max(-1, ...others.filter(x=>x<d.i)), hi = Math.min(n-1, ...others.filter(x=>x>d.i));
+  let j = d.i, bd = 1e9;
+  for (let i=lo+1;i<hi;i++){ const dd = Math.abs(cutTime(base, W, n, i, buf) - d.t); if (dd < bd){ bd = dd; j = i; } }
+  if (j !== d.i){
+    ov.c = ov.c.filter(x=>x!==d.i).concat([j]);
+    for (const key of ["n","tr","tf"]) if (ov[key]) delete ov[key][d.i];
+    if (CX.sel && CX.sel.type==="cut" && CX.sel.an===d.an) CX.sel.i = j;
+    d.i = j;
+  }
+  ov.n = ov.n || {}; const nd = +(d.t - cutTime(base, W, n, d.i, buf)).toFixed(2);
+  if (Math.abs(nd) >= 0.03) ov.n[d.i] = nd; else delete ov.n[d.i];
   cutsChanged(); seekPos = d.t + 0.03; CX.tView = d.t; CX.dirty = true; CX.actsKey = ""; renderStill();
 }
 function cxMoveWord(dir){
@@ -5102,7 +5189,7 @@ function cxPaintActs(force){
   else if (!CX.manual){
     if (sel && sel.type==="cut") CX.sel = null;
     key = "clean|"+(S.autoSplit?1:0)+"|"+pr.key;
-    hint = S.autoSplit ? "التقسيم الذكي يعمل: كل آية طويلة تُقسَّم وحدها عند وقفات القارئ. للتعديل بيدك اضغط «التقسيم الذاتي»"
+    hint = S.autoSplit ? "التقسيم الذكي يعمل: كل آية تُقسَّم إلى عبارات قصيرة (٤–٦ كلمات) عند وقفات القارئ. للتعديل بيدك اضغط «التقسيم الذاتي»"
       : "الآيات كاملة بلا تقسيم. اضغط «التقسيم الذكي» ليقسّمها التطبيق وحده، أو «التقسيم الذاتي» لتقسّم بيدك";
     html = MODES;
   }
