@@ -836,6 +836,64 @@ html.light .tipBub{background:color-mix(in srgb,#fffaf0 90%,transparent)}
 #intro .dots i.on{width:24px;background:#d4ad5a}
 #intro .iNext{min-width:220px;border:none;border-radius:999px;padding:15px 30px;font:inherit;font-size:16px;font-weight:800;color:#1d1408;background:linear-gradient(135deg,#f1d48a,#c9953f);box-shadow:0 14px 34px -12px rgba(212,173,90,.8)}
 @media (prefers-reduced-motion:reduce){ #intro .sl.on .pop{animation:none;opacity:1;transform:none} #intro .glow,#intro .tl .head,#intro .tl .wave b{animation:none} }
+
+/* ===== تصميم الآيفون الجديد (مثل «تبيان القرآن»): أيقونات ممتلئة بلا مربعات، قوائم مرتبة بخطوط رفيعة ===== */
+.edStrip,.side > .edStrip{padding:6px;border-radius:30px}
+.edStrip button,.side > .edStrip button{color:var(--text);opacity:.8;font-size:10.5px;font-weight:800;gap:3px;padding:7px 0 6px;border-radius:24px;transition:background-color .25s var(--ease,ease),color .2s ease,opacity .2s ease,transform .25s var(--spring,ease)}
+.edStrip button i,html.light .edStrip button i,.edStrip button.on i,.side > .edStrip button i,html.light .side > .edStrip button i,.side > .edStrip button.on i{width:auto;height:26px;background:none !important;border:none !important;box-shadow:none !important;border-radius:0;display:grid;place-items:center}
+.edStrip button svg,.side > .edStrip button svg{width:24px;height:24px}
+.edStrip button.on,.side > .edStrip button.on{opacity:1;color:var(--accent);background:rgba(255,255,255,.09)}
+html.light .edStrip button.on,html.light .side > .edStrip button.on{background:rgba(0,0,0,.055)}
+.edStrip button:active,.side > .edStrip button:active{transform:scale(.9)}
+nav.tabs button{font-weight:800}
+nav.tabs button svg{width:25px;height:25px}
+nav.tabs button:not(.on){color:var(--text);opacity:.85}
+.bigTitle{font-size:34px;font-weight:900;margin:4px 8px 14px;line-height:1.15}
+.setSearch{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:18px;padding:0 15px;height:48px;margin:0 0 10px;color:var(--muted);box-sizing:border-box}
+.setSearch svg{width:19px;height:19px;flex:none}
+.setSearch input{flex:1;min-width:0;background:none !important;border:none !important;outline:none;color:var(--text);font:inherit;font-size:16px;height:100%;padding:0;margin:0;-webkit-appearance:none;appearance:none;box-shadow:none !important}
+.setSearch input::-webkit-search-cancel-button{-webkit-appearance:none}
+.setGroup{border:none;border-radius:26px;background:var(--panel)}
+.meRow{border:none;border-radius:26px}
+.setRow{border-bottom:none !important;position:relative;padding:14px 16px;gap:14px;transition:background-color .15s ease}
+.setRow + .setRow::before{content:"";position:absolute;top:0;inset-inline-start:70px;inset-inline-end:16px;height:1px;background:var(--line);opacity:.9}
+.setRow:active{background:rgba(127,127,127,.13)}
+.setRow .ico{width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.setRow .ico svg{width:21px;height:21px;stroke-width:2.3}
+.setRow .tx b{font-size:16px;font-weight:800}
+.setRow .tx small{font-size:13px}
+.setRow .chev,.meRow .chev{font-size:26px;opacity:.7}
+.setTitle{font-size:14px;font-weight:800;margin:26px 14px 9px}
+.qHide{display:none !important}
+
+/* حقول الاختيار والكتابة: بلا إطار، مثل قوائم الآيفون */
+select,input[type=number],input[type=text],input[type=search],textarea{border:none !important;border-radius:14px !important;background-color:color-mix(in srgb,var(--text) 7%,var(--panel)) !important;min-height:46px;box-sizing:border-box}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:left 14px center !important;background-size:18px !important;padding-inline-end:40px !important;font-weight:700}
+select:focus,input:focus,textarea:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent) !important}
+/* نوافذ الأدوات: أقسام مجمّعة كالآيفون */
+.edSheet .edBody > .card,.edSheet .edBody > details > .grpBody > .card,.side > .edSheet .edBody > .card{background:color-mix(in srgb,var(--text) 4.5%,transparent) !important;border:none !important;border-radius:22px !important;padding:12px 12px 10px !important;margin:0 0 10px !important}
+.edSheet .edBody > .card + .card,.side > .edSheet .edBody > .card + .card{border-top:none !important;margin-top:0 !important;padding-top:12px !important}
+.edSheet .edBody > .card + .card > h3,.side > .edSheet .edBody > .card + .card > h3{font-size:14px;font-weight:800;color:var(--text);opacity:.75;margin:2px 4px 8px}
+.edSheet .edHead{padding:12px 16px 8px}
+.edSheet .edHead b{font-size:18px;font-weight:900}
+.edSheet .edHead button.edDone{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--accent) !important;color:var(--onaccent) !important;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--accent) 80%,transparent);transition:transform .25s var(--spring,ease)}
+.edSheet .edHead button.edDone svg{width:20px;height:20px}
+.edSheet .edHead button.edDone:active{transform:scale(.88)}
+/* أزرار − + مثل «Stepper» في الآيفون: قطعة واحدة بينها خط رفيع */
+.cxPair{gap:0 !important;padding:3px 12px 3px 3px !important}
+.cxPair small{margin-inline-end:10px !important}
+.cxPair button{width:40px !important;height:32px !important;border-radius:0 !important;background:color-mix(in srgb,var(--text) 10%,transparent) !important;font-size:19px !important;font-weight:600;transition:background-color .15s ease}
+.cxPair button:first-of-type{border-start-start-radius:999px !important;border-end-start-radius:999px !important;margin-inline-end:1px}
+.cxPair button:last-of-type{border-start-end-radius:999px !important;border-end-end-radius:999px !important}
+.cxPair button:active{background:color-mix(in srgb,var(--text) 22%,transparent) !important}
+/* شريط التنقل يصغر عند النزول ويرجع عند الصعود (مثل سفاري وواتساب في التحديث الجديد) */
+nav.tabs{transition:transform .42s var(--spring,ease),padding .42s var(--spring,ease),width .42s var(--spring,ease)}
+nav.tabs button{transition:font-size .3s var(--ease,ease),gap .3s ease,padding .3s ease,color .2s ease,opacity .2s ease}
+body.navMin nav.tabs{transform:scale(.9) translateY(10px)}
+body.navMin nav.tabs button{font-size:0 !important;gap:0 !important;padding-top:10px !important;padding-bottom:10px !important}
+
+.searchBox{border:none !important;background:color-mix(in srgb,var(--text) 7%,var(--panel)) !important;border-radius:14px !important;min-height:46px}
+.searchBox input{background:transparent !important;box-shadow:none !important;min-height:0}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -1172,7 +1230,9 @@ html.light .tipBub{background:color-mix(in srgb,#fffaf0 90%,transparent)}
 
   <!-- ========== الإعدادات ========== -->
   <div class="panel" id="p-settings">
-    <button class="btn" type="button" id="showIntro" style="width:100%;margin:0 0 12px">🎬 عرض المقدمة والمميزات</button>
+    <h1 class="bigTitle">الإعدادات</h1>
+    <label class="setSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><input id="setFind" type="search" placeholder="ابحث في الإعدادات، مثل: القارئ" autocomplete="off"></label>
+    <div class="hint" id="setNone" style="display:none;text-align:center;margin:26px 0">لا توجد نتيجة بهذا الاسم.</div>
     <button class="meRow" id="setMe" type="button">
       <span class="meAv">أ</span>
       <span class="tx"><b class="meName">—</b><small class="meId">—</small></span>
@@ -1206,6 +1266,7 @@ html.light .tipBub{background:color-mix(in srgb,#fffaf0 90%,transparent)}
     <div class="setGroup">
       <a class="setRow" id="apkRow" href="https://github.com/www774475437-svg/quran-chroma/releases/latest/download/quran-chroma.apk" style="display:none"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg></span><span class="tx"><b>تحميل تطبيق الأندرويد</b><small>ملف APK للتثبيت المباشر</small></span><span class="chev">‹</span></a>
       <div class="setRow" id="installRow" style="display:none"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6m0 0-2.5-2.5M12 14l2.5-2.5"/></svg></span><span class="tx"><b>أضِف التطبيق إلى الشاشة الرئيسية</b><small>من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، فيفتح كتطبيق كامل</small></span></div>
+    <button class="setRow" id="showIntro" type="button"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.4 3.6h13.2a2.6 2.6 0 0 1 2.6 2.6v11.6a2.6 2.6 0 0 1-2.6 2.6H5.4a2.6 2.6 0 0 1-2.6-2.6V6.2a2.6 2.6 0 0 1 2.6-2.6zM10 8.6v6.8l5.4-3.4z" fill-rule="evenodd"/></svg></span><span class="tx"><b>المقدمة والمميزات</b><small>شاهد ما يقدّمه التطبيق</small></span><span class="chev">‹</span></button>
     <a class="setRow" href="https://t.me/alhsaar4" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m22 2-11 11M22 2l-7 20-4-9-9-4z"/></svg></span><span class="tx"><b>تواصل مع المطوّر</b><small>عبر تيليجرام</small></span><span class="chev">‹</span></a>
     </div>
 
@@ -1352,10 +1413,10 @@ html.light .tipBub{background:color-mix(in srgb,#fffaf0 90%,transparent)}
   </div>
 </main>
 <nav class="tabs" id="tabs" style="order:1">
-  <button data-p="p-ayat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h6M8 11h6"/></svg>القرآن</button>
-  <button data-p="p-publish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>للنشر</button>
-  <button data-p="p-reels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="m11 9 4 2.5-4 2.5z"/></svg>المقاطع</button>
-  <button data-p="p-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
+  <button data-p="p-ayat" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.8 5.6c0-.9.7-1.6 1.6-1.6H9a2.6 2.6 0 0 1 2.3 1.4v14.8c-.6-.6-1.4-1-2.3-1H4.4c-.9 0-1.6-.7-1.6-1.6z"/><path d="M21.2 5.6c0-.9-.7-1.6-1.6-1.6H15a2.6 2.6 0 0 0-2.3 1.4v14.8c.6-.6 1.4-1 2.3-1h4.6c.9 0 1.6-.7 1.6-1.6z"/></svg>القرآن</button>
+  <button data-p="p-publish"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5.5 3.8h13a2.7 2.7 0 0 1 2.7 2.7v11a2.7 2.7 0 0 1-2.7 2.7h-13a2.7 2.7 0 0 1-2.7-2.7v-11a2.7 2.7 0 0 1 2.7-2.7zM4.6 16.9l4.6-4.9 3.3 3.4 2.4-2.4 4.5 4.6v.1c0 .5-.4.9-.9.9h-13c-.5 0-.9-.4-.9-.9zM16.2 9.2a1.7 1.7 0 1 0-3.4 0a1.7 1.7 0 1 0 3.4 0z"/></svg>للنشر</button>
+  <button data-p="p-reels"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8.2 2.8h7.6a2.8 2.8 0 0 1 2.8 2.8v12.8a2.8 2.8 0 0 1-2.8 2.8H8.2a2.8 2.8 0 0 1-2.8-2.8V5.6a2.8 2.8 0 0 1 2.8-2.8zM10.3 8.9v6.2l5-3.1z"/></svg>المقاطع</button>
+  <button data-p="p-settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" d="M19.74 10.43 L22.11 10.68 L22.11 13.32 L19.74 13.57 L18.58 16.36 L20.09 18.22 L18.22 20.09 L16.36 18.58 L13.57 19.74 L13.32 22.11 L10.68 22.11 L10.43 19.74 L7.64 18.58 L5.78 20.09 L3.91 18.22 L5.42 16.36 L4.26 13.57 L1.89 13.32 L1.89 10.68 L4.26 10.43 L5.42 7.64 L3.91 5.78 L5.78 3.91 L7.64 5.42 L10.43 4.26 L10.68 1.89 L13.32 1.89 L13.57 4.26 L16.36 5.42 L18.22 3.91 L20.09 5.78 L18.58 7.64Z M15.4 12a3.4 3.4 0 1 0-6.8 0a3.4 3.4 0 1 0 6.8 0Z"/></svg>الإعدادات</button>
 </nav>
 </div>
 </div>
@@ -4877,13 +4938,19 @@ const ED_MQ = window.matchMedia("(max-width:979px)");
 /* الشاشات العريضة (الماك والآيباد بالعرض): نفس المحرر، لكن المعاينة والخط الزمني يمين، والأدوات ولوحتها يسار */
 const ED_WIDE = window.matchMedia("(min-width:980px)");
 const findCard = t => [...document.querySelectorAll(".card")].find(c=>{ const h = c.querySelector("h3"); return h && h.textContent.trim().indexOf(t)===0; });
-const SVG = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+const SVG = d => d.charAt(0)==="<" ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
 const IC = {
-  ayat:"M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6M8 11h6", rec:"M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
-  tpl:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", cut:"M3.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M3.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8 8l12 10M8 16L20 6",
-  txt:"M5 6h14M5 12h14M5 18h9", font:"M5 19l5-14h4l5 14M7.5 13h9", col:"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
-  size:"M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4", src:"M4 6h16v12H4zM10 9.5l4.5 2.5-4.5 2.5z", bg:"M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9a1.5 1.5 0 1 0 0 .01",
-  make:"M12 3v12m0 0-4-4m4 4 4-4M5 19h14"
+  ayat:'<path d="M2.8 5.6c0-.9.7-1.6 1.6-1.6H9a2.6 2.6 0 0 1 2.3 1.4v14.8c-.6-.6-1.4-1-2.3-1H4.4c-.9 0-1.6-.7-1.6-1.6z"/><path d="M21.2 5.6c0-.9-.7-1.6-1.6-1.6H15a2.6 2.6 0 0 0-2.3 1.4v14.8c.6-.6 1.4-1 2.3-1h4.6c.9 0 1.6-.7 1.6-1.6z"/>',
+  rec:'<path d="M12 2.4a3.6 3.6 0 0 0-3.6 3.6v6a3.6 3.6 0 0 0 7.2 0V6A3.6 3.6 0 0 0 12 2.4z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.8v3.4"/>',
+  tpl:'<rect x="3.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="3.2" y="13.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="13.2" width="7.6" height="7.6" rx="2.2"/>',
+  cut:'<path fill="none" stroke="currentColor" stroke-width="2.1" d="M8.6 8.2 20.5 18.4M8.6 15.8 20.5 5.6"/><circle cx="6.2" cy="6.2" r="2.7" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="6.2" cy="17.8" r="2.7" fill="none" stroke="currentColor" stroke-width="2.3"/>',
+  txt:'<rect x="4" y="4.6" width="16" height="2.8" rx="1.4"/><rect x="4" y="10.6" width="16" height="2.8" rx="1.4"/><rect x="9" y="16.6" width="11" height="2.8" rx="1.4"/>',
+  font:'<path d="M10.2 4.2h3.6l5.9 15.6h-3.3l-1.4-4H9l-1.4 4H4.3zM10 12.9h4l-2-5.8z" fill-rule="evenodd"/>',
+  col:'<path d="M12 2.6s6.6 7.1 6.6 11.8a6.6 6.6 0 0 1-13.2 0C5.4 9.7 12 2.6 12 2.6z"/>',
+  size:'<path fill-rule="evenodd" d="M5.6 4h12.8A2.6 2.6 0 0 1 21 6.6v10.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 17.4V6.6A2.6 2.6 0 0 1 5.6 4zM6 7v3.4h1.8V8.8h1.6V7zm12 10v-3.4h-1.8v1.6h-1.6V17z"/>',
+  src:'<path fill-rule="evenodd" d="M5.4 4.6h13.2A2.6 2.6 0 0 1 21.2 7.2v9.6a2.6 2.6 0 0 1-2.6 2.6H5.4a2.6 2.6 0 0 1-2.6-2.6V7.2a2.6 2.6 0 0 1 2.6-2.6zM10 8.8v6.4l5.2-3.2z"/>',
+  bg:'<path fill-rule="evenodd" d="M5.5 3.8h13a2.7 2.7 0 0 1 2.7 2.7v11a2.7 2.7 0 0 1-2.7 2.7h-13a2.7 2.7 0 0 1-2.7-2.7v-11a2.7 2.7 0 0 1 2.7-2.7zM4.6 16.9l4.6-4.9 3.3 3.4 2.4-2.4 4.5 4.6v.1c0 .5-.4.9-.9.9h-13c-.5 0-.9-.4-.9-.9zM16.2 9.2a1.7 1.7 0 1 0-3.4 0a1.7 1.7 0 1 0 3.4 0z"/>',
+  make:'<path fill="none" stroke="currentColor" stroke-width="2.3" d="M12 3.5v11m0 0-4.2-4.2m4.2 4.2 4.2-4.2"/><rect x="4" y="17.6" width="16" height="2.8" rx="1.4"/>'
 };
 function makeEditor(cfg){
   let scrim = null;
@@ -4891,7 +4958,7 @@ function makeEditor(cfg){
   const strip = document.createElement("div"); strip.className = "edStrip glass"; strip.dataset.for = cfg.tab;
   for (const t of tools){ if (t.hidden || !t.els.length) continue; const b = document.createElement("button"); b.type = "button"; b.dataset.t = t.id; b.innerHTML = "<i>"+SVG(IC[t.id]||IC.txt)+"</i>"+t.name; b.onclick = ()=> toggle(t.id); strip.appendChild(b); }
   const sheet = document.createElement("div"); sheet.className = "edSheet glass"; sheet.dataset.for = cfg.tab;
-  sheet.innerHTML = '<div class="edGrab"></div><div class="edHead"><b></b><button type="button">تم</button></div><div class="edBody"></div>';
+  sheet.innerHTML = '<div class="edGrab"></div><div class="edHead"><b></b><button type="button" class="edDone" aria-label="تم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.6 4.5L19 7.5"/></svg></button></div><div class="edBody"></div>';
   document.body.append(sheet, strip);
   const body = sheet.querySelector(".edBody"), title = sheet.querySelector(".edHead b");
   let cur = null, marks = [], last = null;
@@ -5303,7 +5370,8 @@ cxCv.addEventListener("pointermove", e=>{
   const dx = e.clientX - d.x0;
   if (!d.moved && Math.abs(dx) > 6){ d.moved = true; if (playing){ stopPreview(); d.tv0 = CX.tView; d.x0 = e.clientX; } }
   if (!d.moved) return;
-  const now = performance.now(), dt = Math.max(1, now - d.lt); d.v = 0.7*d.v + 0.3*((e.clientX - d.lx)/dt); d.lx = e.clientX; d.lt = now;
+  const now = performance.now(); (d.smp || (d.smp = [])).push([now, e.clientX]); while (d.smp.length > 2 && now - d.smp[0][0] > 90) d.smp.shift();
+  d.lx = e.clientX; d.lt = now;
   cxSetView(d.tv0 + (e.clientX - d.x0)/CX.pps);
 });
 function cxUp(e){
@@ -5319,8 +5387,12 @@ function cxUp(e){
   }
   if (d.mode==="cut"){ if (d.moved && d.t!=null) cxCommitCut(d); else { seekPos = d.t0 + 0.03; CX.dirty = true; cxPreview(); } return; }
   if (!d.moved){ cxTap(d.rx, d.ry); return; }
-  CX.vel = Math.abs(d.v) > 0.15 ? d.v : 0;
-  const step = ()=>{ if (Math.abs(CX.vel) < 0.02 || !project){ CX.vel = 0; return; } cxSetView(CX.tView + CX.vel*16/CX.pps); CX.vel *= 0.92; CX.inert = requestAnimationFrame(step); };
+  /* انزلاق بعد رفع الإصبع مثل كاب كت: السرعة من آخر لحظات السحب، وتتباطأ بنعومة حسب الوقت لا عدد الإطارات */
+  const sm = d.smp || [], nowU = performance.now();
+  let v = 0; if (sm.length >= 2 && nowU - sm[sm.length-1][0] < 60){ const a = sm[0], b = sm[sm.length-1]; v = (b[1]-a[1]) / Math.max(8, b[0]-a[0]); }
+  CX.vel = Math.abs(v) > 0.12 ? clamp(v, -6, 6) : 0;
+  let lastS = performance.now();
+  const step = now=>{ const dt = Math.min(40, now - lastS); lastS = now; if (Math.abs(CX.vel) < 0.015 || !project){ CX.vel = 0; return; } cxSetView(CX.tView + CX.vel*dt/CX.pps); CX.vel *= Math.pow(0.9955, dt); CX.inert = requestAnimationFrame(step); };
   if (CX.vel) CX.inert = requestAnimationFrame(step);
 }
 cxCv.addEventListener("pointerup", cxUp); cxCv.addEventListener("pointercancel", cxUp);
@@ -5490,13 +5562,60 @@ function cxLoop(){
   if (playing && pr){ const t = tlNow(); if (Math.abs(t - CX.tView) > 0.0005){ CX.tView = t; CX.dirty = true; } CX.wasPlaying = true; }
   else if (!CX.drag && !CX.vel && Math.abs(seekPos - CX.tView) > 0.02){ CX.tView = seekPos; CX.dirty = true; }
   if (CX.wasPlaying && !playing){ CX.wasPlaying = false; CX.actsKey = ""; }
-  if (CX.dirty && (!playing || !CX.lastDraw || now - CX.lastDraw >= 31)){ CX.lastDraw = now; cxDraw(); }
+  if (CX.dirty && (!playing || !CX.lastDraw || now - CX.lastDraw >= 14)){ CX.lastDraw = now; cxDraw(); }
   if (now - CX.actsT > (playing ? 400 : 160) && !CX.drag){ CX.actsT = now; cxPaintActs(false); }
   if (now - CX.fitT > 700){ CX.fitT = now; cxLayout(); }
 }
 requestAnimationFrame(cxLoop);
 /* أرقام الوقت تُحدَّث عشر مرات في الثانية فقط بدل كل إطار، لتخفيف التقطّع */
 { const _ut = updateTime; let lastT = 0, lastV = -1; updateTime = function(t){ const now = performance.now(), v = Math.round(t*10); if (v === lastV && now - lastT < 250) return; if (playing && now - lastT < 90) return; lastT = now; lastV = v; _ut(t); }; }
+
+
+/* تصغير شريط التنقل عند النزول في الصفحات الطويلة، ورجوعه عند الصعود */
+(function(){
+  let lastY = new WeakMap();
+  document.addEventListener("scroll", e=>{
+    const t = e.target === document ? document.scrollingElement : e.target; if (!t || t.scrollTop==null) return;
+    if (document.body.classList.contains("ed") && /p-ayat|p-publish/.test(document.body.dataset.tab||"")) { document.body.classList.remove("navMin"); return; }
+    const y = t.scrollTop, py = lastY.get(t) ?? y; lastY.set(t, y);
+    if (y < 40) document.body.classList.remove("navMin");
+    else if (y - py > 6) document.body.classList.add("navMin");
+    else if (py - y > 6) document.body.classList.remove("navMin");
+  }, true);
+  document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click", ()=>document.body.classList.remove("navMin")));
+})();
+/* بحث في الإعدادات (مثل الآيفون): يُظهر الصفوف والبطاقات المطابقة فقط */
+(function(){
+  const inp = $("setFind"); if (!inp) return;
+  const nz = t => (t||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
+  const has = (el, q)=> nz(el.textContent).includes(q) || [...el.querySelectorAll("input[placeholder],select option")].some(x=>nz(x.placeholder||x.textContent).includes(q));
+  let opened = [];
+  inp.addEventListener("input", ()=>{
+    const q = nz(inp.value.trim()), P = $("p-settings");
+    P.querySelectorAll(".qHide").forEach(x=>x.classList.remove("qHide"));
+    opened.forEach(d=>d.open = false); opened = [];
+    $("setNone").style.display = "none";
+    if (!q) return;
+    let any = false;
+    for (const el of P.children){
+      if (el.matches(".bigTitle,.setSearch,#setNone")) continue;
+      if (el.matches(".setGroup")){
+        const rows = [...el.querySelectorAll(":scope > .setRow")];
+        if (rows.length){ let vis = 0; rows.forEach(r=>{ const ok = r.style.display!=="none" && has(r, q); r.classList.toggle("qHide", !ok); if (ok) vis++; }); el.classList.toggle("qHide", !vis); any = any || vis>0; }
+        else { const ok = has(el, q); el.classList.toggle("qHide", !ok); any = any || ok; }
+      } else if (el.id==="setGroups"){
+        for (const d of el.querySelectorAll(":scope > details")){
+          const kids = [...d.querySelectorAll(":scope > .grpBody > *")]; let vis = 0;
+          const tOk = nz(d.querySelector("summary").textContent).includes(q);
+          kids.forEach(k=>{ const ok = tOk || has(k, q); k.classList.toggle("qHide", !ok); if (ok) vis++; });
+          d.classList.toggle("qHide", !vis); if (vis && !d.open){ d.open = true; opened.push(d); } any = any || vis>0;
+        }
+      } else if (el.matches(".meRow")){ const ok = has(el, q); el.classList.toggle("qHide", !ok); any = any || ok; }
+      else el.classList.add("qHide");
+    }
+    $("setNone").style.display = any ? "none" : "";
+  });
+})();
 /* ----- إرجاع وإعادة (مثل كاب كت): كل تقسيم أو سحب فاصل أو تغيير في التصميم يُحفظ خطوة، فترجع إليه أو تعيده ----- */
 const UR = {st:[], i:-1, busy:false};
 const UR_BIG = ["surah","from","to","reciter","audioMode","customFolder","timedId","continuous","tafsir","trans","showTafsir","showTrans","autoSplit"];
