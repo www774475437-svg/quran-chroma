@@ -1508,9 +1508,13 @@ function setPlaybackSession(){ try{ if (navigator.audioSession) navigator.audioS
 function getCtx(){
   setPlaybackSession();
   if (!actx){ const C = window.AudioContext||window.webkitAudioContext; actx = new C(); }
-  if (actx.state==="suspended") actx.resume().catch(()=>{});
+  /* في الآيفون قد يصير «interrupted» بعد تشغيل صوت آخر (كمثال المقدمة)، فنوقظه في كل حال */
+  if (actx.state!=="running") actx.resume().catch(()=>{});
   return actx;
 }
+/* إيقاظ الصوت عند أي لمسة أو رجوع للتطبيق إن كان متوقفاً */
+["pointerdown","touchend","keydown"].forEach(ev=> document.addEventListener(ev, ()=>{ if (actx && actx.state!=="running") actx.resume().catch(()=>{}); }, {capture:true, passive:true}));
+document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && actx && actx.state!=="running") actx.resume().catch(()=>{}); });
 function decode(buf){
   const ctx = getCtx();
   return new Promise((res,rej)=>{
@@ -4791,7 +4795,8 @@ const INTRO = (function(){
   document.body.appendChild(el);
   const q = id => document.getElementById(id), sls = el.querySelectorAll(".sl"), N = sls.length;
   let cur = 0, au = null, raf = 0, isOpen = false, onClose = null;
-  function stopAudio(){ if (au){ try{ au.pause(); }catch(e){} } cancelAnimationFrame(raf); q("iPlay").classList.remove("on"); el.querySelectorAll("#iVerse i").forEach(x=>x.classList.remove("hl")); }
+  function stopAudio(){ if (au){ try{ au.pause(); }catch(e){} }
+    if (actx && actx.state!=="running") actx.resume().catch(()=>{}); cancelAnimationFrame(raf); q("iPlay").classList.remove("on"); el.querySelectorAll("#iVerse i").forEach(x=>x.classList.remove("hl")); }
   function go(i){
     cur = Math.max(0, Math.min(N-1, i));
     q("iSlides").style.transform = "translateX(" + (cur*100) + "%)";
@@ -4810,7 +4815,8 @@ const INTRO = (function(){
     }catch(e){}
   }
   function close(){
-    stopAudio(); el.classList.remove("show"); isOpen = false;
+    stopAudio(); if (au){ try{ au.removeAttribute("src"); au.load(); }catch(e){} au = null; }
+    el.classList.remove("show"); isOpen = false;
     try{ localStorage.setItem("qc_intro1", "1"); }catch(e){}
     if (onClose){ const f = onClose; onClose = null; setTimeout(f, 300); }
   }
