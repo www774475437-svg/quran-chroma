@@ -710,6 +710,10 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 /* ملء الشاشة مثل يوتيوب: الفيديو العرضي يُدار على الهاتف ليملأ الشاشة */
 .fsBtn{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:10px;border:none;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .fsBtn svg{width:18px;height:18px}
+.alDot{position:absolute;right:46px;bottom:8px;width:34px;height:34px;border:none;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;z-index:3}
+.alDot i{width:13px;height:13px;border-radius:50%;background:#888;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px currentColor;color:#888}
+.alDot.g i{background:#3ee08f;color:#3ee08f}.alDot.y i{background:#f2c94c;color:#f2c94c}.alDot.r i{background:#ff5a5a;color:#ff5a5a}
+.alDot[hidden], body.fs .alDot{display:none !important}
 .fsClose,.fsPlay{display:none}
 body.fs{overflow:hidden}
 body.fs .canvasWrap{position:fixed !important;inset:0;z-index:9999;border-radius:0;border:none;background:#000;margin:0 !important;max-height:none !important}
@@ -765,7 +769,7 @@ html.light .tour .tourCard b{color:#8a6420}
 
 <div class="layout">
 <section class="stage">
-  <div class="canvasWrap"><canvas id="preview" width="960" height="540"></canvas><div class="sizeTag" id="sizeTag"></div><button type="button" class="fsBtn" id="fsBtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="fsClose" id="fsClose" aria-label="إغلاق">✕</button><button type="button" class="fsPlay" id="fsPlay" aria-label="تشغيل">▶</button></div>
+  <div class="canvasWrap"><canvas id="preview" width="960" height="540"></canvas><div class="sizeTag" id="sizeTag"></div><button type="button" class="alDot" id="alDot" hidden aria-label="حالة التقسيم"><i></i></button><button type="button" class="fsBtn" id="fsBtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="fsClose" id="fsClose" aria-label="إغلاق">✕</button><button type="button" class="fsPlay" id="fsPlay" aria-label="تشغيل">▶</button></div>
   <button class="pvToggle" id="pvToggle" aria-label="تصغير المعاينة">⌃ إخفاء المعاينة</button>
   <div class="controls">
     <button class="skipBtn" id="back5" aria-label="رجوع ٥ ثوانٍ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 14.5A8 8 0 1 0 6.3 6.6"/><path d="M3.4 3.6v4.6h4.6"/><text x="12" y="15.4" text-anchor="middle" font-size="7.4" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">5</text></svg></button>
@@ -1946,6 +1950,7 @@ async function prepare(){
     let base = null;
     if (S.audioMode==="reciter" && S.pubSource!=="chroma"){ base = items; await attachAlign(base); items = splitAll(base, plan[0].buffer); }
     project = {key, items, plan, total, base};
+    setTimeout(alDotPaint, 0);
     layoutCache.clear();
     setStatus("جاهز ✓ — "+items.length+" مقطع، المدة "+fmt(total)+contNote, "ok");
     updateTime(0);
@@ -3059,10 +3064,43 @@ async function loadAlignAI(ed, surah){
   }
   alAiCache.set(k, d); return d;
 }
+const ALQ = {trAI:false, tfAI:false};
+/* نقطة حالة التقسيم بجانب زر ملء الشاشة: خضراء = كل الآيات مقسّمة بالذكاء الاصطناعي، صفراء = بعضها بالتقدير، حمراء = بلا تقسيم أو خطأ */
+function alDotState(){
+  const base = project && project.base ? project.base.filter(x=>x.kind==="ayah") : null;
+  if (!base || !base.length) return null;
+  const ai = base.filter(x=>x.alq==="ai"), old = base.filter(x=>x.alq==="old"), est = base.filter(x=>x.alq==="est" || !x.alq);
+  const nums = a=>a.map(x=>x.num).slice(0, 12).join("، ") + (a.length>12 ? "…" : "");
+  if (!est.length && !old.length) return {c:"g", t:"تقسيم ذكي بالذكاء الاصطناعي (AI) ✓", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي: كل عبارة من الآية معها ما يقابلها من التفسير والترجمة بجمل كاملة."};
+  if (!ai.length && !old.length) return {c:"r", t:"بلا تقسيم ذكي", d:"هذه الآيات لم تُقسَّم بالذكاء الاصطناعي بعد، أو تعذّر تحميل تقسيمها (تأكد من الإنترنت). الآن يوزَّع التفسير والترجمة على العبارات بالتقدير."
+    + ((!ALQ.trAI && S.trans && S.trans!=="en.sahih") || (!ALQ.tfAI && S.tafsir && S.tafsir!=="ar.muyassar") ? " ملاحظة: التقسيم الذكي متاح الآن للتفسير الميسّر والترجمة الإنجليزية (صحيح إنترناشونال)." : "")};
+  return {c:"y", t:"تقسيم ذكي ناقص", d:"مقسّمة بالذكاء الاصطناعي: "+ai.length+" من "+base.length+"."
+    + (old.length ? " بالجدول الآلي القديم: الآيات "+nums(old)+"." : "")
+    + (est.length ? " بالتقدير فقط: الآيات "+nums(est)+"." : "") + " ستُكمَّل وحدها حين ينتهي تقسيمها، وتصلك مع التحديث."};
+}
+function alDotPaint(){
+  const el = $("alDot"); if (!el) return;
+  const st = alDotState();
+  el.hidden = !st; if (!st) return;
+  el.className = "alDot " + st.c; el.setAttribute("aria-label", st.t);
+}
 let attachAlign = async function(items){
   const [aiT, aiR, old] = await Promise.all([loadAlignAI(S.tafsir, S.surah), loadAlignAI(S.trans, S.surah), (S.tafsir==="ar.muyassar" || S.trans==="en.sahih") ? loadAlign(S.surah) : null]);
+  ALQ.trAI = !!aiR; ALQ.tfAI = !!aiT;
   for (const it of items){
-    if (it.kind!=="ayah" || it.al) continue;
+    if (it.kind!=="ayah") continue;
+    if (!it.alq){
+      // جودة تقسيم التفسير والترجمة لهذه الآية: ai = بالذكاء الاصطناعي، old = الجدول الآلي القديم، est = بالتقدير فقط
+      const n0 = realCount(wordsOf(it.verse)), q = [];
+      if (n0 >= 2){
+        const nR = wordsOf(it.trans).length, nT = wordsOf(it.tafsir).length;
+        const o0 = old && old[it.num] && old[it.num].length===2+2*(n0-1) ? old[it.num] : null;
+        if (nR){ const x = aiR && aiR[it.num]; q.push(x && x.length===n0 && x[0]===nR ? "ai" : (o0 && S.trans==="en.sahih" && o0[0]===nR) ? "old" : "est"); }
+        if (nT){ const y = aiT && aiT[it.num]; q.push(y && y.length===n0 && y[0]===nT ? "ai" : (o0 && S.tafsir==="ar.muyassar" && o0[1]===nT) ? "old" : "est"); }
+      }
+      it.alq = q.includes("est") ? "est" : q.includes("old") ? "old" : "ai";
+    }
+    if (it.al) continue;
     const n = realCount(wordsOf(it.verse)); if (n<2) continue;
     const al = {m:-1, t:-1, br:[], bt:[]};
     const o = old && old[it.num] && old[it.num].length===2+2*(n-1) ? old[it.num] : null;
@@ -3757,6 +3795,7 @@ function tipOf(el){
   if (d.t && TIPS.t[d.t]) return TIPS.t[d.t];
   if (d.p && TIPS.p[d.p]) return TIPS.p[d.p];
   if (d.g && TIPS.g[d.g]) return TIPS.g[d.g];
+  if (el.id==="alDot"){ const st = alDotState(); return st ? [st.t, st.d] : null; }
   if (el.id && TIPS.id[el.id]) return TIPS.id[el.id];
   const t = (el.getAttribute("aria-label") || el.title || el.textContent || "").trim().replace(/\s+/g, " ");
   return t && t.length < 60 ? [t, ""] : null;
@@ -3853,6 +3892,20 @@ window.qcAction = function(a){
   const open = ()=>{ document.body.classList.add("fs"); fit(); show(); try{ navigator.vibrate && navigator.vibrate(5); }catch(e){} };
   const close = ()=>{ document.body.classList.remove("fs", "fsHide"); pv.style.width = pv.style.height = pv.style.transform = ""; };
   $("fsBtn").addEventListener("click", e=>{ e.stopPropagation(); open(); });
+  $("alDot").addEventListener("click", e=>{
+    e.stopPropagation();
+    const el = $("alDot"), st = alDotState(); if (!st) return;
+    document.querySelectorAll(".tipBub.dot").forEach(b=>b.remove());
+    const bub = document.createElement("div"); bub.className = "tipBub dot";
+    bub.innerHTML = "<b>"+escH(st.t)+"</b>"+escH(st.d);
+    document.body.appendChild(bub);
+    const r = el.getBoundingClientRect(), bw = bub.offsetWidth, bh = bub.offsetHeight;
+    let top = r.top - bh - 10; if (top < 8) top = r.bottom + 10;
+    bub.style.top = top + "px"; bub.style.left = clamp(r.left + r.width/2 - bw/2, 8, window.innerWidth - bw - 8) + "px";
+    requestAnimationFrame(()=> bub.classList.add("show"));
+    const off = ()=>{ bub.classList.remove("show"); setTimeout(()=>bub.remove(), 200); document.removeEventListener("pointerdown", off, true); };
+    setTimeout(()=> document.addEventListener("pointerdown", off, true), 50); setTimeout(off, 6000);
+  });
   $("fsClose").addEventListener("click", e=>{ e.stopPropagation(); close(); });
   $("fsPlay").addEventListener("click", async e=>{ e.stopPropagation(); await togglePlay(); show(); });
   wrap.addEventListener("click", ()=>{ if (document.body.classList.contains("fs")) show(); });
