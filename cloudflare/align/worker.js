@@ -108,10 +108,13 @@ async function runOnce(env) {
       q = await (await fetch(`${SITE}/quran/${s}.json`)).json();
       outs = {};
       for (const ed of EDITIONS) outs[ed] = await loadOut(env, ed, s);
+      // الآيات التي فشلت مطابقتها مرتين تُترك (يقدّرها التطبيق بالطول)، حتى لا تُعاد كل دقيقة فتستهلك حدّ اليوم
+      st.fails = st.fails || {};
+      const F = st.fails[s] || {};
       todo = [];
       q.forEach((v, i) => {
         const n = appWords(v).length;
-        if (n >= 2 && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
+        if (n >= 2 && (F[i + 1] || 0) < 2 && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
       });
       if (todo.length || hop >= 5) break;
       st.idx++;
@@ -166,15 +169,19 @@ async function runOnce(env) {
         for (const v of r.res?.verses || []) {
           if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
         }
+        const F = (st.fails[s] = st.fails[s] || {});
         for (const [a, W, T] of batch) {
           const g = got[a] || {};
+          let ok = true;
           for (const ed of EDITIONS) {
+            if (String(a) in outs[ed]) continue;
             const c = clean(g[ed], W.length, T[ed].length);
             if (c) {
               outs[ed][String(a)] = [T[ed].length, ...c];
               st.done++;
-            }
+            } else ok = false;
           }
+          if (!ok) F[a] = (F[a] || 0) + 1;
         }
         msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
       }
