@@ -7,7 +7,9 @@
 //   GET /align-ai/<الإصدار>/<س>.json → النتيجة (يقرؤها التطبيق والموقع)
 
 const SITE = 'https://chromaquran.com';
-const EDITIONS = ['ar.muyassar', 'en.sahih'];
+// المراحل: الميسر والإنجليزية أولاً، ثم بالطريقة نفسها كلها: الأردية والإندونيسية والفرنسية
+const STAGES = [['ar.muyassar', 'en.sahih'], ['ur.jalandhry', 'id.indonesian', 'fr.hamidullah']];
+let EDITIONS = STAGES[0];
 // كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
 // Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
 const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-flash-latest'];
@@ -139,13 +141,16 @@ async function runOnce(env) {
   const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10); // يوم كاليفورنيا (يتجدد فيه حدّ Gemini)
   if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
+  st.stage = st.stage || 0;
   if (st.idx >= ORDER.length) {
     if (st.phase4) return 'all done';
-    if (st.phase3) { st.phase4 = true; st.fails3 = {}; }
+    if (st.phase3 && st.stage + 1 < STAGES.length) { st.stage++; st.phase2 = false; st.phase3 = false; st.fails = {}; st.fails3 = {}; } // لغات أخرى بالخطوات نفسها
+    else if (st.phase3) { st.phase4 = true; st.fails3 = {}; }
     else if (st.phase2) { st.phase3 = true; st.fails3 = {}; }
     else st.phase2 = true;
     st.idx = 0; st.model = 0;
   }
+  EDITIONS = st.phase4 ? STAGES.flat() : STAGES[st.stage]; // المراجعة الأخيرة بأقوى نموذج على كل اللغات
   const LIST = st.phase4 ? BEST : st.phase3 ? STRONG : MODELS; // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) بالنموذج نفسه ذي الحد الكبير حتى لا تبقى آية
   st.lockUntil = now + 55000;
   await putJSON(env, 'align-ai/state.json', st);
@@ -276,7 +281,7 @@ export default {
       const st = (await getJSON(env, 'align-ai/state.json')) || {};
       const s = ORDER[st.idx || 0];
       return new Response(
-        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase4 ? 4 : st.phase3 ? 3 : st.phase2 ? 2 : 1, model: (st.phase4 ? BEST : st.phase3 ? STRONG : MODELS)[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
+        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase4 ? 4 : st.phase3 ? 3 : st.phase2 ? 2 : 1, editions: st.phase4 ? STAGES.flat() : STAGES[st.stage || 0], model: (st.phase4 ? BEST : st.phase3 ? STRONG : MODELS)[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
         { headers: CORS },
       );
     }
