@@ -11,6 +11,11 @@ const EDITIONS = ['ar.muyassar', 'en.sahih'];
 // كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
 // Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
 const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-flash-latest'];
+// الدورة 3: كل ما قسّمه Gemma (الأصفر) يعيده Gemini.  الدورة 4: مراجعة المصحف كله من أوله إلى آخره بأقوى نموذج.
+// (إعادة النموذج نفسه تعطي الجواب نفسه، فالمراجعة الحقيقية بنموذج أقوى؛ حدّه المجاني 20 في اليوم، ويسرع وحده إن فُعّل الدفع)
+const STRONG = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
+const BEST = ['gemini-flash-latest'];
+const isWeak = (m) => m.startsWith('gemma');
 // يبدأ بما بقي (9–77) ثم يمرّ على البقية ليكمل أي آية فاتت
 const ORDER = [...Array.from({ length: 69 }, (_, i) => 9 + i), ...Array.from({ length: 8 }, (_, i) => 1 + i), ...Array.from({ length: 37 }, (_, i) => 78 + i)];
 const BATCHES_PER_RUN = 3;
@@ -134,7 +139,14 @@ async function runOnce(env) {
   const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10); // يوم كاليفورنيا (يتجدد فيه حدّ Gemini)
   if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
-  if (st.idx >= ORDER.length) { if (st.phase2) return 'all done'; st.phase2 = true; st.idx = 0; } // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) بالنموذج نفسه ذي الحد الكبير حتى لا تبقى آية
+  if (st.idx >= ORDER.length) {
+    if (st.phase4) return 'all done';
+    if (st.phase3) { st.phase4 = true; st.fails3 = {}; }
+    else if (st.phase2) { st.phase3 = true; st.fails3 = {}; }
+    else st.phase2 = true;
+    st.idx = 0; st.model = 0;
+  }
+  const LIST = st.phase4 ? BEST : st.phase3 ? STRONG : MODELS; // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) بالنموذج نفسه ذي الحد الكبير حتى لا تبقى آية
   st.lockUntil = now + 55000;
   await putJSON(env, 'align-ai/state.json', st);
 
@@ -153,7 +165,12 @@ async function runOnce(env) {
       todo = [];
       q.forEach((v, i) => {
         const n = appWords(v).length;
-        if (n >= 2 && (F[i + 1] || 0) < (st.phase2 ? 10 : 2) && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
+        if (n < 2) return;
+        if (st.phase3) {
+          const F3 = (st.fails3 || {})[s] || {};
+          const need = (ed) => st.phase4 ? !(outs[ed]._rev || []).includes(i + 1) : (outs[ed]._weak || []).includes(i + 1);
+          if ((F3[i + 1] || 0) < 3 && EDITIONS.some(need)) todo.push(i + 1);
+        } else if ((F[i + 1] || 0) < (st.phase2 ? 10 : 2) && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
       });
       if (todo.length || hop >= 5) break;
       st.idx++;
@@ -189,16 +206,16 @@ async function runOnce(env) {
           words += W.length + EDITIONS.reduce((x, ed) => x + T[ed].length, 0);
           i++;
         }
-        const r = await ask(env, batch, MODELS[st.model] || MODELS[0]);
-        if (r.busy) { msg = 'busy ' + MODELS[st.model]; break; }
+        const r = await ask(env, batch, LIST[st.model] || LIST[0]);
+        if (r.busy) { msg = 'busy ' + LIST[st.model]; break; }
         if (r.limit) {
-          if (st.model + 1 < MODELS.length) {
+          if (st.model + 1 < LIST.length) {
             st.model++;
           } else {
             st.model = 0;
             st.pausedUntil = Date.now() + 60 * 60 * 1000; // حدّ اليوم: نعيد المحاولة بعد ساعة
           }
-          msg = 'limit → ' + (MODELS[st.model] || MODELS[0]);
+          msg = 'limit → ' + (LIST[st.model] || LIST[0]);
           break;
         }
         if (r.error) {
@@ -209,16 +226,24 @@ async function runOnce(env) {
         for (const v of r.res?.verses || []) {
           if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
         }
-        const F = (st.fails[s] = st.fails[s] || {});
+        const model = LIST[st.model] || LIST[0];
+        st.fails3 = st.fails3 || {};
+        const F = st.phase3 ? (st.fails3[s] = st.fails3[s] || {}) : (st.fails[s] = st.fails[s] || {});
         for (const [a, W, T] of batch) {
           const g = got[a] || {};
           let ok = true;
           for (const ed of EDITIONS) {
-            if (String(a) in outs[ed]) continue;
+            const O = outs[ed];
+            if (st.phase4 ? (O._rev || []).includes(a) : st.phase3 ? !(O._weak || []).includes(a) : String(a) in O) continue;
             const c = clean(g[ed], W.length, T[ed].length);
             if (c) {
-              outs[ed][String(a)] = [T[ed].length, ...c];
-              st.done++;
+              if (!(String(a) in O)) st.done++;
+              O[String(a)] = [T[ed].length, ...c];
+              // ما قسّمه النموذج الأخف (Gemma) يُعلَّم «ضعيفاً» فيظهر في التطبيق بالأصفر حتى يراجعه الأقوى
+              const wk = new Set(O._weak || []);
+              if (isWeak(model)) wk.add(a); else wk.delete(a);
+              if (wk.size) O._weak = [...wk].sort((x, y) => x - y); else delete O._weak;
+              if (st.phase4) O._rev = [...new Set([...(O._rev || []), a])].sort((x, y) => x - y);
             } else ok = false;
           }
           if (!ok) F[a] = (F[a] || 0) + 1; else delete F[a];
@@ -226,7 +251,8 @@ async function runOnce(env) {
         msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
       }
       for (const ed of EDITIONS) {
-        const sorted = Object.fromEntries(Object.entries(outs[ed]).sort((x, y) => +x[0] - +y[0]));
+        const E = Object.entries(outs[ed]);
+        const sorted = Object.fromEntries([...E.filter(([k]) => /^\d+$/.test(k)).sort((x, y) => +x[0] - +y[0]), ...E.filter(([k]) => !/^\d+$/.test(k))]);
         await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
       }
     }
@@ -250,7 +276,7 @@ export default {
       const st = (await getJSON(env, 'align-ai/state.json')) || {};
       const s = ORDER[st.idx || 0];
       return new Response(
-        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase2 ? 2 : 1, model: MODELS[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
+        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase4 ? 4 : st.phase3 ? 3 : st.phase2 ? 2 : 1, model: (st.phase4 ? BEST : st.phase3 ? STRONG : MODELS)[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
         { headers: CORS },
       );
     }
