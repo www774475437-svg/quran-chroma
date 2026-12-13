@@ -2098,6 +2098,14 @@ function drawFrame(ctx, W, H, t, items, total){
     const fd = 0.28;
     alpha = clamp(Math.min((t - showFrom)/fd, (showTo - t)/fd), 0, 1);
   }
+  // الترجمة والتفسير إذا بقيا نفس الجملة في القطعة التالية من الآية: يثبتان دون تلاشٍ حتى تنتقل الجملة
+  let aT = alpha, aR = alpha;
+  if (S.fade){
+    const fd = 0.28, pv0 = items[i-1], nx0 = items[i+1], fi = (t - showFrom)/fd, fo = (showTo - t)/fd;
+    const same = (o, k)=> !!(o && o.kind==="ayah" && it.kind==="ayah" && o.an===it.an && it[k] && o[k]===it[k]);
+    aT = clamp(Math.min(same(pv0, "tafsir") ? 1 : fi, same(nx0, "tafsir") ? 1 : fo), 0, 1);
+    aR = clamp(Math.min(same(pv0, "trans") ? 1 : fi, same(nx0, "trans") ? 1 : fo), 0, 1);
+  }
   const L = getLayout(ctx, it, W, H);
   const span = Math.max(0.01, showTo - it.start);
   const frac = clamp((t - it.start)/span, 0, 0.9999);
@@ -2165,13 +2173,13 @@ function drawFrame(ctx, W, H, t, items, total){
   if (tLines.length){
     y += gapV;
     ctx.font = L.tafsir.font; ctx.fillStyle = S.cTafsir; ctx.direction="rtl"; ctx.textAlign="center";
-    tLines.forEach((line, li)=> ctx.fillText(line, W/2, y + tLH*(li+0.5)));
+    ctx.globalAlpha = aT; tLines.forEach((line, li)=> ctx.fillText(line, W/2, y + tLH*(li+0.5)));
     y += tLines.length*tLH;
   }
   if (trLines.length){
     y += gapT;
     ctx.font = L.trans.font; ctx.fillStyle = S.cTrans; ctx.direction = L.transRtl?"rtl":"ltr"; ctx.textAlign="center";
-    trLines.forEach((line, li)=> ctx.fillText(line, W/2, y + trLH*(li+0.5)));
+    ctx.globalAlpha = aR; trLines.forEach((line, li)=> ctx.fillText(line, W/2, y + trLH*(li+0.5)));
   }
   ctx.restore();
 }
@@ -3115,6 +3123,29 @@ function shiftBounds(b, cuts, offs, len){
   for (let k=1;k<m;k++) out[k] = clamp(out[k], out[k-1] + (len>=m ? 1 : 0), len - (len>=m ? (m-k) : 0));
   return out;
 }
+/* الترجمة والتفسير جملاً واضحة: كل حدّ يلتصق بأقرب نهاية جملة أو عبارة (بعد . ، , ؛ : ! ؟ ) ]) إن كانت قريبة،
+   وإذا لم يبقَ لقطعةٍ من الآية نصٌّ خاص بها تبقى جملةُ جارتها ثابتةً تحتها حتى تنتقل الآية إلى الجملة التالية.
+   فلا تُقطع جملة إنجليزية في وسط معناها، ولا تنتهي الآية إلا وقد انتهى نصّها. وما عدّله المستخدم بيده يبقى كما هو. */
+function clauseSnap(b, words, nudges, cuts){
+  const len = words.length; if (len < 2 || S.clauseText === false) return b;
+  const safe = [0]; for (let j=0;j<len-1;j++) if (/[.,،;؛:!?؟]["”»')\]]?$/.test(words[j])) safe.push(j+1); safe.push(len);
+  const out = b.slice();
+  for (let k=1;k<b.length-1;k++){
+    if (nudges && cuts[k-1] && nudges[cuts[k-1].i]) continue;
+    let best = b[k], bd = 1e9; for (const x of safe){ const d = Math.abs(x - b[k]); if (d < bd){ bd = d; best = x; } }
+    if (bd <= Math.max(3, Math.round(len*0.12))) out[k] = best;
+  }
+  for (let k=1;k<out.length;k++) out[k] = Math.max(out[k], out[k-1]);
+  out[out.length-1] = len;
+  return out;
+}
+function clauseText(words, b, k){
+  const m = b.length - 1, seg = j => words.slice(b[j], b[j+1]).join(" ");
+  if (b[k] < b[k+1]) return seg(k);
+  for (let j=k+1;j<m;j++) if (b[j] < b[j+1]) return seg(j);
+  for (let j=k-1;j>=0;j--) if (b[j] < b[j+1]) return seg(j);
+  return "";
+}
 function piecesOf(it, W, n, cuts, ov){
   if (!cuts.length) return [Object.assign({}, it, {an:it.num, w0:0, w1:n, wtOk:!!it.wt})];
   const m = cuts.length+1, bi = [0, ...cuts.map(c=>c.i+1), n], ts = [it.start, ...cuts.map(c=>c.t), it.end];
@@ -3127,10 +3158,11 @@ function piecesOf(it, W, n, cuts, ov){
   const bt0 = (al && al.t===T.length && T.length) ? fromAl(al.bt, T.length) : textBounds(T, fr);
   const br0 = (al && al.m===R.length && R.length) ? fromAl(al.br, R.length) : textBounds(R, fr);
   const bt = shiftBounds(bt0, cuts, ov && ov.tf, T.length), br = shiftBounds(br0, cuts, ov && ov.tr, R.length);
+  const bts = clauseSnap(bt, T, ov && ov.tf, cuts), brs = clauseSnap(br, R, ov && ov.tr, cuts);
   const out = [];
   for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
     verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
-    tafsir:T.slice(bt[k], bt[k+1]).join(" "), trans:R.slice(br[k], br[k+1]).join(" "),
+    tafsir:clauseText(T, bts, k), trans:clauseText(R, brs, k),
     start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt, wtw:it.wt});
   return out;
 }
