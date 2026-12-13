@@ -8,7 +8,9 @@
 
 const SITE = 'https://chromaquran.com';
 const EDITIONS = ['ar.muyassar', 'en.sahih'];
-const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+// كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
+// Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
+const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-flash-latest'];
 // يبدأ بما بقي (9–77) ثم يمرّ على البقية ليكمل أي آية فاتت
 const ORDER = [...Array.from({ length: 69 }, (_, i) => 9 + i), ...Array.from({ length: 8 }, (_, i) => 1 + i), ...Array.from({ length: 37 }, (_, i) => 78 + i)];
 const BATCHES_PER_RUN = 3;
@@ -99,10 +101,22 @@ async function ask(env, batch, model) {
     delete body.generationConfig.thinkingConfig;
     r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   }
-  if (r.status === 429) return { limit: true };
+  if (r.status === 400) {
+    delete body.generationConfig.responseMimeType; // بعض نماذج Gemma لا تقبل وضع JSON
+    r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  }
+  if (r.status === 429) {
+    const t = await r.text();
+    return /PerDay|per day|daily/i.test(t) ? { limit: true } : { busy: true }; // حدّ اليوم أم حدّ الدقيقة فقط
+  }
+  if (r.status === 404) return { limit: true, missing: true }; // النموذج غير متاح: ننتقل إلى التالي
   if (!r.ok) return { error: 'gemini ' + r.status };
   const j = await r.json();
-  const txt = (j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+  let txt = (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+  const fb = txt.indexOf('{'), ab = txt.indexOf('[');
+  const st0 = fb < 0 ? ab : ab < 0 ? fb : Math.min(fb, ab);
+  if (st0 > 0) txt = txt.slice(st0);
+  txt = txt.replace(/```\s*$/, '').trim();
   try {
     let res = JSON.parse(txt);
     if (Array.isArray(res)) res = { verses: res };
@@ -117,6 +131,8 @@ async function runOnce(env) {
   const st = (await getJSON(env, 'align-ai/state.json')) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0 };
   const now = Date.now();
   if (!st.v2) { st.v2 = true; st.fails = {}; st.idx = 0; st.phase2 = false; } // الطريقة الجديدة: تبدأ من جديد على كل آية ناقصة
+  const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10); // يوم كاليفورنيا (يتجدد فيه حدّ Gemini)
+  if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
   if (st.idx >= ORDER.length) { if (st.phase2) return 'all done'; st.phase2 = true; st.idx = 0; } // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) بالنموذج نفسه ذي الحد الكبير حتى لا تبقى آية
   st.lockUntil = now + 55000;
@@ -174,6 +190,7 @@ async function runOnce(env) {
           i++;
         }
         const r = await ask(env, batch, MODELS[st.model] || MODELS[0]);
+        if (r.busy) { msg = 'busy ' + MODELS[st.model]; break; }
         if (r.limit) {
           if (st.model + 1 < MODELS.length) {
             st.model++;
@@ -181,7 +198,7 @@ async function runOnce(env) {
             st.model = 0;
             st.pausedUntil = Date.now() + 60 * 60 * 1000; // حدّ اليوم: نعيد المحاولة بعد ساعة
           }
-          msg = 'limit';
+          msg = 'limit → ' + (MODELS[st.model] || MODELS[0]);
           break;
         }
         if (r.error) {
@@ -233,7 +250,7 @@ export default {
       const st = (await getJSON(env, 'align-ai/state.json')) || {};
       const s = ORDER[st.idx || 0];
       return new Response(
-        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase2 ? 2 : 1, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
+        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase2 ? 2 : 1, model: MODELS[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
         { headers: CORS },
       );
     }
