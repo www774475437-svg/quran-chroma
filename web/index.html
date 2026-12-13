@@ -707,6 +707,18 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 .bgPresets img{width:100%;aspect-ratio:1;border-radius:14px;border:2px solid transparent;object-fit:cover;display:block}
 .bgPresets button.on{color:var(--accent)}
 .bgPresets button.on img{border-color:var(--accent)}
+/* ملء الشاشة مثل يوتيوب: الفيديو العرضي يُدار على الهاتف ليملأ الشاشة */
+.fsBtn{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:10px;border:none;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;z-index:3;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fsBtn svg{width:18px;height:18px}
+.fsClose,.fsPlay{display:none}
+body.fs{overflow:hidden}
+body.fs .canvasWrap{position:fixed !important;inset:0;z-index:9999;border-radius:0;border:none;background:#000;margin:0 !important;max-height:none !important}
+body.fs #preview{max-width:none !important;max-height:none !important;border-radius:0}
+body.fs .fsBtn, body.fs .sizeTag{display:none !important}
+body.fs .edStrip, body.fs .edSheet, body.fs #tabs, body.fs .rgSheet, body.fs #rgSheet{display:none !important}
+body.fs .fsClose{display:grid;place-items:center;position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:14px;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:18px;z-index:10000;cursor:pointer;transition:opacity .25s}
+body.fs .fsPlay{display:grid;place-items:center;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:58px;height:58px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:22px;z-index:10000;cursor:pointer;transition:opacity .25s}
+body.fs.fsHide .fsClose, body.fs.fsHide .fsPlay{opacity:0;pointer-events:none}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -726,7 +738,7 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 
 <div class="layout">
 <section class="stage">
-  <div class="canvasWrap"><canvas id="preview" width="960" height="540"></canvas><div class="sizeTag" id="sizeTag"></div></div>
+  <div class="canvasWrap"><canvas id="preview" width="960" height="540"></canvas><div class="sizeTag" id="sizeTag"></div><button type="button" class="fsBtn" id="fsBtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="fsClose" id="fsClose" aria-label="إغلاق">✕</button><button type="button" class="fsPlay" id="fsPlay" aria-label="تشغيل">▶</button></div>
   <button class="pvToggle" id="pvToggle" aria-label="تصغير المعاينة">⌃ إخفاء المعاينة</button>
   <div class="controls">
     <button class="skipBtn" id="back5" aria-label="رجوع ٥ ثوانٍ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 14.5A8 8 0 1 0 6.3 6.6"/><path d="M3.4 3.6v4.6h4.6"/><text x="12" y="15.4" text-anchor="middle" font-size="7.4" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">5</text></svg></button>
@@ -2213,8 +2225,8 @@ async function togglePlay(){
       const t = playing.from + (ctx.currentTime - playing.when);
       if (t >= pr.total){ seekPos = 0; stopPreview(); return; }
       mediaSync(Math.max(0,t));
-      drawFrame(pctx, pv.width, pv.height, Math.max(0,t), pr.items, pr.total);
-      updateTime(Math.max(0,t));
+      const nowF = performance.now();
+      if (!playing.lastF || nowF - playing.lastF >= 29 || exporting){ playing.lastF = nowF; drawFrame(pctx, pv.width, pv.height, Math.max(0,t), pr.items, pr.total); updateTime(Math.max(0,t)); }
       playing.raf = requestAnimationFrame(loop);
     };
     loop();
@@ -3659,6 +3671,40 @@ $("bgImageFile").addEventListener("change", e=>{
 function clearBg(){ setTimeout(updateMakeMode, 0); if (bgMedia){ try{ bgMedia.el.pause && bgMedia.el.pause(); }catch(e){} try{ URL.revokeObjectURL(bgMedia.url); }catch(e){} } bgMedia = null; $("preview").classList.remove("drag"); }
 $("bgRemove").addEventListener("click", ()=>{ clearBg(); $("bgInfo").textContent = "صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط."; refreshStill(); });
 
+/* اختصارات أيقونة التطبيق (الضغط المطوّل على الأيقونة في الآيفون) */
+window.qcAction = function(a){
+  try{
+    if (document.body.classList.contains("fs")) $("fsClose").click();
+    if (a==="publish"){ showTab("p-publish"); return; }
+    if (a==="reels"){ showTab("p-reels"); return; }
+    showTab("p-ayat");
+    if (a==="search"){ setTimeout(()=>{ ED.open("ayat"); setTimeout(()=>{ const i = $("ayahSearch"); if (i){ i.focus(); i.scrollIntoView({block:"center"}); } }, 250); }, 120); }
+    if (a==="verses"){ setTimeout(()=>{ try{ RG.open(); }catch(e){} }, 150); }
+  }catch(e){}
+};
+
+/* ---------------- ملء الشاشة (مثل يوتيوب) ---------------- */
+{
+  let hideT = 0;
+  const wrap = document.querySelector(".canvasWrap");
+  const fit = ()=>{
+    if (!document.body.classList.contains("fs")) return;
+    const vw = window.innerWidth, vh = window.innerHeight, a = pv.width / pv.height, rot = a > 1.05 && vh > vw;
+    const w = rot ? Math.min(vh, vw*a) : Math.min(vw, vh*a), h = w / a;
+    pv.style.width = w + "px"; pv.style.height = h + "px"; pv.style.transform = rot ? "rotate(90deg)" : "";
+  };
+  const show = ()=>{ document.body.classList.remove("fsHide"); clearTimeout(hideT); hideT = setTimeout(()=>{ if (playing) document.body.classList.add("fsHide"); }, 2500); $("fsPlay").textContent = playing ? "❚❚" : "▶"; };
+  const open = ()=>{ document.body.classList.add("fs"); fit(); show(); try{ navigator.vibrate && navigator.vibrate(5); }catch(e){} };
+  const close = ()=>{ document.body.classList.remove("fs", "fsHide"); pv.style.width = pv.style.height = pv.style.transform = ""; };
+  $("fsBtn").addEventListener("click", e=>{ e.stopPropagation(); open(); });
+  $("fsClose").addEventListener("click", e=>{ e.stopPropagation(); close(); });
+  $("fsPlay").addEventListener("click", async e=>{ e.stopPropagation(); await togglePlay(); show(); });
+  wrap.addEventListener("click", ()=>{ if (document.body.classList.contains("fs")) show(); });
+  window.addEventListener("resize", fit);
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && document.body.classList.contains("fs")) close(); });
+  const _tp = $("playBtn"); new MutationObserver(()=>{ if (document.body.classList.contains("fs")) $("fsPlay").textContent = playing ? "❚❚" : "▶"; }).observe(_tp, {childList:true, characterData:true, subtree:true});
+}
+
 /* ---------------- خلفيات جاهزة (تُرسم داخل التطبيق، بلا صور من الإنترنت) ---------------- */
 function bgRand(seed){ let x = seed>>>0; return ()=>{ x = (x*1664525 + 1013904223)>>>0; return x/4294967296; }; }
 function bgDots(g, W, H, n, seed, col, maxR){ const r = bgRand(seed); g.fillStyle = col; for (let i=0;i<n;i++){ const a = r(); g.globalAlpha = 0.25 + r()*0.75; g.beginPath(); g.arc(r()*W, r()*H, (0.4 + a*a*maxR), 0, Math.PI*2); g.fill(); } g.globalAlpha = 1; }
@@ -4552,8 +4598,14 @@ function cxStops(){
   }
   CX.stops = out; CX.stopsKey = pr.key; return out;
 }
+const CX_FIT = new Map();
 function cxFit(g, text, maxW){
   if (!text || maxW < 14) return "";
+  const fk = g.font + "|" + Math.round(maxW/3) + "|" + text;
+  const hit = CX_FIT.get(fk); if (hit !== undefined) return hit;
+  const res = cxFit0(g, text, maxW); if (CX_FIT.size > 4000) CX_FIT.clear(); CX_FIT.set(fk, res); return res;
+}
+function cxFit0(g, text, maxW){
   if (g.measureText(text).width <= maxW) return text;
   const W = text.split(/\s+/); let lo = 0, hi = W.length;
   while (lo < hi){ const mid = (lo+hi+1)>>1; if (g.measureText(W.slice(0, mid).join(" ")+" …").width <= maxW) lo = mid; else hi = mid-1; }
@@ -4647,7 +4699,7 @@ function cxDraw(){
     if (xe - xs > 26){ g.font = "700 9.5px system-ui, sans-serif"; g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("وقف", mx, L.yW + L.hw/2); }
   }
   // الفواصل بين عبارات الآية الواحدة: مقبض أبيض يُسحب
-  CX.handles = [];
+  CX.handles = []; CX.origs = [];
   for (let k=0;k<items.length-1;k++){
     const it = items[k], nx = items[k+1];
     if (it.kind!=="ayah" || nx.kind!=="ayah" || nx.an!==it.an) continue;
@@ -4659,7 +4711,17 @@ function cxDraw(){
     g.fillStyle = isSel ? C.sel : C.cut; cxRR(g, x - 7, gy, 14, 30, 7); g.fill();
     g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 1; g.stroke();
     g.fillStyle = isSel ? "#1d1408" : "rgba(0,0,0,.45)"; g.fillRect(x - 2.5, gy + 9, 1.2, 12); g.fillRect(x + 1.3, gy + 9, 1.2, 12);
-    if (manual){ g.fillStyle = C.sel; g.beginPath(); g.arc(x, L.top - 4, 3, 0, Math.PI*2); g.fill(); }
+    if (manual){
+      // المكان الأصلي (التلقائي) للفاصل: خط أحمر متقطع، ودائرة حمراء ↺ تعيده إليه بضغطة
+      const xo = cxX(it.end - (+ov.n[i]), c);
+      if (Math.abs(xo - x) > 1.5){
+        g.save(); g.strokeStyle = "#ff3b30"; g.lineWidth = 1.6; g.setLineDash([4, 3]);
+        g.beginPath(); g.moveTo(xo, L.top - 2); g.lineTo(xo, L.yW + L.hw + 2); g.stroke(); g.restore();
+        g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(xo, L.top - 2, 8, 0, Math.PI*2); g.fill();
+        g.fillStyle = "#fff"; g.font = "700 11px system-ui, sans-serif"; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("↺", xo, L.top - 1.5);
+        CX.origs.push({x:xo, an:it.an, i});
+      }
+    }
     CX.handles.push({x, an:it.an, i, k});
   }
   // خط التشغيل في الوسط
@@ -4705,7 +4767,15 @@ cxCv.addEventListener("pointerdown", e=>{
   if (CX.ptrs.size === 2){ const [a, b] = [...CX.ptrs.values()]; CX.pinch = {d:Math.max(24, Math.hypot(a.x-b.x, a.y-b.y)), pps:CX.pps}; CX.drag = null; return; }
   if (!project) return;
   const r = cxCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const o = (CX.origs || []).find(q=>Math.abs(q.x - x) <= 14 && y <= 30);
+  if (o){ CX.drag = {mode:"orig", o, x0:e.clientX, moved:false}; return; }
   const h = cxHit(x, y);
+  const hSel = h && CX.sel && CX.sel.type==="cut" && CX.sel.an===h.an && CX.sel.i===h.i;
+  if (h && !hSel){
+    // فاصل غير محدَّد: اللمسة تحدّده فقط (والسحب يحرّك الخط الزمني كالعادة)، فلا يتغير شيء بلمسة خاطئة
+    CX.drag = {mode:"pan", x0:e.clientX, y0:e.clientY, tv0:CX.tView, moved:false, lx:e.clientX, lt:performance.now(), v:0, rx:x, ry:y, selCut:h};
+    return;
+  }
   if (h){
     const it = project.items[h.k], nx = project.items[h.k+1];
     if (playing) stopPreview();
@@ -4724,7 +4794,7 @@ cxCv.addEventListener("pointermove", e=>{
   }
   const d = CX.drag; if (!d || !project) return;
   if (d.mode==="cut"){
-    const dx = e.clientX - d.x0; if (Math.abs(dx) > 2) d.moved = true; if (!d.moved) return;
+    const dx = e.clientX - d.x0; if (Math.abs(dx) > 5) d.moved = true; if (!d.moved) return;
     let t = clamp(d.t0 - dx/CX.pps, d.min, d.max), snapped = null;
     const base = cutBaseOf(d.an);
     if (base){
@@ -4746,6 +4816,13 @@ function cxUp(e){
   CX.ptrs.delete(e.pointerId);
   if (CX.pinch){ if (CX.ptrs.size < 2){ CX.pinch = null; CX.drag = null; } return; }
   const d = CX.drag; CX.drag = null; if (!d || !project) return;
+  if (d.mode==="orig"){ if (Math.abs(e.clientX - d.x0) < 10) cxResetCut(d.o.an, d.o.i); return; }
+  if (d.selCut && !d.moved){
+    if (playing) stopPreview();
+    CX.sel = {type:"cut", an:d.selCut.an, i:d.selCut.i}; CX.dirty = true; CX.actsKey = "";
+    try{ navigator.vibrate && navigator.vibrate(6); }catch(x){}
+    return;
+  }
   if (d.mode==="cut"){ if (d.moved && d.t!=null) cxCommitCut(d); else { seekPos = d.t0 + 0.03; CX.dirty = true; cxPreview(); } return; }
   if (!d.moved){ cxTap(d.rx, d.ry); return; }
   CX.vel = Math.abs(d.v) > 0.15 ? d.v : 0;
@@ -4768,6 +4845,13 @@ function cxTap(x, y){
   } else CX.sel = null;
   if (playing) stopPreview();
   cxSetView(t); CX.actsKey = "";
+}
+function cxResetCut(an, i){
+  const ov = CUTS[cutKey(an)]; if (!ov || !ov.n || ov.n[i]==null) return;
+  delete ov.n[i]; cutsChanged();
+  CX.sel = {type:"cut", an, i}; CX.dirty = true; CX.actsKey = "";
+  setTimeout(()=>{ const k = cxCutItem(CX.sel); if (k >= 0){ seekPos = project.items[k].end + 0.03; CX.tView = project.items[k].end; CX.dirty = true; renderStill(); } }, 0);
+  try{ navigator.vibrate && navigator.vibrate([6, 40, 6]); }catch(x){}
 }
 function cxCommitCut(d){
   const base = cutBaseOf(d.an); if (!base) return;
@@ -4801,7 +4885,8 @@ function cxPaintActs(force){
   else if (sel && sel.type==="cut" && cxCutItem(sel) >= 0){
     const k = cxCutItem(sel), it = pr.items[k], W = wordsOf(cutBaseOf(sel.an).verse), w = (W[sel.i]||"").replace(/[ۖ-ۛ]/g, "");
     key = "cut|"+sel.an+"|"+sel.i+"|"+it.end.toFixed(2)+"|"+pr.key;
-    hint = "اسحب الفاصل ليظهر النص في وقته — بعد «"+w+"»، الآية "+toAr(sel.an);
+    const ovm = CUTS[cutKey(sel.an)], mv = ovm && ovm.n && +ovm.n[sel.i];
+    hint = (mv ? "الخط الأحمر مكانه الأصلي، اضغط ↺ لإرجاعه — " : "الفاصل محدَّد: اسحبه الآن ليظهر النص في وقته — ") + "بعد «"+w+"»، الآية "+toAr(sel.an);
     html = B("listen", "▶ استمع") + P("كلمات العبارة", "w-", "w+") + (it.trans ? P("الترجمة", "tr-", "tr+") : "") + (it.tafsir && S.showTafsir ? P("التفسير", "tf-", "tf+") : "")
       + B("del", "حذف الفاصل", false, "dang") + B("reset", "↺ تلقائي") + P("التقريب", "z-", "z+");
   } else {
@@ -4810,7 +4895,7 @@ function cxPaintActs(force){
     const ok = !!(w && w.base && w.bi >= 0 && !w.has);
     key = "idle|"+(w && w.base ? w.base.num+"|"+w.bi+"|"+(w.has?1:0) : "-")+"|"+(sel ? sel.k : "")+"|"+pr.key;
     hint = !w || !w.base ? "حرّك الخط إلى داخل آية لتقسمها"
-      : (w.bi < 0 ? "آية من كلمة واحدة" : (w.has ? "هنا فاصل: اضغط المقبض الأبيض لتعديله" : "التقسيم بعد «"+w.W[w.bi].replace(/[ۖ-ۛ]/g, "")+"» — الآية "+toAr(w.base.num)));
+      : (w.bi < 0 ? "آية من كلمة واحدة" : (w.has ? "هنا فاصل: اضغطه مرة ليتحدد، ثم اسحبه" : "التقسيم بعد «"+w.W[w.bi].replace(/[ۖ-ۛ]/g, "")+"» — الآية "+toAr(w.base.num)));
     html = B("split", "✂ تقسيم عند الخط", !ok, "pri")
       + (w && w.base ? B("reset", "↺ تقسيم تلقائي للآية", !CUTS[cutKey(w.base.num)]) : "") + P("التقريب", "z-", "z+");
   }
@@ -4876,8 +4961,8 @@ function cxLoop(){
   if (playing && pr){ const t = tlNow(); if (Math.abs(t - CX.tView) > 0.0005){ CX.tView = t; CX.dirty = true; } CX.wasPlaying = true; }
   else if (!CX.drag && !CX.vel && Math.abs(seekPos - CX.tView) > 0.02){ CX.tView = seekPos; CX.dirty = true; }
   if (CX.wasPlaying && !playing){ CX.wasPlaying = false; CX.actsKey = ""; }
-  if (CX.dirty) cxDraw();
-  if (now - CX.actsT > 160 && !CX.drag){ CX.actsT = now; cxPaintActs(false); }
+  if (CX.dirty && (!playing || !CX.lastDraw || now - CX.lastDraw >= 31)){ CX.lastDraw = now; cxDraw(); }
+  if (now - CX.actsT > (playing ? 400 : 160) && !CX.drag){ CX.actsT = now; cxPaintActs(false); }
   if (now - CX.fitT > 700){ CX.fitT = now; cxLayout(); }
 }
 requestAnimationFrame(cxLoop);

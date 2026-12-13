@@ -20,10 +20,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.backgroundColor = bg
-        w.rootViewController = WebVC()
+        let vc = WebVC()
+        w.rootViewController = vc
         w.makeKeyAndVisible()
         window = w
+        if let item = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem { vc.runAction(item.type) ; return false }
         return true
+    }
+
+    /// الضغط المطوّل على أيقونة التطبيق: «ابحث عن آية»، «اختر الآيات»، «فيديو للنشر»، «المقاطع»
+    func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+        (window?.rootViewController as? WebVC)?.runAction(shortcutItem.type)
+        completionHandler(true)
     }
 }
 
@@ -137,7 +146,27 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         ])
     }
 
+    private var pendingAction: String?
+    private var pageReady = false
+
+    func runAction(_ type: String) {
+        let a = type.components(separatedBy: ".").last ?? ""
+        if pageReady { web.evaluateJavaScript("window.qcAction && qcAction('\(a)')", completionHandler: nil) }
+        else { pendingAction = a }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageReady = true
+        if let a = pendingAction {
+            pendingAction = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                self?.web.evaluateJavaScript("window.qcAction && qcAction('\(a)')", completionHandler: nil)
+            }
+        }
+    }
+
     @objc private func reload() {
+        pageReady = false
         errorBox.isHidden = true
         if usingLocal { installWeb(local: false) }
         web.isHidden = false

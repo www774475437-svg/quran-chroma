@@ -29,6 +29,19 @@ targets:
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIViewControllerBasedStatusBarAppearance: true
         NSPhotoLibraryAddUsageDescription: لحفظ الفيديو الذي تصنعه في الصور.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: com.abualathari.quranChroma.search
+            UIApplicationShortcutItemTitle: ابحث عن آية
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
+          - UIApplicationShortcutItemType: com.abualathari.quranChroma.verses
+            UIApplicationShortcutItemTitle: اختر الآيات
+            UIApplicationShortcutItemIconSymbolName: book
+          - UIApplicationShortcutItemType: com.abualathari.quranChroma.publish
+            UIApplicationShortcutItemTitle: فيديو للنشر بخلفية
+            UIApplicationShortcutItemIconSymbolName: photo.on.rectangle
+          - UIApplicationShortcutItemType: com.abualathari.quranChroma.reels
+            UIApplicationShortcutItemTitle: المقاطع
+            UIApplicationShortcutItemIconSymbolName: play.rectangle
         WKAppBoundDomains: [chromaquran.com, www.chromaquran.com]
     entitlements:
       path: QuranChroma/QuranChroma.entitlements
