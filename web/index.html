@@ -3936,7 +3936,8 @@ const TIPS = {
       col:["الألوان","ألوان الخلفية والآية والتفسير والترجمة."], size:["المقاس","عرضي ليوتيوب، أو طولي للريلز وحالات واتساب، أو مربع."],
       src:["المقطع","المقطع الذي تصنعه في التطبيق، أو فيديو كروما جاهز."], bg:["الخلفية","ضع صورة أو فيديو أو خلفية جاهزة خلف الآيات."], make:["التصدير","اصنع الفيديو واحفظه أو شاركه."] },
   p:{ "p-ayat":["القرآن","صفحة التصميم: الآيات والقارئ والخط الزمني."], "p-publish":["للنشر","فيديو جاهز للنشر بخلفية من اختيارك."], "p-reels":["المقاطع","مقاطع الناس المنشورة، ومقاطعك."], "p-settings":["الإعدادات","حسابك وإعدادات التطبيق والتواصل مع المطوّر."] },
-  id:{ playBtn:["تشغيل","يشغّل المعاينة أو يوقفها."], urUndo:["تراجع","يرجع آخر تعديل عملته."], urRedo:["إعادة","يعيد ما تراجعت عنه."], fsBtn:["ملء الشاشة","يكبّر الفيديو على الشاشة كلها، مثل يوتيوب."],
+  id:{ wtBadge:["توقيت دقيق لكل كلمة","هذا القارئ معروف عندنا وقتُ كل كلمة يقرؤها، فيقع التقسيم الذكي والقصّ عند بداية الكلمة تماماً، وتتلوّن الكلمة المقروءة في وقتها. أما القرّاء الآخرون فيُقدَّر موضع كلماتهم من وقفاتهم، فيكون أقل دقة."],
+    playBtn:["تشغيل","يشغّل المعاينة أو يوقفها."], urUndo:["تراجع","يرجع آخر تعديل عملته."], urRedo:["إعادة","يعيد ما تراجعت عنه."], fsBtn:["ملء الشاشة","يكبّر الفيديو على الشاشة كلها، مثل يوتيوب."],
       hdrMake:["إنشاء","يصنع الفيديو من تصميمك ويحفظه."], themeBtn:["الوضع الليلي والنهاري","يغيّر ألوان التطبيق بين الداكن والفاتح."], avatarBtn:["حسابي","صفحتك الشخصية ومقاطعك."] },
   g:{ rg:["الآيات","اختر من آية إلى آية بعجلتين، أو من المصحف."] }
 };
@@ -4046,9 +4047,12 @@ window.qcAction = function(a){
   $("alDot").addEventListener("click", e=>{
     e.stopPropagation();
     const el = $("alDot"), st = alDotState(); if (!st) return;
+    showBubble(el, st.t, st.d);
+  });
+  window.showBubble = function(el, t, d){
     document.querySelectorAll(".tipBub.dot").forEach(b=>b.remove());
     const bub = document.createElement("div"); bub.className = "tipBub dot";
-    bub.innerHTML = "<b>"+escH(st.t)+"</b>"+escH(st.d);
+    bub.innerHTML = "<b>"+escH(t)+"</b>"+escH(d);
     document.body.appendChild(bub);
     const r = el.getBoundingClientRect(), bw = bub.offsetWidth, bh = bub.offsetHeight;
     let top = r.top - bh - 10; if (top < 8) top = r.bottom + 10;
@@ -4056,7 +4060,7 @@ window.qcAction = function(a){
     requestAnimationFrame(()=> bub.classList.add("show"));
     const off = ()=>{ bub.classList.remove("show"); setTimeout(()=>bub.remove(), 200); document.removeEventListener("pointerdown", off, true); };
     setTimeout(()=> document.addEventListener("pointerdown", off, true), 50); setTimeout(off, 6000);
-  });
+  };
   $("fsClose").addEventListener("click", e=>{ e.stopPropagation(); close(); });
   $("fsPlay").addEventListener("click", async e=>{ e.stopPropagation(); await togglePlay(); show(); });
   wrap.addEventListener("click", ()=>{ if (document.body.classList.contains("fs")) show(); });
@@ -4968,16 +4972,19 @@ function setRange(f, t){
 function paintSum(force){
   if (document.body.dataset.tab==="p-ayat"){
     const recSel = document.querySelector("#recSel, #reciter") || (findCard("مصدر الصوت")||document).querySelector("select");
-    const rec = S.audioMode==="reciter" ? (recSel && recSel.selectedOptions && recSel.selectedOptions[0] ? recSel.selectedOptions[0].textContent.split(" — ")[0] : "") : "صوت من عندي";
+    const rec = S.audioMode==="reciter" ? (recSel && recSel.selectedOptions && recSel.selectedOptions[0] ? recSel.selectedOptions[0].textContent.split(" — ")[0].replace(/\s*✓ توقيت دقيق\s*$/, "") : "") : "صوت من عندي";
+    const wtOn = S.audioMode==="reciter" && wtAvail();
     const tplB = document.querySelector('#template button.on');
-    const k = [S.surah, S.from, S.to, rec, tplB ? tplB.textContent : ""].join("|");
+    const k = [S.surah, S.from, S.to, rec, wtOn, tplB ? tplB.textContent : ""].join("|");
     if (k===sumKey && !force) return; sumKey = k;
     $("edSum").innerHTML = '<button type="button" class="glass" data-t="ayat">سورة '+escH(SURAH_NAMES[S.surah-1])+'<span class="chev">▾</span></button>'
       + '<button type="button" class="glass" data-g="rg"><small>الآيات</small>'+(S.from===S.to ? toAr(S.from) : toAr(S.from)+' – '+toAr(S.to))+'<span class="chev">▾</span></button>'
       + '<button type="button" class="glass" data-t="rec"><small>القارئ:</small>'+escH(rec)+'</button>'
+      + (wtOn ? '<button type="button" class="glass wtBadge" id="wtBadge">⏱ توقيت دقيق</button>' : '')
       + '<button type="button" class="glass" data-t="tpl"><small>القالب:</small>'+escH(tplB ? tplB.textContent : "")+'</button>';
     $("edSum").querySelectorAll("button[data-t]").forEach(b=>b.onclick = ()=> ED.open(b.dataset.t));
     $("edSum").querySelectorAll("button[data-g]").forEach(b=>b.onclick = ()=> RG.open());
+    const wb = $("wtBadge"); if (wb) wb.onclick = e=>{ e.stopPropagation(); const t = TIPS.id.wtBadge; showBubble(wb, t[0], t[1]); };
   } else if (document.body.dataset.tab==="p-publish"){
     const src = document.querySelector("#pubSource button.on"), asp = document.querySelector("#pubAspect button.on");
     const k = [src && src.textContent, bgMedia ? 1 : 0, asp && asp.textContent].join("|"); if (k===sumKeyP && !force) return; sumKeyP = k;
