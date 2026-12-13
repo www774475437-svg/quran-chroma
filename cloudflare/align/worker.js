@@ -248,6 +248,10 @@ async function runOnce(env) {
               const wk = new Set(O._weak || []);
               if (isWeak(model)) wk.add(a); else wk.delete(a);
               if (wk.size) O._weak = [...wk].sort((x, y) => x - y); else delete O._weak;
+              // ما قسّمه أو راجعه أقوى نموذج يُعلَّم «أقوى» فيظهر أخضر، وما قسّمه Flash Lite يظهر أخضر مائلاً إلى الصفرة
+              const bs = new Set(O._best || []);
+              if (BEST.includes(model)) bs.add(a); else bs.delete(a);
+              if (bs.size) O._best = [...bs].sort((x, y) => x - y); else delete O._best;
               if (st.phase4) O._rev = [...new Set([...(O._rev || []), a])].sort((x, y) => x - y);
             } else ok = false;
           }

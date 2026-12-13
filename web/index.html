@@ -712,7 +712,7 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 .fsBtn svg{width:18px;height:18px}
 .alDot{position:absolute;right:46px;bottom:8px;width:34px;height:34px;border:none;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;z-index:3}
 .alDot i{width:13px;height:13px;border-radius:50%;background:#888;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px currentColor;color:#888}
-.alDot.g i{background:#3ee08f;color:#3ee08f}.alDot.y i{background:#f2c94c;color:#f2c94c}.alDot.r i{background:#ff5a5a;color:#ff5a5a}
+.alDot.g i{background:#3ee08f;color:#3ee08f}.alDot.l i{background:#b6dc45;color:#b6dc45}.alDot.y i{background:#f2c94c;color:#f2c94c}.alDot.r i{background:#ff5a5a;color:#ff5a5a}
 .alDot[hidden], body.fs .alDot{display:none !important}
 .fsClose,.fsPlay{display:none}
 body.fs{overflow:hidden}
@@ -3069,9 +3069,10 @@ const ALQ = {trAI:false, tfAI:false};
 function alDotState(){
   const base = project && project.base ? project.base.filter(x=>x.kind==="ayah") : null;
   if (!base || !base.length) return null;
-  const ai = base.filter(x=>x.alq==="ai"), weak = base.filter(x=>x.alq==="weak"), old = base.filter(x=>x.alq==="old"), est = base.filter(x=>x.alq==="est" || !x.alq);
+  const ai = base.filter(x=>x.alq==="ai" || x.alq==="lite"), lite = base.filter(x=>x.alq==="lite"), weak = base.filter(x=>x.alq==="weak"), old = base.filter(x=>x.alq==="old"), est = base.filter(x=>x.alq==="est" || !x.alq);
   const nums = a=>a.map(x=>x.num).slice(0, 12).join("، ") + (a.length>12 ? "…" : "");
-  if (!est.length && !old.length && !weak.length) return {c:"g", t:"تقسيم ذكي بالذكاء الاصطناعي (AI) ✓", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي: كل عبارة من الآية معها ما يقابلها من التفسير والترجمة بجمل كاملة."};
+  if (!est.length && !old.length && !weak.length && lite.length) return {c:"l", t:"تقسيم ذكي بالذكاء الاصطناعي (AI)", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي بنموذج Gemini السريع، وهو تقسيم جيد. وفي آخر الأمر يراجعها أقوى نموذج، فتصير النقطة خضراء وحدها مع التحديث."};
+  if (!est.length && !old.length && !weak.length) return {c:"g", t:"تقسيم ذكي بالذكاء الاصطناعي (AI) ✓ — راجعه أقوى نموذج", d:"كل الآيات هنا ("+base.length+") مقسّمة بالذكاء الاصطناعي: كل عبارة من الآية معها ما يقابلها من التفسير والترجمة بجمل كاملة."};
   if (!ai.length && !old.length && !weak.length) return {c:"r", t:"بلا تقسيم ذكي", d:"هذه الآيات لم تُقسَّم بالذكاء الاصطناعي بعد، أو تعذّر تحميل تقسيمها (تأكد من الإنترنت). الآن يوزَّع التفسير والترجمة على العبارات بالتقدير."
     + ((!ALQ.trAI && S.trans && S.trans!=="en.sahih") || (!ALQ.tfAI && S.tafsir && S.tafsir!=="ar.muyassar") ? " ملاحظة: التقسيم الذكي متاح الآن للتفسير الميسّر والترجمة الإنجليزية (صحيح إنترناشونال)، وبعدها يأتي للأردية والإندونيسية والفرنسية." : "")};
   if (!est.length && !old.length) return {c:"y", t:"تقسيم ذكي (AI) — يُراجَع", d:"كل الآيات مقسّمة بالذكاء الاصطناعي، لكن الآيات "+nums(weak)+" قسّمها نموذج أخفّ، فهي صفراء حتى يراجعها النموذج الأقوى، ثم تصير خضراء وحدها مع التحديث."};
@@ -3097,10 +3098,10 @@ let attachAlign = async function(items){
       if (n0 >= 2){
         const nR = wordsOf(it.trans).length, nT = wordsOf(it.tafsir).length;
         const o0 = old && old[it.num] && old[it.num].length===2+2*(n0-1) ? old[it.num] : null;
-        if (nR){ const x = aiR && aiR[it.num]; q.push(x && x.length===n0 && x[0]===nR ? ((aiR._weak||[]).includes(it.num) ? "weak" : "ai") : (o0 && S.trans==="en.sahih" && o0[0]===nR) ? "old" : "est"); }
-        if (nT){ const y = aiT && aiT[it.num]; q.push(y && y.length===n0 && y[0]===nT ? ((aiT._weak||[]).includes(it.num) ? "weak" : "ai") : (o0 && S.tafsir==="ar.muyassar" && o0[1]===nT) ? "old" : "est"); }
+        if (nR){ const x = aiR && aiR[it.num]; q.push(x && x.length===n0 && x[0]===nR ? ((aiR._weak||[]).includes(it.num) ? "weak" : (aiR._best||[]).includes(it.num) ? "ai" : "lite") : (o0 && S.trans==="en.sahih" && o0[0]===nR) ? "old" : "est"); }
+        if (nT){ const y = aiT && aiT[it.num]; q.push(y && y.length===n0 && y[0]===nT ? ((aiT._weak||[]).includes(it.num) ? "weak" : (aiT._best||[]).includes(it.num) ? "ai" : "lite") : (o0 && S.tafsir==="ar.muyassar" && o0[1]===nT) ? "old" : "est"); }
       }
-      it.alq = q.includes("est") ? "est" : q.includes("old") ? "old" : q.includes("weak") ? "weak" : "ai";
+      it.alq = q.includes("est") ? "est" : q.includes("old") ? "old" : q.includes("weak") ? "weak" : q.includes("lite") ? "lite" : "ai";
     }
     if (it.al) continue;
     const n = realCount(wordsOf(it.verse)); if (n<2) continue;
