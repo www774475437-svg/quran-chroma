@@ -5253,7 +5253,7 @@ function cxPaintActs(force){
   let key, html = "", hint = "";
   const B = (a, label, dis, cls)=> '<button type="button" class="glass'+(cls ? " "+cls : "")+'" data-a="'+a+'"'+(dis ? " disabled" : "")+'>'+label+'</button>';
   const P = (title, a1, a2)=> '<span class="cxPair glass"><small>'+title+'</small><button type="button" data-a="'+a1+'">−</button><button type="button" data-a="'+a2+'">+</button></span>';
-  const MODES = B("smart", "💡 التقسيم الذكي", false, S.autoSplit ? "modeSmart on" : "modeSmart") + B("manual", "✂ التقسيم الذاتي", false, CX.manual ? "modeMan on" : "modeMan");
+  const MODES = B("smart", S.autoSplit ? "💡 التقسيم الذكي · تلقائي" : "📖 آية بآية · بدون تقسيم", false, S.autoSplit ? "modeSmart on" : "modeSmart") + B("manual", "✂ التقسيم الذاتي", false, CX.manual ? "modeMan on" : "modeMan");
   // أزرار الضبط الدقيق (زيادة ونقص) لا تظهر إلا بعد ضغط «ضبط دقيق»، وكل زر مكتوب عليه عمله بالكلمات
   const Q = (title, a1, l1, a2, l2)=> '<span class="cxPair glass"><small>'+title+'</small><button type="button" class="wd" data-a="'+a1+'">'+l1+'</button><button type="button" class="wd" data-a="'+a2+'">'+l2+'</button></span>';
   const FINE = B("fine", "⚙ ضبط دقيق", false, CX.fine ? "modeFine on" : "modeFine");
@@ -5263,7 +5263,7 @@ function cxPaintActs(force){
     if (sel && sel.type==="cut") CX.sel = null;
     key = "clean|"+(S.autoSplit?1:0)+"|"+pr.key;
     hint = S.autoSplit ? "التقسيم الذكي يعمل: كل آية تُقسَّم إلى عبارات قصيرة (٤–٦ كلمات) عند وقفات القارئ. للتعديل بيدك اضغط «التقسيم الذاتي»"
-      : "الآيات كاملة بلا تقسيم. اضغط «التقسيم الذكي» ليقسّمها التطبيق وحده، أو «التقسيم الذاتي» لتقسّم بيدك";
+      : "آية بآية: الآيات كاملة بلا تقسيم. اضغط الزر نفسه ليرجع التقسيم الذكي، أو «التقسيم الذاتي» لتقسّم بيدك";
     html = MODES;
   }
   else if (sel && sel.type==="cut" && cxCutItem(sel) >= 0){
