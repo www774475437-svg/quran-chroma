@@ -5836,6 +5836,25 @@ document.addEventListener("DOMContentLoaded", function(){
   document.addEventListener("keydown", e=>{ const el = e.target; if (want(el) && (e.key==="Enter" || e.key===" " || e.key==="ArrowDown")){ e.preventDefault(); open(el); } }, true);
   window.openPicker = open;
 });
+/* أول مرة يُفتح من «تبيان القرآن»: دائرة انتظار صغيرة ونسبة حتى تجهز الآية والتلاوة */
+(function(){
+  let first = false; try{ first = QC_FROM_LINK && !localStorage.getItem("qc_link1"); }catch(e){}
+  if (!first) return;
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:9500;background:var(--bg,#12100c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .4s ease";
+  ov.innerHTML = '<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="rgba(127,127,127,.25)" stroke-width="4"/><circle id="lkArc" cx="27" cy="27" r="23" fill="none" stroke="var(--accent,#c9a24b)" stroke-width="4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="144.5" transform="rotate(-90 27 27)" style="transition:stroke-dashoffset .3s ease"/></svg>'
+    + '<div id="lkPct" style="font-size:15px;font-weight:800;color:var(--text,#fff)">٠ / ١٠٠</div><div style="font-size:13px;color:var(--muted,#aaa)">انتظر قليلاً… نجهّز الآية والتلاوة</div>';
+  document.body.appendChild(ov);
+  let p = 0; const t0 = Date.now();
+  const iv = setInterval(()=>{
+    const ready = !!(typeof project!=="undefined" && project && project.items && project.items.length);
+    const tgt = ready ? 100 : Math.min(92, 100*(1 - Math.exp(-(Date.now()-t0)/3500)));
+    p = Math.max(p, Math.min(tgt, p + (ready ? 12 : 3)));
+    const n = Math.round(p); ov.querySelector("#lkPct").textContent = toAr(n)+" / "+toAr(100);
+    ov.querySelector("#lkArc").style.strokeDashoffset = String(144.5*(1 - p/100));
+    if (n >= 100 || Date.now()-t0 > 30000){ clearInterval(iv); try{ localStorage.setItem("qc_link1","1"); }catch(e){} ov.style.opacity = "0"; setTimeout(()=>ov.remove(), 450); }
+  }, 120);
+})();
 if (QC_FROM_LINK) window.addEventListener("load", ()=> setTimeout(()=>{ try{ tipToast("بدأنا من الآية "+toAr(S.from)+" — اختر إلى أي آية من «الآيات»"); }catch(e){} }, 1500));
 /* تصغير شريط التنقل عند النزول في الصفحات الطويلة، ورجوعه عند الصعود */
 (function(){
