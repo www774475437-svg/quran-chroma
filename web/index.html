@@ -13,7 +13,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&family=Lateef:wght@400;700&family=Tajawal:wght@400;700;800&family=Cairo:wght@400;700;800&family=Noto+Kufi+Arabic:wght@400;700&family=Poppins:wght@400;500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<script>try{if(localStorage.getItem("qc_theme")==="light")document.documentElement.classList.add("light")}catch(e){}</script>
+<script>try{(function(){var d=document.documentElement,P=new URLSearchParams(location.search),L=localStorage;
+/* مظهر «تبيان القرآن» حين يُفتح المحرر من داخله: ألوانه وأزراره، ويمكن الرجوع إلى المظهر الأصلي من الإعدادات */
+if(P.get("app")==="tibyan"){L.setItem("qc_host","tibyan");if(!L.getItem("qc_look"))L.setItem("qc_look","tibyan");var ac=P.get("ac");if(/^[0-9a-fA-F]{6}$/.test(ac||""))L.setItem("qc_look_ac","#"+ac);if(P.get("dark"))L.setItem("qc_look_dark",P.get("dark"));}
+if(L.getItem("qc_look")==="tibyan"){d.classList.add("tb");d.classList.toggle("light",L.getItem("qc_look_dark")!=="1");var c=L.getItem("qc_look_ac");if(c)d.style.setProperty("--tbAc",c);}
+else if(L.getItem("qc_theme")==="light")d.classList.add("light");})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
 @font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
@@ -932,6 +936,17 @@ input,textarea,[contenteditable="true"],.canCopy,.canCopy *{-webkit-user-select:
 #pick .pkRow .ck{flex:none;width:22px;color:var(--accent);font-size:17px;font-weight:900}
 #pick .pkNone{text-align:center;color:var(--muted);padding:40px 0}
 .setSearch input,.setSearch input:focus{box-shadow:none !important;background:transparent !important;min-height:0}
+
+/* ===== مظهر «تبيان القرآن» (حين يُفتح المحرر من داخله) ===== */
+html.tb{--bg:#000000;--panel:#101012;--panel2:#17171a;--line:#3a3a3c;--text:#ffffff;--muted:#b9b9be;--accent:var(--tbAc,#c9a24a);--accent2:#4fbf8f;--copper:var(--tbAc,#c9a24a);--onaccent:#ffffff}
+html.tb.light{--bg:#f2f2f7;--panel:#ffffff;--panel2:#efeff4;--line:#d1d1d6;--text:#1c1c1e;--muted:#5c5c61;--accent:var(--tbAc,#8a6a3a);--accent2:#2e8b63;--copper:var(--tbAc,#8a6a3a);--onaccent:#ffffff}
+html.tb body{background:var(--bg)}
+html.tb .card,html.tb .setGroup,html.tb .meRow,html.tb .edSheet,html.tb .edStrip,html.tb nav.tabs{box-shadow:0 1px 3px rgba(0,0,0,.06) !important;border:none !important}
+html.tb.light nav.tabs,html.tb.light .edStrip{background:rgba(255,255,255,.92) !important}
+html.tb .btn,html.tb .chip,html.tb .cxActs button{border-radius:14px}
+html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:#fff !important;box-shadow:none}
+html.tb header h1 span{color:var(--accent)}
+html.tb #themeBtn{display:none}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -1329,6 +1344,7 @@ input,textarea,[contenteditable="true"],.canCopy,.canCopy *{-webkit-user-select:
     <div class="setGroup">
       <a class="setRow" id="apkRow" href="https://github.com/www774475437-svg/quran-chroma/releases/latest/download/quran-chroma.apk" style="display:none"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg></span><span class="tx"><b>تحميل تطبيق الأندرويد</b><small>ملف APK للتثبيت المباشر</small></span><span class="chev">‹</span></a>
       <div class="setRow" id="installRow" style="display:none"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6m0 0-2.5-2.5M12 14l2.5-2.5"/></svg></span><span class="tx"><b>أضِف التطبيق إلى الشاشة الرئيسية</b><small>من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، فيفتح كتطبيق كامل</small></span></div>
+    <button class="setRow" id="lookRow" type="button" style="display:none"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6s6.6 7.1 6.6 11.8a6.6 6.6 0 0 1-13.2 0C5.4 9.7 12 2.6 12 2.6z"/></svg></span><span class="tx"><b>مظهر المحرر</b><small id="lookSub"></small></span><span class="chev">‹</span></button>
     <button class="setRow" id="showIntro" type="button"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.4 3.6h13.2a2.6 2.6 0 0 1 2.6 2.6v11.6a2.6 2.6 0 0 1-2.6 2.6H5.4a2.6 2.6 0 0 1-2.6-2.6V6.2a2.6 2.6 0 0 1 2.6-2.6zM10 8.6v6.8l5.4-3.4z" fill-rule="evenodd"/></svg></span><span class="tx"><b>المقدمة والمميزات</b><small>شاهد ما يقدّمه التطبيق</small></span><span class="chev">‹</span></button>
     <a class="setRow" href="https://t.me/alhsaar4" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m22 2-11 11M22 2l-7 20-4-9-9-4z"/></svg></span><span class="tx"><b>تواصل مع المطوّر</b><small>عبر تيليجرام</small></span><span class="chev">‹</span></a>
     </div>
@@ -1568,6 +1584,7 @@ try { if ((+localStorage.getItem("qc_v")||0) < 3){ S.reciter=0; if (S.tafsir==="
 S.autoSplit = true;
 /* فتح التطبيق على آية بعينها (من «تبيان القرآن»): ‎?s=السورة&from=من&to=إلى */
 let QC_FROM_LINK = false;
+try{ if (new URLSearchParams(location.search).get("app") && !new URLSearchParams(location.search).get("s")) history.replaceState(null, "", location.pathname); }catch(e){}
 try{ const P = new URLSearchParams(location.search), ps = +P.get("s"), pf = +P.get("from") || 1, pt = +P.get("to") || pf;
   if (ps >= 1 && ps <= 114){ S.surah = ps; S.from = Math.max(1, pf); S.to = Math.max(S.from, pt); QC_FROM_LINK = true;
     localStorage.setItem("qc_intro1","1"); localStorage.setItem("qc_welcome","1"); localStorage.setItem("qc_tour1","1");
@@ -5856,6 +5873,14 @@ document.addEventListener("DOMContentLoaded", function(){
   }, 120);
 })();
 if (QC_FROM_LINK) window.addEventListener("load", ()=> setTimeout(()=>{ try{ tipToast("بدأنا من الآية "+toAr(S.from)+" — اختر إلى أي آية من «الآيات»"); }catch(e){} }, 1500));
+
+/* مظهر المحرر: «تبيان القرآن» أو الأصلي (يظهر الخيار لمن فتحه من «تبيان القرآن») */
+(function(){
+  let host = "", look = ""; try{ host = localStorage.getItem("qc_host")||""; look = localStorage.getItem("qc_look")||""; }catch(e){}
+  const row = $("lookRow"); if (!row || host!=="tibyan") return;
+  row.style.display = ""; $("lookSub").textContent = look==="tibyan" ? "مظهر «تبيان القرآن» — اضغط للرجوع إلى المظهر الأصلي" : "المظهر الأصلي — اضغط لمظهر «تبيان القرآن»";
+  row.addEventListener("click", ()=>{ try{ localStorage.setItem("qc_look", look==="tibyan" ? "orig" : "tibyan"); }catch(e){} location.reload(); });
+})();
 /* تصغير شريط التنقل عند النزول في الصفحات الطويلة، ورجوعه عند الصعود */
 (function(){
   let lastY = new WeakMap();
