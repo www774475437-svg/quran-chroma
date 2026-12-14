@@ -12,7 +12,8 @@ const STAGES = [['ar.muyassar', 'en.sahih'], ['ur.jalandhry', 'id.indonesian', '
 let EDITIONS = STAGES[0];
 // كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
 // Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
-const MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-flash-latest'];
+// المسار الأول (يكمل من حيث وصل): Gemma ذو الحد الكبير يملأ كل آية ناقصة في كل اللغات
+const MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
 // الدورة 3: كل ما قسّمه Gemma (الأصفر) يعيده Gemini.  الدورة 4: مراجعة المصحف كله من أوله إلى آخره بأقوى نموذج.
 // (إعادة النموذج نفسه تعطي الجواب نفسه، فالمراجعة الحقيقية بنموذج أقوى؛ حدّه المجاني 20 في اليوم، ويسرع وحده إن فُعّل الدفع)
 const STRONG = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
@@ -22,10 +23,11 @@ const isWeak = (m) => m.startsWith('gemma');
 const ORDER = [...Array.from({ length: 69 }, (_, i) => 9 + i), ...Array.from({ length: 8 }, (_, i) => 1 + i), ...Array.from({ length: 37 }, (_, i) => 78 + i)];
 const BATCHES_PER_RUN = 3;
 
-const PROMPT = `You align Quran verses with a parallel text (a translation or an Arabic tafsir) phrase by phrase.
+const PROMPT = `You align Quran verses with a parallel text (a translation or an Arabic tafsir) phrase by phrase, meaning by meaning.
 For every verse you get the Arabic words numbered from 0 (n words), and for each named text its words numbered from 0 (m words).
-Split the verse into its natural phrases (where a reciter would pause, usually 2 to 8 words each). For each text return a list of pairs [a, t]:
+Split the verse into short meaning units the way a reciter pauses: usually 4 to 6 Arabic words each (never more than 7, at least 2), ending preferably at a waqf mark (ۖ ۗ ۚ ۛ ۘ) or where a sentence or clause ends. For each text return a list of pairs [a, t]:
 a = index of the LAST Arabic word of a phrase, t = how many words at the start of the text belong to the verse up to and including that phrase.
+Each text segment must carry exactly the meaning of its Arabic phrase, so a viewer reading it under that phrase understands that phrase. Prefer t right after a punctuation mark of the text (, ; : . ، ؛ — ? !) whenever that keeps the meanings matched; never cut a text in the middle of a clause when a nearby punctuation fits.
 Rules: a strictly increasing, t non-decreasing, 0 <= t <= m. The last pair must be [n-1, m]. Keep explanatory words, brackets and commentary with the phrase they explain; never split inside [...] or (...).
 Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[[a,t],[a,t],...]}}]}`;
 
@@ -91,11 +93,44 @@ function clean(c, n, m) {
   return out;
 }
 
-async function ask(env, batch, model) {
+
+// أولوية النتائج: ما راجعه أقوى نموذج (٣) ← ما أعاده Flash Lite بالطريقة الجديدة (٢) ← نتائج Gemini القديمة (١) ← Gemma (٠)
+// فلا يكتب مسارٌ أضعف فوق ما كتبه مسارٌ أقوى، والمسارات الثلاثة تعمل معاً في الوقت نفسه
+function rankOf(O, a) {
+  if ((O._b3 || []).includes(a)) return 3;
+  if ((O._l3 || []).includes(a)) return 2;
+  if (!(String(a) in O)) return -1;
+  return (O._weak || []).includes(a) ? 0 : 1;
+}
+function setList(O, k, a, on) {
+  const S = new Set(O[k] || []);
+  if (on) S.add(a); else S.delete(a);
+  if (S.size) O[k] = [...S].sort((x, y) => x - y); else delete O[k];
+}
+function applyOp(O, op) {
+  if (rankOf(O, op.a) > op.rank) return false;
+  O[String(op.a)] = op.val;
+  setList(O, '_weak', op.a, op.weak);
+  setList(O, '_best', op.a, op.best);
+  if (op.mark) setList(O, op.mark, op.a, true);
+  return true;
+}
+// يُقرأ الملف من جديد قبل الكتابة ثم تُضاف إليه التغييرات، حتى لا يمحو مسارٌ ما كتبه مسارٌ آخر في اللحظة نفسها
+async function writeOps(env, ed, s, ops) {
+  if (!ops.length) return;
+  const O = await loadOut(env, ed, s);
+  for (const op of ops) applyOp(O, op);
+  const E = Object.entries(O);
+  const sorted = Object.fromEntries([...E.filter(([k]) => /^\d+$/.test(k)).sort((x, y) => +x[0] - +y[0]), ...E.filter(([k]) => !/^\d+$/.test(k))]);
+  await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
+}
+
+async function ask(env, batch, model, eds) {
+  eds = eds || EDITIONS;
   const parts = [];
   for (const [a, W, T] of batch) {
     parts.push(`Verse ${a}\nArabic: ${W.map((w, i) => i + ':' + w).join(' ')}`);
-    for (const ed of EDITIONS) parts.push(`${ed}: ${T[ed].map((w, i) => i + ':' + w).join(' ')}`);
+    for (const ed of eds) parts.push(`${ed}: ${T[ed].map((w, i) => i + ':' + w).join(' ')}`);
     parts.push('');
   }
   const body = {
@@ -138,24 +173,26 @@ async function runOnce(env) {
   const st = (await getJSON(env, 'align-ai/state.json')) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0 };
   const now = Date.now();
   if (!st.v2) { st.v2 = true; st.fails = {}; st.idx = 0; st.phase2 = false; } // الطريقة الجديدة: تبدأ من جديد على كل آية ناقصة
+  if (!st.v3) { st.v3 = true; if (st.phase3 || st.phase4) { st.idx = ORDER.length; st.phase2 = true; } } // المراجعة صار لها مساران مستقلان
   const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10); // يوم كاليفورنيا (يتجدد فيه حدّ Gemini)
   if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
   if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
   st.stage = st.stage || 0;
+  if (st.mainDone) return 'main done';
   if (st.idx >= ORDER.length) {
-    if (st.phase4) return 'all done';
-    if (st.phase3 && st.stage + 1 < STAGES.length) { st.stage++; st.phase2 = false; st.phase3 = false; st.fails = {}; st.fails3 = {}; } // لغات أخرى بالخطوات نفسها
-    else if (st.phase3) { st.phase4 = true; st.fails3 = {}; }
-    else if (st.phase2) { st.phase3 = true; st.fails3 = {}; }
-    else st.phase2 = true;
+    if (st.phase2 || st.phase3 || st.phase4) {
+      if (st.stage + 1 < STAGES.length) { st.stage++; st.phase2 = false; st.phase3 = false; st.phase4 = false; st.fails = {}; st.fails3 = {}; } // لغات أخرى بالخطوات نفسها
+      else { st.mainDone = true; st.phase3 = false; st.phase4 = false; await putJSON(env, 'align-ai/state.json', st); return 'main done'; }
+    } else st.phase2 = true;
     st.idx = 0; st.model = 0;
   }
-  EDITIONS = st.phase4 ? STAGES.flat() : STAGES[st.stage]; // المراجعة الأخيرة بأقوى نموذج على كل اللغات
-  const LIST = st.phase4 ? BEST : st.phase3 ? STRONG : MODELS; // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) بالنموذج نفسه ذي الحد الكبير حتى لا تبقى آية
+  EDITIONS = STAGES[st.stage];
+  const LIST = MODELS; // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) حتى لا تبقى آية
   st.lockUntil = now + 55000;
   await putJSON(env, 'align-ai/state.json', st);
 
   let msg = '';
+  runOnce.ops = null;
   try {
     // تخطّي السور المكتملة (حتى 6 في الدورة الواحدة)
     let s, q, outs, todo;
@@ -233,6 +270,7 @@ async function runOnce(env) {
         }
         const model = LIST[st.model] || LIST[0];
         st.fails3 = st.fails3 || {};
+        const OPS = (runOnce.ops = runOnce.ops || {});
         const F = st.phase3 ? (st.fails3[s] = st.fails3[s] || {}) : (st.fails[s] = st.fails[s] || {});
         for (const [a, W, T] of batch) {
           const g = got[a] || {};
@@ -244,6 +282,7 @@ async function runOnce(env) {
             if (c) {
               if (!(String(a) in O)) st.done++;
               O[String(a)] = [T[ed].length, ...c];
+              (OPS[ed] = OPS[ed] || []).push({ a, val: [T[ed].length, ...c], rank: isWeak(model) ? 0 : 1, weak: isWeak(model), best: false });
               // ما قسّمه النموذج الأخف (Gemma) يُعلَّم «ضعيفاً» فيظهر في التطبيق بالأصفر حتى يراجعه الأقوى
               const wk = new Set(O._weak || []);
               if (isWeak(model)) wk.add(a); else wk.delete(a);
@@ -259,11 +298,8 @@ async function runOnce(env) {
         }
         msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
       }
-      for (const ed of EDITIONS) {
-        const E = Object.entries(outs[ed]);
-        const sorted = Object.fromEntries([...E.filter(([k]) => /^\d+$/.test(k)).sort((x, y) => +x[0] - +y[0]), ...E.filter(([k]) => !/^\d+$/.test(k))]);
-        await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
-      }
+      const OPS = runOnce.ops || {}; runOnce.ops = null;
+      for (const ed of EDITIONS) await writeOps(env, ed, s, OPS[ed] || []);
     }
   } catch (e) {
     msg = 'error ' + String(e).slice(0, 200);
@@ -275,9 +311,107 @@ async function runOnce(env) {
   return msg;
 }
 
+
+// المساران الآخران يمرّان على المصحف كله من أوله بالطريقة الجديدة (من معنى إلى معنى) وعلى اللغات الخمس معاً:
+//   lite: Gemini Flash Lite (٥٠٠+٥٠٠ في اليوم)  ← نتيجته أقوى من Gemma
+//   best: أقوى نموذج (٢٠ في اليوم، بطيء)        ← نتيجته الأقوى، ولا يكتب فوقها أحد
+const LANES = [
+  { name: 'lite', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'], mark: '_l3', rank: 2, best: false, batches: 2 },
+  { name: 'best', models: ['gemini-flash-latest', 'gemini-3-flash-preview'], mark: '_b3', rank: 3, best: true, batches: 1 },
+];
+const ALL_ED = STAGES.flat();
+const ORDER_ALL = Array.from({ length: 114 }, (_, i) => i + 1);
+async function runLane(env, L) {
+  const key = `align-ai/lane-${L.name}.json`;
+  const st = (await getJSON(env, key)) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0, fails: {} };
+  const now = Date.now();
+  const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10);
+  if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
+  if (st.idx >= ORDER_ALL.length) return L.name + ': all done';
+  if (st.pausedUntil > now || st.lockUntil > now) return L.name + ': waiting';
+  st.lockUntil = now + 55000;
+  await putJSON(env, key, st);
+  let msg = '';
+  try {
+    let s, q, outs, todo;
+    for (let hop = 0; ; hop++) {
+      s = ORDER_ALL[st.idx];
+      q = await (await fetch(`${SITE}/quran/${s}.json`)).json();
+      outs = {};
+      for (const ed of ALL_ED) outs[ed] = await loadOut(env, ed, s);
+      const F = (st.fails[s] = st.fails[s] || {});
+      todo = [];
+      q.forEach((v, i) => {
+        const a = i + 1;
+        if (appWords(v).length < 2 || (F[a] || 0) >= 3) return;
+        if (ALL_ED.some((ed) => rankOf(outs[ed], a) < L.rank)) todo.push(a);
+      });
+      if (todo.length || hop >= 8) break;
+      st.idx++;
+      if (st.idx >= ORDER_ALL.length) break;
+    }
+    if (!todo.length) msg = 'surah ' + s + ' complete';
+    else {
+      let i = 0;
+      const OPS = {};
+      for (let b = 0; b < L.batches && i < todo.length; b++) {
+        const first = todo[i], lastPossible = Math.min(todo.length, i + 6), span = todo[lastPossible - 1] - first + 1;
+        const tr = await (await fetch(`https://api.alquran.cloud/v1/surah/${s}/editions/${ALL_ED.join(',')}?offset=${first - 1}&limit=${span}`)).json();
+        const tx = {};
+        for (const d of tr.data) { tx[d.edition.identifier] = {}; for (const a of d.ayahs) tx[d.edition.identifier][a.numberInSurah] = a.text; }
+        const batch = [];
+        let words = 0;
+        while (i < todo.length && batch.length < 6 && words < 900) {
+          const a = todo[i];
+          if (a - first >= span) break;
+          const W = appWords(q[a - 1]), T = {};
+          for (const ed of ALL_ED) T[ed] = String((tx[ed] || {})[a] || '').split(/\s+/).filter(Boolean);
+          i++;
+          if (ALL_ED.some((ed) => !T[ed].length)) continue;
+          batch.push([a, W, T]);
+          words += W.length + ALL_ED.reduce((x, ed) => x + T[ed].length, 0);
+        }
+        if (!batch.length) continue;
+        const model = L.models[st.model] || L.models[0];
+        const r = await ask(env, batch, model, ALL_ED);
+        if (r.busy) { msg = 'busy ' + model; break; }
+        if (r.limit) {
+          if (st.model + 1 < L.models.length) st.model++;
+          else { st.model = 0; st.pausedUntil = Date.now() + 60 * 60 * 1000; }
+          msg = 'limit → ' + (L.models[st.model] || L.models[0]);
+          break;
+        }
+        if (r.error) { msg = r.error; for (const [a] of batch) st.fails[s][a] = (st.fails[s][a] || 0) + 1; continue; }
+        const got = {};
+        for (const v of r.res?.verses || []) if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
+        for (const [a, W, T] of batch) {
+          const g = got[a] || {};
+          let ok = true;
+          for (const ed of ALL_ED) {
+            const c = clean(g[ed], W.length, T[ed].length);
+            if (c) (OPS[ed] = OPS[ed] || []).push({ a, val: [T[ed].length, ...c], rank: L.rank, weak: false, best: L.best, mark: L.mark });
+            else ok = false;
+          }
+          if (ok) { delete st.fails[s][a]; st.done = (st.done || 0) + 1; } else st.fails[s][a] = (st.fails[s][a] || 0) + 1;
+        }
+        msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
+      }
+      for (const ed of ALL_ED) await writeOps(env, ed, s, OPS[ed] || []);
+    }
+  } catch (e) {
+    msg = 'error ' + String(e).slice(0, 200);
+  }
+  st.lockUntil = 0;
+  st.last = msg;
+  st.at = new Date().toISOString();
+  await putJSON(env, key, st);
+  return L.name + ': ' + msg;
+}
+
 export default {
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(runOnce(env));
+    // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
+    ctx.waitUntil(Promise.allSettled([runOnce(env), ...LANES.map((L) => runLane(env, L))]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -285,7 +419,8 @@ export default {
       const st = (await getJSON(env, 'align-ai/state.json')) || {};
       const s = ORDER[st.idx || 0];
       return new Response(
-        JSON.stringify({ surah: s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase4 ? 4 : st.phase3 ? 3 : st.phase2 ? 2 : 1, editions: st.phase4 ? STAGES.flat() : STAGES[st.stage || 0], model: (st.phase4 ? BEST : st.phase3 ? STRONG : MODELS)[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY }),
+        JSON.stringify({ surah: st.mainDone ? 'done' : s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase2 ? 2 : 1, stage: (st.stage || 0) + 1, editions: STAGES[st.stage || 0], model: MODELS[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY,
+          lanes: Object.fromEntries(await Promise.all(LANES.map(async (L) => { const t = (await getJSON(env, `align-ai/lane-${L.name}.json`)) || {}; return [L.name, { surah: ORDER_ALL[t.idx || 0] || 'done', model: L.models[t.model || 0], done: t.done || 0, failed: Object.entries(t.fails || {}).flatMap(([x, F]) => Object.entries(F).filter(([, n]) => n >= 3).map(([a]) => x + ':' + a)), last: t.last, at: t.at }]; }))) }),
         { headers: CORS },
       );
     }
