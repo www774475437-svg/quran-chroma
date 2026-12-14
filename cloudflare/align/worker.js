@@ -31,6 +31,14 @@ Each text segment must carry exactly the meaning of its Arabic phrase, so a view
 Rules: a strictly increasing, t non-decreasing, 0 <= t <= m. The last pair must be [n-1, m]. Keep explanatory words, brackets and commentary with the phrase they explain; never split inside [...] or (...).
 Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[[a,t],[a,t],...]}}]}`;
 
+// التعليمات القديمة المختصرة: يرجع إليها Gemma إن تكرر بطؤه بالتعليمات الطويلة
+const PROMPT_SHORT = `You align Quran verses with a parallel text (a translation or an Arabic tafsir) phrase by phrase.
+For every verse you get the Arabic words numbered from 0 (n words), and for each named text its words numbered from 0 (m words).
+Split the verse into short meaning units of about 4 to 6 Arabic words. For each text return a list of pairs [a, t]:
+a = index of the LAST Arabic word of a phrase, t = how many words at the start of the text belong to the verse up to and including that phrase. Prefer t right after punctuation.
+Rules: a strictly increasing, t non-decreasing, 0 <= t <= m. The last pair must be [n-1, m].
+Answer only JSON: {"verses":[{"a":<verse number>,"texts":{"<text name>":[[a,t],...]}}]}`;
+
 const CORS = { 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8' };
 
 function appWords(v) {
@@ -125,7 +133,7 @@ async function writeOps(env, ed, s, ops) {
   await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
 }
 
-async function ask(env, batch, model, eds) {
+async function ask(env, batch, model, eds, short) {
   eds = eds || EDITIONS;
   const parts = [];
   for (const [a, W, T] of batch) {
@@ -134,8 +142,8 @@ async function ask(env, batch, model, eds) {
     parts.push('');
   }
   const body = {
-    contents: [{ role: 'user', parts: [{ text: PROMPT + '\n\n' + parts.join('\n') }] }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
+    contents: [{ role: 'user', parts: [{ text: (short ? PROMPT_SHORT : PROMPT) + '\n\n' + parts.join('\n') }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
   };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
   let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -248,7 +256,8 @@ async function runOnce(env) {
           words += W.length + EDITIONS.reduce((x, ed) => x + T[ed].length, 0);
           i++;
         }
-        const r = await ask(env, batch, LIST[st.model] || LIST[0]);
+        const r = await ask(env, batch, LIST[st.model] || LIST[0], null, (st.slow || 0) >= 3);
+        if (r.error && /52\d/.test(r.error)) st.slow = (st.slow || 0) + 1; else if (!r.error) st.slow = Math.max(0, (st.slow || 0) - 1);
         if (r.busy) { msg = 'busy ' + LIST[st.model]; break; }
         if (r.limit) {
           if (st.model + 1 < LIST.length) {
