@@ -1566,6 +1566,12 @@ try { if ((+localStorage.getItem("qc_v")||0) < 2){ if (S.fVerse==="Amiri Quran")
 try { if ((+localStorage.getItem("qc_v")||0) < 3){ S.reciter=0; if (S.tafsir==="custom") S.tafsir="ar.muyassar"; localStorage.setItem("qc_v","3"); saveSettings(); } } catch(e){}
 /* كل مرة يُفتح التطبيق يبدأ بالتقسيم الذكي (ويُطفأ بزرّه إن أراد الآيات كاملة) */
 S.autoSplit = true;
+/* فتح التطبيق على آية بعينها (من «تبيان القرآن»): ‎?s=السورة&from=من&to=إلى */
+let QC_FROM_LINK = false;
+try{ const P = new URLSearchParams(location.search), ps = +P.get("s"), pf = +P.get("from") || 1, pt = +P.get("to") || pf;
+  if (ps >= 1 && ps <= 114){ S.surah = ps; S.from = Math.max(1, pf); S.to = Math.max(S.from, pt); QC_FROM_LINK = true;
+    localStorage.setItem("qc_intro1","1"); localStorage.setItem("qc_welcome","1"); localStorage.setItem("qc_tour1","1");
+    history.replaceState(null, "", location.pathname); } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem("qc_settings", JSON.stringify(S)); }catch(e){} }
 
 /* ---------------- أدوات ---------------- */
@@ -5830,6 +5836,7 @@ document.addEventListener("DOMContentLoaded", function(){
   document.addEventListener("keydown", e=>{ const el = e.target; if (want(el) && (e.key==="Enter" || e.key===" " || e.key==="ArrowDown")){ e.preventDefault(); open(el); } }, true);
   window.openPicker = open;
 });
+if (QC_FROM_LINK) window.addEventListener("load", ()=> setTimeout(()=>{ try{ tipToast("بدأنا من الآية "+toAr(S.from)+" — اختر إلى أي آية من «الآيات»"); }catch(e){} }, 1500));
 /* تصغير شريط التنقل عند النزول في الصفحات الطويلة، ورجوعه عند الصعود */
 (function(){
   let lastY = new WeakMap();
