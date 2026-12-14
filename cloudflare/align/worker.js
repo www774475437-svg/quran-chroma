@@ -13,7 +13,7 @@ let EDITIONS = STAGES[0];
 // كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
 // Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
 // المسار الأول (يكمل من حيث وصل): Gemma ذو الحد الكبير يملأ كل آية ناقصة في كل اللغات
-const MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
+const MODELS = ['gemma-4-26b-a4b-it', 'gemma-4-31b-it'];
 // الدورة 3: كل ما قسّمه Gemma (الأصفر) يعيده Gemini.  الدورة 4: مراجعة المصحف كله من أوله إلى آخره بأقوى نموذج.
 // (إعادة النموذج نفسه تعطي الجواب نفسه، فالمراجعة الحقيقية بنموذج أقوى؛ حدّه المجاني 20 في اليوم، ويسرع وحده إن فُعّل الدفع)
 const STRONG = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
@@ -266,6 +266,7 @@ async function runOnce(env) {
           st.fails = st.fails || {};
           const FE = (st.fails[s] = st.fails[s] || {});
           for (const [a] of batch) FE[a] = (FE[a] || 0) + 1;
+          if (/52\d|503|500/.test(r.error)) { st.model = (st.model + 1) % LIST.length; break; } // النموذج بطيء أو مشغول: نجرّب الآخر في الدقيقة التالية
           continue;
         }
         const got = {};
