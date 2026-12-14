@@ -9,11 +9,10 @@
 const SITE = 'https://chromaquran.com';
 // المراحل: الميسر والإنجليزية أولاً، ثم بالطريقة نفسها كلها: الأردية والإندونيسية والفرنسية
 // بعد الميسر والإنجليزية: لغات العالم، ثلاث لغات في كل مرحلة (اللغات التي تُكتب بلا مسافات كالصينية واليابانية والتايلندية لا تصلح لهذه الطريقة)
-const STAGES = [['ar.muyassar', 'en.sahih'], ['ur.jalandhry', 'id.indonesian', 'fr.hamidullah'],
-  ['tr.diyanet', 'ru.kuliev', 'de.bubenheim'], ['es.cortes', 'ms.basmeih', 'bn.bengali'], ['en.hilali', 'en.pickthall', 'en.yusufali'],
-  ['hi.hindi', 'pt.elhayek', 'it.piccardo'], ['sw.barwani', 'ha.gumi', 'so.abduh'], ['az.musayev', 'uz.sodik', 'tg.ayati'],
-  ['ku.asan', 'sq.nahi', 'ta.tamil'], ['ml.abdulhameed', 'ko.korean', 'nl.keyzer'], ['sv.bernstrom', 'no.berg', 'pl.bielawskiego'],
-  ['ro.grigore', 'cs.hrbek', 'dv.divehi'], ['sd.amroti', 'ug.saleh', 'tt.nugman'], ['si.naseemismail']];
+const STAGES = [['ar.muyassar', 'en.sahih'], ['fr.hamidullah', 'ur.jalandhry'], ['id.indonesian', 'tr.diyanet'], ['bn.bengali', 'ru.kuliev'],
+  ['ms.basmeih', 'ha.gumi'], ['de.bubenheim', 'es.cortes'], ['hi.hindi', 'sw.barwani'], ['en.hilali', 'pt.elhayek'], ['so.abduh', 'uz.sodik'],
+  ['az.musayev', 'ku.asan'], ['it.piccardo', 'sq.nahi'], ['ta.tamil', 'ml.abdulhameed'], ['tg.ayati', 'nl.keyzer'], ['en.pickthall', 'en.yusufali'],
+  ['ko.korean', 'sv.bernstrom'], ['no.berg', 'pl.bielawskiego'], ['ro.grigore', 'cs.hrbek'], ['dv.divehi', 'sd.amroti'], ['ug.saleh', 'tt.nugman'], ['si.naseemismail']];
 let EDITIONS = STAGES[0];
 // كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
 // Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
@@ -338,7 +337,7 @@ const LANES = [
   { name: 'lite', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'], mark: '_l3', rank: 2, best: false, batches: 2 },
   { name: 'best', models: ['gemini-flash-latest', 'gemini-3-flash-preview'], mark: '_b3', rank: 3, best: true, batches: 1 },
 ];
-const ALL_ED = STAGES.slice(0, 2).flat(); // المساران الأقوى يبقيان على اللغات الخمس الأولى حتى لا يكبر الطلب
+const ALL_ED = ['ar.muyassar', 'en.sahih', 'ur.jalandhry', 'id.indonesian', 'fr.hamidullah']; // المساران الأقوى يبقيان على اللغات الخمس الأولى حتى لا يكبر الطلب
 const ORDER_ALL = Array.from({ length: 114 }, (_, i) => i + 1);
 async function runLane(env, L) {
   const key = `align-ai/lane-${L.name}.json`;
