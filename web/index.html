@@ -2531,7 +2531,7 @@ async function doExportCore(opts0){
     const vStream = cv.captureStream(30);
     const dest = ctx.createMediaStreamDestination();
     const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const opts = {videoBitsPerSecond: S.quality==="720" ? 2_500_000 : 4_000_000, audioBitsPerSecond: 192000};
+    const opts = {videoBitsPerSecond: S.quality==="720" ? 1_600_000 : 2_800_000, audioBitsPerSecond: 160000};
     if (mime) opts.mimeType = mime;
     let rec;
     try { rec = new MediaRecorder(stream, opts); } catch(e){ rec = new MediaRecorder(stream); }
@@ -2632,7 +2632,7 @@ async function fastExport(pr, W, H, opt){
   opt = opt || {};
   const fps = 30, total = pr.total, nF = Math.max(1, Math.ceil(total*fps));
   const abuf = pr.plan[0].buffer, sr = abuf.sampleRate;
-  const vBit = S.quality==="720" ? 2.5e6 : 4e6;
+  const vBit = S.quality==="720" ? 1.6e6 : 2.8e6; // مضغوط: النص على خلفية ثابتة يبقى واضحاً بمعدّل أقل وحجم أصغر
   let vcfg = null;
   for (const codec of ["avc1.640028","avc1.4D0028","avc1.42E028"]){
     const c = {codec, width:W, height:H, bitrate:vBit, framerate:fps, avc:{format:"avc"}};
@@ -4546,7 +4546,7 @@ async function loadFeed(more){
     const got = await F.feed(more ? FEED.last : null);
     if (!more){ FEED.items = []; $("feed").innerHTML = ""; }
     if (got.length) FEED.last = got[got.length-1].num; FEED.done = got.length < 15;
-    for (const v of got){ if (v.hidden || !v.tg) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
+    for (const v of got){ if (v.hidden || !(v.url || v.tg)) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
     FEED.loaded = true;
     const has = FEED.items.length > 0;
     $("feed").style.display = has ? "" : "none"; $("reelsEmpty").style.display = has ? "none" : "";
@@ -6106,6 +6106,7 @@ async function loadAlFix(s){
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
 const TG_WORKER = "https://quran-chroma-tg.www774475437.workers.dev";
+const VID_WORKER = "https://quran-align.www774475437.workers.dev"; // مقاطع العامة تُحفظ في Cloudflare R2
 try{
   const V = "10.14.1", B = "https://www.gstatic.com/firebasejs/"+V+"/";
   const [A, AU, FS] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js"), import(B+"firebase-firestore.js")]);
@@ -6151,7 +6152,7 @@ try{
     say && say("جاري أخذ رقم الفيديو…");
     const ref = FS.doc(db,"meta","counter");
     const num = await FS.runTransaction(db, async t=>{ const s = await t.get(ref); const n = s.exists() ? s.data().n+1 : 1; t.set(ref, {n}); return n; });
-    if (TG_WORKER && it.blob.size > 49*1048576) throw new Error("المقطع أكبر من ٤٩ ميغابايت (حد تيليجرام). اصنعه بجودة 720 أو بمدة أقصر.");
+    if (it.blob.size > 40*1048576) throw new Error("المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
     const m = it.meta, name = u.displayName || "—";
     const where = m ? "سورة "+SURAH_NAMES[m.surah-1]+" — "+(m.to>m.from ? "الآيات "+ar(m.from)+" إلى "+ar(m.to) : "الآية "+ar(m.from)) : it.cap;
     const tag = t => "#"+String(t).replace(/[ًٌٍَُِّْـ]/g,"").replace(/[^\u0621-\u064A0-9A-Za-z]+/g,"_").replace(/^_+|_+$/g,"");
@@ -6159,20 +6160,29 @@ try{
     const recN = String(it.reciter||"").split(" — ")[0];
     const caption = "🎬 فيديو رقم "+ar(num)+"\n📖 "+where+"\n🎙 القارئ: "+(recN||"—")+"\n👤 الناشر: "+name+(myNum && myNum!=="—" ? " — رقمه: "+myNum : "")
       + "\n\n"+[m ? tag("سورة "+SURAH_NAMES[m.surah-1]) : "", recN ? tag(recN) : "", name!=="—" ? tag(name) : "", myNum && myNum!=="—" ? "#رقم_"+myNum : ""].filter(Boolean).join(" ");
+    // ١) الحفظ في Cloudflare R2 (المكان الأساسي للمقطع)
+    say && say("جاري رفع المقطع…");
+    const up = await fetch(VID_WORKER+"/v/up?num="+num, {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken(), "content-type":"video/mp4"}, body:it.blob});
+    if (up.status===429) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
+    if (up.status===413) throw new Error("المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
+    if (!up.ok) throw new Error("رفع المقطع: "+up.status);
+    const R2 = await up.json();
+    // ٢) نسخة في قناة تيليجرام (إن تعذّرت لا يتوقف النشر)
     let tg = null;
-    if (TG_WORKER){
-      say && say("جاري الإرسال إلى تيليجرام…");
-      const fd = new FormData(); fd.append("caption", caption); fd.append("video", it.blob, "video.mp4");
-      const r = await fetch(TG_WORKER, {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken()}, body:fd});
-      if (!r.ok) throw new Error("تيليجرام: "+r.status);
-      tg = await r.json();
+    if (TG_WORKER && it.blob.size <= 49*1048576){
+      try{
+        say && say("جاري الإرسال إلى قناة تيليجرام…");
+        const fd = new FormData(); fd.append("caption", caption); fd.append("video", it.blob, "video.mp4");
+        const r = await fetch(TG_WORKER, {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken()}, body:fd});
+        if (r.ok) tg = await r.json();
+      }catch(e){ console.warn("tg:", e); }
     }
     const qref = FS.doc(db,"quota",u.uid), qs = await FS.getDoc(qref), qd = qs.exists() ? qs.data() : null;
     const n = qd && qd.d===today() ? qd.n + 1 : 1;
     if (n > DAILY) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
     const b = FS.writeBatch(db);
     b.set(qref, {d:today(), n});
-    b.set(FS.doc(FS.collection(db,"videos")), {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, w:it.w||0, h:it.h||0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now(), hidden:false});
+    b.set(FS.doc(FS.collection(db,"videos")), {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, w:it.w||0, h:it.h||0, url:R2.url, size:R2.size||0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now(), hidden:false});
     await b.commit();
     return {num, tg};
   };
@@ -6186,7 +6196,7 @@ try{
     await AU.deleteUser(u);
     F.user = null; fire();
   };
-  F.videoUrl = v=> v.tg && TG_WORKER ? TG_WORKER.replace(/\/$/,"")+"/f/"+v.tg : "";
+  F.videoUrl = v=> v.url || (v.tg && TG_WORKER ? TG_WORKER.replace(/\/$/,"")+"/f/"+v.tg : "");
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>

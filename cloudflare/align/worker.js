@@ -408,6 +408,68 @@ async function runLane(env, L) {
   return L.name + ': ' + msg;
 }
 
+// ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، مقطعان في اليوم لكل شخص =====
+const FB_PROJECT = 'quran-chroma';
+const V_DAILY = 2, V_MAX = 40 * 1048576;
+let JWKS = null, JWKS_AT = 0;
+const b64uStr = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+const b64uBytes = (s) => Uint8Array.from(b64uStr(s), (c) => c.charCodeAt(0));
+// يتحقق من دخول المستخدم بحسابه في Firebase (توقيع Google)
+async function verifyFb(token) {
+  try {
+    const [h, p, sg] = String(token || '').split('.');
+    const hdr = JSON.parse(b64uStr(h)), pl = JSON.parse(b64uStr(p));
+    if (pl.aud !== FB_PROJECT || pl.iss !== 'https://securetoken.google.com/' + FB_PROJECT || !pl.sub || pl.exp * 1000 < Date.now()) return null;
+    if (!JWKS || Date.now() - JWKS_AT > 3600e3) {
+      JWKS = (await (await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')).json()).keys;
+      JWKS_AT = Date.now();
+    }
+    const jwk = JWKS.find((k) => k.kid === hdr.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64uBytes(sg), new TextEncoder().encode(h + '.' + p));
+    return ok ? pl : null;
+  } catch (_) {
+    return null;
+  }
+}
+const VCORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, range', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-expose-headers': 'content-range, content-length, accept-ranges' };
+async function vUpload(req, env, url) {
+  const user = await verifyFb((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+  if (!user) return new Response(JSON.stringify({ error: 'login' }), { status: 401, headers: { ...VCORS, 'content-type': 'application/json' } });
+  const num = parseInt(url.searchParams.get('num'), 10);
+  if (!(num > 0)) return new Response(JSON.stringify({ error: 'num' }), { status: 400, headers: { ...VCORS, 'content-type': 'application/json' } });
+  const len = +req.headers.get('content-length') || 0;
+  if (len > V_MAX) return new Response(JSON.stringify({ error: 'big' }), { status: 413, headers: { ...VCORS, 'content-type': 'application/json' } });
+  const day = Math.floor((Date.now() - 5 * 3600e3) / 86400e3);
+  const qk = `v-quota/${user.sub}.json`, q = (await getJSON(env, qk)) || {};
+  const used = q.d === day ? q.n || 0 : 0;
+  if (used >= V_DAILY) return new Response(JSON.stringify({ error: 'limit' }), { status: 429, headers: { ...VCORS, 'content-type': 'application/json' } });
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > V_MAX) return new Response(JSON.stringify({ error: 'big' }), { status: 413, headers: { ...VCORS, 'content-type': 'application/json' } });
+  const d = new Date(), key = `videos/${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}/${num}.mp4`;
+  await env.ALIGN.put(key, buf, { httpMetadata: { contentType: 'video/mp4', cacheControl: 'public, max-age=31536000, immutable' }, customMetadata: { uid: user.sub, num: String(num) } });
+  await putJSON(env, qk, { d: day, n: used + 1 });
+  return new Response(JSON.stringify({ key, url: `${url.origin}/v/${key}`, size: buf.byteLength, left: V_DAILY - used - 1 }), { headers: { ...VCORS, 'content-type': 'application/json' } });
+}
+// تشغيل المقطع: يدعم طلب جزء من الملف (Range) ليعمل في الآيفون
+async function vServe(req, env, key) {
+  const rg = (req.headers.get('range') || '').match(/bytes=(\d*)-(\d*)/);
+  if (rg) {
+    const head = await env.ALIGN.head(key);
+    if (!head) return new Response('not found', { status: 404, headers: VCORS });
+    const size = head.size;
+    let a = rg[1] === '' ? Math.max(0, size - (+rg[2] || 0)) : +rg[1];
+    let b = rg[1] === '' ? size - 1 : rg[2] === '' ? size - 1 : Math.min(+rg[2], size - 1);
+    if (a > b || a >= size) return new Response('', { status: 416, headers: { ...VCORS, 'content-range': `bytes */${size}` } });
+    const o = await env.ALIGN.get(key, { range: { offset: a, length: b - a + 1 } });
+    return new Response(o.body, { status: 206, headers: { ...VCORS, 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': String(b - a + 1), 'cache-control': 'public, max-age=31536000, immutable' } });
+  }
+  const o = await env.ALIGN.get(key);
+  if (!o) return new Response('not found', { status: 404, headers: VCORS });
+  return new Response(o.body, { headers: { ...VCORS, 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-length': String(o.size), 'cache-control': 'public, max-age=31536000, immutable' } });
+}
+
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
@@ -415,6 +477,13 @@ export default {
   },
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/v/')) {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
+      if (req.method === 'POST' && url.pathname === '/v/up') return vUpload(req, env, url);
+      const key = decodeURIComponent(url.pathname.slice(3));
+      if (/^videos\/\d{4}-\d{2}\/\d+\.mp4$/.test(key)) return vServe(req, env, key);
+      return new Response('not found', { status: 404, headers: VCORS });
+    }
     if (url.pathname === '/status') {
       const st = (await getJSON(env, 'align-ai/state.json')) || {};
       const s = ORDER[st.idx || 0];
