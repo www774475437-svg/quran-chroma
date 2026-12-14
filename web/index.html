@@ -5342,6 +5342,10 @@ function cxDraw(){
       g.fillStyle = C.sel; cxRR(g, lx - tw/2, L.yW + 3, tw, 16, 8); g.fill(); g.fillStyle = light ? "#fff" : "#1d1408"; g.fillText(lb, lx, L.yW + 11.5);
     }
   }
+  if (sel && sel.type==="tr" && items[sel.k] && L.showTr){
+    const it = items[sel.k], x1 = cxX(it.end, c), x2 = cxX(it.start, c);
+    g.lineWidth = 2; g.strokeStyle = C.tr; cxRR(g, x1 + 2, L.yTr - 2, x2 - x1 - 4, 20, 8); g.stroke();
+  }
   if (sel && sel.type==="tf" && items[sel.k] && L.showTf){
     const it = items[sel.k], x1 = cxX(it.end, c), x2 = cxX(it.start, c);
     g.lineWidth = 2; g.strokeStyle = C.tf; cxRR(g, x1 + 2, L.yTf - 2, x2 - x1 - 4, 20, 8); g.stroke();
@@ -5526,6 +5530,10 @@ function cxTap(x, y){
     if (kb >= 0){ CX.sel = (CX.sel && CX.sel.type==="aud" && CX.sel.k===kb) ? null : {type:"aud", k:kb}; if (playing) stopPreview(); CX.dirty = true; CX.actsKey = ""; try{ navigator.vibrate && navigator.vibrate(6); }catch(e){} return; }
   }
   const k = project.items.findIndex(it=>t >= it.start && t < it.end);
+  if (k >= 0 && L.showTr && y >= L.yTr - 6 && y <= L.yTr + 18 && project.items[k].kind==="ayah" && project.items[k].an){
+    CX.sel = (CX.sel && CX.sel.type==="tr" && CX.sel.k===k) ? null : {type:"tr", k, an:project.items[k].an}; CX.trOpen = false;
+    if (playing) stopPreview(); CX.dirty = true; CX.actsKey = ""; return;
+  }
   if (k >= 0 && L.showTf && y >= L.yTf - 6 && y <= L.yTf + 20 && project.items[k].kind==="ayah" && project.items[k].an){
     CX.sel = (CX.sel && CX.sel.type==="tf" && CX.sel.k===k) ? null : {type:"tf", k, an:project.items[k].an};
     if (playing) stopPreview(); CX.dirty = true; CX.actsKey = ""; return;
@@ -5592,8 +5600,18 @@ function cxPaintActs(force){
   else if (sel && sel.type==="aud" && pr.base && pr.base[sel.k]){
     const b = pr.base[sel.k], v = audShGet(b);
     key = "aud|"+sel.k+"|"+v+"|"+pr.key;
-    hint = "صوت الآية "+toAr(b.num)+": اسحب الموجة الخضراء يميناً أو يساراً حتى يطابق الصوت الكتابة — الآيات الأخرى لا تتحرك";
+    hint = (b.wt0 || b.wt) ? "هذا القارئ مؤقَّت كلمة بكلمة ✓ فالصوت مطابق للكتابة ولا يحتاج تحريك الموجة غالباً"
+      : "صوت الآية "+toAr(b.num)+": اسحب الموجة الخضراء يميناً أو يساراً حتى يطابق الصوت الكتابة — الآيات الأخرى لا تتحرك";
     html = B("audListen", "▶ استمع") + Q("صوت الآية", "as-", "أبكر", "as+", "أتأخّر") + B("audReset", "↺ مكانه الأصلي", Math.abs(v) < 0.005) + B("audDone", "تم", false, "pri");
+  }
+  else if (sel && sel.type==="tr" && pr.items[sel.k]){
+    const it = pr.items[sel.k], prv = pr.items[sel.k-1], nx = pr.items[sel.k+1];
+    const hasS = prv && prv.an===it.an, hasE = nx && nx.an===it.an;
+    key = "tr|"+sel.k+"|"+(it.trans||"").length+"|"+(CX.trOpen?1:0)+"|"+pr.key;
+    hint = "الترجمة يضبطها الذكاء الاصطناعي عند فواصلها تلقائياً" + (hasS || hasE ? " — وللتعديل بيدك اضغط ⌃" : "");
+    html = ((hasS || hasE) ? B("trOpen", CX.trOpen ? "⌄ إخفاء" : "⌃ تعديل", false, "modeFine"+(CX.trOpen ? " on" : "")) : "")
+      + (CX.trOpen ? (hasS ? Q("أول الترجمة", "trS+", "كلمة أقل", "trS-", "كلمة أكثر") : "") + (hasE ? Q("آخر الترجمة", "trE-", "كلمة أقل", "trE+", "كلمة أكثر") : "") : "")
+      + B("audDone", "تم", false, "pri");
   }
   else if (sel && sel.type==="tf" && pr.items[sel.k]){
     const it = pr.items[sel.k], prv = pr.items[sel.k-1], nx = pr.items[sel.k+1];
@@ -5647,10 +5665,11 @@ cxActs.addEventListener("click", e=>{
   else if (a==="audReset"){ if (sel && sel.type==="aud"){ audShSet(sel.k, 0); tipToast("رجع صوت الآية إلى مكانه الأصلي"); } }
   else if (a==="audListen"){ if (sel && sel.type==="aud"){ const q = audSeg(project, sel.k); cutPlayAt(Math.max(0, q.a + q.d - 0.2), Math.min(8, q.b - q.a + 0.4)); } }
   else if (a==="audDone"){ CX.sel = null; }
-  else if (/^tf[SE][+-]$/.test(a)){
-    if (sel && sel.type==="tf"){ const k = sel.k, it = project.items[k], sgn = a.endsWith("+") ? 1 : -1;
+  else if (a==="trOpen"){ CX.trOpen = !CX.trOpen; }
+  else if (/^(tf|tr)[SE][+-]$/.test(a)){
+    if (sel && sel.type===a.slice(0,2)){ const k = sel.k, it = project.items[k], sgn = a.endsWith("+") ? 1 : -1;
       const ref = a[2]==="E" ? it : project.items[k-1];
-      if (ref && ref.w1){ cutTextNudge(ref.an, ref.w1 - 1, "tf", sgn); const nk = project.items.findIndex(x=>x.an===sel.an && Math.abs(x.start - it.start) < 0.02); if (nk >= 0) CX.sel = {type:"tf", k:nk, an:sel.an}; } }
+      if (ref && ref.w1){ cutTextNudge(ref.an, ref.w1 - 1, sel.type, sgn); const nk = project.items.findIndex(x=>x.an===sel.an && Math.abs(x.start - it.start) < 0.02); if (nk >= 0) CX.sel = {type:sel.type, k:nk, an:sel.an}; } }
   }
   else if (a==="manual"){ CX.manual = !CX.manual; try{ localStorage.setItem("qc_manual", CX.manual ? "1" : "0"); }catch(x){} if (!CX.manual) CX.sel = null; tipToast(CX.manual ? "التقسيم الذاتي: الفواصل ووقفات القارئ ظاهرة الآن" : "أُخفيت أدوات التقسيم الذاتي"); }
   else if (a==="split"){ const w = cxWhere(CX.tView); if (w && w.base && w.bi >= 0 && !w.has){ cutToggle(w.base.num, w.bi); CX.sel = {type:"cut", an:w.base.num, i:w.bi}; } }
