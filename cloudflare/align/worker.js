@@ -236,7 +236,7 @@ async function runOnce(env) {
           tx[d.edition.identifier] = {};
           for (const a of d.ayahs) tx[d.edition.identifier][a.numberInSurah] = a.text;
         }
-        while (i < todo.length && batch.length < (st.phase2 ? 1 : 8) && words < 520) {
+        while (i < todo.length && batch.length < (st.phase2 ? 1 : 4) && words < 360) {
           const a = todo[i];
           const k = a - first;
           if (k >= span) break;
@@ -261,7 +261,11 @@ async function runOnce(env) {
           break;
         }
         if (r.error) {
+          // خطأ أو انتهاء مهلة (مثل 524): تُحسب محاولة على آيات الدفعة حتى لا يقف المسار على السورة نفسها
           msg = r.error;
+          st.fails = st.fails || {};
+          const FE = (st.fails[s] = st.fails[s] || {});
+          for (const [a] of batch) FE[a] = (FE[a] || 0) + 1;
           continue;
         }
         const got = {};
