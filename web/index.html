@@ -908,6 +908,30 @@ body.navMin nav.tabs button{font-size:0 !important;gap:0 !important;padding-top:
 html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 img,svg,a,button{-webkit-user-drag:none;user-drag:none}
 input,textarea,[contenteditable="true"],.canCopy,.canCopy *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* صفحة الاختيار مع البحث (للقرّاء والترجمات والتفاسير والسور): ترتفع من الأسفل مثل «تبيان القرآن» */
+#pickScrim{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s ease}
+#pickScrim.show{opacity:1;pointer-events:auto}
+#pick{position:fixed;z-index:9001;left:0;right:0;bottom:0;height:86vh;max-width:640px;margin:0 auto;background:var(--panel);border-radius:28px 28px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .42s var(--spring,cubic-bezier(.2,.9,.25,1));box-shadow:0 -20px 60px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom)}
+#pick.show{transform:none}
+@media (min-width:900px){#pick{bottom:7vh;height:80vh;border-radius:28px}}
+#pick .grab{width:42px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 25%,transparent);margin:9px auto 4px;flex:none}
+#pick .pkHead{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 10px;flex:none}
+#pick .pkHead b{font-size:20px;font-weight:900}
+#pick .pkHead button{width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text);font-size:17px;display:grid;place-items:center;cursor:pointer}
+#pick .setSearch{margin:0 14px 8px;flex:none;background:color-mix(in srgb,var(--text) 7%,var(--panel))}
+#pick .pkList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 18px;overscroll-behavior:contain}
+#pick .pkGrp{font-size:13px;font-weight:800;color:var(--muted);margin:14px 8px 6px}
+#pick .pkRow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:none;background:none;color:var(--text);font:inherit;font-size:16px;font-weight:700;padding:14px 10px;border-radius:14px;position:relative;cursor:pointer}
+#pick .pkRow + .pkRow::before{content:"";position:absolute;top:0;inset-inline:10px;height:1px;background:var(--line);opacity:.8}
+#pick .pkRow:active{background:rgba(127,127,127,.14)}
+#pick .pkRow.on{color:var(--accent)}
+#pick .pkRow .t{flex:1;min-width:0}
+#pick .pkRow small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
+#pick .pkRow .bd{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,#2fbf71 18%,transparent);color:#2fbf71}
+#pick .pkRow .ck{flex:none;width:22px;color:var(--accent);font-size:17px;font-weight:900}
+#pick .pkNone{text-align:center;color:var(--muted);padding:40px 0}
+.setSearch input,.setSearch input:focus{box-shadow:none !important;background:transparent !important;min-height:0}
 </style>
 </head>
 <body data-tab="p-ayat">
@@ -5749,6 +5773,63 @@ requestAnimationFrame(cxLoop);
 document.addEventListener("contextmenu", e=>{ const t = e.target; if (!(t.closest && t.closest("input,textarea,[contenteditable=true],.canCopy"))) e.preventDefault(); }, true);
 document.addEventListener("dragstart", e=>{ const t = e.target; if (!(t.closest && t.closest("input,textarea,.canCopy"))) e.preventDefault(); }, true);
 document.addEventListener("selectstart", e=>{ const t = e.target; const el = t.nodeType===1 ? t : t.parentElement; if (!(el && el.closest && el.closest("input,textarea,[contenteditable=true],.canCopy"))) e.preventDefault(); }, true);
+
+/* صفحة الاختيار مع البحث: تحلّ محل القوائم المنسدلة للقرّاء والترجمات والتفاسير والسور والخطوط */
+document.addEventListener("DOMContentLoaded", function(){
+  const NAMES = {reciter:"القارئ", offReciter:"القارئ", tafsirSel:"التفسير", transSel:"الترجمة", surah:"السورة", offSurah:"السورة", mushafSurah:"السورة", fVerse:"خط الآيات", fTafsir:"خط التفسير", fTrans:"خط الترجمة"};
+  const HOLD = {reciter:"ابحث باسم القارئ أو الرواية…", offReciter:"ابحث باسم القارئ أو الرواية…", transSel:"ابحث باسم اللغة أو المترجم…", tafsirSel:"ابحث باسم التفسير…", surah:"ابحث باسم السورة أو رقمها…", offSurah:"ابحث باسم السورة أو رقمها…", mushafSurah:"ابحث باسم السورة أو رقمها…"};
+  const pick = $("pick"), scrim = $("pickScrim"), list = $("pkList"), find = $("pkFind");
+  const nz = t => (t||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u0660-\u0669]/g, d=>d.charCodeAt(0)-0x660).toLowerCase();
+  // أسماء اللغات بالعربية ليُبحث بها («تركي»، «فرنسي»…)
+  const LANG_AR = {en:"الإنجليزية انجليزي", fr:"الفرنسية فرنسي", ur:"الأردية اردو", id:"الإندونيسية اندونيسي", tr:"التركية تركي", ru:"الروسية روسي", ms:"الملايوية ماليزي ملايو", de:"الألمانية الماني", es:"الإسبانية اسباني", bn:"البنغالية بنغالي", hi:"الهندية هندي", pt:"البرتغالية برتغالي", it:"الإيطالية ايطالي", sw:"السواحلية سواحلي", ha:"الهوسا", so:"الصومالية صومالي", az:"الأذرية اذربيجاني", uz:"الأوزبكية اوزبكي", tg:"الطاجيكية طاجيكي", ku:"الكردية كردي", sq:"الألبانية الباني", ta:"التاميلية تاميلي", ml:"المالايالامية مليالم", ko:"الكورية كوري", nl:"الهولندية هولندي", sv:"السويدية سويدي", no:"النرويجية نرويجي", pl:"البولندية بولندي", ro:"الرومانية روماني", cs:"التشيكية تشيكي", dv:"المالديفية ديفهي", sd:"السندية سندي", ug:"الأويغورية اويغوري", tt:"التترية تتري", si:"السنهالية سنهالي"};
+  let cur = null;
+  function rows(){
+    const out = []; if (!cur) return out;
+    for (const ch of cur.children){
+      if (ch.tagName==="OPTGROUP"){ out.push({g:ch.label}); for (const o of ch.children) out.push(o); } else out.push(ch);
+    }
+    return out;
+  }
+  function paint(){
+    const q = nz(find.value.trim()); list.innerHTML = ""; let n = 0, pendG = null;
+    for (const o of rows()){
+      if (o.g!==undefined){ pendG = o.g; continue; }
+      if (o.disabled || o.hidden || o.style.display==="none") continue;
+      const raw = o.textContent.trim(), exact = /✓ توقيت دقيق/.test(raw), txt = raw.replace(/\s*✓ توقيت دقيق\s*$/, "");
+      const lang = cur.id==="transSel" ? (LANG_AR[o.value.split(".")[0]] || "") : "";
+      if (q && !nz(txt).includes(q) && !nz(o.value).includes(q) && !nz(lang).includes(q)) continue;
+      if (pendG){ const g = document.createElement("div"); g.className = "pkGrp"; g.textContent = pendG; list.appendChild(g); pendG = null; }
+      const parts = txt.split(" — "), b = document.createElement("button"); b.type = "button"; b.className = "pkRow" + (o.value===cur.value ? " on" : "");
+      b.innerHTML = '<span class="t"></span>' + (exact ? '<span class="bd">⏱ توقيت دقيق</span>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
+      const t = b.querySelector(".t"); t.textContent = parts[0]; const sub = parts.slice(1).join(" — ") + (lang ? (parts.length > 1 ? " · " : "") + lang.split(" ")[0] : "");
+      if (sub){ const sm = document.createElement("small"); sm.textContent = sub; t.appendChild(sm); }
+      b.onclick = ()=>{ const sel = cur; close(); if (sel.value!==o.value){ sel.value = o.value; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); } };
+      list.appendChild(b); n++;
+    }
+    if (!n){ const d = document.createElement("div"); d.className = "pkNone"; d.textContent = "لا توجد نتيجة بهذا الاسم"; list.appendChild(d); }
+  }
+  function open(sel){
+    cur = sel; $("pkTitle").textContent = NAMES[sel.id] || "اختر"; find.value = ""; find.placeholder = HOLD[sel.id] || "ابحث…";
+    paint(); pick.classList.add("show"); scrim.classList.add("show");
+    const on = list.querySelector(".pkRow.on"); if (on) on.scrollIntoView({block:"center"});
+    if (matchMedia("(hover:hover) and (pointer:fine)").matches) setTimeout(()=>find.focus(), 250);
+  }
+  function close(){ pick.classList.remove("show"); scrim.classList.remove("show"); find.blur(); cur = null; }
+  find.addEventListener("input", paint);
+  scrim.addEventListener("click", close); $("pkClose").addEventListener("click", close);
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && cur) close(); });
+  // السحب للأسفل من المقبض يغلق الصفحة
+  let y0 = null; const head = pick.querySelector(".grab");
+  [head, pick.querySelector(".pkHead")].forEach(h=>{ h.addEventListener("touchstart", e=>{ y0 = e.touches[0].clientY; }, {passive:true});
+    h.addEventListener("touchmove", e=>{ if (y0!=null && e.touches[0].clientY - y0 > 70){ y0 = null; close(); } }, {passive:true}); });
+  const want = el => el && el.tagName==="SELECT" && NAMES[el.id] && !el.disabled;
+  const stop = e=>{ const el = e.target; if (!want(el)) return; e.preventDefault(); el.blur(); if (e.type!=="touchstart") open(el); };
+  document.addEventListener("mousedown", stop, true);
+  document.addEventListener("touchstart", e=>{ if (want(e.target)) e.preventDefault(); }, {capture:true, passive:false});
+  document.addEventListener("touchend", e=>{ const el = e.target; if (want(el)){ e.preventDefault(); if (!cur) open(el); } }, {capture:true, passive:false});
+  document.addEventListener("keydown", e=>{ const el = e.target; if (want(el) && (e.key==="Enter" || e.key===" " || e.key==="ArrowDown")){ e.preventDefault(); open(el); } }, true);
+  window.openPicker = open;
+});
 /* تصغير شريط التنقل عند النزول في الصفحات الطويلة، ورجوعه عند الصعود */
 (function(){
   let lastY = new WeakMap();
@@ -6225,5 +6306,13 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
+</div>
+
+<div id="pickScrim"></div>
+<div id="pick" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="pkHead"><b id="pkTitle"></b><button type="button" id="pkClose" aria-label="إغلاق">✕</button></div>
+  <label class="setSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><input id="pkFind" type="search" placeholder="ابحث…" autocomplete="off"></label>
+  <div class="pkList" id="pkList"></div>
 </body>
 </html>
