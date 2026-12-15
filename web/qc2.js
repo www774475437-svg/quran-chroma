@@ -638,8 +638,10 @@ const REEL2 = (function(){
     io.observe(a);
     return a;
   }
+  // رابط المشاركة دائماً على موقع التطبيق نفسه (يفتح المقطع داخل التطبيق)، لا رابط الملف ولا أي موقع آخر
+  function appLink(v){ return "https://chromaquran.com/" + (v && v.id ? "?v="+encodeURIComponent(v.id) : ""); }
   async function share(v, url, where){
-    const link = url || (location.origin + location.pathname);
+    const link = appLink(v);
     try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ الرابط ✓"); } }catch(e){}
   }
   /* القائمة: إبلاغ ونسخ رابط وتنزيل وصفحة الناشر — وللمشرف: إخفاء وحظر */
@@ -649,7 +651,7 @@ const REEL2 = (function(){
       ["flag", "إبلاغ عن هذا المقطع", ()=>reportFlow(v), "red"],
       ["person", "صفحة الناشر: "+(v.author||"—"), ()=>PUB.open(v.uid, v.author)],
       ["download", "تنزيل المقطع", ()=>{ if (url){ const x = document.createElement("a"); x.href = url; x.download = "quran-chroma-"+v.num+".mp4"; x.target = "_blank"; document.body.appendChild(x); x.click(); x.remove(); } }],
-      ["chat", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(url || location.href); tipToast("تم نسخ الرابط ✓"); }catch(e){} }],
+      ["chat", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(appLink(v)); tipToast("تم نسخ الرابط ✓"); }catch(e){} }],
       ["heart", "لا يهمّني — أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
     ];
     if (canHide) items.push(["shield", "إخفاؤه عن الجميع (إشراف)", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
@@ -784,7 +786,7 @@ qcTry("profile2", ()=>{
   acts.innerHTML = '<button type="button" class="pfEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>حرّر صفحتك</button><button type="button" class="pfShareBtn" aria-label="مشاركة صفحتي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>';
   hero.appendChild(acts);
   acts.querySelector(".pfEditBtn").onclick = editSheet;
-  acts.querySelector(".pfShareBtn").onclick = async ()=>{ const t = "صفحتي في «القرآن كروما»: "+PROF.name+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:location.origin+location.pathname}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} };
+  acts.querySelector(".pfShareBtn").onclick = async ()=>{ const t = "صفحتي في «القرآن كروما»: "+PROF.name+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:"https://chromaquran.com/"}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} };
   // الأرقام في بطاقة واحدة أنيقة
   const st = P.querySelector(".pfStats");
   if (st) st.innerHTML = '<div><b id="pfVids">0</b><span>مقاطع</span></div><div><b id="pfPostsN">0</b><span>منشورات</span></div><div><b id="pfLikes">0</b><span>إعجابات</span></div><div><b id="pfDays">1</b><span>يوماً معنا</span></div>';
@@ -1246,7 +1248,7 @@ qcTry("announce", ()=>{
     const m = await F.appMeta();
     if (m && m.minVer && cmpV(QC2.VERSION, m.minVer) < 0 && !q2("q2Force")){
       const d = document.createElement("div"); d.id = "q2Force"; d.className = "q2Force"; d.innerHTML = '<div><img alt="" src="icon-192.png"><b>تحديث جديد</b><p></p><a class="btn primary" target="_blank" rel="noopener">حدّث الآن</a></div>';
-      d.querySelector("p").textContent = m.msg || "نزلت نسخة جديدة من «القرآن كروما». حدّث التطبيق لتكمل."; const l = d.querySelector("a"); l.href = m.url || (location.origin + location.pathname + "?v=" + Date.now()); document.body.appendChild(d);
+      d.querySelector("p").textContent = m.msg || "نزلت نسخة جديدة من «القرآن كروما». حدّث التطبيق لتكمل."; const l = d.querySelector("a"); l.href = m.url || (location.origin + location.pathname + "?r=" + Date.now()); document.body.appendChild(d);
     }
   }
   window.addEventListener("qc2fb", ()=>setTimeout(run, 800));
@@ -1263,4 +1265,14 @@ qcTry("settingsTiming", ()=>{
   };
   add(); const _p = QC2.paintSettings; if (_p) QC2.paintSettings = function(){ _p(); add(); };
   setInterval(add, 2000);
+});
+
+/* فتح مقطع مشارَك: chromaquran.com/?v=ID */
+qcTry("openShared", ()=>{
+  const id = new URLSearchParams(location.search).get("v"); if (!id || !/^[A-Za-z0-9_-]{6,40}$/.test(id)) return;
+  let done = false;
+  const go = async ()=>{ const f = window.QCFB; if (done || !f || !f.videoById) return; done = true;
+    try{ history.replaceState(null, "", location.pathname); }catch(e){}
+    try{ const v = await f.videoById(id); if (v && !v.hidden) VIEW1.open(v); else tipToast("هذا المقطع لم يعد متاحاً"); }catch(e){} };
+  window.addEventListener("qc2fb", go); setTimeout(go, 2500); setTimeout(go, 6000);
 });

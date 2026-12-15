@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   website:
+    needs: apk
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -23,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      # ملف الأندرويد يُنزَّل من موقع التطبيق نفسه (chromaquran.com/quran-chroma.apk)
+      - uses: actions/download-artifact@v4
+        with:
+          name: quran-chroma-apk
+          path: web
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
