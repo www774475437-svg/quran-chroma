@@ -1109,6 +1109,9 @@ html.tb #themeBtn{display:none}
         <button class="chip" data-toggle="hiWord">تلوين الكلمة المقروءة</button>
       </div>
       <div class="hint">«تلوين الكلمة المقروءة»: تتلوّن كل كلمة وقت نطق القارئ لها (مع القرّاء الذين لهم توقيت للكلمات). لونها من «الألوان».</div>
+      <label class="f">شكل علامة نهاية الآية</label>
+      <select id="markShape" data-preview="marker"></select>
+      <div class="hint">العلامة بشكل واحد مهما كان خط الآيات. الافتراضي علامة المصحف العثماني.</div>
     </div>
     <div class="card">
       <h3>التفسير (باللون الأصفر)</h3>
@@ -1562,16 +1565,16 @@ const ISTIADHA = "أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيۡطَ�
 const BASMALA = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
 const HAFS = "KFGQPC Hafs";
 /* نص المصحف من مجمع الملك فهد: رقم الآية في آخر النص بعد مسافة ثابتة، وخط المصحف يرسمه زخرفةً */
-const stripNum = t => String(t||"").replace(/[\u00A0\s]*[\u0660-\u0669]+\s*$/,"").trim();
+const stripNum = t => String(t||"").replace(/[\u00A0\s\u06DD]*[\u0660-\u0669\u06F0-\u06F9]+[\u00A0\s]*$/,"").trim();
 const SAMPLE = [{kind:"ayah", num:25, verse:"قَالَ رَبِّ ٱشۡرَحۡ لِي صَدۡرِي\u00A0٢٥", tafsir:"قال موسى: رب وسِّع لي صدري", trans:"[Moses] said, \"My Lord, expand for me my breast [with assurance]\"", start:0, end:3}];
 
 /* ---------------- الإعدادات ---------------- */
 const DEFAULTS = {
   surah:20, from:25, to:36, audioMode:"reciter", reciter:0, customFolder:"", addBasmala:false,
   hasIstiadha:false, hasBasmala:false, pubSource:"project",
-  showTafsir:true, showTrans:true, showNumber:true, fade:true,
+  showTafsir:true, showTrans:true, showNumber:true, markShape:"uth", fade:true,
   tafsir:"ar.muyassar", trans:"en.sahih",
-  aspect:"16:9", position:"center",
+  aspect:"16:9", position:"center", order:"vtr", posV:"", posT:"", posR:"",
   cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", cHi:"#3ee08f", hiWord:false,
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
   sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true
@@ -2342,14 +2345,14 @@ function fitBlock(ctx, text, maxW, basePx, minRatio, maxLines, weight, fam, fall
   return {px, pages: paginate(lines, maxLines), font: ctx.font};
 }
 function getLayout(ctx, item, W, H){
-  const key = [item.verse.length, item.num, S.fVerse, item.kind, item.start, W, H, S.fVerse,S.fTafsir,S.fTrans,S.sVerse,S.sTafsir,S.sTrans,S.showTafsir,S.showTrans,S.showNumber, item.tafsir.length, item.trans.length].join("|");
+  const key = [item.verse.length, item.num, S.fVerse, item.kind, item.start, W, H, S.fVerse,S.fTafsir,S.fTrans,S.sVerse,S.sTafsir,S.sTrans,S.showTafsir,S.showTrans,S.showNumber,S.markShape, item.tafsir.length, item.trans.length].join("|");
   let L = layoutCache.get(key); if (L) return L;
   const unit = Math.min(W,H)/1080;
   const portrait = H > W*1.2;
   const maxW = W * (portrait ? 0.88 : 0.84);
-  const hafs = S.fVerse===HAFS;
-  const vText = (hafs && S.showNumber && item.num) ? item.verse : stripNum(item.verse);
-  const markerW = px => (!hafs && S.showNumber && item.num) ? px*1.15 : 0;
+  const inline = markInline();
+  const vText = (inline && S.showNumber && item.num) ? item.verse : stripNum(item.verse);
+  const markerW = px => (!inline && S.showNumber && item.num) ? ayahEndW(ctx, px, item.num, S.markShape) : 0;
   ctx.direction = "rtl";
   const verse = fitBlock(ctx, vText, maxW, S.sVerse*unit, 0.65, portrait?5:3, "normal", S.fVerse, "\"Amiri\", serif", markerW);
   const tafsir = S.showTafsir && item.tafsir ? fitBlock(ctx, item.tafsir, maxW, S.sTafsir*unit, 0.6, portrait?7:4, "bold", S.fTafsir, "\"Tajawal\", sans-serif") : null;
@@ -2363,6 +2366,38 @@ function getLayout(ctx, item, W, H){
   L = {verse, tafsir, trans, transRtl, unit};
   layoutCache.set(key, L);
   return L;
+}
+/* علامة نهاية الآية بشكل واحد لكل الخطوط. الافتراضي «uth»: رقم الآية بخط مصحف المدينة (حفص)، والخط نفسه يرسمه داخل زخرفة المصحف.
+   مع خط حفص نفسه تبقى العلامة داخل النص كما في المصحف */
+const MARKS = [["uth","المصحف العثماني — الافتراضي"],["ring","دائرة مزخرفة"],["brk","أقواس قرآنية ﴿ ﴾"],["dot","أقواس بسيطة ( )"]];
+function markInline(){ return S.fVerse===HAFS && (S.markShape||"uth")==="uth"; }
+function markFace(shape, px, num){
+  if (shape==="brk") return {text:"\uFD3F"+toAr(num)+"\uFD3E", font:Math.round(px*0.95)+"px \"Amiri\", serif"};
+  if (shape==="dot") return {text:"("+toAr(num)+")", font:"600 "+Math.round(px*0.62)+"px \"Amiri\", \"Noto Naskh Arabic\", serif"};
+  return {text:toAr(num), font:Math.round(px*1.05)+"px \""+HAFS+"\", \"Amiri Quran\", serif"};
+}
+function ayahEndW(ctx, px, num, shape){
+  if (shape==="ring") return px*0.42*2 + px*0.3;
+  const f = markFace(shape, px, num); ctx.save(); ctx.font = f.font; const w = ctx.measureText(f.text).width; ctx.restore();
+  return w + px*0.28;
+}
+/* x: الحافة اليسرى لمكان العلامة */
+function drawAyahEnd(ctx, x, cy, px, num, color, shape){
+  if (shape==="ring"){ const r = px*0.42; drawMarker(ctx, x + r, cy + px*0.04, r, num, color); return; }
+  const f = markFace(shape, px, num);
+  ctx.save(); ctx.fillStyle = color; ctx.direction = "rtl"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = f.font;
+  ctx.fillText(f.text, x, cy + (shape==="uth" ? px*0.04 : 0)); ctx.restore();
+}
+/* معاينة صغيرة لكل شكل في منتقي الأشكال */
+function drawMarkPreview(cv, shape){
+  const dpr = Math.min(2, window.devicePixelRatio||1), W = 132, H = 44;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cv.style.width = W+"px"; cv.style.height = H+"px";
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const col = getComputedStyle(cv).color || "#888", px = 24, line = "رَبِّ ٱلنَّاسِ";
+  g.font = px+"px \""+HAFS+"\", serif"; g.direction = "rtl";
+  const lw = g.measureText(line).width, mw = ayahEndW(g, px, 1, shape), x0 = (W - lw - mw)/2;
+  g.fillStyle = col; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(line, x0 + lw + mw, H/2);
+  drawAyahEnd(g, x0, H/2, px, 1, col, shape);
 }
 function drawMarker(ctx, cx, cy, r, num, color){
   ctx.save();
@@ -2451,15 +2486,6 @@ function drawFrame(ctx, W, H, t, items, total){
   const tLH = L.tafsir ? L.tafsir.px*1.55 : 0;
   const trLH = L.trans ? L.trans.px*1.45 : 0;
   const gapV = 26*u, gapT = 18*u;
-  let blockH = vLines.length*vLH + (tLines.length? gapV + tLines.length*tLH : 0) + (trLines.length? gapT + trLines.length*trLH : 0);
-  let y;
-  if (S.position==="top") y = H*0.08;
-  else if (S.position==="bottom") y = H*0.92 - blockH;
-  else y = (H - blockH)/2;
-  // أماكن النصوص في المعاينة: ليُكبَّر كل نص أو يُصغَّر بإصبعين حين يُلمس
-  if (ctx===pctx){ const yv1 = y + vLines.length*vLH, yt0 = yv1 + (tLines.length ? gapV : 0), yt1 = yt0 + tLines.length*tLH, yr0 = yt1 + (trLines.length ? gapT : 0), yr1 = yr0 + trLines.length*trLH;
-    window.__TXB = {W, H, verse:vLines.length ? [y, yv1] : null, tafsir:tLines.length ? [yt0, yt1] : null, trans:trLines.length ? [yr0, yr1] : null}; }
-  ctx.globalAlpha = alpha;
   ctx.textBaseline = "middle";
   // الآية
   // أي كلمة ينطقها القارئ الآن؟ (من توقيت الكلمات) وفي أي سطر من الصفحة الظاهرة
@@ -2475,48 +2501,54 @@ function drawFrame(ctx, W, H, t, items, total){
       for (let li=0; li<vLines.length && k >= 0; li++){ const c = wordsOf(vLines[li]).length; if (k < c){ hi = {li, k}; break; } k -= c; }
     }
   }
-  if (L.verse){
-    ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
-    vLines.forEach((line, li)=>{
-      const cy = y + vLH*(li+0.5);
-      const withMarker = S.fVerse!==HAFS && S.showNumber && it.num && isLastVersePage && li===vLines.length-1;
-      if (withMarker){
-        const lw = ctx.measureText(line).width;
-        const r = L.verse.px*0.42, gap = L.verse.px*0.3;
-        const gw = lw + gap + r*2;
-        const right = W/2 + gw/2;
-        ctx.textAlign = "right";
-        ctx.fillText(line, right, cy);
-        drawMarker(ctx, right - lw - gap - r, cy + L.verse.px*0.04, r, it.num, S.cVerse);
-        ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
-      } else {
-        ctx.textAlign = "center"; ctx.fillText(line, W/2, cy);
-      }
-      if (hi && hi.li===li){
-        // الكلمة التي ينطقها القارئ الآن: تُرسم فوق مكانها بلونها
-        const lw = ctx.measureText(line).width;
-        let right = W/2 + lw/2;
-        if (withMarker){ const r = L.verse.px*0.42, gap = L.verse.px*0.3; right = W/2 + (lw + gap + r*2)/2; }
-        const toks = wordsOf(line), pre = toks.slice(0, hi.k).join(" ");
-        const px = pre ? ctx.measureText(pre + " ").width : 0;
-        ctx.save(); ctx.fillStyle = S.cHi || "#3ee08f"; ctx.textAlign = "right"; ctx.direction = "rtl";
-        ctx.fillText(toks[hi.k], right - px, cy); ctx.restore();
-        ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction = "rtl";
-      }
+  /* كل نص كتلة مستقلة: ترتيبها (S.order) ومكانها (أعلى/وسط/أسفل لكل نص، أو مع مكان النص العام). الافتراضي كما كان تماماً */
+  const blocks = [];
+  const add = (k, n, lh, draw)=>{ if (n) blocks.push({k, h:n*lh, draw}); };
+  const ord = (/^[vtr]{3}$/.test(S.order||"") && new Set(S.order).size===3) ? S.order : "vtr";
+  for (const k of ord){
+    if (k==="v") add("v", vLines.length, vLH, y=>{
+      ctx.globalAlpha = alpha; ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
+      ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
+      vLines.forEach((line, li)=>{
+        const cy = y + vLH*(li+0.5);
+        const withMarker = !markInline() && S.showNumber && it.num && isLastVersePage && li===vLines.length-1;
+        if (withMarker){
+          const lw = ctx.measureText(line).width, mw = ayahEndW(ctx, L.verse.px, it.num, S.markShape);
+          const right = W/2 + (lw + mw)/2;
+          ctx.textAlign = "right";
+          ctx.fillText(line, right, cy);
+          drawAyahEnd(ctx, right - lw - mw, cy, L.verse.px, it.num, S.cVerse, S.markShape);
+          ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction="rtl";
+        } else {
+          ctx.textAlign = "center"; ctx.fillText(line, W/2, cy);
+        }
+        if (hi && hi.li===li){
+          // الكلمة التي ينطقها القارئ الآن: تُرسم فوق مكانها بلونها
+          const lw = ctx.measureText(line).width;
+          let right = W/2 + lw/2;
+          if (withMarker) right = W/2 + (lw + ayahEndW(ctx, L.verse.px, it.num, S.markShape))/2;
+          const toks = wordsOf(line), pre = toks.slice(0, hi.k).join(" ");
+          const px = pre ? ctx.measureText(pre + " ").width : 0;
+          ctx.save(); ctx.fillStyle = S.cHi || "#3ee08f"; ctx.textAlign = "right"; ctx.direction = "rtl";
+          ctx.fillText(toks[hi.k], right - px, cy); ctx.restore();
+          ctx.font = L.verse.font; ctx.fillStyle = S.cVerse; ctx.direction = "rtl";
+        }
+      });
     });
-    y += vLines.length*vLH;
+    else if (k==="t") add("t", tLines.length, tLH, y=>{ ctx.font = L.tafsir.font; ctx.fillStyle = S.cTafsir; ctx.direction="rtl"; ctx.textAlign="center"; ctx.globalAlpha = aT; tLines.forEach((line, li)=> ctx.fillText(line, W/2, y + tLH*(li+0.5))); });
+    else add("r", trLines.length, trLH, y=>{ ctx.font = L.trans.font; ctx.fillStyle = S.cTrans; ctx.direction = L.transRtl?"rtl":"ltr"; ctx.textAlign="center"; ctx.globalAlpha = aR; trLines.forEach((line, li)=> ctx.fillText(line, W/2, y + trLH*(li+0.5))); });
   }
-  if (tLines.length){
-    y += gapV;
-    ctx.font = L.tafsir.font; ctx.fillStyle = S.cTafsir; ctx.direction="rtl"; ctx.textAlign="center";
-    ctx.globalAlpha = aT; tLines.forEach((line, li)=> ctx.fillText(line, W/2, y + tLH*(li+0.5)));
-    y += tLines.length*tLH;
+  const posOf = k => ({v:S.posV, t:S.posT, r:S.posR})[k] || S.position || "center";
+  const gapBefore = k => (k==="t" || k==="v") ? gapV : gapT;
+  const TXB = {W, H, verse:null, tafsir:null, trans:null};
+  for (const pos of ["top","center","bottom"]){
+    const grp = blocks.filter(b=>posOf(b.k)===pos); if (!grp.length) continue;
+    const h = grp.reduce((x,b,i)=>x + b.h + (i ? gapBefore(b.k) : 0), 0);
+    let y = pos==="top" ? H*0.08 : pos==="bottom" ? H*0.92 - h : (H - h)/2;
+    grp.forEach((b, i)=>{ if (i) y += gapBefore(b.k); b.draw(y); TXB[b.k==="v" ? "verse" : b.k==="t" ? "tafsir" : "trans"] = [y, y + b.h]; y += b.h; });
   }
-  if (trLines.length){
-    y += gapT;
-    ctx.font = L.trans.font; ctx.fillStyle = S.cTrans; ctx.direction = L.transRtl?"rtl":"ltr"; ctx.textAlign="center";
-    ctx.globalAlpha = aR; trLines.forEach((line, li)=> ctx.fillText(line, W/2, y + trLH*(li+0.5)));
-  }
+  // أماكن النصوص في المعاينة: ليُكبَّر كل نص أو يُصغَّر بإصبعين حين يُلمس
+  if (ctx===pctx) window.__TXB = TXB;
   ctx.restore();
 }
 
@@ -2538,7 +2570,7 @@ function sizePreview(){
 /* ---------------- الخطوط ---------------- */
 async function ensureFonts(){
   if (!document.fonts || !document.fonts.load) return;
-  const fams = [[S.fVerse,"normal"],[S.fTafsir,"bold"],[S.fTrans,"500"],["Amiri","bold"],["Noto Naskh Arabic","500"]];
+  const fams = [[S.fVerse,"normal"],[S.fTafsir,"bold"],[S.fTrans,"500"],["Amiri","bold"],["Amiri","normal"],["Noto Naskh Arabic","500"],[HAFS,"normal"]];
   const sample = "بسم الله الرحمن الرحيم Abc ١٢٣";
   try { await Promise.race([Promise.all(fams.map(([f,w])=>document.fonts.load(w+" 40px \""+f+"\"", sample))), sleep(4000)]); } catch(e){}
 }
@@ -4861,7 +4893,7 @@ function syncUI(){
   syncSeg("aspect", S.aspect); syncSeg("position", S.position); try{ renderTpls(); }catch(e){} syncSeg("quality", S.quality);
   for (const k of ["cBg","cVerse","cTafsir","cTrans","cHi"]) $(k).value = S[k];
   document.querySelectorAll("#bgPresets .preset").forEach(p=>p.classList.toggle("on", p.dataset.c.toLowerCase()===S.cBg.toLowerCase()));
-  for (const k of ["fVerse","fTafsir","fTrans"]) $(k).value = S[k];
+  for (const k of ["fVerse","fTafsir","fTrans","markShape"]) $(k).value = S[k];
   for (const k of ["sVerse","sTafsir","sTrans"]) { $(k).value = S[k]; $(k+"V").textContent = S[k]; }
   $("monitor").checked = S.monitor;
   syncSeg("pubSource", S.pubSource); syncSeg("pubAspect", S.aspect);
@@ -5143,7 +5175,8 @@ bindSeg("quality","quality");
 for (const k of ["cBg","cVerse","cTafsir","cTrans","cHi"]) $(k).addEventListener("input", ()=>{ S[k]=$(k).value; saveSettings(); if (k==="cBg") syncUI(); if (!playing) renderStill(); });
 document.querySelectorAll("#bgPresets .preset").forEach(p=>p.addEventListener("click", ()=>{ S.cBg=p.dataset.c; saveSettings(); syncUI(); if (!playing) renderStill(); }));
 $("resetColors").addEventListener("click", ()=>{ for (const k of ["cBg","cVerse","cTafsir","cTrans","cHi"]) S[k]=DEFAULTS[k]; saveSettings(); syncUI(); if (!playing) renderStill(); });
-for (const k of ["fVerse","fTafsir","fTrans"]) $(k).addEventListener("change", async ()=>{ S[k]=$(k).value; saveSettings(); layoutCache.clear(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill(); });
+$("markShape").innerHTML = MARKS.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join("");
+for (const k of ["fVerse","fTafsir","fTrans","markShape"]) $(k).addEventListener("change", async ()=>{ S[k]=$(k).value; saveSettings(); layoutCache.clear(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill(); });
 for (const k of ["sVerse","sTafsir","sTrans"]) $(k).addEventListener("input", ()=>{ S[k]=+$(k).value; $(k+"V").textContent=S[k]; saveSettings(); layoutCache.clear(); if (!playing) renderStill(); });
 $("monitor").addEventListener("change", ()=>{ S.monitor = $("monitor").checked; saveSettings(); });
 
@@ -6316,7 +6349,7 @@ document.addEventListener("selectstart", e=>{ const t = e.target; const el = t.n
 
 /* صفحة الاختيار مع البحث: تحلّ محل القوائم المنسدلة للقرّاء والترجمات والتفاسير والسور والخطوط */
 document.addEventListener("DOMContentLoaded", function(){
-  const NAMES = {reciter:"القارئ", offReciter:"القارئ", tafsirSel:"التفسير", transSel:"الترجمة", surah:"السورة", offSurah:"السورة", mushafSurah:"السورة", fVerse:"خط الآيات", fTafsir:"خط التفسير", fTrans:"خط الترجمة"};
+  const NAMES = {reciter:"القارئ", offReciter:"القارئ", tafsirSel:"التفسير", transSel:"الترجمة", surah:"السورة", offSurah:"السورة", mushafSurah:"السورة", fVerse:"خط الآيات", fTafsir:"خط التفسير", fTrans:"خط الترجمة", markShape:"شكل علامة الآية"};
   const HOLD = {reciter:"ابحث باسم القارئ أو الرواية…", offReciter:"ابحث باسم القارئ أو الرواية…", transSel:"ابحث باسم اللغة أو المترجم…", tafsirSel:"ابحث باسم التفسير…", surah:"ابحث باسم السورة أو رقمها…", offSurah:"ابحث باسم السورة أو رقمها…", mushafSurah:"ابحث باسم السورة أو رقمها…"};
   const pick = $("pick"), scrim = $("pickScrim"), list = $("pkList"), find = $("pkFind");
   const nz = t => (t||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u0660-\u0669]/g, d=>d.charCodeAt(0)-0x660).toLowerCase();
@@ -6340,7 +6373,8 @@ document.addEventListener("DOMContentLoaded", function(){
       if (q && !nz(txt).includes(q) && !nz(o.value).includes(q) && !nz(lang).includes(q)) continue;
       if (pendG){ const g = document.createElement("div"); g.className = "pkGrp"; g.textContent = pendG; list.appendChild(g); pendG = null; }
       const parts = txt.split(" — "), b = document.createElement("button"); b.type = "button"; b.className = "pkRow" + (o.value===cur.value ? " on" : "");
-      b.innerHTML = '<span class="t"></span>' + (exact ? '<span class="bd">⏱ توقيت دقيق</span>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
+      b.innerHTML = '<span class="t"></span>' + (exact ? '<span class="bd">⏱ توقيت دقيق</span>' : '') + (cur.dataset.preview==="marker" ? '<canvas class="mkPv"></canvas>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
+      if (cur.dataset.preview==="marker"){ const cvx = b.querySelector(".mkPv"), v = o.value; setTimeout(()=>{ try{ drawMarkPreview(cvx, v); }catch(e){} }, 0); }
       const t = b.querySelector(".t"); t.textContent = parts[0]; const sub = parts.slice(1).join(" — ") + (lang ? (parts.length > 1 ? " · " : "") + lang.split(" ")[0] : "");
       if (sub){ const sm = document.createElement("small"); sm.textContent = sub; t.appendChild(sm); }
       b.onclick = ()=>{ const sel = cur; close(); if (sel.value!==o.value){ window.__qcPicked = sel.id; sel.value = o.value; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); } };
@@ -6576,7 +6610,7 @@ const TPL_NAMES = {orig:"الأصلي", mono:"سوداء بترجمة", caps:"س
 TEMPLATES.reel = {aspect:"9:16", showTafsir:false, showTrans:true, fTrans:"Share Tech Mono", sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.wa   = {aspect:"9:16", showTafsir:true, showTrans:false, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#0b0906", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
-const TPL_KEYS = ["showTafsir","showTrans","showNumber","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
+const TPL_KEYS = ["order","posV","posT","posR","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
 let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
 try{ const c = JSON.parse(localStorage.getItem("qc_cfg")||"null"); if (c && typeof c==="object") CFG = Object.assign(CFG, c); }catch(e){}
 function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k); return ids; }

@@ -485,3 +485,35 @@ nav.tabs button.on svg.ln *{fill:currentColor;fill-opacity:.16}
 .dlDel{display:block;margin:8px auto 0;border:none;background:none;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .recWay .rwSub{color:var(--muted);font-size:13px;margin:-4px 4px 12px}
 .recWay .rwSample{display:block;margin:14px auto 4px;border:none;border-radius:999px;padding:10px 18px;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+
+/* معاينة شكل علامة الآية داخل المنتقي */
+#pick .pkRow .mkPv{flex:none;color:var(--text);margin-inline-start:auto;opacity:.9}
+
+/* ===== تعديل القالب بأقسام، وترتيب النصوص ومكانها ===== */
+.tplEd .tSec{margin:14px 0 4px}
+.tplEd .tSec h4{margin:0 4px 8px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.tplEd .tRow{width:100%;display:flex;align-items:center;gap:8px;padding:12px 14px;margin:0 0 6px;border:none;border-radius:14px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-align:start}
+.tplEd .tRow span{flex:1}
+.tplEd .tRow b{font-weight:600;color:var(--muted);font-size:13px;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tplEd .tRow i{font-style:normal;color:var(--muted);font-size:18px}
+.tplEd .tSize{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:6px 4px;font-size:13.5px}
+.tplEd .tSize b{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.tplEd .tCols{display:flex;gap:14px;flex-wrap:wrap}
+.tplEd .tCol{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.tplEd .tColRow{flex-direction:row;gap:10px;margin:8px 4px}
+.tplEd .tCol input{width:42px;height:42px;border:none;background:none;padding:0;cursor:pointer}
+.tplEd .tActs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tplEd .tActs .btn{flex:1 1 auto}
+.tLayBox{margin:6px 0 2px}
+.tLayBox .tlHint{font-size:12px;color:var(--muted);margin:0 4px 6px;line-height:1.6}
+.tLayBox .tlRow{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:8px;padding:8px;margin-bottom:6px;border-radius:14px;background:color-mix(in srgb,var(--text) 5%,transparent)}
+.tLayBox .tlRow.off{opacity:.55}
+.tLayBox .tlN{font-weight:800;font-size:14px;min-width:56px}
+.tLayBox .tlN small{font-weight:600;color:var(--muted);font-size:11px}
+.tLayBox .tlMv{display:flex;gap:4px}
+.tLayBox .tlMv button{width:30px;height:30px;border:none;border-radius:10px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-size:11px;cursor:pointer}
+.tLayBox .tlMv button:disabled{opacity:.3}
+.tLayBox .tlPos{display:flex;margin:0}
+.tLayBox .tlPos button{flex:1;padding:7px 2px;font-size:11.5px}
+#pickScrim{z-index:9150 !important}
+#pick{z-index:9200 !important}

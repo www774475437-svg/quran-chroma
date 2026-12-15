@@ -10,7 +10,7 @@ const LS2 = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
-const vib2 = p=>{ try{ navigator.vibrate && navigator.vibrate(p||6); }catch(e){} };
+const vib2 = p=>{ try{ hap(p && p >= 8 ? "select" : "tap"); }catch(e){} }; // اهتزاز خفيف موحّد (يُطفأ من الإعدادات)
 
 /* ================== [١٣] تلوين الكلمة المقروءة يعمل من البداية (ويظهر فقط مع القارئ المؤقَّت كلمة بكلمة) ================== */
 qcTry("hiword", ()=>{
@@ -186,6 +186,40 @@ qcTry("pinchText", ()=>{
 });
 
 /* ================== [٨][١٢] القوالب مرنة بالكامل: صور مصغّرة، بحث وتصنيفات، حفظ 🔖، تعديل وإضافة وترتيب وتسمية وتلوين ================== */
+/* ================== ترتيب النصوص ومكان كل نص (نفسه في أداة «النص» وفي تعديل القالب) ================== */
+const TXTLAY = (function(){
+  const NM = {v:"الآية", t:"التفسير", r:"الترجمة"}, PK = {v:"posV", t:"posT", r:"posR"}, SHOW = {t:"showTafsir", r:"showTrans"};
+  const POS = [["","تلقائي"],["top","أعلى"],["center","وسط"],["bottom","أسفل"]];
+  const views = new Set();
+  const ord = ()=> (/^[vtr]{3}$/.test(S.order||"") && new Set(S.order).size===3) ? S.order : "vtr";
+  function html(){
+    const o = ord();
+    return '<div class="tlHint">الترتيب من الأعلى إلى الأسفل، ولكل نص مكانه. «تلقائي» يتبع مكان النص العام.</div>'
+      + o.split("").map((k, i)=>{
+        const hid = SHOW[k] && !S[SHOW[k]], cur = S[PK[k]] || "";
+        return '<div class="tlRow'+(hid ? " off" : "")+'" data-k="'+k+'"><span class="tlN">'+NM[k]+(hid ? ' <small>(مخفي)</small>' : '')+'</span>'
+          + '<span class="tlMv"><button type="button" data-mv="-1" aria-label="أعلى"'+(i===0 ? " disabled" : "")+'>▲</button><button type="button" data-mv="1" aria-label="أسفل"'+(i===2 ? " disabled" : "")+'>▼</button></span>'
+          + '<span class="seg tlPos">'+POS.map(([v,n])=>'<button type="button" data-pos="'+v+'" class="'+(cur===v ? "on" : "")+'">'+n+'</button>').join("")+'</span></div>';
+      }).join("");
+  }
+  function paint(){ for (const v of views){ if (!v.isConnected){ views.delete(v); continue; } v.innerHTML = html(); } }
+  function live(){ saveSettings(); layoutCache.clear(); if (!playing) renderStill(); paint(); vib2(4); }
+  function onClick(e){
+    const r = e.target.closest(".tlRow"); if (!r) return; const k = r.dataset.k;
+    const mv = e.target.closest("[data-mv]"), ps = e.target.closest("[data-pos]");
+    if (mv){ const o = ord().split(""), i = o.indexOf(k), j = i + (+mv.dataset.mv); if (j < 0 || j > 2) return; [o[i], o[j]] = [o[j], o[i]]; S.order = o.join(""); live(); }
+    else if (ps){ S[PK[k]] = ps.dataset.pos; live(); }
+  }
+  function mount(el){ if (!el) return; el.classList.add("tLayBox"); views.add(el); el.onclick = onClick; el.innerHTML = html(); }
+  return {mount, paint};
+})();
+qcTry("txtlay", ()=>{
+  // في أداة «النص» تحت «ماذا يظهر في الفيديو؟»
+  const chip = document.querySelector('[data-toggle="showTafsir"]'), card = chip && chip.closest(".card"); if (!card) return;
+  const h = document.createElement("label"); h.className = "f"; h.textContent = "ترتيب النصوص ومكان كل نص";
+  const box = document.createElement("div"); card.append(h, box); TXTLAY.mount(box);
+  document.querySelectorAll('[data-toggle="showTafsir"],[data-toggle="showTrans"]').forEach(c=>c.addEventListener("click", ()=>setTimeout(TXTLAY.paint, 0)));
+});
 const TPL2 = (function(){
   const K_U = "qc2_utpl", K_ORD = "qc2_tplord", K_SAVE = "qc2_tplsave", K_NAME = "qc2_tplname";
   let U = LS2.get(K_U, []), ORD = LS2.get(K_ORD, []), SAV = LS2.get(K_SAVE, []), NAMES = LS2.get(K_NAME, {});
@@ -279,37 +313,73 @@ const TPL2 = (function(){
   /* لوحة تعديل القالب: الاسم والألوان ومكان النص والمقاس، والحفظ والحذف */
   const EDIT = (function(){
     let sh = null, scrim = null, id = null;
-    const COLS = [["cBg","الخلفية"],["cVerse","الآية"],["cTafsir","التفسير"],["cTrans","الترجمة"],["cHi","الكلمة المقروءة"]];
+    const COLS = [["cBg","الخلفية"],["cVerse","الآية"],["cTafsir","التفسير"],["cTrans","الترجمة"]];
+    const SIZES = [["sVerse","حجم الآية",40,140],["sTafsir","حجم التفسير",20,90],["sTrans","حجم الترجمة",18,80]];
+    const FONTS = [["fVerse","خط الآيات"],["fTafsir","خط التفسير"],["fTrans","خط الترجمة"]];
+    const selText = k=>{ const el = document.getElementById(k), o = el && el.options[el.selectedIndex]; return o ? o.textContent.replace(/\s*—.*$/, "").replace(/\s*\(.*\)\s*$/, "") : ""; };
+    const row = (k, n)=>'<button type="button" class="tRow" data-sel="'+k+'"><span>'+n+'</span><b></b><i>‹</i></button>';
+    const chip = (k, n)=>'<button type="button" class="chip" data-tog="'+k+'">'+n+'</button>';
+    const sec = (t, body)=>'<section class="tSec"><h4>'+t+'</h4>'+body+'</section>';
     function build(){
       scrim = document.createElement("div"); scrim.className = "q2Scrim"; scrim.onclick = close; document.body.appendChild(scrim);
-      sh = document.createElement("div"); sh.className = "q2Sheet"; document.body.appendChild(sh);
+      sh = document.createElement("div"); sh.className = "q2Sheet tplEd"; document.body.appendChild(sh);
+      sh.addEventListener("click", onClick); sh.addEventListener("input", onInput);
+      // ما يُختار من المنتقي (خط أو علامة) يظهر هنا فوراً
+      document.addEventListener("change", ()=>{ if (sh.classList.contains("show")) refresh(); }, true);
     }
-    function open(tid){
-      if (!sh) build(); id = tid; const s = setOf(id), user = isUser(id);
+    function render(){
+      const user = isUser(id), timed = (typeof preciseOn==="function" && preciseOn()) || !!S.timedId;
       sh.innerHTML = '<div class="grab"></div><div class="q2Head"><b>تعديل القالب</b><button type="button" class="x" aria-label="إغلاق">✕</button></div>'
         + '<div class="q2Body"><label class="f">اسم القالب</label><input type="text" class="tnm" maxlength="30">'
-        + '<label class="f">الألوان</label><div class="tCols">'+COLS.map(([k, n])=>'<label class="tCol"><input type="color" data-k="'+k+'" value="'+esc2(s[k]||DEFAULTS[k])+'"><span>'+n+'</span></label>').join("")+'</div>'
-        + '<label class="f">مكان النص</label><div class="seg tPos">'+[["top","أعلى"],["center","وسط"],["bottom","أسفل"]].map(([v,n])=>'<button type="button" data-v="'+v+'" class="'+((s.position||"center")===v ? "on" : "")+'">'+n+'</button>').join("")+'</div>'
-        + '<div class="hint q2g" style="margin:10px 2px">'+(user ? "تُحفظ قوالبك على هذا الجهاز. «حفظ» يأخذ معه الخط والأحجام والمقاس والقارئ الحاليين أيضاً." : "هذا قالب من التطبيق: يمكنك تسميته باسمك ولونه هنا، و«حفظ نسخة لي» يجعله من قوالبك فتغيّر فيه ما شئت.")+'</div>'
-        + '<div class="tActs"><button type="button" class="btn primary" data-a="save">'+(user ? "حفظ القالب" : "حفظ نسخة لي")+'</button>'+(user ? '<button type="button" class="btn" data-a="cur">حفظ إعداداتي الحالية فيه</button><button type="button" class="btn dang" data-a="del">حذف القالب</button>' : '<button type="button" class="btn" data-a="rn">حفظ الاسم فقط</button>')+'</div></div>';
+        + sec("الخطوط", FONTS.map(([k,n])=>row(k,n)).join(""))
+        + sec("علامة نهاية الآية", row("markShape","الشكل")+'<div class="chips">'+chip("showNumber","إظهار رقم الآية")+'</div>')
+        + sec("ما يظهر، وترتيبه، ومكان كل نص", '<div class="chips">'+chip("showTafsir","التفسير")+chip("showTrans","الترجمة")+'</div><div class="tLay"></div>')
+        + sec("الألوان", '<div class="tCols">'+COLS.map(([k,n])=>'<label class="tCol"><input type="color" data-col="'+k+'"><span>'+n+'</span></label>').join("")+'</div>')
+        + sec("تلوين الكلمة المقروءة", '<div class="chips">'+chip("hiWord","تلوين كل كلمة وقت نطقها")+'</div><label class="tCol tColRow"><input type="color" data-col="cHi"><span>لون الكلمة</span></label><div class="hint q2g">'+(timed ? "✓ قارئك الحالي مؤقَّت كلمة بكلمة، فيعمل التلوين." : "يعمل مع القرّاء المؤقَّتين كلمة بكلمة فقط (✓ توقيت دقيق في قائمة القرّاء)، ويُحفظ في القالب لهم.")+'</div>')
+        + sec("الأحجام", SIZES.map(([k,n,a,b])=>'<label class="tSize"><span>'+n+'</span><input type="range" data-size="'+k+'" min="'+a+'" max="'+b+'"><b></b></label>').join(""))
+        + '<div class="hint q2g" style="margin:12px 2px 4px">'+(user ? "تغييراتك تظهر مباشرة على الفيديو. «حفظ» يحفظها في هذا القالب مع القارئ الحالي." : "هذا من قوالب التطبيق: غيّر ما شئت ثم «حفظ نسخة لي» فيصير من قوالبك.")+'</div>'
+        + '<div class="tActs">'+(user ? '<button type="button" class="btn primary" data-a="save">حفظ القالب</button><button type="button" class="btn" data-a="dup">حفظ نسخة جديدة</button><button type="button" class="btn dang" data-a="del">حذف القالب</button>' : '<button type="button" class="btn primary" data-a="save">حفظ نسخة لي</button>')+'</div></div>';
       sh.querySelector(".tnm").value = nameOf(id);
       sh.querySelector(".x").onclick = close;
-      sh.querySelectorAll(".tPos button").forEach(b=>b.onclick = ()=>{ sh.querySelectorAll(".tPos button").forEach(x=>x.classList.toggle("on", x===b)); });
-      sh.querySelectorAll(".tActs button").forEach(b=>b.onclick = ()=>doAct(b.dataset.a));
-      sh.classList.add("show"); scrim.classList.add("show");
+      TXTLAY.mount(sh.querySelector(".tLay"));
     }
-    function read(){ const o = {}; sh.querySelectorAll(".tCols input").forEach(i=>o[i.dataset.k] = i.value); const p = sh.querySelector(".tPos button.on"); if (p) o.position = p.dataset.v; return o; }
+    function refresh(){
+      if (!sh) return;
+      sh.querySelectorAll("[data-sel]").forEach(b=>{ b.querySelector("b").textContent = selText(b.dataset.sel); });
+      sh.querySelectorAll("[data-tog]").forEach(b=>b.classList.toggle("on", !!S[b.dataset.tog]));
+      sh.querySelectorAll("[data-col]").forEach(i=>{ i.value = S[i.dataset.col] || DEFAULTS[i.dataset.col] || "#ffffff"; });
+      sh.querySelectorAll("[data-size]").forEach(i=>{ i.value = S[i.dataset.size]; i.nextElementSibling.textContent = S[i.dataset.size]; });
+      TXTLAY.paint();
+    }
+    function live(){ saveSettings(); try{ syncUI(); }catch(e){} layoutCache.clear(); if (!playing) renderStill(); }
+    function onClick(e){
+      const r = e.target.closest("[data-sel]"), t = e.target.closest("[data-tog]"), a = e.target.closest("[data-a]");
+      if (r){ window.openPicker && window.openPicker(document.getElementById(r.dataset.sel)); return; }
+      if (t){ S[t.dataset.tog] = !S[t.dataset.tog]; live(); refresh(); vib2(4); return; }
+      if (a) doAct(a.dataset.a);
+    }
+    function onInput(e){
+      const el = e.target;
+      if (el.dataset.col){ S[el.dataset.col] = el.value; live(); }
+      else if (el.dataset.size){ S[el.dataset.size] = +el.value; el.nextElementSibling.textContent = el.value; live(); }
+    }
+    async function open(tid){
+      if (!sh) build();
+      id = tid;
+      if (S.template!==tid) await use(tid); // يُطبَّق القالب أولاً فتظهر تعديلاتك على الفيديو نفسه
+      render(); refresh();
+      requestAnimationFrame(()=>{ sh.classList.add("show"); scrim.classList.add("show"); });
+    }
     function doAct(a){
       const name = sh.querySelector(".tnm").value.trim() || nameOf(id);
-      if (a==="rn"){ NAMES[id] = name; save(); }
-      else if (a==="save"){
-        if (isUser(id)){ const u = U.find(t=>t.id===id); u.name = name; delete NAMES[id]; Object.assign(u.set, read()); }
-        else { const nid = "u"+Date.now().toString(36), set = Object.assign({}, setOf(id), read()), s2 = {}; for (const k of TPL_KEYS) s2[k] = set[k]; U.push({id:nid, name, set:s2}); id = nid; selId = nid; }
-        save(); use(id);
+      if (a==="save"){
+        if (isUser(id)){ const u = U.find(t=>t.id===id); u.name = name; delete NAMES[id]; u.set = snap(); u.rec = curRecVal(); }
+        else { const nid = "u"+Date.now().toString(36); U.push({id:nid, name: name===nameOf(id) ? name+" (نسختي)" : name, set:snap(), rec:curRecVal()}); ORD = ids(); id = nid; }
+        S.template = id; saveSettings(); selId = id; tipToast("حُفظ القالب ✓");
       }
-      else if (a==="cur"){ const u = U.find(t=>t.id===id); if (u){ u.name = name; u.set = snap(); u.rec = curRecVal(); save(); } }
-      else if (a==="del"){ if (!confirm("حذف القالب «"+name+"»؟")) return; U = U.filter(t=>t.id!==id); ORD = ORD.filter(x=>x!==id); SAV = SAV.filter(x=>x!==id); if (selId===id) selId = null; save(); if (S.template===id){ S.template = "orig"; saveSettings(); } }
-      close(); paint(); vib2(6);
+      else if (a==="dup"){ const nid = "u"+Date.now().toString(36); U.push({id:nid, name:name+" — نسخة", set:snap(), rec:curRecVal()}); ORD = ids(); id = nid; S.template = id; saveSettings(); selId = id; tipToast("حُفظت نسخة جديدة ✓"); }
+      else if (a==="del"){ if (!confirm("حذف القالب «"+name+"»؟")) return; U = U.filter(t=>t.id!==id); ORD = ORD.filter(x=>x!==id); SAV = SAV.filter(x=>x!==id); if (selId===id) selId = null; if (S.template===id){ S.template = "orig"; saveSettings(); } }
+      save(); close(); paint(); vib2(6);
     }
     function close(){ if (!sh) return; sh.classList.remove("show"); scrim.classList.remove("show"); }
     return {open, close};
