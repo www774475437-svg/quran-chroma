@@ -315,6 +315,7 @@ const TPL2 = (function(){
     if (isUser(id)){
       const before = Object.assign({}, S);
       const u = U.find(t=>t.id===id), set = u.set||{};
+      for (const k of NEW_TPL_KEYS) if (!(k in set)) S[k] = DEFAULTS[k];
       for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
       if (u.rec!=null && u.rec!==""){ if (String(u.rec).indexOf("t:")===0) S.timedId = +String(u.rec).slice(2)||0; else { S.reciter = +u.rec||0; S.timedId = 0; } }
       S.template = id; saveSettings(); syncUI(); try{ fillReciters(); }catch(e){}
@@ -1368,7 +1369,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "2.0";
+QC2.VERSION = "3.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
