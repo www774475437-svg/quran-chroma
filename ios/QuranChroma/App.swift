@@ -85,6 +85,18 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
         installWeb(local: false)
 
+        // الصوت: بعد مكالمة أو سيري أو صوت تطبيق آخر، أو عند الرجوع للتطبيق، يُعاد تفعيل جلسة الصوت وتُوقَظ الصفحة
+        // (بدونه قد يعلق صوت الصفحة فيتجمّد التشغيل)
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+            self?.wakeAudio()
+        }
+        nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.wakeAudio()
+        }
+
         // صفحة «لا يوجد اتصال»
         let label = UILabel()
         label.text = "تعذّر فتح التطبيق. تأكد من اتصالك بالإنترنت ثم أعد المحاولة."
@@ -224,6 +236,12 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         a.addAction(UIAlertAction(title: "إلغاء", style: .cancel) { _ in completionHandler(false) })
         a.addAction(UIAlertAction(title: "موافق", style: .default) { _ in completionHandler(true) })
         present(a, animated: true)
+    }
+
+    private func wakeAudio() {
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        web?.evaluateJavaScript("window.qcAudioWake && window.qcAudioWake()", completionHandler: nil)
     }
 
     // MARK: الجسر: حفظ الفيديو ومشاركته

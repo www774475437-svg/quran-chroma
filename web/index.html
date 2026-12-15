@@ -1633,9 +1633,26 @@ function getCtx(){
   if (actx.state!=="running") actx.resume().catch(()=>{});
   return actx;
 }
+/* ساعة الصوت: في الآيفون قد يعلق سياق الصوت («interrupted» أو «suspended») بعد مكالمة أو صوت آخر أو رجوع للتطبيق،
+   فيبقى الزمن ثابتاً ولا يُسمع شيء. نتحقق أنه يتقدم فعلاً، وإلا نصنع سياقاً جديداً (المقاطع الصوتية المحمّلة تبقى صالحة) */
+function ctxTicks(ctx, ms){ const t0 = ctx.currentTime; return new Promise(r=>setTimeout(()=>r(ctx.state==="running" && ctx.currentTime > t0), ms||150)); }
+async function ctxReady(){
+  let ctx = getCtx();
+  if (ctx.state==="running" && await ctxTicks(ctx, 120)) return ctx;
+  try{ await Promise.race([ctx.resume(), sleep(600)]); }catch(e){}
+  if (await ctxTicks(ctx, 150)) return ctx;
+  console.warn("audio context stuck ("+ctx.state+"), recreating");
+  try{ ctx.close(); }catch(e){}
+  actx = null; ctx = getCtx();
+  try{ await Promise.race([ctx.resume(), sleep(600)]); }catch(e){}
+  return ctx;
+}
+window.qcAudioWake = ()=>{ if (actx && actx.state!=="running") actx.resume().catch(()=>{}); };
 /* إيقاظ الصوت عند أي لمسة أو رجوع للتطبيق إن كان متوقفاً */
 ["pointerdown","touchend","keydown"].forEach(ev=> document.addEventListener(ev, ()=>{ if (actx && actx.state!=="running") actx.resume().catch(()=>{}); }, {capture:true, passive:true}));
 document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && actx && actx.state!=="running") actx.resume().catch(()=>{}); });
+/* الخروج إلى تطبيق آخر يوقف المعاينة في مكانها (مثل تيك توك)، فلا ترجع لتجد ❚❚ وزمناً متجمّداً */
+document.addEventListener("visibilitychange", ()=>{ if (document.hidden && typeof playing!=="undefined" && playing && !exporting) stopPreview(); });
 function decode(buf){
   const ctx = getCtx();
   return new Promise((res,rej)=>{
@@ -2465,26 +2482,37 @@ function renderStill(){
   const t = project ? (seekPos > 0 || !project.items.length ? seekPos : Math.min(total, project.items[0].start + 0.5)) : 1;
   drawFrame(pctx, pv.width, pv.height, t, items, total);
 }
+let playFixes = 0; // محاولات إصلاح الصوت المتتالية (حتى لا يدخل في حلقة)
 async function togglePlay(){
   if (playing){ stopPreview(); return; }
   if (typeof tlStop==="function" && TL.src) tlStop();
   if (exporting) return;
-  const ctx = getCtx();
+  let ctx = getCtx(); // داخل لمسة المستخدم حتى يسمح المتصفح بالصوت
+  const c0 = ctx.currentTime, p0 = performance.now();
   $("playBtn").disabled = true;
   try{
     await ensureFonts();
     const pr = await prepare();
+    // لا نبدأ إلا وساعة الصوت تتقدم فعلاً
+    const ticking = ctx.state==="running" && (performance.now()-p0 > 60 ? ctx.currentTime > c0 : await ctxTicks(ctx, 100));
+    if (!ticking) ctx = await ctxReady();
+    if (playing || exporting) return;
     if (seekPos >= pr.total - 0.05) seekPos = 0;
     sizePreview();
     const when = ctx.currentTime + 0.12;
     const srcs = startPlan(ctx, pr.plan, seekPos, when, [ctx.destination]);
-    playing = {srcs, when, from:seekPos};
+    playing = {srcs, when, from:seekPos, ctx, lastNow:ctx.currentTime, lastT:seekPos, stall:0};
     mediaPlay(seekPos);
     $("playBtn").textContent = "❚❚";
     const loop = ()=>{
       if (!playing) return;
-      const t = playing.from + (ctx.currentTime - playing.when);
-      if (t >= pr.total){ seekPos = 0; stopPreview(); return; }
+      const now = ctx.currentTime, t = playing.from + (now - playing.when);
+      if (t >= pr.total){ seekPos = 0; playFixes = 0; stopPreview(); return; }
+      // الساعة متجمّدة والصفحة ظاهرة: يُعاد تشغيل الصوت من المكان نفسه بسياق جديد
+      if (now === playing.lastNow){
+        if (!playing.stall) playing.stall = performance.now();
+        else if (performance.now() - playing.stall > 900 && !document.hidden){ recoverPlay(Math.max(0, playing.lastT)); return; }
+      } else { playing.stall = 0; playing.lastNow = now; playing.lastT = t; if (t > playing.from + 1) playFixes = 0; }
       mediaSync(Math.max(0,t));
       const nowF = performance.now();
       if (!playing.lastF || nowF - playing.lastF >= 29 || exporting){ playing.lastF = nowF; drawFrame(pctx, pv.width, pv.height, Math.max(0,t), pr.items, pr.total); updateTime(Math.max(0,t)); }
@@ -2494,9 +2522,18 @@ async function togglePlay(){
   }catch(e){ showError(e); }
   finally{ $("playBtn").disabled = false; }
 }
+function recoverPlay(pos){
+  const p = playing; if (!p) return;
+  cancelAnimationFrame(p.raf); stopSources(p.srcs); playing = null; mediaPause();
+  seekPos = clamp(pos, 0, project ? project.total : 0); $("playBtn").textContent = "▶"; renderStill(); updateTime(seekPos);
+  if (++playFixes > 2){ playFixes = 0; setStatus("⚠️ توقّف الصوت في جهازك. اضغط ▶ للمتابعة.", "err"); return; }
+  console.warn("preview stalled, restarting audio at", seekPos);
+  try{ actx && actx.close(); }catch(e){} actx = null;
+  togglePlay();
+}
 function stopPreview(){
   if (!playing) return;
-  const ctx = getCtx();
+  const ctx = playing.ctx || getCtx();
   seekPos = clamp(playing.from + (ctx.currentTime - playing.when), 0, project?project.total:0);
   if (seekPos >= (project?project.total:0) - 0.05) seekPos = 0;
   cancelAnimationFrame(playing.raf); stopSources(playing.srcs); playing = null;
@@ -2585,7 +2622,7 @@ async function doExportCore(opts0){
   const mime = pickMime();
   const testCanvas = document.createElement("canvas");
   if (mime===null || !testCanvas.captureStream){ setStatus("⚠️ متصفحك لا يدعم صناعة الفيديو. استخدم Chrome أو Safari حديثاً.", "err"); return; }
-  const ctx = getCtx();
+  let ctx = getCtx();
   $("exportBtn").disabled = true; $("resultBox").style.display="none";
   try{
     await ensureFonts();
@@ -2603,6 +2640,7 @@ async function doExportCore(opts0){
         setStatus("الصناعة السريعة أخرجت فيديو ناقصاً، تُعاد بالطريقة العادية…");
       }
     }
+    ctx = await ctxReady(); // التسجيل يمشي بساعة الصوت، فيجب أن تكون تعمل
     const cv = document.createElement("canvas"); cv.width=W; cv.height=H;
     // يبقى داخل الشاشة (صغيراً جداً) لأن Safari على الآيفون لا يسجّل لوحة خارج الشاشة
     cv.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
@@ -2631,9 +2669,14 @@ async function doExportCore(opts0){
     mediaPlay(0);
     sizePreview();
     await new Promise(resolve=>{
-      let iv;
+      let iv, lastNow = -1, stallAt = 0;
       const tick = ()=>{
         if (!exporting || exporting.cancelled){ clearInterval(iv); resolve(); return; }
+        // ساعة الصوت متجمّدة: نوقظها، فإن بقيت نوقف الصناعة برسالة واضحة بدل الانتظار إلى الأبد
+        if (ctx.currentTime === lastNow && !document.hidden){
+          if (!stallAt){ stallAt = performance.now(); ctx.resume().catch(()=>{}); }
+          else if (performance.now() - stallAt > 4000){ exporting.failed = "stall"; clearInterval(iv); resolve(); return; }
+        } else { stallAt = 0; lastNow = ctx.currentTime; }
         const t = ctx.currentTime - when;
         mediaSync(clamp(t,0,pr.total));
         drawFrame(c2, W, H, clamp(t,0,pr.total), pr.items, pr.total);
@@ -2645,7 +2688,7 @@ async function doExportCore(opts0){
       };
       iv = setInterval(tick, 1000/30);
     });
-    const cancelled = exporting.cancelled;
+    const cancelled = exporting.cancelled, stalled = exporting.failed==="stall";
     try{ if (rec.state !== "inactive") rec.requestData(); }catch(e){}
     try{ rec.stop(); }catch(e){}
     await Promise.race([stopped, sleep(6000)]);
@@ -2655,6 +2698,7 @@ async function doExportCore(opts0){
     cv.remove();
     exporting = null;
     if (cancelled){ setStatus("تم الإيقاف."); $("prog").style.width="0%"; $("progPct").textContent = ""; return; }
+    if (stalled){ try{ actx && actx.close(); }catch(e){} actx = null; throw new Error("توقّف الصوت في جهازك أثناء الصناعة. اضغط «إنشاء» مرة أخرى."); }
     const type = (rec.mimeType || mime || "video/webm").split(";")[0];
     if (!chunks.length) throw new Error("لم يسجّل المتصفح الفيديو. حدّث الصفحة وحاول مرة أخرى، أو جرّب جودة 720p أو متصفح Chrome.");
     // التسجيل يخرج ملفاً مقطّعاً رأسه يقول إن مدته صفر: يُعاد بناؤه بمدته الحقيقية قبل التسليم
@@ -5390,7 +5434,7 @@ function paintSum(force){
 const CX = {manual:(()=>{ try{ return localStorage.getItem("qc_manual")==="1"; }catch(e){ return false; } })(), pps:80, tView:0, sel:null, drag:null, ptrs:new Map(), pinch:null, vel:0, inert:0, dirty:true,
   peaks:null, peaksKey:"", pkey:"", pvPending:false, actsKey:"", actsT:0, fitT:0, wasPlaying:false};
 const cxCv = $("cxCv"), cxWrap = $("cxTl");
-function tlNow(){ return playing ? clamp(playing.from + (getCtx().currentTime - playing.when), 0, project ? project.total : 0) : seekPos; }
+function tlNow(){ return playing ? clamp(playing.from + ((playing.ctx || getCtx()).currentTime - playing.when), 0, project ? project.total : 0) : seekPos; }
 const cxX = (t, c)=> c + (CX.tView - t)*CX.pps;          // الزمن يجري من اليمين إلى اليسار مثل القراءة
 const cxT = (x, c)=> CX.tView - (x - c)/CX.pps;
 const fmtD = t => { t = Math.max(0, t); const m = Math.floor(t/60), s = t - m*60; return m+":"+(s<10?"0":"")+s.toFixed(1); };
