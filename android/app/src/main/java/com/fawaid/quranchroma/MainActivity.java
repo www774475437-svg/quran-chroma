@@ -218,6 +218,36 @@ public class MainActivity extends Activity {
             return "";
         }
 
+        /** اهتزاز خفيف: tap للأزرار، success عند انتهاء الحفظ، publish عند النشر */
+        @JavascriptInterface
+        public void haptic(String kind) {
+            runOnUiThread(() -> {
+                try {
+                    android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                    if (v == null || !v.hasVibrator()) return;
+                    long[] p;
+                    if ("success".equals(kind)) p = new long[]{0, 18, 70, 28};
+                    else if ("publish".equals(kind)) p = new long[]{0, 25, 60, 25, 60, 40};
+                    else if ("warning".equals(kind)) p = new long[]{0, 40, 50, 40};
+                    else if ("select".equals(kind)) p = new long[]{0, 5};
+                    else p = new long[]{0, 8};
+                    if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(p, -1));
+                    else v.vibrate(p, -1);
+                } catch (Exception e) { }
+            });
+        }
+
+        /** فتح صفحة التطبيق في Google Play للتقييم */
+        @JavascriptInterface
+        public void openStore(String url) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName()))); }
+                catch (Exception e) {
+                    try { if (url != null && url.startsWith("https://")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception x) { }
+                }
+            });
+        }
+
         /** تغيير أيقونة التطبيق (1 إلى 6) */
         @JavascriptInterface
         public boolean setIcon(int n) {

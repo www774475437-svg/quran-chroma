@@ -5,6 +5,7 @@ import WebKit
 import Photos
 import AVFoundation
 import AuthenticationServices
+import StoreKit
 
 private let startURL = URL(string: "https://chromaquran.com/")!
 private let appHost = "chromaquran.com"
@@ -294,6 +295,22 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             c.delegate = self
             c.presentationContextProvider = self
             c.performRequests()
+        case "haptic":
+            // اهتزاز خفيف مثل الآيفون: نقرة للأزرار، ونمط مختلف عند انتهاء الحفظ والنشر
+            switch (body["kind"] as? String) ?? "tap" {
+            case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "warning": UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            case "publish":
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+            case "select": UISelectionFeedbackGenerator().selectionChanged()
+            default: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+            replyHandler(true, nil)
+        case "rate":
+            // نافذة التقييم الرسمية من أبل داخل التطبيق
+            if let scene = view.window?.windowScene { SKStoreReviewController.requestReview(in: scene); replyHandler(true, nil) }
+            else { replyHandler(false, nil) }
         case "share":
             guard let url = saveURL else { replyHandler(false, nil); return }
             let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
