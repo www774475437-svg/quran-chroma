@@ -2638,6 +2638,20 @@ function invalidate(){
   project = null; layoutCache.clear(); seekPos = 0;
   renderStill(); updateTime(0);
 }
+/* التقسيم وحده تغيّر (الذكي أو القصّ): يُعاد من التلاوة نفسها فوراً، والتشغيل يكمل كما هو */
+function resplit(){
+  const pr = project;
+  if (!pr || !pr.base || !pr.plan || !pr.plan[0] || !pr.plan[0].buffer){ invalidate(); return; }
+  pr.items = splitAll(pr.base, pr.plan[0].buffer); pr.key = projectKey();
+  layoutCache.clear(); CX.dirty = true; CX.actsKey = ""; if (!playing) renderStill();
+}
+/* تغيير شيء من الإعدادات (قالب مثلاً): لا تُعاد التلاوة إلا إذا تغيّرت بياناتها؛ الخط والألوان والأحجام تُرسم فوراً */
+const DATA_KEYS = ["surah","from","to","reciter","timedId","timedNoAyah","audioMode","precise","continuous","addBasmala","customFolder","tafsir","trans","pubSource","hasIstiadha","hasBasmala"];
+function applyChange(before){
+  if (DATA_KEYS.some(k=>S[k]!==before[k])){ invalidate(); return; }
+  if (S.autoSplit!==before.autoSplit) resplit();
+  layoutCache.clear(); if (!playing) renderStill();
+}
 function showError(e){
   console.error(e);
   const m = String(e && e.message || e);
@@ -5104,7 +5118,7 @@ $("dlReciter").addEventListener("click", ()=>{
   const el = $("offSurah"); if (el && el.scrollIntoView) el.scrollIntoView({block:"center", behavior:"smooth"});
 });
 $("fastExport").addEventListener("change", ()=>{ S.fastExport = $("fastExport").checked; saveSettings(); });
-$("autoSplit").addEventListener("change", ()=>{ S.autoSplit = $("autoSplit").checked; saveSettings(); invalidate(); });
+$("autoSplit").addEventListener("change", ()=>{ S.autoSplit = $("autoSplit").checked; saveSettings(); resplit(); });
 $("autoSave").addEventListener("change", ()=>{ S.autoSave = $("autoSave").checked; saveSettings(); });
 $("precise").addEventListener("change", ()=>{ S.precise = $("precise").checked; saveSettings(); invalidate(); });
 $("cutOpen").addEventListener("click", ()=>{ const cb = $("cutBody"), open = cb.style.display==="none"; cb.style.display = open ? "" : "none"; $("cutOpen").textContent = open ? "إغلاق المحرر" : "فتح محرر التقسيم"; if (open) cutRender(); else cb.innerHTML = ""; });
@@ -6214,7 +6228,7 @@ cxActs.addEventListener("click", e=>{
     const on = !S.autoSplit;
     for (const k of Object.keys(CUTS)) delete CUTS[k]; saveCuts(); cutsVer++;
     S.autoSplit = on; saveSettings(); try{ $("autoSplit").checked = on; }catch(x){}
-    CX.sel = null; invalidate(); tipToast(on ? "رجع التقسيم الذكي ✓" : "آية بآية: الآيات كاملة — اضغط الزر مرة أخرى لترجع التقسيم الذكي");
+    CX.sel = null; resplit(); tipToast(on ? "رجع التقسيم الذكي ✓" : "آية بآية: الآيات كاملة — اضغط الزر مرة أخرى لترجع التقسيم الذكي");
   }
   else if (a==="fine"){ CX.fine = !CX.fine; }
   else if (a==="pcListen"){ if (sel && sel.type==="pc"){ const it = project.items[sel.k]; if (it) cutPlayAt(Math.max(0, it.start), Math.min(12, it.end - it.start + 0.35)); } }
@@ -6568,12 +6582,13 @@ try{ const c = JSON.parse(localStorage.getItem("qc_cfg")||"null"); if (c && type
 function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k); return ids; }
 function tplName(id){ return (CFG.names && CFG.names[id]) || TPL_NAMES[id] || id; }
 async function applyTpl(id){
+  const before = Object.assign({}, S);
   const set = Object.assign({}, TEMPLATES[id]||{}, (CFG.sets && CFG.sets[id])||{});
   for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
   const rc = CFG.recs && CFG.recs[id];
   if (rc!=null && rc!==""){ if (String(rc).indexOf("t:")===0) S.timedId = +String(rc).slice(2) || 0; else { S.reciter = +rc || 0; S.timedId = 0; } }
   S.template = id; saveSettings(); syncUI(); try{ fillReciters(); }catch(e){}
-  invalidate(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill();
+  applyChange(before); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill();
 }
 function renderTpls(){
   const el = $("template"); if (!el) return; el.innerHTML = "";

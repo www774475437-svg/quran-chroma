@@ -257,11 +257,12 @@ const TPL2 = (function(){
   function move(id, d){ const o = ids(), i = o.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; ORD = o; save(); paint(); vib2(4); }
   async function use(id){
     if (isUser(id)){
+      const before = Object.assign({}, S);
       const u = U.find(t=>t.id===id), set = u.set||{};
       for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
       if (u.rec!=null && u.rec!==""){ if (String(u.rec).indexOf("t:")===0) S.timedId = +String(u.rec).slice(2)||0; else { S.reciter = +u.rec||0; S.timedId = 0; } }
       S.template = id; saveSettings(); syncUI(); try{ fillReciters(); }catch(e){}
-      invalidate(); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill();
+      applyChange(before); await ensureFonts(); layoutCache.clear(); if (!playing) renderStill();
     } else await applyTpl(id);
     try{ urPush(); }catch(e){} paint(); try{ paintSum(true); }catch(e){} paintTag();
   }
