@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function admin() { return signed() && request.auth.token.email == 'www774475437@gmail.com' && request.auth.token.email_verified == true; }
+    // المشرف: له ما أعطاه المطوّر من صلاحيات، وزر «أوقف الجميع» يوقف كل المشرفين
+    function staffDoc() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function staffOn() { return signed() && exists(staffDoc()) && get(staffDoc()).data.get('off', false) != true
+      && !(exists(/databases/$(database)/documents/meta/staff) && get(/databases/$(database)/documents/meta/staff).data.get('off', false) == true); }
+    function can(p) { return admin() || (staffOn() && get(staffDoc()).data.perms.get(p, false) == true); }
+    function staff() { return admin() || staffOn(); }
+    function contributor() { return can('timing') || (signed() && exists(/databases/$(database)/documents/contrib/$(request.auth.uid)) && get(/databases/$(database)/documents/contrib/$(request.auth.uid)).data.state == 'ok'); }
+    // اليوم بتوقيت أمريكا الشرقي (يتجدد حدّ النشر عند منتصف الليل)
+    function today() { return int((request.time.toMillis() - 18000000) / 86400000); }
+    function qpath() { return /databases/$(database)/documents/quota/$(request.auth.uid); }
+    function usedBefore() { return exists(qpath()) && get(qpath()).data.d == today() ? get(qpath()).data.n : 0; }
+    function onlyKeys(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
+
+    match /users/{u} {
+      allow read: if true;
+      // صاحب الحساب يكتب بياناته إلا الشارة؛ والشارة يضعها من له صلاحية «التوثيق والأوسمة»
+      allow create: if signed() && request.auth.uid == u && !('badge' in request.resource.data);
+      allow update: if (signed() && request.auth.uid == u && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['badge']))
+                    || (can('badges') && onlyKeys(['badge']));
+      allow delete: if signed() && request.auth.uid == u;
+    }
+    // مقطعان في اليوم لكل شخص: كل مقطع جديد يُكتب مع زيادة عدّاد اليوم في الدفعة نفسها
+    match /quota/{u} {
+      allow read: if signed() && request.auth.uid == u;
+      allow create, update: if signed() && request.auth.uid == u
+        && request.resource.data.d == today() && request.resource.data.n == usedBefore() + 1 && request.resource.data.n <= 2;
+    }
+    match /videos/{v} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.hidden == false
+        && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
+        && getAfter(qpath()).data.d == today() && getAfter(qpath()).data.n == usedBefore() + 1 && getAfter(qpath()).data.n <= 2;
+      allow update: if admin()
+        || (can('hide') && onlyKeys(['hidden']))
+        || (signed() && resource.data.uid == request.auth.uid && request.resource.data.hidden == resource.data.hidden && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes']))
+        // عدد الإعجابات: يزيد واحداً مع إنشاء إعجاب صاحبه، وينقص واحداً مع حذفه
+        || (signed() && onlyKeys(['likes'])
+            && ((request.resource.data.likes == resource.data.get('likes', 0) + 1 && existsAfter(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)) && !exists(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)))
+             || (request.resource.data.likes == resource.data.get('likes', 0) - 1 && !existsAfter(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)) && exists(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)))));
+      allow delete: if admin() || can('hide') || (signed() && resource.data.uid == request.auth.uid);
+    }
+    match /likes/{id} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.u == request.auth.uid && id == request.resource.data.v + '_' + request.auth.uid;
+      allow delete: if signed() && resource.data.u == request.auth.uid;
+    }
+    match /reports/{r} {
+      allow create: if request.resource.data.why is string && request.resource.data.why.size() <= 200
+        && request.resource.data.keys().hasOnly(['v','num','why','by','at','kind','owner','state']);
+      allow read, update, delete: if can('reports');
+    }
+    // راسل المطوّر: لكل مستخدم محادثة، يقرؤها هو ومن له صلاحية «الرسائل»
+    match /msgs/{u} {
+      allow read: if (signed() && request.auth.uid == u) || can('msgs');
+      allow create, update: if (signed() && request.auth.uid == u && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))) || can('msgs');
+      allow delete: if can('msgs');
+      match /m/{id} {
+        allow read: if (signed() && request.auth.uid == u) || can('msgs');
+        allow create: if (signed() && request.auth.uid == u && request.resource.data.by == u && request.resource.data.role == 'user' && request.resource.data.t.size() <= 2000)
+                      || (can('msgs') && request.resource.data.by == request.auth.uid);
+        allow delete: if can('msgs');
+      }
+    }
+    match /staff/{u} {
+      allow read: if (signed() && request.auth.uid == u) || admin();
+      allow write: if admin();
+    }
+    match /modlog/{id} { allow read: if can('modlog'); allow create: if staff() && request.resource.data.by == request.auth.uid; allow delete: if admin(); }
+    match /modchat/{id} { allow read: if staff(); allow create: if staff() && request.resource.data.by == request.auth.uid; allow delete: if admin(); }
+    match /bans/{u} { allow read: if (signed() && request.auth.uid == u) || can('ban'); allow write: if can('ban'); }
+    // توقيت القرّاء المنشور: يقرؤه الجميع، ويكتبه المطوّر والمشرف المخوَّل والمساهم المقبول
+    match /wtime/{k} { allow read: if true; allow create, update: if contributor(); allow delete: if admin(); }
+    match /contrib/{u} {
+      allow read: if (signed() && request.auth.uid == u) || can('contrib');
+      allow create: if signed() && request.auth.uid == u && request.resource.data.state == 'wait';
+      allow update: if can('contrib') || (signed() && request.auth.uid == u && request.resource.data.state == 'wait');
+      allow delete: if can('contrib') || (signed() && request.auth.uid == u);
+    }
+    match /meta/counter { allow read: if true; allow create: if signed() && request.resource.data.n == 1; allow update: if signed() && request.resource.data.n == resource.data.n + 1; }
+    match /meta/config { allow read: if true; allow write: if admin(); }
+    match /meta/staff { allow read: if signed(); allow write: if admin(); }
+    match /meta/announce { allow read: if true; allow write: if can('announce'); }
+    match /meta/app { allow read: if true; allow write: if admin(); }
+    match /alignfix/{s} { allow read: if true; allow write: if admin(); }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

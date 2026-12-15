@@ -428,3 +428,839 @@ qcTry("font2", ()=>{
   // ensureFonts يحمّل خطوط الإنترنت المختارة قبل الصناعة
   const _ef = ensureFonts; ensureFonts = async function(){ try{ for (const k of ["fVerse","fTafsir","fTrans"]) if (S[k]) await document.fonts.load('40px "'+S[k]+'"', "بسم Abc"); }catch(e){} return _ef.apply(this, arguments); };
 });
+
+/* ================== أيقونات موحّدة (بنمط أيقونات «تبيان القرآن» المستديرة) ================== */
+const IC2 = {
+  quran:'<path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1z"/>',
+  publish:'<path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',
+  reels:'<path d="M17 2H7C5.9 2 5 2.9 5 4v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM10 15.5v-7l5.2 3.5z"/>',
+  settings:'<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
+  person:'<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v1c0 .55.45 1 1 1h14c.55 0 1-.45 1-1v-1c0-2.66-5.33-4-8-4z"/>',
+  heart:'<path d="M13.35 20.13c-.76.69-1.93.69-2.69-.01l-.11-.1C5.3 15.27 1.87 12.16 2 8.28c.06-1.7.93-3.33 2.34-4.29 2.64-1.8 5.9-.96 7.66 1.1 1.76-2.06 5.02-2.91 7.66-1.1 1.41.96 2.28 2.59 2.34 4.29.14 3.88-3.3 6.99-8.55 11.76l-.1.09z"/>',
+  mail:'<path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-.4 4.25-7.07 4.42c-.32.2-.74.2-1.06 0L4.4 8.25c-.25-.16-.4-.43-.4-.72 0-.67.73-1.07 1.3-.72L12 11l6.7-4.19c.57-.35 1.3.05 1.3.72 0 .29-.15.56-.4.72z"/>',
+  palette:'<path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
+  apps:'<path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/>',
+  tune:'<path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/>',
+  download:'<path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
+  star:'<path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>',
+  info:'<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
+  shield:'<path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>',
+  code:'<path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>',
+  moon:'<path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>',
+  timer:'<path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>',
+  flag:'<path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"/>',
+  chat:'<path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>',
+  hands:'<path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3z"/>'
+};
+const svg2 = (k, cls)=>'<svg class="'+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(IC2[k]||"")+'</svg>';
+/* أيقونة صغيرة بتدرّج لوني هادئ (مثل إعدادات الآيفون و«تبيان القرآن») */
+const GRAD2 = {gold:["#e7c46b","#b0812f"], green:["#5fd39a","#2e8b57"], blue:["#6fb1ff","#2d6fd6"], red:["#ff8a7a","#d1453b"], purple:["#b79cff","#6e4fd3"], teal:["#5fd6d0","#21918b"], gray:["#b9b9be","#7a7a80"], brown:["#d9a77a","#8c4a2f"], orange:["#ffb15c","#e0711f"], navy:["#7d92c9","#2a3d72"]};
+const tile2 = (k, c)=>{ const g = GRAD2[c] || GRAD2.gold; return '<span class="ico2" style="background:linear-gradient(145deg,'+g[0]+','+g[1]+')">'+svg2(k)+'</span>'; };
+
+/* ================== [٥] شريط التنقل السفلي بأيقونات «تبيان القرآن»، وأيقونات أدوات المحرر بتدرّج هادئ ================== */
+qcTry("nav2", ()=>{
+  const map = {"p-ayat":"quran", "p-publish":"publish", "p-reels":"reels", "p-settings":"settings"};
+  document.querySelectorAll("#tabs button[data-p]").forEach(b=>{ const k = map[b.dataset.p]; const sv = b.querySelector("svg"); if (k && sv){ const n = document.createElement("span"); n.innerHTML = svg2(k, "nv"); sv.replaceWith(n.firstChild); } });
+});
+/* أزرار العمل تحت الخط الزمني: رموز مرسومة بدل الوجوه التعبيرية */
+qcTry("acts2", ()=>{
+  const R = [[/^💡\s*/, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>'],
+    [/^📖\s*/, svg2("quran")], [/^✂\s*/, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3h-3z"/></svg>'],
+    [/^⚙\s*/, svg2("tune")], [/^▶\s*/, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg>'],
+    [/^↺\s*/, '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>']];
+  const fix = ()=>{ cxActs.querySelectorAll("button:not([data-q2])").forEach(b=>{ b.dataset.q2 = "1"; for (const [re, ic] of R){ if (re.test(b.textContent)){ b.innerHTML = '<span class="bi">'+ic+'</span>' + esc2(b.textContent.replace(re, "")); break; } } }); };
+  new MutationObserver(fix).observe(cxActs, {childList:true}); fix();
+});
+
+/* ================== صفحة فرعية تنزلق مثل الآيفون (للإعدادات وغيرها) ================== */
+const PAGE2 = (function(){
+  const stack = [];
+  function open(title, fill, opts){
+    opts = opts || {};
+    const pg = document.createElement("div"); pg.className = "q2Page";
+    pg.innerHTML = '<div class="q2PTop"><button type="button" class="q2Back" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><b></b><span class="q2PAct"></span></div><div class="q2PBody"></div>';
+    pg.querySelector(".q2PTop b").textContent = title;
+    document.body.appendChild(pg);
+    const body = pg.querySelector(".q2PBody"), marks = [];
+    const move = el=>{ if (!el || !el.parentNode) return; const m = document.createComment("q2"); m.q2h = el.classList.contains("q2Hidden"); el.classList.remove("q2Hidden"); el.parentNode.insertBefore(m, el); marks.push([m, el]); body.appendChild(el); if (el.tagName==="DETAILS") el.open = true; };
+    const rec = {pg, body, move, act:pg.querySelector(".q2PAct"), close, marks, onClose:opts.onClose};
+    try{ fill && fill(rec); }catch(e){ console.warn(e); }
+    requestAnimationFrame(()=>pg.classList.add("show"));
+    pg.querySelector(".q2Back").onclick = close;
+    // سحب من الحافة للرجوع
+    let x0 = null; pg.addEventListener("touchstart", e=>{ const t = e.touches[0]; x0 = (t.clientX < 28 || t.clientX > innerWidth - 28) ? t.clientX : null; }, {passive:true});
+    pg.addEventListener("touchmove", e=>{ if (x0!=null && Math.abs(e.touches[0].clientX - x0) > 80){ x0 = null; close(); } }, {passive:true});
+    stack.push(rec);
+    function close(){
+      const i = stack.indexOf(rec); if (i < 0) return; stack.splice(i, 1);
+      pg.classList.remove("show");
+      setTimeout(()=>{ marks.forEach(([m, el])=>{ if (m.parentNode){ m.parentNode.insertBefore(el, m); if (m.q2h) el.classList.add("q2Hidden"); m.remove(); } }); pg.remove(); try{ rec.onClose && rec.onClose(); }catch(e){} }, 340);
+    }
+    return rec;
+  }
+  return {open, top:()=>stack[stack.length-1]};
+})();
+
+/* ================== [٢] الإعدادات: منظمة مثل «تبيان القرآن»، أزرار أقل، وما تشابه داخل زر واحد ================== */
+qcTry("settings2", ()=>{
+  const P = q2("p-settings"); if (!P) return;
+  const me = P.querySelector(".meRow"), find0 = q2("setFind");
+  // البحث القديم يُستبدل ببحث في الصفوف الجديدة
+  let find = find0; if (find0){ find = find0.cloneNode(true); find0.replaceWith(find); }
+  const box = document.createElement("div"); box.id = "set2";
+  me.after(box);
+  // كل ما كان ممدوداً في الصفحة يُخبّأ، ويظهر داخل زرّه حين يُفتح
+  const hide = [...P.children].filter(el=>el!==box && !el.matches(".bigTitle,.setSearch,#setNone,.meRow,footer"));
+  hide.forEach(el=>el.classList.add("q2Hidden"));
+  const appGrp = q2("apkRow") ? q2("apkRow").parentNode : null;
+  const offEls = ()=>{ const t = [...P.querySelectorAll(".setTitle")].find(x=>/التنزيل بلا إنترنت/.test(x.textContent)); const out = []; if (!t) return out; let n = t.nextElementSibling; while (n && !n.classList.contains("setTitle")){ out.push(n); n = n.nextElementSibling; } return out; };
+  const grpOf = title => [...P.querySelectorAll("#setGroups > details")].find(d=>d.querySelector("summary").textContent.trim()===title);
+  const G = [
+    {t:"الحساب", rows:[
+      {k:"person", c:"brown", t:"صفحتي الشخصية", s:"مقاطعي ومنشوراتي واسمي ورقمي", kw:"حساب ملف اسم رقم مقاطعي", fn:()=>openProfile("mine")},
+      {k:"heart", c:"red", t:"ما أعجبني", s:()=>Object.values(LIKES).filter(Boolean).length+" مقطع", kw:"اعجاب قلب", fn:()=>openProfile("likes")},
+      {k:"mail", c:"green", t:"راسل المطوّر", s:"اقتراح، مشكلة، أو سؤال — يصلك الردّ هنا", kw:"تواصل رسالة مطور دعم", fn:()=>QC2.contact && QC2.contact()}
+    ]},
+    {t:"التصميم", rows:[
+      {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، مكان النص، الألوان، الخطوط، الأحجام", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>PAGE2.open("التصميم والألوان", r=>{ const d = grpOf("التصميم والألوان"); if (d){ const body = d.querySelector(".grpBody"); [...body.children].filter(c=>!/أيقونة التطبيق/.test((c.querySelector("h3")||{}).textContent||"")).forEach(r.move); } })},
+      {k:"apps", c:"navy", t:"أيقونة التطبيق", s:"اختر شكل الأيقونة على شاشتك", kw:"ايقونة شعار", fn:()=>PAGE2.open("أيقونة التطبيق", r=>{ const c = findCard("أيقونة التطبيق"); r.move(c); })},
+      {k:"tune", c:"teal", t:"ترتيب أزرار الأدوات", s:"قدّم الأدوات التي تستعملها أكثر", kw:"ترتيب ادوات شريط", fn:()=>STRIP2.open()},
+      {k:"moon", c:"gray", t:"المظهر", s:()=>document.documentElement.classList.contains("light") ? "نهاري" : "ليلي", kw:"ليلي نهاري داكن فاتح وضع", fn:()=>{ const b = q2("themeBtn"); if (b) b.click(); setTimeout(paint, 60); }}
+    ]},
+    {t:"المحتوى", rows:[
+      {k:"download", c:"blue", t:"التنزيل بلا إنترنت", s:"السورة والقارئ والتفسير على جهازك", kw:"تنزيل انترنت حفظ سورة قارئ", fn:()=>PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
+      {k:"star", c:"gold", t:"المفضلة", s:"اختياراتك المحفوظة", kw:"مفضلة حفظ", fn:()=>PAGE2.open("المفضلة", r=>{ const d = grpOf("المفضلة"); if (d) [...d.querySelector(".grpBody").children].forEach(r.move); })}
+    ]},
+    {t:"التطبيق", rows:[
+      {k:"info", c:"gray", t:"عن التطبيق", s:"المقدمة، الإصدار، التحميل، التواصل", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=>PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
+      {k:"shield", c:"green", t:"الخصوصية والشروط", s:"كيف نحفظ بياناتك", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")}
+    ]},
+    {t:"الإدارة", id:"set2Admin", rows:[
+      {k:"code", c:"orange", t:"خانة المطوّر", s:"الرسائل، البلاغات، المشرفون، الإحصائيات", kw:"مطور ادارة مشرف بلاغ", fn:()=>QC2.devHub ? QC2.devHub() : (q2("devRow") && q2("devRow").click())}
+    ]}
+  ];
+  function paint(){
+    box.innerHTML = "";
+    for (const g of G){
+      const sec = document.createElement("div"); sec.className = "set2Sec"; if (g.id) sec.id = g.id;
+      sec.innerHTML = '<div class="setTitle">'+esc2(g.t)+'</div><div class="setGroup set2Grp"></div>';
+      const grp = sec.querySelector(".set2Grp");
+      for (const r of g.rows){
+        const b = document.createElement("button"); b.type = "button"; b.className = "setRow set2Row"; b.dataset.kw = r.t+" "+(r.kw||"");
+        const sub = typeof r.s==="function" ? r.s() : r.s;
+        b.innerHTML = tile2(r.k, r.c)+'<span class="tx"><b>'+esc2(r.t)+'</b>'+(sub ? '<small>'+esc2(sub)+'</small>' : '')+'</span><span class="chev">‹</span>';
+        b.onclick = ()=>{ vib2(4); r.fn(); };
+        grp.appendChild(b);
+      }
+      box.appendChild(sec);
+    }
+    syncAdmin();
+  }
+  function syncAdmin(){ const a = q2("set2Admin"), d = q2("devRow"); const on = !!(d && d.style.display!=="none") || !!(QC2.isStaff && QC2.isStaff()); if (a) a.style.display = on ? "" : "none"; }
+  setInterval(syncAdmin, 1500);
+  QC2.paintSettings = paint;
+  paint();
+  // البحث في الإعدادات
+  if (find){
+    const nz = t => String(t||"").replace(/[ً-ْٰـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
+    find.addEventListener("input", ()=>{
+      const qv = nz(find.value.trim()); let any = false;
+      box.querySelectorAll(".set2Sec").forEach(sec=>{ let vis = 0; sec.querySelectorAll(".set2Row").forEach(r=>{ const ok = !qv || nz(r.dataset.kw + " " + r.textContent).includes(qv); r.classList.toggle("qHide", !ok); if (ok) vis++; }); sec.classList.toggle("qHide", !vis); if (vis) any = true; });
+      if (me) me.classList.toggle("qHide", !!qv && !nz(me.textContent).includes(qv));
+      q2("setNone").style.display = any || !qv ? "none" : "";
+    });
+  }
+  // صفحة «الإعدادات» من زر الحساب في الصفحة الشخصية
+  window.addEventListener("qcfb", ()=>setTimeout(paint, 300));
+});
+
+/* ================== [٣] صفحة المقاطع مثل تيك توك ويوتيوب: ملء الشاشة، ثابتة، سريعة، قلب وعدده، ضغط مطوّل، صفحة الناشر ================== */
+const FB2 = ()=> window.QCFB || null;
+const REEL2 = (function(){
+  const K_CACHE = "qc2_feedcache";
+  const liked = new Set(LS2.get("qc2_liked", []));
+  const saveLiked = ()=> LS2.set("qc2_liked", [...liked].slice(-800));
+  const HEART = '<svg viewBox="0 0 24 24" fill="currentColor">'+IC2.heart+'</svg>';
+  const SHARE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>';
+  const SAVE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>';
+  const MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
+  const saved = new Set(LS2.get("qc2_saved", []));
+  const fmtN = n => n >= 1000 ? toAr((n/1000).toFixed(n >= 10000 ? 0 : 1)) + "ألف" : toAr(n||0);
+  function ini(n){ return (String(n||"ح").trim()[0] || "ح"); }
+  /* بطاقة مقطع جديدة: الفيديو يملأ الشاشة، والأزرار عمود على الجانب، والناشر والوصف أسفل */
+  function build(v){
+    const F = FB2(), url = F ? F.videoUrl(v) : "", vid = v.id;
+    const a = document.createElement("article"); a.className = "reel reel2"; a.dataset.f = feedKind(v); a.dataset.vid = vid;
+    const where = v.surah ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? "الآيات "+toAr(v.from)+"–"+toAr(v.to) : "الآية "+toAr(v.from)) : (v.cap||"");
+    a.innerHTML = '<video muted loop playsinline preload="none"></video><div class="rTap"></div><div class="rHeart">'+HEART+'</div><div class="rPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg></div>'
+      + '<div class="rSide"><button type="button" class="rAv" aria-label="صفحة الناشر"><span>'+esc2(ini(v.author))+'</span></button>'
+      + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+HEART+'<small>'+fmtN(v.likes||0)+'</small></button>'
+      + '<button type="button" class="rBtn rSave" aria-label="حفظ">'+SAVE+'<small>حفظ</small></button>'
+      + '<button type="button" class="rBtn rShare" aria-label="مشاركة">'+SHARE+'<small>مشاركة</small></button>'
+      + '<button type="button" class="rBtn rMore" aria-label="المزيد">'+MORE+'</button></div>'
+      + '<div class="rInfo"><button type="button" class="rWho"><b></b><span class="rNum"></span></button><div class="rCap"></div><div class="rRec"></div></div><div class="rBar"><i></i></div>';
+    const vEl = a.querySelector("video"); vEl.dataset.src = url;
+    a.querySelector(".rWho b").textContent = v.author || "—";
+    a.querySelector(".rNum").textContent = "#"+toAr(v.num||0);
+    a.querySelector(".rCap").textContent = where;
+    a.querySelector(".rRec").textContent = v.reciter ? "🎙 "+String(v.reciter).split(" — ")[0] : "";
+    const likeB = a.querySelector(".rLike"), cnt = likeB.querySelector("small");
+    let count = v.likes||0;
+    const paintLike = ()=>{ likeB.classList.toggle("on", liked.has(vid)); cnt.textContent = fmtN(Math.max(0, count)); };
+    paintLike();
+    async function toggleLike(force){
+      const F = FB2(); const on = force!=null ? force : !liked.has(vid);
+      if (on===liked.has(vid)) return;
+      if (!F || !F.user){ tipToast("سجّل الدخول ليُحسب إعجابك"); openProfile("mine"); return; }
+      if (on) liked.add(vid); else liked.delete(vid); count += on ? 1 : -1; saveLiked(); paintLike(); vib2(on ? [5, 30, 8] : 5);
+      LIKES["p"+v.num] = on; try{ localStorage.setItem("qc_likes", JSON.stringify(LIKES)); }catch(e){}
+      try{ await F.like(vid, on); }catch(e){ if (on) liked.delete(vid); else liked.add(vid); count += on ? -1 : 1; saveLiked(); paintLike(); tipToast("تعذّر حفظ الإعجاب، تحقق من الإنترنت"); }
+    }
+    likeB.onclick = ()=>toggleLike();
+    const sv = a.querySelector(".rSave"); const paintSave = ()=> sv.classList.toggle("on", saved.has(vid)); paintSave();
+    sv.onclick = ()=>{ if (saved.has(vid)) saved.delete(vid); else saved.add(vid); LS2.set("qc2_saved", [...saved]); paintSave(); vib2(5); tipToast(saved.has(vid) ? "حُفظ في «المحفوظة» بصفحتك ✓" : "أُزيل من المحفوظة"); };
+    a.querySelector(".rShare").onclick = ()=>share(v, url, where);
+    a.querySelector(".rMore").onclick = ()=>menu(v, a, url, where);
+    a.querySelector(".rAv").onclick = a.querySelector(".rWho").onclick = ()=>PUB.open(v.uid, v.author);
+    // ضغطة: إيقاف/تشغيل، ضغطتان: إعجاب بقلب كبير، ضغط مطوّل: قائمة الإبلاغ وغيره
+    const tap = a.querySelector(".rTap"); let lt = 0, lpT = 0, lp = false, sx = 0, sy = 0;
+    tap.addEventListener("pointerdown", e=>{ lp = false; sx = e.clientX; sy = e.clientY; clearTimeout(lpT); lpT = setTimeout(()=>{ lp = true; vib2(14); menu(v, a, url, where); }, 520); });
+    tap.addEventListener("pointermove", e=>{ if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) clearTimeout(lpT); });
+    tap.addEventListener("pointerup", e=>{
+      clearTimeout(lpT); if (lp) return;
+      const now = Date.now();
+      if (now - lt < 300){ lt = 0; clearTimeout(tap._t); const h = a.querySelector(".rHeart"); h.style.left = (e.offsetX)+"px"; h.style.top = (e.offsetY)+"px"; h.classList.remove("go"); void h.offsetWidth; h.classList.add("go"); toggleLike(true); return; }
+      lt = now; tap._t = setTimeout(()=>{ if (vEl.paused){ vEl.muted = false; vEl.play().catch(()=>{}); a.classList.remove("paused"); } else { vEl.pause(); a.classList.add("paused"); } }, 280);
+    });
+    tap.addEventListener("pointercancel", ()=>clearTimeout(lpT));
+    vEl.addEventListener("timeupdate", ()=>{ const d = vEl.duration||0; if (d) a.querySelector(".rBar i").style.width = (100*vEl.currentTime/d)+"%"; });
+    vEl.addEventListener("waiting", ()=>a.classList.add("buf")); vEl.addEventListener("playing", ()=>a.classList.remove("buf", "paused"));
+    io.observe(a);
+    return a;
+  }
+  async function share(v, url, where){
+    const link = url || (location.origin + location.pathname);
+    try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ الرابط ✓"); } }catch(e){}
+  }
+  /* القائمة: إبلاغ ونسخ رابط وتنزيل وصفحة الناشر — وللمشرف: إخفاء وحظر */
+  function menu(v, a, url, where){
+    const F = FB2(), canHide = F && F.can && F.can("hide"), canBan = F && F.can && F.can("ban"), mine = F && F.user && F.user.uid===v.uid;
+    const items = [
+      ["flag", "إبلاغ عن هذا المقطع", ()=>reportFlow(v), "red"],
+      ["person", "صفحة الناشر: "+(v.author||"—"), ()=>PUB.open(v.uid, v.author)],
+      ["download", "تنزيل المقطع", ()=>{ if (url){ const x = document.createElement("a"); x.href = url; x.download = "quran-chroma-"+v.num+".mp4"; x.target = "_blank"; document.body.appendChild(x); x.click(); x.remove(); } }],
+      ["chat", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(url || location.href); tipToast("تم نسخ الرابط ✓"); }catch(e){} }],
+      ["heart", "لا يهمّني — أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
+    ];
+    if (canHide) items.push(["shield", "إخفاؤه عن الجميع (إشراف)", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
+    if (canBan && !mine) items.push(["flag", "حظر الناشر عن النشر (إشراف)", ()=>MOD.banFlow(v.uid, v.author), "red"]);
+    if (mine) items.push(["flag", "حذف مقطعي", async ()=>{ if (!confirm("حذف مقطعك من المقاطع؟")) return; try{ await F.deletePost(v); a.remove(); }catch(e){ tipToast("تعذّر الحذف"); } }, "red"]);
+    ACT.open(items, where);
+  }
+  async function reportFlow(v){
+    const F = FB2(); const why = await ACT.choose("سبب الإبلاغ", ["خطأ في الآية أو التلاوة", "خطأ في التفسير أو الترجمة", "محتوى غير لائق", "مكرر أو مزعج", "سبب آخر"]);
+    if (!why) return;
+    try{ if (F.report2) await F.report2(v, why); else await F.report(v, why); tipToast("وصل البلاغ، جزاك الله خيراً ✓"); }catch(e){ tipToast("تعذّر إرسال البلاغ"); }
+  }
+  /* تشغيل الظاهر فقط، وتجهيز التالي مسبقاً حتى لا تظهر شاشة سوداء */
+  const io = new IntersectionObserver(es=>es.forEach(e=>{
+    const a = e.target, v = a.querySelector("video");
+    if (e.isIntersecting && e.intersectionRatio >= 0.6){
+      if (!v.src && v.dataset.src) v.src = v.dataset.src; v.preload = "auto";
+      v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
+      let n = a.nextElementSibling, k = 0; while (n && k < 2){ const nv = n.querySelector && n.querySelector("video"); if (nv && !nv.src && nv.dataset.src){ nv.preload = "auto"; nv.src = nv.dataset.src; try{ nv.load(); }catch(x){} } n = n.nextElementSibling; k++; }
+    } else if (!v.paused) v.pause();
+  }), {threshold:[0, 0.6]});
+  function filterIds(list){ const h = new Set(LS2.get("qc2_nothx", [])); return list.filter(v=>!h.has(v.id)); }
+  return {build, menu, io, liked, saved, cacheKey:K_CACHE, filterIds, fmtN, ini};
+})();
+qcTry("reels2", ()=>{
+  const io0 = reelIO; // المراقب القديم لا يعمل بعد الآن
+  reelEl = function(v){ return REEL2.build(v); };
+  // عرض فوري من آخر تحميل (بلا انتظار)، ثم التحديث من الإنترنت
+  const cache = LS2.get(REEL2.cacheKey, null);
+  if (cache && Array.isArray(cache) && cache.length && !FEED.loaded){
+    const f = q2("feed"); f.innerHTML = ""; FEED.items = [];
+    for (const v of REEL2.filterIds(cache)){ FEED.items.push(v); f.appendChild(REEL2.build(v)); }
+    if (FEED.items.length){ f.style.display = ""; q2("reelsEmpty").style.display = "none"; }
+  }
+  const _lf = loadFeed;
+  loadFeed = async function(more){
+    const F = FB2(); if (!F || FEED.loading || (more && FEED.done)) return;
+    if (!more){
+      FEED.loading = true;
+      try{
+        const got = (await F.feed(null)).filter(v=>!v.hidden && (v.url || v.tg));
+        LS2.set(REEL2.cacheKey, got.slice(0, 15));
+        const f = q2("feed"), keep = new Map([...f.querySelectorAll(".reel2")].map(a=>[a.dataset.vid, a]));
+        FEED.items = []; FEED.last = got.length ? got[got.length-1].num : null; FEED.done = got.length < 15;
+        const frag = document.createDocumentFragment();
+        for (const v of REEL2.filterIds(got)){ FEED.items.push(v); frag.appendChild(keep.get(v.id) || REEL2.build(v)); }
+        f.innerHTML = ""; f.appendChild(frag);
+        FEED.loaded = true; const has = FEED.items.length > 0;
+        f.style.display = has ? "" : "none"; q2("reelsEmpty").style.display = has ? "none" : "";
+        if (!has) q2("reelsEmptyT").textContent = "لا توجد مقاطع منشورة بعد";
+        q2("feedMore").style.display = "none"; filterReels(FEED.filter);
+        // إعجاباتي الحقيقية من الإنترنت
+        if (F.user && F.myLikes){ F.myLikes().then(ids=>{ ids.forEach(x=>REEL2.liked.add(x)); LS2.set("qc2_liked", [...REEL2.liked]); document.querySelectorAll(".reel2").forEach(a=>a.querySelector(".rLike").classList.toggle("on", REEL2.liked.has(a.dataset.vid))); }).catch(()=>{}); }
+      }catch(e){ console.warn(e); if (!FEED.items.length){ q2("reelsEmptyT").textContent = "تعذّر تحميل المقاطع"; q2("reelsEmptyD").textContent = "تحقق من الإنترنت ثم افتح الصفحة مرة أخرى."; } }
+      FEED.loading = false; return;
+    }
+    return _lf(more);
+  };
+  // شريط التصنيفات وزر النشر فوق الفيديو
+  document.body.classList.add("reels2");
+  try{ paintLikes = function(){ document.querySelectorAll(".reel2 .rLike").forEach(b=>{ const a = b.closest(".reel2"); b.classList.toggle("on", REEL2.liked.has(a.dataset.vid)); }); if (window.__profReady) paintProfile(); }; }catch(e){}
+});
+
+/* لوحة أوامر صغيرة تنبثق من الأسفل (للضغط المطوّل وغيره) */
+const ACT = (function(){
+  let sh = null, scrim = null;
+  function ensure(){ if (sh) return; scrim = document.createElement("div"); scrim.className = "q2Scrim"; scrim.onclick = close; document.body.appendChild(scrim); sh = document.createElement("div"); sh.className = "q2Sheet actSheet"; document.body.appendChild(sh); }
+  function open(items, title){
+    ensure();
+    sh.innerHTML = '<div class="grab"></div>'+(title ? '<div class="actT">'+esc2(title)+'</div>' : '')+'<div class="actList"></div><button type="button" class="actX">إلغاء</button>';
+    const L = sh.querySelector(".actList");
+    for (const [ic, t, fn, col] of items){ const b = document.createElement("button"); b.type = "button"; b.className = "actRow"+(col==="red" ? " red" : ""); b.innerHTML = tile2(ic, col || "gray")+'<span>'+esc2(t)+'</span>'; b.onclick = ()=>{ close(); setTimeout(fn, 180); }; L.appendChild(b); }
+    sh.querySelector(".actX").onclick = close;
+    requestAnimationFrame(()=>{ sh.classList.add("show"); scrim.classList.add("show"); });
+  }
+  function choose(title, opts){ return new Promise(res=>{ open(opts.map(o=>["flag", o, ()=>res(o)]), title); const x = ()=>{ setTimeout(()=>res(null), 400); }; sh.querySelector(".actX").addEventListener("click", x); scrim.addEventListener("click", x, {once:true}); }); }
+  function close(){ if (sh){ sh.classList.remove("show"); scrim.classList.remove("show"); } }
+  return {open, close, choose};
+})();
+
+/* ================== صفحة الناشر (يمكن الدخول إليها من أي مقطع) ================== */
+const PUB = (function(){
+  async function open(uid, name){
+    if (!uid){ tipToast("هذا المقطع بلا صفحة ناشر"); return; }
+    const F = FB2();
+    PAGE2.open(name || "الناشر", async r=>{
+      r.body.innerHTML = '<div class="pub"><div class="pfAv2"><span>'+esc2(REEL2.ini(name))+'</span></div><h2 class="pubN"></h2><div class="pubSub hint"></div><div class="pfStats2"><div><b class="pv">…</b><span>مقاطع</span></div><div><b class="pl">…</b><span>إعجابات</span></div></div><div class="pubFav"></div><div class="pfGrid2"></div></div>';
+      r.body.querySelector(".pubN").textContent = name || "—";
+      if (F && F.can && (F.can("ban") || F.can("badges") || F.can("msgs"))){ r.act.innerHTML = '<button type="button" aria-label="إشراف">'+svg2("shield")+'</button>'; r.act.firstChild.onclick = ()=>MOD.userMenu(uid, name); }
+      if (!F) return;
+      const [u, vids] = await Promise.all([F.userDoc ? F.userDoc(uid) : null, F.userVideos ? F.userVideos(uid) : []]);
+      if (u){ if (u.photo){ r.body.querySelector(".pfAv2").innerHTML = '<img alt="" src="'+esc2(u.photo)+'">'; } r.body.querySelector(".pubSub").textContent = (u.num ? "#"+u.num+" · " : "") + (u.at ? "عضو منذ "+new Date(u.at).toLocaleDateString("ar", {month:"long", year:"numeric"}) : ""); if (u.badge) r.body.querySelector(".pubN").insertAdjacentHTML("beforeend", ' <span class="vBadge" title="'+esc2(u.badge)+'">✓</span>'); if (u.fav) favCard(r.body.querySelector(".pubFav"), u.fav, false); }
+      r.body.querySelector(".pv").textContent = toAr(vids.length); r.body.querySelector(".pl").textContent = REEL2.fmtN(vids.reduce((s, v)=>s + (v.likes||0), 0));
+      const g = r.body.querySelector(".pfGrid2");
+      if (!vids.length) g.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:24px 0">لم ينشر مقاطع بعد.</div>';
+      for (const v of vids) g.appendChild(gridTile(v));
+    });
+  }
+  return {open};
+})();
+function gridTile(v){
+  const F = FB2(), t = document.createElement("button"); t.type = "button"; t.className = "gTile";
+  const vd = document.createElement("video"); vd.muted = true; vd.playsInline = true; vd.preload = "metadata"; vd.src = (F ? F.videoUrl(v) : "") + "#t=0.5";
+  t.appendChild(vd); t.insertAdjacentHTML("beforeend", '<span class="gT">'+(v.surah ? esc2(SURAH_NAMES[v.surah-1]) : "")+'</span><span class="gL">'+svg2("heart")+REEL2.fmtN(v.likes||0)+'</span>');
+  t.onclick = ()=> VIEW1.open(v);
+  return t;
+}
+/* عرض مقطع واحد بملء الشاشة (من صفحة الناشر أو الصفحة الشخصية) */
+const VIEW1 = {open(v){ PAGE2.open("", r=>{ r.pg.classList.add("dark1"); const a = REEL2.build(v); a.classList.add("solo"); r.body.appendChild(a); }); }};
+
+/* ================== «آيتي المفضّلة» (مقابل «بيتي المفضّل») ================== */
+async function favCard(el, fav, mine){
+  if (!el || !fav || !fav.s) { if (el) el.innerHTML = ""; return; }
+  let txt = ""; try{ const q = await fetchWithRetry("quran/"+fav.s+".json", "json"); txt = (q[(fav.a||1)-1]||"").replace(/\s*[٠-٩]+\s*$/, ""); }catch(e){}
+  el.innerHTML = '<div class="favAy"><small>'+(mine ? "آيتي المفضّلة" : "آيته المفضّلة")+'</small><div class="fa"></div><div class="fr hint"></div></div>';
+  el.querySelector(".fa").textContent = txt; el.querySelector(".fr").textContent = "سورة "+SURAH_NAMES[fav.s-1]+" · الآية "+toAr(fav.a||1);
+}
+
+/* ================== [٤] الصفحة الشخصية: أقوى وأجمل، مبنية على صفحة «منتقيات الشعر» وأفضل منها ================== */
+qcTry("profile2", ()=>{
+  const P = q2("p-profile"); if (!P) return;
+  // الشريط العلوي: رجوع، الاسم في الوسط، ⋯ للخيارات
+  const top = P.querySelector(".pfTop"); const sb = q2("pfSettings");
+  if (sb){ const nb = sb.cloneNode(false); nb.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>'; nb.setAttribute("aria-label", "الخيارات"); sb.replaceWith(nb); nb.onclick = menu; }
+  const tb = top && top.querySelector("b"); if (tb) tb.id = "pfTopName";
+  // الصورة والاسم والشارة وتاريخ العضوية
+  const hero = P.querySelector(".pfHero");
+  hero.querySelector(".pfMail") && (hero.querySelector(".pfMail").style.display = "none");
+  const bd = hero.querySelector(".pfBadges"); if (bd) bd.innerHTML = '<span class="pfSince" id="pfSince"></span>';
+  const ed = q2("pfEdit"); if (ed){ ed.style.display = "none"; }
+  const acts = document.createElement("div"); acts.className = "pfActs";
+  acts.innerHTML = '<button type="button" class="pfEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>حرّر صفحتك</button><button type="button" class="pfShareBtn" aria-label="مشاركة صفحتي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>';
+  hero.appendChild(acts);
+  acts.querySelector(".pfEditBtn").onclick = editSheet;
+  acts.querySelector(".pfShareBtn").onclick = async ()=>{ const t = "صفحتي في «القرآن كروما»: "+PROF.name+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:location.origin+location.pathname}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} };
+  // الأرقام في بطاقة واحدة أنيقة
+  const st = P.querySelector(".pfStats");
+  if (st) st.innerHTML = '<div><b id="pfVids">0</b><span>مقاطع</span></div><div><b id="pfPostsN">0</b><span>منشورات</span></div><div><b id="pfLikes">0</b><span>إعجابات</span></div><div><b id="pfDays">1</b><span>يوماً معنا</span></div>';
+  // آيتي المفضّلة
+  const fav = document.createElement("div"); fav.id = "pfFav"; st.after(fav);
+  // التبويبات: مقاطعي، منشوراتي، أعجبني، المحفوظة
+  const tabs = q2("pfTabs");
+  if (tabs && !tabs.querySelector('[data-v="saved"]')){ const b = document.createElement("button"); b.dataset.v = "saved"; b.textContent = "المحفوظة"; tabs.appendChild(b); b.addEventListener("click", ()=>{ pfMode = "saved"; tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); renderPfGrid(); }); }
+  // الحساب والخصوصية يُنقل إلى صفحته (من ⋯)، فلا يمتد أسفل الصفحة
+  const accEls = [P.querySelector(".grpT"), q2("acctCard"), q2("acMsg"), q2("acOutActs")].filter(Boolean);
+  accEls.forEach(el=>el.classList.add("q2Hidden"));
+  const note = P.querySelector(".pfNote"); if (note) note.classList.add("q2g");
+  function accountPage(){ PAGE2.open("الحساب والخصوصية", r=>{ accEls.forEach(r.move); const w = q2("acctWrap"); if (w && !(FB2() && FB2().user)) w.open = true; }); }
+  QC2.accountPage = accountPage;
+  function menu(){
+    const F = FB2(), inn = !!(F && F.user);
+    const items = [["settings", "الإعدادات", ()=>showTab("p-settings"), "gray"], ["shield", "الحساب والخصوصية", accountPage, "green"], ["mail", "راسل المطوّر", ()=>QC2.contact && QC2.contact(), "blue"], ["timer", "ساهم في توقيت القرّاء", ()=>QC2.contribAsk && QC2.contribAsk(), "teal"], ["flag", "إبلاغ عن مشكلة أو محتوى مسيء", ()=>QC2.contact && QC2.contact("report"), "orange"]];
+    if (inn) items.push(["person", "تسجيل الخروج", ()=>q2("acLogout") && q2("acLogout").click(), "gray"], ["flag", "حذف الحساب نهائياً", ()=>{ accountPage(); setTimeout(()=>q2("acDel") && q2("acDel").scrollIntoView({block:"center"}), 450); }, "red"]);
+    else items.unshift(["person", "تسجيل الدخول", accountPage, "gold"]);
+    ACT.open(items, PROF.name);
+  }
+  /* تحرير الصفحة: الاسم والصورة والآية المفضّلة */
+  function editSheet(){
+    const F = FB2();
+    PAGE2.open("حرّر صفحتك", r=>{
+      r.body.innerHTML = '<div class="pfEd"><div class="pfAv2 big"><span></span><label class="ph"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg><input type="file" accept="image/*" hidden></label></div>'
+        + '<label class="f">الاسم الظاهر</label><input type="text" class="pfNm" maxlength="40">'
+        + '<label class="f">آيتي المفضّلة</label><div class="row"><div style="flex:2"><select class="pfFs"></select></div><div style="flex:1"><input type="number" class="pfFa" min="1" inputmode="numeric" placeholder="الآية"></div></div>'
+        + '<div class="hint q2g" style="margin:8px 2px">تظهر الآية في صفحتك لكل من يزورها.</div>'
+        + '<button type="button" class="btn primary pfSave" style="margin-top:14px">حفظ</button>'
+        + (PROF.photo ? '<button type="button" class="btn pfNoPh">إزالة الصورة</button>' : '') + '</div>';
+      const av = r.body.querySelector(".pfAv2"); let photo = PROF.photo || "";
+      const paintAv = ()=>{ av.querySelector("span").innerHTML = photo ? '<img alt="" src="'+esc2(photo)+'">' : esc2(REEL2.ini(PROF.name)); }; paintAv();
+      r.body.querySelector(".pfNm").value = PROF.name;
+      const fs = r.body.querySelector(".pfFs"); fs.innerHTML = '<option value="0">— بلا آية —</option>' + q2("surah").innerHTML; fs.value = (PROF.fav && PROF.fav.s) || 0;
+      r.body.querySelector(".pfFa").value = (PROF.fav && PROF.fav.a) || "";
+      av.querySelector("input").onchange = e=>{ const f = e.target.files && e.target.files[0]; if (!f) return; const im = new Image(); im.onload = ()=>{ const c = document.createElement("canvas"), s = 180; c.width = c.height = s; const g = c.getContext("2d"), m = Math.min(im.width, im.height); g.drawImage(im, (im.width-m)/2, (im.height-m)/2, m, m, 0, 0, s, s); photo = c.toDataURL("image/jpeg", 0.78); paintAv(); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f); };
+      const np = r.body.querySelector(".pfNoPh"); if (np) np.onclick = ()=>{ photo = ""; paintAv(); };
+      r.body.querySelector(".pfSave").onclick = async ()=>{
+        const nm = r.body.querySelector(".pfNm").value.trim() || PROF.name, s = +fs.value, a = clamp(+r.body.querySelector(".pfFa").value || 1, 1, s ? AYAH_COUNTS[s-1] : 1);
+        PROF.name = nm; PROF.photo = photo; PROF.fav = s ? {s, a} : null; saveProf(); paintProfile();
+        if (F && F.user && F.saveMe){ try{ await F.saveMe({name:nm, photo, fav:PROF.fav, num:PROF.id}); }catch(e){ tipToast("حُفظ على جهازك، وتعذّر رفعه الآن"); } }
+        r.close(); vib2(8); tipToast("حُفظت صفحتك ✓");
+      };
+    });
+  }
+  QC2.editProfile = editSheet;
+  // تحسين الرسم: الصورة، الشارة، المنشورات، الإعجابات المستلمة، الآية المفضّلة، المحفوظة
+  const _pp = paintProfile;
+  paintProfile = function(){
+    _pp();
+    const F = FB2(), ph = PROF.photo;
+    const setAv = el=>{ if (!el) return; if (ph){ el.innerHTML = '<img alt="" src="'+esc2(ph)+'">'; el.classList.add("hasPh"); } else el.classList.remove("hasPh"); };
+    setAv(q2("pfAv")); document.querySelectorAll(".meAv").forEach(setAv); setAv(q2("avatarBtn"));
+    const tn = q2("pfTopName"); if (tn) tn.textContent = PROF.name;
+    const since = q2("pfSince"); if (since) since.textContent = "عضو منذ "+new Date(PROF.since).toLocaleDateString("ar", {month:"long", year:"numeric"});
+    const nm = q2("pfName"); if (nm && F && F.isStaff && F.isStaff() && !nm.querySelector(".vBadge")) nm.insertAdjacentHTML("beforeend", ' <span class="vBadge">✓</span>');
+    favCard(q2("pfFav"), PROF.fav, true);
+    if (F && F.user && F.myPosts){ F.myPosts().then(list=>{ const pn = q2("pfPostsN"); if (pn) pn.textContent = String(list.length); const lk = list.reduce((s, v)=>s + (v.likes||0), 0); const pl = q2("pfLikes"); if (pl) pl.textContent = REEL2.fmtN(lk); }).catch(()=>{}); }
+  };
+  const _rg = renderPfGrid;
+  renderPfGrid = async function(){
+    if (pfMode==="saved" || pfMode==="likes"){
+      const g = q2("pfGrid"), Pp = q2("pfPosts"); Pp.style.display = "none"; g.style.display = ""; g.innerHTML = ""; g.classList.add("pfGrid2");
+      const ids = pfMode==="saved" ? [...REEL2.saved] : [...REEL2.liked];
+      const F = FB2(); const empty = q2("pfEmpty");
+      if (!ids.length){ empty.style.display = ""; empty.textContent = pfMode==="saved" ? "لم تحفظ مقطعاً بعد. اضغط «حفظ» على أي مقطع." : "لم تُعجب بأي مقطع بعد."; return; }
+      empty.style.display = "none";
+      const known = new Map((FEED.items||[]).map(v=>[v.id, v]));
+      for (const id of ids.slice().reverse()){ let v = known.get(id); if (!v && F && F.videoById){ try{ v = await F.videoById(id); }catch(e){} } if (v && !v.hidden) g.appendChild(gridTile(v)); }
+      return;
+    }
+    q2("pfGrid").classList.toggle("pfGrid2", pfMode==="mine");
+    return _rg.apply(this, arguments);
+  };
+  const syncMe = ()=>{
+    const F = FB2(); if (!F || !F.user || !F.userDoc) return;
+    // رقمك واحد في كل أجهزتك: يُحفظ مع حسابك أول مرة، ويُؤخذ منه بعد ذلك
+    if (F.userDoc) F.userDoc(F.user.uid).then(u=>{ if (u && u.num && u.num!==PROF.id){ PROF.id = String(u.num); if (u.photo && !PROF.photo) PROF.photo = u.photo; if (u.fav && !PROF.fav) PROF.fav = u.fav; saveProf(); paintProfile(); } else if (F.saveMe && (!u || !u.num)) F.saveMe({num:PROF.id, name:F.user.displayName||PROF.name}).catch(()=>{}); }).catch(()=>{});
+  };
+  window.addEventListener("qc2fb", syncMe); window.addEventListener("qc2me", syncMe);
+  paintProfile();
+});
+
+/* ================== [٧] راسل المطوّر: محادثة لكل مستخدم ================== */
+const ago2 = t=>{ const s = Math.max(0, (Date.now() - (t||0))/1000); if (s < 60) return "الآن"; if (s < 3600) return "قبل "+toAr(Math.floor(s/60))+" دقيقة"; if (s < 86400) return "قبل "+toAr(Math.floor(s/3600))+" ساعة"; return "قبل "+toAr(Math.floor(s/86400))+" يوماً"; };
+function chatPage(tu, title, staffSide, kind){
+  const F = FB2();
+  PAGE2.open(title, r=>{
+    r.body.classList.add("chatBody");
+    r.body.innerHTML = '<div class="chatList"><div class="hint" style="text-align:center;padding:20px 0">جاري التحميل…</div></div>';
+    const bar = document.createElement("div"); bar.className = "chatBar";
+    bar.innerHTML = '<textarea rows="1" placeholder="'+(staffSide ? "اكتب ردّك…" : (kind==="report" ? "صف المشكلة أو المحتوى المسيء…" : "اكتب رسالتك للمطوّر…"))+'"></textarea><button type="button" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg></button>';
+    r.pg.appendChild(bar);
+    const ta = bar.querySelector("textarea"), L = r.body.querySelector(".chatList");
+    ta.addEventListener("input", ()=>{ ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight)+"px"; });
+    async function load(){
+      let ms = []; try{ ms = await F.thread(tu); }catch(e){ L.innerHTML = '<div class="hint" style="text-align:center">تعذّر التحميل</div>'; return; }
+      L.innerHTML = ms.length ? "" : '<div class="chatEmpty">'+tile2("mail","green")+'<b>'+(staffSide ? "لا رسائل" : "اكتب للمطوّر ما تريد")+'</b><span class="hint">'+(staffSide ? "" : "اقتراح، مشكلة، سؤال، أو تصحيح في آية أو تفسير — يصلك الردّ هنا.")+'</span></div>';
+      for (const m of ms){ const mine = staffSide ? m.role!=="user" : m.role==="user"; const d = document.createElement("div"); d.className = "msg"+(mine ? " me" : ""); d.innerHTML = (!mine || staffSide ? '<small>'+esc2(m.role==="dev" ? "المطوّر" : m.role==="mod" ? "مشرف · "+(m.name||"") : (m.name||""))+'</small>' : '')+'<div class="bub"></div><span class="t">'+ago2(m.at)+'</span>'; d.querySelector(".bub").textContent = m.t; L.appendChild(d); }
+      r.body.scrollTop = r.body.scrollHeight;
+      if (staffSide && F.threadMeta) F.threadMeta(tu, {seenS:Date.now()}).catch(()=>{});
+    }
+    bar.querySelector("button").onclick = async ()=>{ const t = ta.value.trim(); if (!t) return; ta.value = ""; ta.style.height = "auto"; try{ await F.send(tu, t, {num:PROF.id, kind:kind||"msg"}); vib2(6); load(); }catch(e){ ta.value = t; tipToast(e && e.message==="login" ? "سجّل الدخول أولاً" : "تعذّر الإرسال، تحقق من الإنترنت"); } };
+    if (staffSide){ r.act.innerHTML = '<button type="button" aria-label="خيارات">'+svg2("shield")+'</button>'; r.act.firstChild.onclick = ()=>MOD.userMenu(tu, title); }
+    load();
+  });
+}
+QC2.contact = function(kind){
+  const F = FB2();
+  if (!F || !F.user){ tipToast("سجّل الدخول أولاً ليصلك ردّ المطوّر"); QC2.accountPage ? QC2.accountPage() : openProfile("mine"); return; }
+  if (F.banState && F.banState() && F.banState().noMsg){ tipToast("مراسلتك للمطوّر موقوفة"); return; }
+  chatPage(F.user.uid, kind==="report" ? "إبلاغ عن مشكلة" : "راسل المطوّر", false, kind);
+};
+
+/* ================== [٧] خانة المطوّر والمشرفين: أقسام ملوّنة مثل «منتقيات الشعر» وأفضل ================== */
+const MOD = (function(){
+  const F = ()=> FB2();
+  function sec(title, col, rows){ return '<div class="hubSec"><div class="hubT"><i style="background:'+col+'"></i>'+esc2(title)+'</div><div class="setGroup hubG">'+rows.map(r=>'<button type="button" class="setRow set2Row hubRow" data-k="'+r[0]+'"'+(r[5] ? ' style="display:none"' : '')+'>'+tile2(r[1], r[2])+'<span class="tx"><b>'+esc2(r[3])+'</b><small>'+esc2(r[4])+'</small></span><span class="hubN" data-n="'+r[0]+'"></span><span class="chev">‹</span></button>').join("")+'</div></div>'; }
+  function hub(){
+    const f = F(); if (!f || !f.isStaff || !f.isStaff()){ tipToast("هذه الخانة للمطوّر والمشرفين"); return; }
+    const A = f.isAdmin(), can = p=> f.can(p);
+    PAGE2.open(A ? "خانة المطوّر" : "خانة المشرف", r=>{
+      r.body.innerHTML = (A ? '<div class="killSw"><div><b>زر الطوارئ</b><small>يوقف صلاحيات كل المشرفين فوراً، أو يعيدها.</small></div><button type="button" class="killBtn">أوقف الجميع</button></div>' : '')
+        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
+        + sec("المشرفون", "#2e8b57", [["staff","shield","green","المشرفون وصلاحياتهم","إضافة مشرف، وقوالب الصلاحيات", !A], ["modlog","timer","teal","سجلّ المشرفين","كل ما فعله كل مشرف، مع البحث", !can("modlog")], ["modchat","chat","blue","رسائل المشرفين","حديث المطوّر والمشرفين فيما بينهم", false]])
+        + sec("المحتوى والتوقيت", "#2d6fd6", [["timing","timer","blue","ضبط توقيت القرّاء","اضبط قارئاً كلمة كلمة وانشره للجميع", !f.isContrib()], ["contrib","hands","purple","طلبات المساهمين","من طلب المساهمة في توقيت القرّاء", !can("contrib")], ["badges","star","gold","الشارات وأصحابها","التوثيق والأوسمة", !can("badges")]])
+        + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
+      r.body.querySelectorAll(".hubRow").forEach(b=>b.onclick = ()=>{ vib2(4); open(b.dataset.k); });
+      const kb = r.body.querySelector(".killBtn");
+      if (kb){ const paint = on=>{ kb.textContent = on ? "أعِد المشرفين" : "أوقف الجميع"; kb.classList.toggle("on", on); }; f.staffAllState().then(paint); kb.onclick = async ()=>{ const on = !kb.classList.contains("on"); if (on && !confirm("إيقاف صلاحيات كل المشرفين الآن؟")) return; try{ await f.staffAllOff(on); paint(on); tipToast(on ? "أُوقف كل المشرفين" : "رجعت صلاحيات المشرفين"); }catch(e){ tipToast("تعذّر"); } }; }
+      // أرقام صغيرة: ما ينتظر الردّ، والبلاغات الجديدة
+      if (can("msgs")) f.inbox().then(l=>{ const n = l.filter(t=>t.wait).length; const el = r.body.querySelector('[data-n="msgs"]'); if (el && n) el.textContent = toAr(n); }).catch(()=>{});
+      if (can("reports")) f.reports().then(l=>{ const n = l.filter(x=>!x.state || x.state==="new").length; const el = r.body.querySelector('[data-n="reports"]'); if (el && n) el.textContent = toAr(n); }).catch(()=>{});
+    });
+  }
+  function open(k){
+    const f = F();
+    if (k==="msgs") return inbox();
+    if (k==="reports") return reports();
+    if (k==="hidden") return list("المخفيات", async ()=> (await f.hiddenVideos()).map(v=>({t:"#"+toAr(v.num)+" · "+(v.author||""), s:(v.cap||"")+" · "+ago2(v.at), v, acts:[["إظهار", async ()=>{ await f.setHidden(v.id, false); }], ["فتح", ()=>VIEW1.open(Object.assign({}, v, {hidden:false}))]]})));
+    if (k==="bans") return list("المحظورون والموقوفون", async ()=> (await f.bans()).map(b=>({t:b.name||b.id, s:(b.until ? "موقوف حتى "+new Date(b.until).toLocaleDateString("ar") : "محظور")+(b.why ? " · "+b.why : "")+(b.noMsg ? " · بلا مراسلة" : ""), acts:[["رفع الحظر", async ()=>{ await f.ban(b.id, null); }], ["صفحته", ()=>PUB.open(b.id, b.name)]]})));
+    if (k==="staff") return staff();
+    if (k==="modlog") return modlog();
+    if (k==="modchat") return modchat();
+    if (k==="timing") return TIMING.open();
+    if (k==="contrib") return list("طلبات المساهمين", async ()=> (await f.contribs()).map(c=>({t:c.name||c.id, s:({wait:"ينتظر",ok:"مقبول",no:"مرفوض"}[c.state]||c.state)+" · "+ago2(c.at)+(c.note ? " · "+c.note : ""), tag:c.state==="wait" ? "ينتظر ردّك" : "", acts:[["قبول", async ()=>{ await f.contribSet(c.id, "ok"); await f.send(c.id, "قُبل طلبك للمساهمة في توقيت القرّاء ✓ تجد «ضبط توقيت القرّاء» في الإعدادات. جزاك الله خيراً.").catch(()=>{}); }], ["رفض", async ()=>{ await f.contribSet(c.id, "no"); }], ["مراسلته", ()=>chatPage(c.id, c.name||"مستخدم", true)], ["اجعله مشرفاً", ()=>staffEdit(c.id, c.name)]]})));
+    if (k==="badges") return badges();
+    if (k==="stats") return stats();
+    if (k==="announce") return announce();
+    if (k==="force") return force();
+    if (k==="tpl"){ const d = q2("devRow"); if (d) d.click(); return; }
+    if (k==="backup"){ const blob = new Blob([JSON.stringify({cfg:CFG, at:new Date().toISOString(), myTemplates:LS2.get("qc2_utpl", [])}, null, 2)], {type:"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "quran-chroma-backup-"+new Date().toISOString().slice(0,10)+".json"; a.click(); tipToast("نُزّلت النسخة الاحتياطية ✓"); }
+  }
+  /* قائمة عامة: صفوف بأزرار */
+  function list(title, load){
+    PAGE2.open(title, async r=>{
+      const paint = async ()=>{ r.body.innerHTML = '<div class="hint" style="text-align:center;padding:20px 0">جاري التحميل…</div>'; let rows = []; try{ rows = await load(); }catch(e){ r.body.innerHTML = '<div class="hint" style="text-align:center">تعذّر التحميل (تحقق من الصلاحية والإنترنت)</div>'; return; }
+        r.body.innerHTML = rows.length ? "" : '<div class="hint" style="text-align:center;padding:30px 0">لا شيء هنا الآن.</div>';
+        for (const x of rows){ const c = document.createElement("div"); c.className = "hubCard"; c.innerHTML = '<div class="hcTop"><b></b>'+(x.tag ? '<span class="hcTag">'+esc2(x.tag)+'</span>' : '')+'</div><div class="hcSub"></div><div class="hcActs"></div>'; c.querySelector("b").textContent = x.t; c.querySelector(".hcSub").textContent = x.s||"";
+          for (const [n, fn] of (x.acts||[])){ const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = async ()=>{ b.disabled = true; try{ await fn(); tipToast("تم ✓"); if (/رفع|إظهار|قبول|رفض|حذف|عولج|أرشيف|تجاهل/.test(n)) paint(); }catch(e){ tipToast("تعذّر: "+String(e && e.message || e).slice(0,60)); } b.disabled = false; }; c.querySelector(".hcActs").appendChild(b); }
+          r.body.appendChild(c); } };
+      paint();
+    });
+  }
+  function inbox(){
+    const f = F();
+    PAGE2.open("الرسائل", async r=>{
+      r.body.innerHTML = '<label class="setSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><input type="search" placeholder="ابحث في الرسائل: كلمة أو اسم أو رقم"></label><div class="hint ibSum"></div><div class="tplCats ibF"></div><div class="ibList"></div>';
+      let all = [], flt = "all";
+      const F2 = [["all","الكل"],["wait","ينتظر ردّي"],["pv","شخصية"],["fw","حوّلها مشرف"],["contrib","طلبات المساهمة"]];
+      const paint = ()=>{
+        const q = r.body.querySelector("input").value.trim().toLowerCase();
+        const cnt = k=> all.filter(t=> k==="all" || (k==="wait" && t.wait) || (k==="pv" && t.pv) || (k==="fw" && t.fw) || (k==="contrib" && t.kind==="contrib")).length;
+        r.body.querySelector(".ibSum").textContent = toAr(all.length)+" محادثة · "+toAr(cnt("wait"))+" تنتظر ردّك";
+        r.body.querySelector(".ibF").innerHTML = F2.map(([k, n])=>'<button type="button" data-k="'+k+'" class="'+(flt===k ? "on" : "")+'">'+n+(k!=="all" && cnt(k) ? " "+toAr(cnt(k)) : "")+'</button>').join("");
+        r.body.querySelectorAll(".ibF button").forEach(b=>b.onclick = ()=>{ flt = b.dataset.k; paint(); });
+        const L = r.body.querySelector(".ibList"); L.innerHTML = "";
+        const rows = all.filter(t=> (flt==="all" || (flt==="wait" && t.wait) || (flt==="pv" && t.pv) || (flt==="fw" && t.fw) || (flt==="contrib" && t.kind==="contrib")) && (!q || (String(t.name||"")+" "+(t.num||"")+" "+(t.last||"")).toLowerCase().includes(q)));
+        if (!rows.length) L.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">لا رسائل هنا.</div>';
+        for (const t of rows){
+          const late = t.wait && Date.now() - (t.at||0) > 86400000;
+          const c = document.createElement("button"); c.type = "button"; c.className = "ibRow";
+          c.innerHTML = '<span class="ibAv">'+esc2(REEL2.ini(t.name))+'</span><span class="ibTx"><span class="ibTop"><b></b><small>'+ago2(t.at)+'</small></span><span class="ibLast"></span><small class="ibMeta">'+(t.num ? "رقمه: "+esc2(t.num)+" · " : "")+toAr(t.n||1)+' رسالة</small>'+(late ? '<small class="ibLate">ينتظر منذ أكثر من يوم</small>' : '')+(t.pv ? '<small class="ibPv">شخصية: لك وحدك</small>' : '')+(t.fw ? '<small class="ibFw">حوّلها مشرف إليك</small>' : '')+'</span>'+(t.wait ? '<span class="ibWait">ينتظر ردّك</span>' : '');
+          c.querySelector(".ibTop b").textContent = t.name || "مستخدم"; c.querySelector(".ibLast").textContent = t.last || "";
+          c.onclick = ()=>chatPage(t.id, t.name||"مستخدم", true);
+          L.appendChild(c);
+        }
+      };
+      r.body.querySelector("input").addEventListener("input", paint);
+      try{ all = await f.inbox(); }catch(e){ r.body.querySelector(".ibList").innerHTML = '<div class="hint" style="text-align:center">تعذّر التحميل</div>'; return; }
+      paint();
+      r.act.innerHTML = '<button type="button" aria-label="تحديث"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>';
+      r.act.firstChild.onclick = async ()=>{ all = await f.inbox(); paint(); };
+    });
+  }
+  function reports(){
+    const f = F();
+    PAGE2.open("البلاغات", async r=>{
+      r.body.innerHTML = '<div class="tplCats rpT"></div><div class="rpList"></div>';
+      let all = [], tab = "new";
+      const T = [["new","البلاغات"],["done","عولجت"],["arch","الأرشيف"]];
+      const paint = ()=>{
+        r.body.querySelector(".rpT").innerHTML = T.map(([k, n])=>'<button type="button" data-k="'+k+'" class="'+(tab===k ? "on" : "")+'">'+n+" "+toAr(all.filter(x=>(x.state||"new")===k).length)+'</button>').join("");
+        r.body.querySelectorAll(".rpT button").forEach(b=>b.onclick = ()=>{ tab = b.dataset.k; paint(); });
+        const L = r.body.querySelector(".rpList"); L.innerHTML = "";
+        const rows = all.filter(x=>(x.state||"new")===tab);
+        if (!rows.length) L.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">لا بلاغات هنا.</div>';
+        for (const x of rows){
+          const c = document.createElement("div"); c.className = "hubCard rp";
+          c.innerHTML = '<div class="hcTop"><span class="hcTag red">مقطع رقم '+toAr(x.num||0)+'</span><small>'+ago2(x.at)+'</small></div><div class="hcSub"></div><div class="hcActs"></div>';
+          c.querySelector(".hcSub").textContent = "السبب: "+(x.why||"—");
+          const A = [["فتح المقطع", async ()=>{ const v = await f.videoById(x.v); if (v) VIEW1.open(Object.assign({}, v, {hidden:false})); else tipToast("حُذف المقطع"); }],
+            ["احذف المقطع (إخفاء)", async ()=>{ await f.setHidden(x.v, true); await f.reportSet(x.id, {state:"done", res:"hidden", by2:f.uid()}); }],
+            ["احظر صاحبه", async ()=>{ const v = await f.videoById(x.v); if (v) await banFlow(v.uid, v.author); }],
+            ["احظر بلاغاته", async ()=>{ if (x.by) await f.ban(x.by, {noReport:true, why:"بلاغات كثيرة", name:"مبلّغ"}); }],
+            ["عولج", async ()=>{ await f.reportSet(x.id, {state:"done", by2:f.uid()}); }],
+            ["إلى الأرشيف", async ()=>{ await f.reportSet(x.id, {state:"arch"}); }]];
+          for (const [n, fn] of A){ const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = async ()=>{ b.disabled = true; try{ await fn(); all = await f.reports(); paint(); }catch(e){ tipToast("تعذّر"); } b.disabled = false; }; c.querySelector(".hcActs").appendChild(b); }
+          L.appendChild(c);
+        }
+      };
+      try{ all = await f.reports(); }catch(e){ r.body.querySelector(".rpList").innerHTML = '<div class="hint" style="text-align:center">تعذّر التحميل</div>'; return; }
+      paint();
+    });
+  }
+  async function banFlow(tu, name){
+    const f = F(); if (!tu) return;
+    const c = await ACT.choose("حظر «"+(name||"المستخدم")+"»", ["إيقاف يوم واحد", "إيقاف أسبوع", "إيقاف شهر", "حظر دائم عن النشر", "إيقاف مراسلته للمطوّر"]);
+    if (!c) return;
+    const d = 86400000, o = {name:name||"", why:c};
+    if (/يوم/.test(c)) o.until = Date.now() + d; else if (/أسبوع/.test(c)) o.until = Date.now() + 7*d; else if (/شهر/.test(c)) o.until = Date.now() + 30*d; else if (/مراسلته/.test(c)) o.noMsg = true;
+    try{ await f.ban(tu, o); tipToast("تم ✓"); }catch(e){ tipToast("تعذّر الحظر"); }
+  }
+  async function userMenu(tu, name){
+    const f = F(), items = [];
+    if (f.can("msgs")) items.push(["mail", "مراسلته", ()=>chatPage(tu, name||"مستخدم", true), "green"]);
+    items.push(["person", "صفحته", ()=>PUB.open(tu, name), "brown"]);
+    if (f.can("badges")) items.push(["star", "توثيقه أو منحه وساماً", async ()=>{ const b = await ACT.choose("الشارة", ["موثّق", "مساهم في التوقيت", "ناشر مميز", "إزالة الشارة"]); if (b) await f.setBadge(tu, b==="إزالة الشارة" ? "" : b); }, "gold"]);
+    if (f.can("ban")) items.push(["flag", "حظر أو إيقاف", ()=>banFlow(tu, name), "red"]);
+    if (f.isAdmin()) items.push(["shield", "اجعله مشرفاً", ()=>staffEdit(tu, name), "green"]);
+    if (f.can("msgs")) items.push(["chat", "اجعل محادثته شخصية (لك وحدك)", ()=>f.threadMeta(tu, {pv:true}), "blue"], ["chat", "حوّلها إلى المطوّر", ()=>f.threadMeta(tu, {fw:true}), "orange"]);
+    ACT.open(items, name);
+  }
+  function staff(){
+    const f = F();
+    list("المشرفون وصلاحياتهم", async ()=>{
+      const L = await f.staffList();
+      const rows = L.map(s=>({t:(s.name||s.id)+(s.off ? " — موقوف" : ""), s:Object.keys(s.perms||{}).filter(k=>s.perms[k]).map(k=>(f.PERMS.find(p=>p[0]===k)||[k,k])[1]).join("، ") || "بلا صلاحيات", acts:[["الصلاحيات", ()=>staffEdit(s.id, s.name)], [s.off ? "إعادته" : "إيقافه", async ()=>{ await f.staffSet(s.id, {off:!s.off}); }], ["إزالته", async ()=>{ if (confirm("إزالة المشرف؟")) await f.staffDel(s.id); }]]}));
+      rows.unshift({t:"＋ إضافة مشرف", s:"ابحث برقمه أو اسمه كما في صفحته", acts:[["بحث وإضافة", async ()=>{ const q = prompt("رقم الشخص أو اسمه:"); if (!q) return; const us = await f.findUser(q); if (!us.length){ tipToast("لم أجده — تأكد من الرقم"); return; } const u = us[0]; staffEdit(u.id, u.name); }]]});
+      return rows;
+    });
+  }
+  function staffEdit(tu, name){
+    const f = F();
+    PAGE2.open("صلاحيات "+(name||"المشرف"), async r=>{
+      let cur = {}; try{ const L = await f.staffList(); const s = L.find(x=>x.id===tu); cur = (s && s.perms) || {}; }catch(e){}
+      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">اختر قالباً جاهزاً أو شغّل الصلاحيات واحدة واحدة.</div><div class="tplCats stT">'+Object.keys(f.PERM_TPL).map(k=>'<button type="button" data-t="'+esc2(k)+'">'+esc2(k)+'</button>').join("")+'</div><div class="setGroup stG"></div><button type="button" class="btn primary stSave" style="margin-top:14px">حفظ الصلاحيات</button>';
+      const G = r.body.querySelector(".stG");
+      const paint = ()=>{ G.innerHTML = f.PERMS.map(([k, n])=>'<div class="setRow sw"><span class="tx"><b>'+n+'</b></span><input type="checkbox" data-k="'+k+'"'+(cur[k] ? " checked" : "")+'></div>').join(""); G.querySelectorAll("input").forEach(i=>i.onchange = ()=>{ cur[i.dataset.k] = i.checked; }); };
+      paint();
+      r.body.querySelectorAll(".stT button").forEach(b=>b.onclick = ()=>{ cur = {}; for (const k of f.PERM_TPL[b.dataset.t]) cur[k] = true; paint(); });
+      r.body.querySelector(".stSave").onclick = async ()=>{ try{ await f.staffSet(tu, {perms:cur, name:name||"", off:false}); tipToast("حُفظت الصلاحيات ✓"); r.close(); }catch(e){ tipToast("تعذّر الحفظ"); } };
+    });
+  }
+  function modlog(){
+    const f = F();
+    PAGE2.open("سجلّ المشرفين", async r=>{
+      r.body.innerHTML = '<label class="setSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><input type="search" placeholder="ابحث باسم المشرف أو العمل"></label><div class="lgList"></div>';
+      let all = []; try{ all = await f.modlog(); }catch(e){}
+      const paint = ()=>{ const q = r.body.querySelector("input").value.trim(); const L = r.body.querySelector(".lgList"); L.innerHTML = "";
+        const rows = all.filter(x=>!q || (x.name+" "+x.act+" "+x.target).includes(q));
+        if (!rows.length) L.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">لا شيء في السجلّ.</div>';
+        for (const x of rows){ const d = document.createElement("div"); d.className = "lgRow"; d.innerHTML = '<b></b><span></span><small>'+ago2(x.at)+'</small>'; d.querySelector("b").textContent = x.name||"—"; d.querySelector("span").textContent = x.act+(x.target ? " — "+x.target : ""); L.appendChild(d); } };
+      r.body.querySelector("input").addEventListener("input", paint); paint();
+      // إحصائيات كل مشرف
+      const by = {}; all.forEach(x=>{ by[x.name||"—"] = (by[x.name||"—"]||0) + 1; });
+      const top = Object.entries(by).sort((a, b)=>b[1]-a[1]).slice(0, 6);
+      if (top.length) r.body.insertAdjacentHTML("afterbegin", '<div class="lgStats">'+top.map(([n, c])=>'<span><b>'+toAr(c)+'</b>'+esc2(n)+'</span>').join("")+'</div>');
+    });
+  }
+  function modchat(){
+    const f = F();
+    PAGE2.open("رسائل المشرفين", r=>{
+      r.body.classList.add("chatBody"); r.body.innerHTML = '<div class="chatList"></div>';
+      const bar = document.createElement("div"); bar.className = "chatBar"; bar.innerHTML = '<textarea rows="1" placeholder="اكتب للمشرفين…"></textarea><button type="button">➤</button>'; r.pg.appendChild(bar);
+      const L = r.body.querySelector(".chatList"), ta = bar.querySelector("textarea");
+      const load = async ()=>{ let ms = []; try{ ms = await f.modchat(); }catch(e){} L.innerHTML = ms.length ? "" : '<div class="hint" style="text-align:center;padding:30px 0">ابدأ الحديث مع المشرفين.</div>'; for (const m of ms){ const mine = m.by===f.uid(); const d = document.createElement("div"); d.className = "msg"+(mine ? " me" : ""); d.innerHTML = '<small>'+esc2((m.role==="dev" ? "المطوّر · " : "")+(m.name||""))+'</small><div class="bub"></div><span class="t">'+ago2(m.at)+'</span>'; d.querySelector(".bub").textContent = m.t; L.appendChild(d); } r.body.scrollTop = r.body.scrollHeight; };
+      bar.querySelector("button").onclick = async ()=>{ const t = ta.value.trim(); if (!t) return; ta.value = ""; try{ await f.modsay(t); load(); }catch(e){ tipToast("تعذّر الإرسال"); } };
+      load();
+    });
+  }
+  function badges(){
+    const f = F();
+    list("الشارات وأصحابها", async ()=>{
+      const L = await f.badged();
+      const rows = L.map(u=>({t:(u.name||u.id), s:"الشارة: "+u.badge+(u.num ? " · رقمه "+u.num : ""), acts:[["تغيير", async ()=>{ const b = await ACT.choose("الشارة", ["موثّق", "مساهم في التوقيت", "ناشر مميز", "إزالة الشارة"]); if (b) await f.setBadge(u.id, b==="إزالة الشارة" ? "" : b); }], ["صفحته", ()=>PUB.open(u.id, u.name)]]}));
+      rows.unshift({t:"＋ منح شارة", s:"ابحث برقم الشخص أو اسمه", acts:[["بحث", async ()=>{ const q = prompt("رقم الشخص أو اسمه:"); if (!q) return; const us = await f.findUser(q); if (!us.length){ tipToast("لم أجده"); return; } const b = await ACT.choose("الشارة لـ"+(us[0].name||""), ["موثّق", "مساهم في التوقيت", "ناشر مميز"]); if (b) await f.setBadge(us[0].id, b); }]]});
+      return rows;
+    });
+  }
+  function stats(){
+    const f = F();
+    PAGE2.open("الإحصائيات", async r=>{
+      r.body.innerHTML = '<div class="hint" style="text-align:center;padding:20px 0">جاري الحساب…</div>';
+      let s; try{ s = await f.stats(); }catch(e){ r.body.innerHTML = '<div class="hint">تعذّر</div>'; return; }
+      const n = x=> x==null ? "—" : toAr(x);
+      const box = (t, rows)=>'<div class="stBox"><b class="stT2">'+t+'</b>'+rows.map(([a, b, c])=>'<div class="stR"><span>'+a+'</span><b'+(c ? ' style="color:'+c+'"' : '')+'>'+b+'</b></div>').join("")+'</div>';
+      r.body.innerHTML = '<div class="stBig"><small>كل التحميلات (أندرويد)</small><b>'+n(s.apk)+'</b></div>'
+        + box("أصحاب الحسابات", [["كل من سجّل", n(s.users)], ["دخلوا اليوم", n(s.d1), "#2e8b57"], ["دخلوا هذا الأسبوع", n(s.d7)], ["دخلوا آخر ٣٠ يوماً", n(s.d30)]])
+        + box("سجّلوا حديثاً", [["اليوم", n(s.j1), "#d9541e"], ["هذا الأسبوع", n(s.j7)], ["آخر ٣٠ يوماً", n(s.j30)]])
+        + box("المحتوى", [["المقاطع المنشورة", n(s.vids)], ["المشرفون", n(s.staff)], ["المساهمون في التوقيت", n(s.contrib)]])
+        + '<div class="stBox"><b class="stT2">أحدث المسجّلين</b>'+(s.newest||[]).map(u=>'<div class="stU"><span class="ibAv">'+esc2(REEL2.ini(u.name))+'</span><span class="tx"><b>'+esc2(u.name||"—")+(u.num ? " · "+esc2(u.num) : "")+'</b><small style="color:#d9541e">سجّل: '+(u.at ? ago2(u.at) : "—")+'</small><small style="color:#2e8b57">آخر اتصال: '+(u.seen ? ago2(u.seen) : "—")+'</small></span></div>').join("")+'</div>';
+    });
+  }
+  function announce(){
+    const f = F();
+    PAGE2.open("إعلان للجميع", async r=>{
+      const a = (await f.announce()) || {};
+      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">سطر قصير يظهر أعلى التطبيق لكل من يفتحه، ويغلقه كل شخص لنفسه.</div><textarea class="anT" maxlength="160" rows="3" placeholder="نص الإعلان"></textarea><small class="hint anC">٠/١٦٠</small>'
+        + '<label class="f">مدة بقائه</label><div class="tplCats anD">'+[["1","يوم"],["3","ثلاثة أيام"],["7","أسبوع"],["0","حتى أغلقه"]].map(([v, n])=>'<button type="button" data-v="'+v+'">'+n+'</button>').join("")+'</div>'
+        + '<label class="f">متى يبدأ</label><div class="tplCats anS">'+[["0","الآن"],["1","غداً"],["2","بعد يومين"]].map(([v, n])=>'<button type="button" data-v="'+v+'">'+n+'</button>').join("")+'</div>'
+        + '<div class="setGroup"><div class="setRow sw"><span class="tx"><b>الإعلان ظاهر</b></span><input type="checkbox" class="anOn"'+(a.on ? " checked" : "")+'></div></div><button type="button" class="btn primary anSave" style="margin-top:14px">حفظ</button>';
+      const ta = r.body.querySelector(".anT"); ta.value = a.t || ""; const cnt = ()=>{ r.body.querySelector(".anC").textContent = toAr(ta.value.length)+"/١٦٠"; }; ta.oninput = cnt; cnt();
+      let dur = "3", st = "0"; const pick = (sel, v, set)=>{ r.body.querySelectorAll(sel+" button").forEach(b=>{ b.classList.toggle("on", b.dataset.v===v); b.onclick = ()=>{ set(b.dataset.v); pick(sel, b.dataset.v, set); }; }); };
+      pick(".anD", dur, v=>dur = v); pick(".anS", st, v=>st = v);
+      r.body.querySelector(".anSave").onclick = async ()=>{ const on = r.body.querySelector(".anOn").checked, from = Date.now() + (+st)*86400000; try{ await f.setAnnounce(on && ta.value.trim() ? {on:true, t:ta.value.trim(), from, until: +dur ? from + (+dur)*86400000 : 0, id:Date.now()} : null); tipToast("حُفظ ✓"); r.close(); }catch(e){ tipToast("تعذّر الحفظ"); } };
+    });
+  }
+  function force(){
+    const f = F();
+    PAGE2.open("التحديث الإجباري", async r=>{
+      const m = (await f.appMeta()) || {};
+      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">كل نسخة أقدم من الرقم الذي تكتبه هنا تُطالَب بالتحديث قبل أن تعمل. نسخة الموقع تتحدث وحدها، فهذا للتطبيقات المثبّتة.</div><label class="f">أقل إصدار مسموح</label><input type="text" class="fvV" dir="ltr" placeholder="مثال: 2.0"><label class="f">رسالة التحديث</label><input type="text" class="fvM" maxlength="120" placeholder="نسخة جديدة فيها تحسينات كثيرة — حدّث الآن"><label class="f">رابط التحديث (اختياري)</label><input type="text" class="fvU" dir="ltr" placeholder="https://…"><button type="button" class="btn primary fvS" style="margin-top:14px">حفظ</button><button type="button" class="btn fvX">إلغاء التحديث الإجباري</button><div class="hint">الإصدار الحالي: '+QC2.VERSION+'</div>';
+      r.body.querySelector(".fvV").value = m.minVer || ""; r.body.querySelector(".fvM").value = m.msg || ""; r.body.querySelector(".fvU").value = m.url || "";
+      r.body.querySelector(".fvS").onclick = async ()=>{ try{ await f.setAppMeta({minVer:r.body.querySelector(".fvV").value.trim(), msg:r.body.querySelector(".fvM").value.trim(), url:r.body.querySelector(".fvU").value.trim()}); tipToast("حُفظ ✓"); }catch(e){ tipToast("تعذّر"); } };
+      r.body.querySelector(".fvX").onclick = async ()=>{ try{ await f.setAppMeta({minVer:""}); tipToast("أُلغي ✓"); r.close(); }catch(e){ tipToast("تعذّر"); } };
+    });
+  }
+  return {hub, open, userMenu, banFlow, staffEdit};
+})();
+QC2.devHub = MOD.hub;
+QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
+QC2.VERSION = "2.0";
+qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
+
+/* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
+const TIMING = (function(){
+  const K = "qc2_wt"; const local = LS2.get(K, {}); const remote = new Map(), asked = new Set();
+  const key = ()=>{ try{ return recKey()+"|"+S.surah; }catch(e){ return ""; } };
+  function get(k, ayah){ const L = local[k] && local[k]["a"+ayah]; if (L) return L; const R = remote.get(k); return R && R["a"+ayah] ? R["a"+ayah].w : null; }
+  function covered(){ const k = key(); if (!k || S.audioMode!=="reciter") return false; for (let a=S.from; a<=S.to; a++) if (!get(k, a)) return false; return true; }
+  async function fetchRemote(){
+    const k = key(), F = FB2(); if (!k || !F || !F.getTiming || asked.has(k)) return; asked.add(k);
+    const d = await F.getTiming(recKey(), S.surah); if (!d) return; remote.set(k, d);
+    // إن كانت آيات المشروع الحالي بلا توقيت ووصل توقيتها: يُعاد التجهيز مرة واحدة
+    if (project && project.base && project.base.some(b=>b.kind==="ayah" && !b.wt && get(k, b.num))){ invalidate(); try{ paintSum(true); }catch(e){} }
+  }
+  // التوقيت المنشور أو المحفوظ يُطبَّق على الآيات قبل التقسيم، فيعمل التلوين والتقسيم الدقيق معه
+  qcTry("wtApply", ()=>{
+    const _aa = attachAlign;
+    attachAlign = async function(items){
+      try{ const k = key();
+        for (const it of items){ if (it.kind!=="ayah" || it.wt) continue; const w = get(k, it.num); if (!w) continue; const n = realCount(wordsOf(it.verse)); if (w.length!==n) continue;
+          it.wt = w.map(x=>[clamp(it.start + x[0], it.start, it.end), clamp(it.start + x[1], it.start, it.end)]); it.wtUser = true; }
+      }catch(e){ console.warn(e); }
+      return _aa.apply(this, arguments);
+    };
+    window.addEventListener("qc2fb", fetchRemote);
+    setInterval(()=>{ if (document.body.dataset.tab==="p-ayat") fetchRemote().catch(()=>{}); }, 2500);
+  });
+  /* استوديو الضبط: اضغط الزر الكبير في لحظة بدء كل كلمة */
+  async function open(){
+    let pr; try{ pr = await prepare(); }catch(e){ showError(e); return; }
+    if (!pr.base){ tipToast("اختر قارئاً من القائمة أولاً"); return; }
+    const F = FB2(), canPub = !!(F && F.isContrib && F.isContrib()), recName = (document.querySelector("#reciter option:checked")||{}).textContent || "";
+    const ayahs = pr.base.filter(b=>b.kind==="ayah");
+    PAGE2.open("ضبط توقيت القارئ", r=>{
+      let idx = 0, marks = [], run = null;
+      r.body.innerHTML = '<div class="wtHead"><b class="wtRec"></b><small class="hint wtSt"></small></div><div class="tplCats wtAy"></div><div class="wtWords"></div><button type="button" class="wtTap">ابدأ</button><div class="wtActs"><button type="button" class="btn" data-a="play">▶ استمع بالتوقيت</button><button type="button" class="btn" data-a="redo">↺ أعد هذه الآية</button><button type="button" class="btn primary" data-a="save">حفظ لي</button>'+(canPub ? '<button type="button" class="btn pub" data-a="pub">نشر للجميع ✓</button>' : '<button type="button" class="btn" data-a="ask">اطلب أن تكون مساهماً</button>')+'</div><div class="hint q2g wtHint">اضغط «ابدأ»، ثم اضغط الزر الكبير في اللحظة التي يبدأ فيها القارئ كل كلمة. الكلمة التالية تظهر مضاءة.</div>';
+      r.body.querySelector(".wtRec").textContent = recName.split(" — ")[0] + " · سورة " + SURAH_NAMES[S.surah-1];
+      const Wd = ()=> wordsOf(ayahs[idx].verse).slice(0, realCount(wordsOf(ayahs[idx].verse)));
+      const k = key();
+      function paintAy(){ r.body.querySelector(".wtAy").innerHTML = ayahs.map((b, i)=>'<button type="button" data-i="'+i+'" class="'+(i===idx ? "on" : "")+'">'+toAr(b.num)+(get(k, b.num) ? " ✓" : "")+'</button>').join(""); r.body.querySelectorAll(".wtAy button").forEach(b=>b.onclick = ()=>{ stop(); idx = +b.dataset.i; marks = []; paint(); }); }
+      function paint(hl){
+        paintAy(); const W = Wd(), have = get(k, ayahs[idx].num);
+        r.body.querySelector(".wtWords").innerHTML = W.map((w, i)=>'<span class="'+(i < marks.length ? "done" : "")+(i===(hl!=null ? hl : marks.length) ? " next" : "")+'">'+esc2(w)+'</span>').join(" ");
+        r.body.querySelector(".wtSt").textContent = have ? "لهذه الآية توقيت محفوظ ✓ — تستطيع إعادته" : "هذه الآية بلا توقيت بعد";
+        r.body.querySelector(".wtTap").textContent = run ? (marks.length < W.length ? "الكلمة "+toAr(marks.length+1)+" من "+toAr(W.length) : "انتهت") : "ابدأ";
+      }
+      function stop(){ if (playing) stopPreview(); run = null; }
+      let starting = false;
+      async function start(){ stop(); marks = []; starting = true; r.body.querySelector(".wtTap").textContent = "انتظر…"; const b = ayahs[idx]; seekPos = Math.max(0, b.start - 0.15); try{ await togglePlay(); }finally{ starting = false; } run = {b, t0:performance.now()}; paint(); }
+      r.body.querySelector(".wtTap").onclick = async ()=>{
+        if (starting) return;
+        if (!run){ await start(); return; }
+        const W = Wd(); if (marks.length >= W.length) return;
+        const t = tlNow(); marks.push(t); vib2(5); paint();
+        if (marks.length === W.length){ const b = ayahs[idx]; setTimeout(()=>{ stop(); paint(); }, Math.max(300, (b.end - t)*1000 + 200)); }
+      };
+      function rel(){ const b = ayahs[idx], W = Wd(); if (marks.length !== W.length) return null; return marks.map((s, i)=>[Math.max(0, s - b.start), Math.max(0, (i+1 < marks.length ? marks[i+1] : b.end) - b.start)]); }
+      r.body.querySelectorAll(".wtActs button").forEach(btn=>btn.onclick = async ()=>{
+        const a = btn.dataset.a, b = ayahs[idx];
+        if (a==="redo"){ stop(); marks = []; paint(); return; }
+        if (a==="play"){ const w = rel() || get(k, b.num); if (!w){ tipToast("اضبط الآية أولاً"); return; } stop(); seekPos = Math.max(0, b.start - 0.1); await togglePlay(); const t0 = b.start; const tick = ()=>{ if (!playing) { paint(); return; } const t = tlNow() - t0; let g = -1; for (let i=0;i<w.length;i++) if (t >= w[i][0] - 0.02) g = i; paint(g); if (t > b.end - t0 + 0.3){ stop(); paint(); return; } requestAnimationFrame(tick); }; tick(); return; }
+        const w = rel(); if (!w && a!=="ask"){ tipToast("اضغط كل الكلمات حتى آخر الآية أولاً"); return; }
+        if (a==="save"){ local[k] = local[k] || {}; local[k]["a"+b.num] = w; LS2.set(K, local); tipToast("حُفظ التوقيت على جهازك ✓"); afterSave(); }
+        if (a==="pub"){ try{ await F.putTiming(recKey(), S.surah, b.num, w, recName.split(" — ")[0]); const R = remote.get(k) || {}; R["a"+b.num] = {w}; remote.set(k, R); if (local[k]) delete local[k]["a"+b.num]; LS2.set(K, local); tipToast("نُشر التوقيت للجميع ✓"); afterSave(); }catch(e){ tipToast("تعذّر النشر: "+String(e && e.code || e && e.message || e).slice(0,50)); } }
+        if (a==="ask") QC2.contribAsk();
+      });
+      function afterSave(){ marks = []; invalidate(); try{ paintSum(true); }catch(e){} if (idx < ayahs.length-1){ idx++; } paint(); }
+      paint();
+      r.onClose = stop;
+    }, {onClose:()=>{ if (playing) stopPreview(); }});
+  }
+  return {open, covered, key, get, fetchRemote};
+})();
+/* ================== [١٥] ساهم في توقيت القرّاء ================== */
+QC2.contribAsk = async function(){
+  const F = FB2();
+  if (!F || !F.user){ tipToast("سجّل الدخول أولاً"); QC2.accountPage && QC2.accountPage(); return; }
+  if (F.isContrib && F.isContrib()){ TIMING.open(); return; }
+  const st = F.contribState ? F.contribState() : "";
+  if (st==="wait"){ tipToast("طلبك وصل وينتظر موافقة المطوّر — يصلك الردّ في «راسل المطوّر»"); return; }
+  const note = prompt("ساهم في ضبط توقيت كلمات القرّاء ليقرأ الجميع بتلوين دقيق.\nاكتب نبذة قصيرة عنك (اختياري):", "");
+  if (note===null) return;
+  try{ await F.contribAsk(note); tipToast("وصل طلبك ✓ ويصلك الردّ في «راسل المطوّر»"); }catch(e){ tipToast("تعذّر إرسال الطلب"); }
+};
+QC2.timing = ()=>TIMING.open();
+/* زر الضبط في الصفحة الرئيسية: يظهر إن لم يكن القارئ مؤقّتاً ولا موزوناً، ويختفي إن كان كذلك؛ و«التقسيم التلقائي» أخضر إن كان موزوناً */
+qcTry("timingUI", ()=>{
+  const timed = ()=> S.audioMode==="reciter" && (wtAvail() || TIMING.covered());
+  const _ps = paintSum;
+  paintSum = function(force){
+    _ps(force);
+    try{ const sum = q2("edSum"); if (!sum || document.body.dataset.tab!=="p-ayat") return;
+      sum.querySelectorAll(".wtUser,.wtFix").forEach(x=>x.remove());
+      if (S.audioMode!=="reciter") return;
+      if (!wtAvail() && TIMING.covered()){ const b = document.createElement("button"); b.type = "button"; b.className = "glass wtBadge wtUser"; b.textContent = "⏱ توقيت مضبوط ✓"; b.onclick = ()=>showBubble(b, "توقيت مضبوط ومراجع", "ضُبط توقيت كلمات هذه الآيات بهذا القارئ يدوياً، فالتلوين والتقسيم الذكي دقيقان."); sum.appendChild(b); }
+      else if (!wtAvail()){ const b = document.createElement("button"); b.type = "button"; b.className = "glass wtFix"; b.textContent = "⏱ اضبط توقيت الكلمات"; b.onclick = ()=>TIMING.open(); sum.appendChild(b); }
+    }catch(e){}
+  };
+  const mark = ()=>{ const b = cxActs.querySelector('button[data-a="smart"]'); if (!b) return; const on = timed() && S.autoSplit; b.classList.toggle("q2timed", on);
+    const h = q2("cxHint"); if (h && on && b.classList.contains("on") && !/الأدق/.test(h.textContent)) h.textContent = "توقيت هذا القارئ مضبوط كلمة بكلمة: اضغط «التقسيم الذكي» فهو الأدق — " + h.textContent; };
+  new MutationObserver(mark).observe(cxActs, {childList:true});
+  setInterval(()=>{ try{ paintSum(false); }catch(e){} }, 3000);
+});
+
+/* ================== إعلان للجميع، والتحديث الإجباري، وإشعار الحظر ================== */
+qcTry("announce", ()=>{
+  const cmpV = (a, b)=>{ const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i=0;i<Math.max(x.length, y.length);i++){ const d = (x[i]||0) - (y[i]||0); if (d) return d; } return 0; };
+  async function run(){
+    const F = FB2(); if (!F || !F.announce) return;
+    const a = await F.announce(), now = Date.now();
+    if (a && a.on && a.t && now >= (a.from||0) && (!a.until || now < a.until) && LS2.get("qc2_anx", 0)!==a.id && !q2("q2Ann")){
+      const d = document.createElement("div"); d.id = "q2Ann"; d.className = "q2Ann"; d.innerHTML = '<span>'+svg2("mail")+'</span><p></p><button type="button" aria-label="إغلاق">✕</button>'; d.querySelector("p").textContent = a.t;
+      d.querySelector("button").onclick = ()=>{ LS2.set("qc2_anx", a.id); d.remove(); }; document.body.appendChild(d); requestAnimationFrame(()=>d.classList.add("show"));
+    }
+    const m = await F.appMeta();
+    if (m && m.minVer && cmpV(QC2.VERSION, m.minVer) < 0 && !q2("q2Force")){
+      const d = document.createElement("div"); d.id = "q2Force"; d.className = "q2Force"; d.innerHTML = '<div><img alt="" src="icon-192.png"><b>تحديث جديد</b><p></p><a class="btn primary" target="_blank" rel="noopener">حدّث الآن</a></div>';
+      d.querySelector("p").textContent = m.msg || "نزلت نسخة جديدة من «القرآن كروما». حدّث التطبيق لتكمل."; const l = d.querySelector("a"); l.href = m.url || (location.origin + location.pathname + "?v=" + Date.now()); document.body.appendChild(d);
+    }
+  }
+  window.addEventListener("qc2fb", ()=>setTimeout(run, 800));
+});
+
+/* الإعدادات: صفوف التوقيت والمساهمة */
+qcTry("settingsTiming", ()=>{
+  const add = ()=>{
+    const sec = [...document.querySelectorAll("#set2 .set2Sec")].find(s=>/المحتوى/.test(s.querySelector(".setTitle").textContent)); if (!sec || sec.querySelector('[data-q2="timing"]')) return;
+    const grp = sec.querySelector(".set2Grp");
+    const mk = (k, c, t, s, fn, id)=>{ const b = document.createElement("button"); b.type = "button"; b.className = "setRow set2Row"; b.dataset.q2 = id; b.dataset.kw = t+" توقيت كلمات قارئ مساهم ضبط"; b.innerHTML = tile2(k, c)+'<span class="tx"><b>'+t+'</b><small>'+s+'</small></span><span class="chev">‹</span>'; b.onclick = fn; grp.appendChild(b); };
+    mk("timer", "teal", "ضبط توقيت القرّاء", "اضبط كلمات القارئ لتتلوّن وتنقسم بدقة", ()=>TIMING.open(), "timing");
+    mk("hands", "purple", "ساهم في توقيت القرّاء", "اطلب أن تنشر توقيتك للجميع", ()=>QC2.contribAsk(), "contrib");
+  };
+  add(); const _p = QC2.paintSettings; if (_p) QC2.paintSettings = function(){ _p(); add(); };
+  setInterval(add, 2000);
+});

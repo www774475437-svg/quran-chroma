@@ -1,0 +1,143 @@
+/* القرآن كروما — التحديث الكبير: وظائف Firebase الجديدة (الإعجابات، الرسائل، الإشراف، البلاغات، التوقيت، المساهمون)
+   تستعمل تطبيق Firebase نفسه الذي يجهّزه الكود الأساسي، فلا تُنشئ تطبيقاً ثانياً. */
+const V = "10.14.1", B = "https://www.gstatic.com/firebasejs/"+V+"/";
+const ADMIN = "www774475437@gmail.com";
+try{
+  // انتظار تجهيز الكود الأساسي لـ Firebase
+  for (let i=0; i<150 && !window.QCFB; i++) await new Promise(r=>setTimeout(r, 100));
+  const [A, AU, FS] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js"), import(B+"firebase-firestore.js")]);
+  const app = A.getApps()[0]; if (!app) throw new Error("no firebase app");
+  const auth = AU.getAuth(app), db = FS.getFirestore(app);
+  const F = window.QCFB || {};
+  const D = (...p)=> FS.doc(db, ...p), C = (...p)=> FS.collection(db, ...p);
+  const uid = ()=> auth.currentUser ? auth.currentUser.uid : null;
+  const now = ()=> Date.now();
+  const isAdmin = ()=> !!(auth.currentUser && String(auth.currentUser.email||"").toLowerCase()===ADMIN);
+  const G = {ready:true, staff:null, perms:{}, staffOff:false};
+
+  /* ---------- الصلاحيات: المطوّر يملك كل شيء، والمشرف ما أُعطي فقط، وزر «أوقف الجميع» يوقف المشرفين ---------- */
+  const PERMS = [["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"]];
+  const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"]};
+  async function loadMe(){
+    G.staff = null; G.perms = {}; G.staffOff = false;
+    const u = uid(); if (!u) return;
+    try{ const m = await FS.getDoc(D("meta","staff")); G.staffOff = !!(m.exists() && m.data().off); }catch(e){}
+    try{ const s = await FS.getDoc(D("staff", u)); if (s.exists()){ G.staff = s.data(); G.perms = (G.staff.perms)||{}; } }catch(e){}
+    try{ const c = await FS.getDoc(D("contrib", u)); G.contrib = c.exists() ? c.data() : null; }catch(e){ G.contrib = null; }
+    try{ const b = await FS.getDoc(D("bans", u)); G.ban = b.exists() ? b.data() : null; }catch(e){ G.ban = null; }
+    // آخر دخول (مرة في اليوم) للإحصائيات
+    try{ const k = "qc2_seen_"+u, d = Math.floor(now()/86400000); if (localStorage.getItem(k)!==String(d)){ await FS.setDoc(D("users", u), {seen:now(), name:auth.currentUser.displayName||"مستخدم"}, {merge:true}); localStorage.setItem(k, String(d)); } }catch(e){}
+    window.dispatchEvent(new Event("qc2me"));
+  }
+  F.can = p => isAdmin() || (!!G.staff && !G.staffOff && !G.staff.off && !!G.perms[p]);
+  F.isStaff = ()=> isAdmin() || (!!G.staff && !G.staffOff && !G.staff.off);
+  F.isContrib = ()=> F.can("timing") || !!(G.contrib && G.contrib.state==="ok");
+  F.contribState = ()=> G.contrib ? G.contrib.state : "";
+  F.banState = ()=> G.ban;
+  F.PERMS = PERMS; F.PERM_TPL = TEMPLATES; F.isAdmin = isAdmin; F.uid = uid;
+  F.me = ()=> auth.currentUser;
+  AU.onAuthStateChanged(auth, ()=>{ loadMe(); });
+  async function log(act, target, extra){ try{ if (!F.isStaff()) return; await FS.addDoc(C("modlog"), Object.assign({by:uid(), name:(auth.currentUser.displayName||"—"), act:String(act).slice(0,80), target:String(target||"").slice(0,120), at:now()}, extra||{})); }catch(e){} }
+  F.log = log;
+
+  /* ---------- الإعجاب بالقلب: عدد حقيقي يراه الجميع ---------- */
+  F.likeState = async vid=>{ const u = uid(); if (!u) return false; try{ return (await FS.getDoc(D("likes", vid+"_"+u))).exists(); }catch(e){ return false; } };
+  F.like = async (vid, on)=>{
+    const u = uid(); if (!u) throw new Error("login");
+    const b = FS.writeBatch(db), lr = D("likes", vid+"_"+u), vr = D("videos", vid);
+    if (on){ b.set(lr, {u, v:vid, at:now()}); b.update(vr, {likes:FS.increment(1)}); }
+    else { b.delete(lr); b.update(vr, {likes:FS.increment(-1)}); }
+    await b.commit();
+  };
+  F.myLikes = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("likes"), FS.where("u","==",u))); return s.docs.map(d=>d.data().v); };
+  F.videoById = async id=>{ const s = await FS.getDoc(D("videos", id)); return s.exists() ? Object.assign({id:s.id}, s.data()) : null; };
+  F.userVideos = async u=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",u))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden).sort((a,b)=>b.num-a.num); };
+  F.userDoc = async u=>{ try{ const s = await FS.getDoc(D("users", u)); return s.exists() ? s.data() : null; }catch(e){ return null; } };
+  F.saveMe = async o=>{ const u = uid(); if (!u) return; const ok = {}; for (const k of ["name","photo","fav","bio","num"]) if (k in o) ok[k] = o[k]; await FS.setDoc(D("users", u), ok, {merge:true}); if (o.name){ try{ await AU.updateProfile(auth.currentUser, {displayName:o.name}); }catch(e){} } };
+
+  /* ---------- راسل المطوّر: محادثة لكل مستخدم، والردّ من المطوّر أو المشرف ---------- */
+  F.myThread = async ()=>{ const u = uid(); if (!u) return null; const s = await FS.getDoc(D("msgs", u)); return s.exists() ? s.data() : null; };
+  F.thread = async (tu)=>{ const s = await FS.getDocs(FS.query(C("msgs", tu, "m"), FS.orderBy("at","asc"), FS.limit(300))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.send = async (tu, text, extra)=>{
+    const u = uid(); if (!u) throw new Error("login"); text = String(text||"").trim().slice(0, 2000); if (!text) return;
+    const staffSide = tu !== u, me = auth.currentUser, b = FS.writeBatch(db), m = FS.doc(C("msgs", tu, "m"));
+    b.set(m, {by:u, role:staffSide ? (isAdmin() ? "dev" : "mod") : "user", name:me.displayName||"—", t:text, at:now()});
+    const th = {last:text.slice(0, 140), at:now(), wait:!staffSide};
+    if (!staffSide){ th.uid = u; th.name = me.displayName||"—"; th.num = (extra && extra.num) || ""; th.kind = (extra && extra.kind) || "msg"; th.n = FS.increment(1); th.seenU = now(); }
+    else { th.n = FS.increment(1); th.ans = me.displayName||"—"; th.ansAt = now(); }
+    b.set(D("msgs", tu), th, {merge:true});
+    await b.commit();
+    if (staffSide) log("ردّ على رسالة", tu);
+  };
+  F.inbox = async ()=>{ const s = await FS.getDocs(FS.query(C("msgs"), FS.orderBy("at","desc"), FS.limit(200))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.threadMeta = async (tu, o)=>{ await FS.setDoc(D("msgs", tu), o, {merge:true}); };
+
+  /* ---------- البلاغات والإخفاء والحظر ---------- */
+  F.reports = async ()=>{ const s = await FS.getDocs(FS.query(C("reports"), FS.orderBy("at","desc"), FS.limit(200))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.reportSet = async (id, o)=>{ await FS.updateDoc(D("reports", id), o); log("بلاغ: "+(o.state||""), id); };
+  F.reportDel = async id=>{ await FS.deleteDoc(D("reports", id)); };
+  F.report2 = async (v, why, kind)=>{ await FS.addDoc(C("reports"), {v:v.id, num:v.num||0, why:String(why||"").slice(0,200), by:uid()||"", at:now(), kind:kind||"video", owner:v.uid||"", state:"new"}); };
+  F.setHidden = async (vid, on)=>{ await FS.updateDoc(D("videos", vid), {hidden:!!on}); log(on ? "إخفاء مقطع" : "إظهار مقطع", vid); };
+  F.hiddenVideos = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("hidden","==",true))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>b.num-a.num); };
+  F.ban = async (tu, o)=>{ if (o){ await FS.setDoc(D("bans", tu), Object.assign({at:now(), by:uid()}, o)); log(o.until ? "إيقاف مؤقت" : "حظر", tu); } else { await FS.deleteDoc(D("bans", tu)); log("رفع الحظر", tu); } };
+  F.bans = async ()=>{ const s = await FS.getDocs(C("bans")); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+
+  /* ---------- المشرفون: إضافة وصلاحيات وقوالب، وزر «أوقف الجميع»، والسجلّ، والمحادثة بينهم ---------- */
+  F.staffList = async ()=>{ const s = await FS.getDocs(C("staff")); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.staffSet = async (tu, o)=>{ await FS.setDoc(D("staff", tu), Object.assign({at:now(), by:uid()}, o), {merge:true}); log("صلاحيات مشرف", tu); };
+  F.staffDel = async tu=>{ await FS.deleteDoc(D("staff", tu)); log("إزالة مشرف", tu); };
+  F.staffAllOff = async on=>{ await FS.setDoc(D("meta","staff"), {off:!!on, at:now()}); G.staffOff = !!on; };
+  F.staffAllState = async ()=>{ try{ const m = await FS.getDoc(D("meta","staff")); return !!(m.exists() && m.data().off); }catch(e){ return false; } };
+  F.modlog = async ()=>{ const s = await FS.getDocs(FS.query(C("modlog"), FS.orderBy("at","desc"), FS.limit(300))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.modchat = async ()=>{ const s = await FS.getDocs(FS.query(C("modchat"), FS.orderBy("at","desc"), FS.limit(150))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).reverse(); };
+  F.modsay = async t=>{ t = String(t||"").trim().slice(0, 1500); if (!t) return; await FS.addDoc(C("modchat"), {by:uid(), name:auth.currentUser.displayName||"—", role:isAdmin() ? "dev" : "mod", t, at:now()}); };
+  F.findUser = async q=>{
+    q = String(q||"").trim(); if (!q) return [];
+    const out = new Map();
+    try{ const s = await FS.getDoc(D("users", q)); if (s.exists()) out.set(s.id, Object.assign({id:s.id}, s.data())); }catch(e){}
+    for (const [f, v] of [["num", q], ["name", q]]){ try{ const s = await FS.getDocs(FS.query(C("users"), FS.where(f,"==",v), FS.limit(10))); s.docs.forEach(d=>out.set(d.id, Object.assign({id:d.id}, d.data()))); }catch(e){} }
+    return [...out.values()];
+  };
+
+  /* ---------- الإحصائيات ---------- */
+  F.stats = async ()=>{
+    const cnt = async q=>{ try{ return (await FS.getCountFromServer(q)).data().count; }catch(e){ return null; } };
+    const d = 86400000, t = now();
+    const [users, d1, d7, d30, j1, j7, j30, vids, staff, contrib] = await Promise.all([
+      cnt(C("users")), cnt(FS.query(C("users"), FS.where("seen",">=", t-d))), cnt(FS.query(C("users"), FS.where("seen",">=", t-7*d))), cnt(FS.query(C("users"), FS.where("seen",">=", t-30*d))),
+      cnt(FS.query(C("users"), FS.where("at",">=", t-d))), cnt(FS.query(C("users"), FS.where("at",">=", t-7*d))), cnt(FS.query(C("users"), FS.where("at",">=", t-30*d))),
+      cnt(C("videos")), cnt(C("staff")), cnt(FS.query(C("contrib"), FS.where("state","==","ok")))]);
+    let newest = []; try{ const s = await FS.getDocs(FS.query(C("users"), FS.orderBy("at","desc"), FS.limit(25))); newest = s.docs.map(x=>Object.assign({id:x.id}, x.data())); }catch(e){}
+    let apk = null; try{ const r = await fetch("https://api.github.com/repos/www774475437-svg/quran-chroma/releases?per_page=100"); if (r.ok){ const rel = await r.json(); apk = rel.reduce((s, x)=>s + (x.assets||[]).reduce((a, b)=>a + (b.download_count||0), 0), 0); } }catch(e){}
+    return {users, d1, d7, d30, j1, j7, j30, vids, staff, contrib, newest, apk};
+  };
+
+  /* ---------- إعلان للجميع، والتحديث الإجباري، والشارات ---------- */
+  F.announce = async ()=>{ try{ const s = await FS.getDoc(D("meta","announce")); return s.exists() ? s.data() : null; }catch(e){ return null; } };
+  F.setAnnounce = async o=>{ await FS.setDoc(D("meta","announce"), o ? Object.assign({at:now(), by:uid()}, o) : {on:false, at:now()}); log(o ? "إعلان للجميع" : "إيقاف الإعلان", o ? o.t : ""); };
+  F.appMeta = async ()=>{ try{ const s = await FS.getDoc(D("meta","app")); return s.exists() ? s.data() : null; }catch(e){ return null; } };
+  F.setAppMeta = async o=>{ await FS.setDoc(D("meta","app"), Object.assign({at:now()}, o), {merge:true}); };
+  F.setBadge = async (tu, badge)=>{ await FS.setDoc(D("users", tu), {badge:badge||""}, {merge:true}); log(badge ? "شارة: "+badge : "إزالة شارة", tu); };
+  F.badged = async ()=>{ const s = await FS.getDocs(FS.query(C("users"), FS.where("badge",">",""))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+
+  /* ---------- توقيت القرّاء كلمة بكلمة: يُنشر فيصل لكل من يفتح هذه الآيات بهذا القارئ ---------- */
+  const wkey = (rk, s)=> String(rk).replace(/[\/#?\[\]]/g, "_")+"|"+s;
+  F.getTiming = async (rk, s)=>{ try{ const x = await FS.getDoc(D("wtime", wkey(rk, s))); return x.exists() ? x.data() : null; }catch(e){ return null; } };
+  F.putTiming = async (rk, s, ayah, words, label)=>{
+    const ref = D("wtime", wkey(rk, s)), a = {}; a["a"+ayah] = {w:words.map(x=>[+x[0].toFixed(3), +x[1].toFixed(3)]), by:uid(), name:auth.currentUser.displayName||"—", at:now()};
+    await FS.setDoc(ref, Object.assign({rk:String(rk), s, label:label||"", at:now()}, a), {merge:true});
+    await FS.addDoc(C("modlog"), {by:uid(), name:auth.currentUser.displayName||"—", act:"نشر توقيت", target:(label||rk)+" — سورة "+s+" آية "+ayah, at:now(), kind:"timing", rk:String(rk), s, ayah, prev:null}).catch(()=>{});
+  };
+  F.delTiming = async (rk, s, ayah)=>{ await FS.updateDoc(D("wtime", wkey(rk, s)), {["a"+ayah]:FS.deleteField()}); log("حذف توقيت", rk+" — "+s+":"+ayah); };
+
+  /* ---------- برنامج «ساهم في توقيت القرّاء» ---------- */
+  F.contribAsk = async (note)=>{ const u = uid(); if (!u) throw new Error("login"); await FS.setDoc(D("contrib", u), {uid:u, name:auth.currentUser.displayName||"—", note:String(note||"").slice(0,300), at:now(), state:"wait"}); G.contrib = {state:"wait"};
+    await F.send(u, "طلب المساهمة في توقيت القرّاء" + (note ? ":\n"+note : ""), {kind:"contrib"}); };
+  F.contribs = async ()=>{ const s = await FS.getDocs(FS.query(C("contrib"), FS.orderBy("at","desc"), FS.limit(200))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.contribSet = async (tu, state)=>{ await FS.setDoc(D("contrib", tu), {state, dec:now(), decBy:uid()}, {merge:true}); log(state==="ok" ? "قبول مساهم" : "رفض مساهم", tu); };
+
+  window.QCFB = Object.assign(F, {});
+  window.QC2FB = G;
+  loadMe();
+  window.dispatchEvent(new Event("qc2fb"));
+}catch(e){ console.warn("qc2 firebase:", e); }
