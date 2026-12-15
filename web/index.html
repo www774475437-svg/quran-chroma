@@ -1601,6 +1601,18 @@ const fmt = t => { t=Math.max(0,t||0); const m=Math.floor(t/60), s=Math.floor(t%
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
 function setStatus(msg, cls){ const el=$("status"); el.textContent=msg||""; el.className="status"+(cls?" "+cls:""); }
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
+/* اهتزاز خفيف مثل الآيفون: tap للأزرار، success عند انتهاء الحفظ، publish عند النشر. يُطفأ من الإعدادات.
+   في تطبيق الآيفون والأندرويد يمرّ عبر محرّك الاهتزاز الأصلي؛ وفي المتصفح عبر vibrate إن وُجد */
+function hapOn(){ try{ return localStorage.getItem("qc_hap")!=="0"; }catch(e){ return true; } }
+function hap(kind){
+  if (!hapOn()) return; kind = kind || "tap";
+  try{
+    const I = window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc;
+    if (I){ const r = I.postMessage({op:"haptic", kind}); if (r && r.catch) r.catch(()=>{}); return; }
+    if (window.QCBridge && QCBridge.haptic){ QCBridge.haptic(kind); return; }
+    if (navigator.vibrate) navigator.vibrate(kind==="success" ? [12,60,22] : kind==="publish" ? [18,50,18,50,30] : kind==="warning" ? [30,40,30] : kind==="select" ? 5 : 8);
+  }catch(e){}
+}
 
 const OFF = "qc-offline-v1";
 async function offlineHit(url, type){
@@ -1864,7 +1876,12 @@ async function loadTimedReads(){
   let j = null;
   try { const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && Date.now()-c.t < 7*864e5 && c.l && c.l.length) j = c.l; } catch(e){}
   if (!j){
-    const raw = await fetchWithRetry(MQ_API+"ayat_timing/reads", "json", 2);
+    let raw;
+    try{ raw = await fetchWithRetry(MQ_API+"ayat_timing/reads", "json", 2); }
+    catch(e){ // بلا إنترنت: القائمة القديمة المحفوظة تكفي
+      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = c.l; }catch(_){}
+      throw e;
+    }
     const list = Array.isArray(raw) ? raw : (raw.reads || raw.data || []);
     j = [];
     for (const m of list){
@@ -2117,6 +2134,65 @@ function trimOf(buf){
   else { r={start:Math.max(0, a*win/sr - 0.03), end:Math.min(buf.duration, (b+1)*win/sr + 0.06)}; if (r.end-r.start<0.2) r={start:0,end:buf.duration}; }
   trimCache.set(buf, r); return r;
 }
+/* ============ حفظ التلاوة المجهّزة داخل الجهاز ============
+   بعد تجهيز التلاوة (الصوت المدمج + تقسيم التفسير والترجمة) تُحفظ في IndexedDB، فإذا أُغلق التطبيق ورجع
+   تعود في لحظة بلا «جاري تجهيز التلاوة» وبلا إنترنت. تعديلاتك (القصّ وحدود الآيات) محفوظة وحدها وتُطبَّق فوقها.
+   يُحفظ آخر ٦ تلاوات فقط، وما زاد على ١٥ دقيقة لا يُحفظ، حتى يبقى التطبيق خفيفاً. */
+const PCACHE = (function(){
+  const MAXN = 6, MAXSEC = 15*60, LK = "qc_pc_used";
+  let dbp = null;
+  const db = ()=> dbp || (dbp = new Promise((res, rej)=>{ const r = indexedDB.open("qc-proj", 1); r.onupgradeneeded = ()=> r.result.createObjectStore("p", {keyPath:"k"}); r.onsuccess = ()=> res(r.result); r.onerror = ()=>{ dbp = null; rej(r.error); }; }));
+  const tx = async (mode, fn)=>{ const d = await db(); return new Promise((res, rej)=>{ const t = d.transaction("p", mode); let out; try{ out = fn(t.objectStore("p")); }catch(e){ rej(e); return; } t.oncomplete = ()=>res(out && "result" in out ? out.result : undefined); t.onerror = t.onabort = ()=>rej(t.error); }); };
+  const used = ()=>{ try{ return JSON.parse(localStorage.getItem(LK)||"{}") || {}; }catch(e){ return {}; } };
+  const touch = k=>{ const u = used(); u[k] = Date.now(); try{ localStorage.setItem(LK, JSON.stringify(u)); }catch(e){} };
+  /* مفتاح الصوت والنصوص (بلا القصّ والتعديلات التي تُطبَّق بعدها) */
+  function akey(){ return JSON.stringify([2, S.timedId|0, S.continuous!==false, preciseOn()?1:0, S.surah, S.from, S.to, S.reciter, (S.customFolder||"").trim(), S.addBasmala, S.tafsir, S.trans]); }
+  const ok = ()=> !!window.indexedDB && S.audioMode==="reciter" && S.pubSource!=="chroma";
+  async function get(k){
+    if (!ok()) return null;
+    try{
+      const r = await tx("readonly", st=>st.get(k)); if (!r || !r.pcm || !r.base) return null;
+      const n = r.pcm.length, buf = (typeof AudioBuffer==="function") ? new AudioBuffer({length:n, sampleRate:r.sr, numberOfChannels:1}) : getCtx().createBuffer(1, n, r.sr);
+      const ch = buf.getChannelData(0), q = r.pcm; for (let i=0;i<n;i++) ch[i] = q[i] / 32767;
+      touch(k);
+      return {total:r.total, base:r.base, buffer:buf, note:r.note||""};
+    }catch(e){ console.warn("pcache get:", e); return null; }
+  }
+  async function put(k, total, base, buffer, note){
+    if (!ok() || !buffer || total > MAXSEC) return;
+    try{
+      const src = buffer.getChannelData(0), n = src.length, pcm = new Int16Array(n);
+      for (let i=0;i<n;i++){ const v = src[i]; pcm[i] = v >= 1 ? 32767 : v <= -1 ? -32767 : Math.round(v*32767); }
+      await tx("readwrite", st=>st.put({k, at:Date.now(), total, sr:buffer.sampleRate, pcm, base, note}));
+      touch(k);
+      // الأقدم استعمالاً يُحذف
+      const keys = await tx("readonly", st=>st.getAllKeys()), u = used();
+      const old = keys.sort((a,b)=>(u[b]||0)-(u[a]||0)).slice(MAXN);
+      if (old.length){ await tx("readwrite", st=>{ for (const x of old) st.delete(x); }); for (const x of old) delete u[x]; try{ localStorage.setItem(LK, JSON.stringify(u)); }catch(e){} }
+    }catch(e){ console.warn("pcache put:", e); }
+  }
+  async function clear(){ try{ await tx("readwrite", st=>st.clear()); localStorage.removeItem(LK); }catch(e){} }
+  return {akey, get, put, clear};
+})();
+/* بعد الرجوع من الحفظ: يُعاد تقسيم التفسير والترجمة في الخلفية، فإن وصل تقسيم أحدث من الخادم يُحدَّث بهدوء */
+async function alignRefresh(pr){
+  if (!pr || !pr.base || !navigator.onLine) return;
+  try{
+    const fresh = baseSnap(pr.base); if (!fresh) return;
+    for (const b of fresh){ delete b.al; delete b.alq; }
+    await attachAlign(fresh);
+    if (project!==pr) return;
+    let changed = false;
+    pr.base.forEach((b, i)=>{ const f = fresh[i]; if (!f) return; if (JSON.stringify(b.al||null)!==JSON.stringify(f.al||null) || b.alq!==f.alq){ b.al = f.al; b.alq = f.alq; changed = true; } });
+    if (!changed) return;
+    if (playing) return; // لا نغيّر الكتابة وهو يشاهد؛ يُحدَّث في التجهيز التالي
+    vbApply(pr.base); pr.items = splitAll(pr.base, pr.plan[0].buffer);
+    layoutCache.clear(); CX.dirty = true; if (!playing) renderStill(); alDotPaint();
+    const s2 = baseSnap(pr.base); if (s2 && pr.akey) PCACHE.put(pr.akey, pr.total, s2, pr.plan[0].buffer, "");
+  }catch(e){ console.warn("align refresh:", e); }
+}
+/* نسخة نظيفة من التقسيم الأساسي (قبل تطبيق حدود الآيات التي يغيّرها المستخدم) */
+function baseSnap(base){ try{ return base.map(b=>{ const o = Object.assign({}, b); delete o.s0; delete o.e0; delete o._ps; delete o._dp; delete o._B; return structuredClone(o); }); }catch(e){ return null; } }
 let preparing = null;
 async function prepare(){
   const key = projectKey();
@@ -2129,6 +2205,18 @@ async function prepare(){
       project = {key, items, plan: chromaClip.buffer ? [{buffer:chromaClip.buffer, at:0, offset:0, dur:chromaClip.buffer.duration}] : [], total: chromaClip.duration, chromaName: true};
       setStatus("جاهز ✓ — فيديو كروما، المدة "+fmt(project.total), "ok");
       updateTime(0);
+      return project;
+    }
+    // التلاوة نفسها محفوظة على الجهاز: تعود فوراً، وتعديلاتك تُطبَّق فوقها
+    const akey = PCACHE.akey(), hit = await PCACHE.get(akey);
+    if (hit && projectKey()===key){
+      const base = hit.base; vbApply(base);
+      const items = splitAll(base, hit.buffer);
+      project = {key, items, plan:[{buffer:hit.buffer, at:0, offset:0, dur:hit.total}], total:hit.total, base, akey};
+      setTimeout(alDotPaint, 0); layoutCache.clear();
+      setStatus("جاهز ✓ — "+items.length+" مقطع، المدة "+fmt(hit.total)+hit.note, "ok");
+      updateTime(0);
+      setTimeout(()=>alignRefresh(project), 1500);
       return project;
     }
     setStatus("جاري جلب الآيات والتفسير…");
@@ -2179,12 +2267,15 @@ async function prepare(){
     }
     plan = [{buffer: renderPlan(plan, total), at:0, offset:0, dur:total}];
     let base = null;
+    let snap = null;
     if (S.audioMode==="reciter" && S.pubSource!=="chroma"){
       base = items; await attachAlign(base);
+      snap = baseSnap(base);
       vbApply(base);
       items = splitAll(base, plan[0].buffer);
     }
-    project = {key, items, plan, total, base};
+    project = {key, items, plan, total, base, akey};
+    if (snap) setTimeout(()=>PCACHE.put(akey, total, snap, plan[0].buffer, contNote), 300);
     setTimeout(alDotPaint, 0);
     layoutCache.clear();
     setStatus("جاهز ✓ — "+items.length+" مقطع، المدة "+fmt(total)+contNote, "ok");
@@ -5137,6 +5228,159 @@ $("offClear").addEventListener("click", async ()=>{
   try{ await caches.delete(OFF); }catch(e){}
   offSetStatus("حُذفت التنزيلات."); refreshOffInfo();
 });
+/* ============ «استماع بالإنترنت» أو «تنزيل واستماع بدون إنترنت» (مثل «تبيان القرآن») ============
+   التنزيل يحفظ في الجهاز كل ما تحتاجه السورة بالقارئ المختار وطريقته الحالية (متصلة أو آية بآية):
+   الصوت، والتوقيت، ونص القرآن، والتفسير والترجمة، وتقسيمهما. والتطبيق يقرأ المحفوظ قبل الشبكة. */
+const DL = (function(){
+  const K = "qc_dl2";
+  const map = ()=>{ try{ return JSON.parse(localStorage.getItem(K)||"{}") || {}; }catch(e){ return {}; } };
+  const setMap = m=>{ try{ localStorage.setItem(K, JSON.stringify(m)); }catch(e){} };
+  const keyOf = s => recKey()+"|"+(S.continuous!==false ? 1 : 0)+"|"+(preciseOn() ? 1 : 0)+"|"+[S.tafsir, S.trans].join(",")+"|"+s;
+  let run = null; // {key, done, total, stop}
+  const views = new Set();
+  function has(s){ return !!map()[keyOf(s || S.surah)]; }
+  async function urls(s){
+    const out = new Set(["quran/"+s+".json", "https://api.alquran.cloud/v1/surah/"+s+"/editions/"+[S.tafsir, S.trans].join(","), "align/"+s+".json"]);
+    for (const ed of [S.tafsir, S.trans]){ out.add("align-ai/"+ed+"/"+s+".json"); out.add(ALIGN_CLOUD+"/align-ai/"+ed+"/"+s+".json"); }
+    const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim(), folder = custom || rec.folder;
+    const useTimed = !!S.timedId && !custom, precise = preciseOn();
+    let cont = false;
+    if (!precise && (useTimed || S.continuous!==false) && !custom){
+      try{
+        const reads = await loadTimedReads(), read = S.timedId ? reads.find(r=>r.id===S.timedId) : timedFor(rec, reads);
+        if (read){ out.add(read.base + pad3(s) + ".mp3"); out.add(MQ_API+"ayat_timing?surah="+s+"&read="+read.id); cont = true; }
+      }catch(e){}
+    }
+    if (!cont){
+      if (useTimed && S.timedNoAyah) throw new Error("هذه التلاوة غير متاحة الآن، تحقق من الإنترنت");
+      for (let a=1; a<=AYAH_COUNTS[s-1]; a++) out.add("https://everyayah.com/data/"+folder+"/"+pad3(s)+pad3(a)+".mp3");
+      if (S.addBasmala && s!==1 && s!==9) out.add("https://everyayah.com/data/"+folder+"/001001.mp3");
+      if (precise) out.add("timings/"+folder+"/"+s+".json");
+    }
+    return [...out];
+  }
+  /* ملف واحد بتقدّم بالبايت (للسورة الكاملة الكبيرة)، ويُتجاهل ما لا يوجد على الخادم (404) */
+  async function store(c, url, onBytes){
+    if (await c.match(url)) return 0;
+    let last;
+    for (let i=0;i<3;i++){
+      try{
+        const r = await fetch(url);
+        if (r.status===404) return 0;
+        if (!r.ok) throw new Error("HTTP "+r.status);
+        if (!r.body || !r.body.getReader){ await c.put(url, r); return 0; }
+        const rd = r.body.getReader(), parts = []; let n = 0;
+        for (;;){ const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes && onBytes(value.length); if (run && run.stop){ try{ rd.cancel(); }catch(e){} return 0; } }
+        await c.put(url, new Response(new Blob(parts), {headers:{"content-type": r.headers.get("content-type") || "application/octet-stream"}}));
+        return n;
+      }catch(e){ last = e; await sleep(700*(i+1)); }
+    }
+    throw last;
+  }
+  async function start(){
+    if (run) return;
+    if (!window.caches){ tipToast("هذا المتصفح لا يدعم التنزيل بلا إنترنت"); return; }
+    const s = S.surah, key = keyOf(s);
+    run = {key, done:0, total:1, bytes:0, stop:false}; paint();
+    try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+    let failed = 0;
+    try{
+      const list = await urls(s), c = await caches.open(OFF), q = list.slice();
+      run.total = list.length; paint();
+      const worker = async ()=>{ while (q.length && !run.stop){ const u = q.shift(); try{ await store(c, u, b=>{ run.bytes += b; paintSoon(); }); }catch(e){ if (/everyayah|mp3quran|alquran|\.mp3/.test(u)) failed++; } run.done++; paint(); } };
+      await Promise.all([worker(), worker(), worker()]);
+      if (run.stop) tipToast("أُوقف التنزيل");
+      else if (failed) tipToast("لم يكتمل التنزيل ("+failed+" ملف). تحقق من الإنترنت وحاول مرة أخرى");
+      else { const m = map(); m[key] = {at:Date.now(), mb:+(run.bytes/1048576).toFixed(1)}; setMap(m); tipToast("✓ نُزّلت السورة، وتعمل الآن بلا إنترنت"); try{ hap("success"); }catch(e){} }
+    }catch(e){ tipToast(String(e && e.message || e).slice(0, 90)); }
+    finally{ run = null; paint(); try{ refreshOffInfo(); }catch(e){} }
+  }
+  async function remove(){
+    const s = S.surah, key = keyOf(s);
+    try{ const c = await caches.open(OFF); for (const u of await urls(s)) await c.delete(u); }catch(e){}
+    const m = map(); delete m[key]; setMap(m); paint(); tipToast("حُذف التنزيل"); try{ refreshOffInfo(); }catch(e){}
+  }
+  /* البطاقتان */
+  const IC = {
+    net:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.3" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.5v8m0 0-3.4-3.4M12 15.5l3.4-3.4"/></svg>',
+    ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="m8 12.3 2.8 2.7L16.2 9.5"/></svg>'
+  };
+  function html(){
+    const s = S.surah, sn = SURAH_NAMES[s-1], on = has(s), busy = run && run.key===keyOf(s);
+    const pc = busy ? Math.round(run.done / Math.max(1, run.total) * 100) : 0;
+    const dlSub = busy ? (run.bytes > 1048576 ? (run.bytes/1048576).toFixed(0)+" ميغابايت · " : "")+toAr(pc)+"٪ — اضغط للإيقاف" : on ? "سورة "+sn+" على جهازك · تعمل بلا إنترنت" : "سورة "+sn+" بصوت هذا القارئ";
+    return '<div class="dlWays">'
+      + '<button type="button" class="dlWay glass'+(!on && !busy ? " on" : "")+'" data-w="net"><i>'+IC.net+'</i><b>استماع بالإنترنت</b><small>يعمل عند توفر الإنترنت فقط</small></button>'
+      + '<button type="button" class="dlWay glass'+(on || busy ? " on" : "")+(busy ? " busy" : "")+'" data-w="dl"><i>'+(on ? IC.ok : IC.dl)+'</i><b>'+(on ? "محمّلة ✓" : busy ? "جاري التنزيل…" : "تنزيل واستماع بدون إنترنت")+'</b><small>'+dlSub+'</small>'+(busy ? '<span class="dlBar"><span style="width:'+pc+'%"></span></span>' : '')+'</button>'
+      + '</div>' + (on && !busy ? '<button type="button" class="dlDel" data-w="del">حذف تنزيل هذه السورة</button>' : '');
+  }
+  function bind(el, after){
+    el.onclick = e=>{
+      const b = e.target.closest("[data-w]"); if (!b) return;
+      try{ hap("tap"); }catch(x){}
+      const w = b.dataset.w;
+      if (w==="net"){ if (after) after("net"); return; }
+      if (w==="dl"){ if (run){ run.stop = true; return; } if (has()){ if (after) after("dl"); return; } start(); if (after) after("dl-start"); return; }
+      if (w==="del") remove();
+    };
+  }
+  function paint(){ for (const v of views){ if (!v.isConnected){ views.delete(v); continue; } v.innerHTML = html(); } }
+  let ps = 0; function paintSoon(){ if (ps) return; ps = setTimeout(()=>{ ps = 0; paint(); }, 250); }
+  function mount(el, after){ el.classList.add("dlBox"); views.add(el); bind(el, after); el.innerHTML = html(); }
+  return {has, start, remove, mount, paint, urls, busy:()=>!!run};
+})();
+/* في أداة القارئ: البطاقتان تحت اختيار القارئ بدل الزر القديم */
+(function(){
+  const old = $("dlReciter"); if (!old) return;
+  const box = document.createElement("div"); old.replaceWith(box); box.id = "dlReciter";
+  DL.mount(box);
+  const _inv = invalidate; invalidate = function(){ _inv.apply(this, arguments); DL.paint(); };
+  for (const id of ["surah","reciter","continuous","precise","tafsirSel","transSel","customFolder"]) { const el = $(id); if (el) el.addEventListener("change", ()=>setTimeout(DL.paint, 0)); }
+})();
+/* عند اختيار قارئ من القائمة: نافذة زجاجية بالخيارين وعيّنة للاستماع (إن لم تكن السورة محمّلة) */
+const RECWAY = (function(){
+  let sh = null, scrim = null, au = null;
+  function build(){
+    scrim = document.createElement("div"); scrim.className = "q2Scrim"; scrim.onclick = close; document.body.appendChild(scrim);
+    sh = document.createElement("div"); sh.className = "q2Sheet recWay"; document.body.appendChild(sh);
+  }
+  function stopSample(){ if (au){ try{ au.pause(); }catch(e){} au = null; } }
+  async function sample(btn){
+    stopSample(); if (typeof playing!=="undefined" && playing) stopPreview();
+    btn.disabled = true; btn.textContent = "…";
+    try{
+      const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim();
+      let url, at = 0;
+      if (S.timedId && !custom){
+        const reads = await loadTimedReads(), read = reads.find(r=>r.id===S.timedId);
+        const tm = await loadTiming(read, S.surah), x = tm.find(t=>t.a===S.from) || tm[0];
+        url = read.base + pad3(S.surah) + ".mp3"; at = x.s/1000;
+      } else url = "https://everyayah.com/data/"+(custom || rec.folder)+"/"+pad3(S.surah)+pad3(S.from)+".mp3";
+      au = new Audio(url); au.preload = "auto";
+      if (at) au.addEventListener("loadedmetadata", ()=>{ try{ au.currentTime = at; }catch(e){} }, {once:true});
+      await au.play();
+      btn.textContent = "■ إيقاف العيّنة"; btn.disabled = false; btn.onclick = ()=>{ stopSample(); btn.textContent = "▶ استمع إلى عيّنة"; btn.onclick = ()=>sample(btn); };
+      const a0 = au; setTimeout(()=>{ if (au===a0){ stopSample(); if (btn.isConnected){ btn.textContent = "▶ استمع إلى عيّنة"; btn.onclick = ()=>sample(btn); } } }, 12000);
+    }catch(e){ btn.disabled = false; btn.textContent = "تعذّرت العيّنة — تحقق من الإنترنت"; }
+  }
+  function open(){
+    if (!sh) build();
+    const v = $("reciter"), o = v && v.options[v.selectedIndex];
+    const nm = o ? o.textContent.replace(/^★\s*/, "").replace(/\s*✓ توقيت دقيق\s*$/, "") : "";
+    sh.innerHTML = '<div class="grab"></div><div class="q2Head"><b></b><button type="button" class="x" aria-label="إغلاق">✕</button></div><div class="q2Body"><div class="rwSub"></div><div class="rwWays"></div><button type="button" class="rwSample">▶ استمع إلى عيّنة</button></div>';
+    sh.querySelector(".q2Head b").textContent = nm || "القارئ";
+    sh.querySelector(".rwSub").textContent = (S.timedId ? "تلاوة متصلة" : "آية بآية") + " · سورة " + SURAH_NAMES[S.surah-1];
+    sh.querySelector(".x").onclick = close;
+    DL.mount(sh.querySelector(".rwWays"), w=>{ if (w==="net" || w==="dl") close(); });
+    const sb = sh.querySelector(".rwSample"); sb.onclick = ()=>sample(sb);
+    requestAnimationFrame(()=>{ sh.classList.add("show"); scrim.classList.add("show"); });
+  }
+  function close(){ stopSample(); if (!sh) return; sh.classList.remove("show"); scrim.classList.remove("show"); }
+  // اختيار المستخدم من القائمة فقط (لا عند تغيّر القيمة برمجياً)
+  $("reciter").addEventListener("change", ()=>{ if (window.__qcPicked!=="reciter") return; window.__qcPicked = ""; if (S.audioMode==="reciter" && !DL.has()) setTimeout(open, 380); });
+  return {open, close};
+})();
 fillSurahs(); syncUI(); renderStill(); initTimedReciters(); updateMakeMode(); applyPvMin();
 $("offSurah").innerHTML = '<option value="all">كل السور</option>' + $("surah").innerHTML;
 $("offSurah").value = String(S.surah || 1);
@@ -6085,7 +6329,7 @@ document.addEventListener("DOMContentLoaded", function(){
       b.innerHTML = '<span class="t"></span>' + (exact ? '<span class="bd">⏱ توقيت دقيق</span>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
       const t = b.querySelector(".t"); t.textContent = parts[0]; const sub = parts.slice(1).join(" — ") + (lang ? (parts.length > 1 ? " · " : "") + lang.split(" ")[0] : "");
       if (sub){ const sm = document.createElement("small"); sm.textContent = sub; t.appendChild(sm); }
-      b.onclick = ()=>{ const sel = cur; close(); if (sel.value!==o.value){ sel.value = o.value; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); } };
+      b.onclick = ()=>{ const sel = cur; close(); if (sel.value!==o.value){ window.__qcPicked = sel.id; sel.value = o.value; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); } };
       list.appendChild(b); n++;
     }
     if (!n){ const d = document.createElement("div"); d.className = "pkNone"; d.textContent = "لا توجد نتيجة بهذا الاسم"; list.appendChild(d); }
