@@ -1,0 +1,110 @@
+/* القرآن كروما — التحديث الكبير (ديسمبر ٢٠٢٦): الأنماط الجديدة فوق الأنماط القديمة */
+:root{--q2green:#2f8f5b;--q2greenBg:rgba(47,143,91,.12);--q2spring:cubic-bezier(.22,1.2,.36,1);--q2ease:cubic-bezier(.2,.8,.2,1)}
+html:not(.light){--q2green:#5fd39a;--q2greenBg:rgba(95,211,154,.12)}
+
+/* [١] زر «اختر الآيات من المصحف»: تدرّج هادئ من الذهبي إلى الداكن */
+#openMushaf{background:linear-gradient(135deg,#e2c271 0%,#b08a3e 45%,#3a2d18 100%) !important;color:#fffaf0 !important;font-weight:800;border:none !important;box-shadow:0 10px 22px -12px rgba(58,45,24,.85),inset 0 1px 0 rgba(255,255,255,.28);text-shadow:0 1px 1px rgba(0,0,0,.25)}
+#openMushaf:active{transform:scale(.97)}
+
+/* [١٠] الملاحظات الصغيرة تحت الخط الزمني وفي التطبيق: أخضر هادئ */
+.cxHint{color:var(--q2green) !important;font-weight:600}
+.cxOff{display:inline-flex;align-items:center;margin-inline-start:8px;padding:3px 8px;border-radius:999px;background:var(--q2greenBg);color:var(--q2green);font-size:12.5px;font-weight:800;direction:ltr;white-space:nowrap}
+.hint.q2g,.q2g{color:var(--q2green) !important}
+
+/* [٩] اسم المقاس على شاشة الفيديو: أسفل اليسار بخط صغير، وبالضغط تظهر الأبعاد */
+.sizeTag{display:flex !important;align-items:center;gap:4px;left:10px !important;right:auto !important;bottom:10px !important;transform:none !important;background:rgba(0,0,0,.5) !important;color:#fff !important;font-size:11px !important;font-weight:800 !important;padding:5px 9px !important;border-radius:999px !important;pointer-events:auto !important;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);z-index:3;direction:rtl}
+.sizeTag i{font-style:normal;font-size:9px;opacity:.75}
+.sizeTag:active{transform:scale(.94) !important}
+body.fs .sizeTag{display:none !important}
+
+/* لوحة الأبعاد مثل كاب كت */
+.q2Scrim{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .22s ease}
+.q2Scrim.show{opacity:1;pointer-events:auto}
+.aspSheet{position:fixed;left:0;right:0;bottom:0;z-index:9101;max-width:640px;margin:0 auto;background:#1c1c1e;color:#f2f2f2;border-radius:24px 24px 0 0;padding:16px 0 calc(8px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .38s var(--q2spring);box-shadow:0 -18px 40px -20px rgba(0,0,0,.6)}
+.aspSheet.show{transform:none}
+.aspRow{display:flex;align-items:flex-end;gap:14px;overflow-x:auto;padding:4px 16px 12px;scroll-snap-type:x proximity;scrollbar-width:none}
+.aspRow::-webkit-scrollbar{display:none}
+.aspCard{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;color:#bdbdc2;font:inherit;cursor:pointer;scroll-snap-align:center;padding:0}
+.aspCard .box{display:grid;place-items:center;background:#2c2c2e;border-radius:12px;color:#e6e6e6;border:2px solid transparent;transition:transform .2s var(--q2spring),border-color .2s ease}
+.aspCard .box svg{width:22px;height:22px}
+.aspCard small{font-size:12.5px;font-weight:700;direction:ltr}
+.aspCard.on .box{border-color:#fff}
+.aspCard.on small{color:#fff}
+.aspCard:active .box{transform:scale(.92)}
+.aspFoot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #2c2c2e;padding:12px 18px 4px}
+.aspFoot b{font-size:16px;font-weight:800}
+.aspFoot span{width:34px}
+.aspOk{width:34px;height:34px;border:none;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.aspOk svg{width:24px;height:24px}
+
+/* [١٢] لوحات الأدوات: لا تغبّش الفيديو ولا تغطيه، والصفحة ثابتة لا ترتفع ولا تنزل */
+.edScrim,.edScrim.on,html.light .edScrim{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body.edOpen{overflow:hidden;overscroll-behavior:none}
+body.edOpen .stage{filter:none !important;opacity:1 !important}
+.edSheet .edBody{overscroll-behavior:contain}
+
+/* تحديد النص في المعاينة للتكبير بإصبعين */
+.txSel{position:absolute;border:2px solid rgba(255,255,255,.9);border-radius:12px;pointer-events:none;opacity:0;transition:opacity .25s ease;box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.25);z-index:2}
+.txSel.on{opacity:1}
+.txSel span{position:absolute;top:-24px;right:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* [٨][١٢] القوالب: شبكة صور مصغّرة مثل كاب كت */
+.tpl2 .tplFind{margin:0 0 10px;background:color-mix(in srgb,var(--text) 7%,var(--panel)) !important}
+.tplCats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 0 10px;margin:0 -2px}
+.tplCats::-webkit-scrollbar{display:none}
+.tplCats button{flex:none;display:inline-flex;align-items:center;gap:5px;border:none;border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:800;color:var(--text);opacity:.75;background:color-mix(in srgb,var(--text) 7%,var(--panel));cursor:pointer;transition:transform .2s var(--q2spring),background .2s ease}
+.tplCats button svg{width:14px;height:14px}
+.tplCats button.on{opacity:1;background:var(--text);color:var(--bg)}
+.tplCats button:active{transform:scale(.94)}
+.tplGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.tplTile{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;min-width:0}
+.tplTile .th{position:relative;display:grid;place-items:center;width:100%;height:128px;border-radius:16px;background:color-mix(in srgb,var(--text) 6%,transparent);overflow:hidden;border:2px solid transparent;transition:transform .25s var(--q2spring),border-color .2s ease}
+.tplTile canvas{border-radius:10px;box-shadow:0 8px 18px -12px rgba(0,0,0,.7);max-width:100%}
+.tplTile b{font-size:12.5px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tplTile.on .th{border-color:var(--accent)}
+.tplTile.on b{color:var(--accent)}
+.tplTile:active .th{transform:scale(.95)}
+.tplTile .bm{position:absolute;top:6px;left:6px;width:28px;height:28px;border:none;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tplTile .bm svg{width:15px;height:15px}
+.tplTile .bm.on{color:#f2c94c}
+.tplTile .mv{position:absolute;bottom:6px;inset-inline:6px;display:flex;justify-content:space-between}
+.tplTile .mv button{width:30px;height:30px;border:none;border-radius:50%;background:var(--accent);color:var(--onaccent,#fff);font-size:18px;font-weight:900;cursor:pointer}
+.tplGrid.edit .tplTile .th{animation:q2wig .32s ease-in-out infinite alternate}
+@keyframes q2wig{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.tplBar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tplBar button{border:none;border-radius:999px;padding:10px 14px;font:inherit;font-size:13.5px;font-weight:800;color:var(--text);background:color-mix(in srgb,var(--text) 8%,var(--panel));cursor:pointer}
+.tplBar button.pri,.tplBar button.on{background:var(--accent);color:var(--onaccent,#fff)}
+
+/* لوحات منبثقة عامة (تعديل القالب، ترتيب الأدوات…) */
+.q2Sheet{position:fixed;left:0;right:0;bottom:0;z-index:9101;max-width:640px;max-height:88vh;margin:0 auto;display:flex;flex-direction:column;background:var(--panel);color:var(--text);border-radius:28px 28px 0 0;transform:translateY(105%);transition:transform .4s var(--q2spring);box-shadow:0 -20px 50px -24px rgba(0,0,0,.6);padding-bottom:env(safe-area-inset-bottom)}
+.q2Sheet.show{transform:none}
+.q2Sheet .grab{width:42px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 25%,transparent);margin:9px auto 4px;flex:none}
+.q2Head{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 10px;flex:none}
+.q2Head b{font-size:19px;font-weight:900}
+.q2Head .x{width:34px;height:34px;border-radius:50%;border:none;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text);font-size:15px;cursor:pointer}
+.q2Body{flex:1;overflow-y:auto;padding:0 16px 18px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.tCols{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tCol{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.tCol input[type=color]{width:46px;height:46px;border-radius:50% !important;border:none !important;padding:0 !important;min-height:0 !important;background:none !important;cursor:pointer;overflow:hidden}
+.tCol input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.tCol input[type=color]::-webkit-color-swatch{border:2px solid color-mix(in srgb,var(--text) 18%,transparent);border-radius:50%}
+.tActs{display:grid;gap:8px}
+.btn.dang{color:#c0392b !important}
+.ordRow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.ordRow .ic{width:34px;height:34px;display:grid;place-items:center;color:var(--accent)}
+.ordRow .ic svg{width:22px;height:22px}
+.ordRow b{flex:1;font-size:15.5px}
+.ordRow button{width:38px;height:34px;border:none;border-radius:10px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-size:17px;font-weight:900;cursor:pointer}
+.ordRow button:disabled{opacity:.3}
+
+/* [١١] الخطوط من الإنترنت داخل صفحة الاختيار */
+#pick .pkF{gap:8px}
+#pick .pkF .nm{display:block}
+#pick .pkF .pv{font-size:15px;font-weight:400;color:var(--muted);direction:inherit;transition:color .2s}
+#pick .pkF .pv.on{color:var(--text)}
+#pick .fBtn{flex:none;width:40px;height:36px;border:none;border-radius:12px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-size:16px;display:grid;place-items:center;cursor:pointer}
+#pick .fBtn.dl{background:color-mix(in srgb,var(--q2green) 16%,transparent);color:var(--q2green)}
+#pick .fBtn svg{width:20px;height:20px}
+#pick .pkFile{color:var(--accent)}
+#template{display:none !important}
+.tpl2{margin-top:2px}

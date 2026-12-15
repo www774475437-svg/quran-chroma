@@ -948,6 +948,7 @@ html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 </style>
+<link rel="stylesheet" href="qc2.css?v=1">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -2347,6 +2348,9 @@ function drawFrame(ctx, W, H, t, items, total){
   if (S.position==="top") y = H*0.08;
   else if (S.position==="bottom") y = H*0.92 - blockH;
   else y = (H - blockH)/2;
+  // أماكن النصوص في المعاينة: ليُكبَّر كل نص أو يُصغَّر بإصبعين حين يُلمس
+  if (ctx===pctx){ const yv1 = y + vLines.length*vLH, yt0 = yv1 + (tLines.length ? gapV : 0), yt1 = yt0 + tLines.length*tLH, yr0 = yt1 + (trLines.length ? gapT : 0), yr1 = yr0 + trLines.length*trLH;
+    window.__TXB = {W, H, verse:vLines.length ? [y, yv1] : null, tafsir:tLines.length ? [yt0, yt1] : null, trans:trLines.length ? [yr0, yr1] : null}; }
   ctx.globalAlpha = alpha;
   ctx.textBaseline = "middle";
   // الآية
@@ -3379,7 +3383,6 @@ function vbNudge(k, d){
   if (playing) stopPreview();
   vbApply(pr.base); pr.items = splitAll(pr.base, pr.plan[0].buffer);
   CX.dirty = true; CX.actsKey = ""; layoutCache.clear(); renderStill();
-  cutPlayAt(Math.max(0, b.start - 1.2), 2.6);
 }
 
 let cutsVer = 0;
@@ -3559,11 +3562,13 @@ function splitAll(items, buf){
 }
 /* ---------- المحرر ---------- */
 let cutPlayTok = 0;
-async function cutPlayAt(t, len){
+/* «استمع»: يُسمع جزءاً ثم يرجع الخط الأبيض إلى مكانه، فلا يتغير شيء مما كنت عليه (و▶ يكمل من الخط الأبيض) */
+async function cutPlayAt(t, len, keep){
   const tok = ++cutPlayTok;
   if (playing) stopPreview();
+  const back = keep ? null : seekPos;
   seekPos = Math.max(0, t); await togglePlay();
-  setTimeout(()=>{ if (tok===cutPlayTok && playing) stopPreview(); }, (len||3.5)*1000);
+  setTimeout(()=>{ if (tok===cutPlayTok && playing){ stopPreview(); if (back!=null){ seekPos = back; try{ CX.tView = back; CX.dirty = true; }catch(e){} renderStill(); updateTime(seekPos); } } }, (len||3.5)*1000);
 }
 function cutBaseOf(an){ return project && project.base ? project.base.find(x=>x.kind==="ayah" && x.num===an) : null; }
 function cutCurrent(an){ const ps = project.items.filter(p=>p.kind==="ayah" && p.an===an); return ps.slice(0,-1).map(p=>({i:p.w1-1, t:p.end, tb:p.tb1, rb:p.rb1})); }
@@ -3585,7 +3590,8 @@ function cutsChanged(){
   cutRender();
 }
 function cutToggle(an, i){ const ov = cutMaterialize(an); if (ov.c.includes(i)){ ov.c = ov.c.filter(x=>x!==i); delete ov.n[i]; } else ov.c.push(i); cutsChanged(); }
-function cutNudge(an, i, d){ const ov = cutMaterialize(an); ov.n[i] = +(((+ov.n[i])||0) + d).toFixed(2); cutsChanged(); const c = cutCurrent(an).find(x=>x.i===i); if (c) cutPlayAt(c.t-1.2, 2.6); }
+/* تعديل الفاصل لا يشغّل الصوت وحده: كل شيء يبقى ثابتاً، و«استمع» وحده يُسمعك */
+function cutNudge(an, i, d){ const ov = cutMaterialize(an); ov.n[i] = +(((+ov.n[i])||0) + d).toFixed(2); if (Math.abs(ov.n[i]) < 0.005) delete ov.n[i]; cutsChanged(); }
 function cutReset(an){ delete CUTS[cutKey(an)]; cutsChanged(); }
 async function cutRender(){
   const body = $("cutBody"); if (!body || body.style.display==="none") return;
@@ -5385,7 +5391,9 @@ function cxDraw(){
   }
   // الموجة الصوتية
   const xa = Math.max(0, cxX(total, c)), xb = Math.min(W, cxX(0, c));
-  if (xb > xa){ g.fillStyle = C.wbg; cxRR(g, xa, L.yW, xb - xa, L.hw, 8); g.fill(); }
+  // صوت كل عبارة في مربع مستقل تحتها (مثل كاب كت)، بينها فراغ صغير
+  g.fillStyle = C.wbg;
+  for (const it of items){ if (it.end < tMin - 1 || it.start > tMax + 1) continue; const a = cxX(it.end, c), b = cxX(it.start, c); if (b - a < 2) continue; cxRR(g, a + 1.5, L.yW, b - a - 3, L.hw, 8); g.fill(); }
   const pk = cxPeaks();
   if (pk){
     g.fillStyle = C.wave; const mid = L.yW + L.hw/2, amp = L.hw - 6;
@@ -5397,10 +5405,18 @@ function cxDraw(){
     }
   }
   // الجزء المحدَّد: الصوت ثابت، وحدّا الجزء (بدايته ونهايته) يُقدَّمان ويؤخَّران بالناقص والزائد
+  CX.pcHandle = null;
   if (sel && sel.type==="pc" && items[sel.k]){
-    const it = items[sel.k], x1 = cxX(it.end, c), x2 = cxX(it.start, c);
-    g.lineWidth = 2.5; g.strokeStyle = C.sel; cxRR(g, x1 + 1, L.top - 1, x2 - x1 - 2, L.yW + L.hw - L.top + 2, 10); g.stroke();
-    g.fillStyle = C.sel; for (const x of [x1, x2]){ if (x > -4 && x < W + 4){ cxRR(g, x - 2.5, L.top + L.hc/2 - 16, 5, 32, 2.5); g.fill(); } }
+    // مربع الصوت وحده هو المحدَّد (لا الآية معه)، وفي طرفه مقبض يُسحب لتقريب النهاية أو إبعادها
+    const it = items[sel.k], nx = items[sel.k+1], x1 = cxX(it.end, c), x2 = cxX(it.start, c);
+    g.lineWidth = 2.5; g.strokeStyle = C.sel; cxRR(g, x1 + 1, L.yW - 2, x2 - x1 - 2, L.hw + 4, 9); g.stroke();
+    if (nx && nx.kind==="ayah" && it.kind==="ayah" && x1 > -20 && x1 < W + 20){
+      const hy = L.yW + L.hw/2 - 13;
+      g.fillStyle = C.sel; g.fillRect(x1 - 1, L.yW - 3, 2, L.hw + 6);
+      g.fillStyle = "#ffffff"; cxRR(g, x1 - 7, hy, 14, 26, 7); g.fill(); g.strokeStyle = C.sel; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x1 - 2.5, hy + 8, 1.2, 10); g.fillRect(x1 + 1.3, hy + 8, 1.2, 10);
+      CX.pcHandle = {x:x1, k:sel.k, y0:L.yW - 8, y1:L.yW + L.hw + 8};
+    }
   }
   if (sel && sel.type==="tr" && items[sel.k] && L.showTr){
     const it = items[sel.k], x1 = cxX(it.end, c), x2 = cxX(it.start, c);
@@ -5431,9 +5447,12 @@ function cxDraw(){
     g.fillStyle = isSel ? C.sel : C.cut; cxRR(g, x - 7, gy, 14, 30, 7); g.fill();
     g.strokeStyle = "rgba(0,0,0,.28)"; g.lineWidth = 1; g.stroke();
     g.fillStyle = isSel ? "#1d1408" : "rgba(0,0,0,.45)"; g.fillRect(x - 2.5, gy + 9, 1.2, 12); g.fillRect(x + 1.3, gy + 9, 1.2, 12);
-    if (manual){
-      // المكان الأصلي (التلقائي) للفاصل: خط أخضر متقطع، ودائرة خضراء ↺ تعيده إليه بضغطة
-      const xo = cxX(it.end - (+ov.n[i]), c);
+    const dragging = CX.drag && CX.drag.mode==="cut" && CX.drag.k===k && CX.drag.moved;
+    if (manual || dragging){
+      // المكان الأصلي (التلقائي) للفاصل: خط أخضر متقطع ثابت لا يتحرك مع الفاصل، ودائرة خضراء ↺ تعيده إليه بضغطة
+      let tAuto = null; try{ const bs = cutBaseOf(it.an); if (bs){ const Wd = wordsOf(bs.verse); tAuto = cutTime(bs, Wd, realCount(Wd), i, pr.plan[0].buffer); } }catch(e){}
+      if (tAuto==null) tAuto = dragging ? CX.drag.t0 - (manual ? (+ov.n[i]) : 0) : it.end - (+ov.n[i]);
+      const xo = cxX(tAuto, c);
       if (Math.abs(xo - x) > 1.5){
         g.save(); g.strokeStyle = "#30d158"; g.lineWidth = 1.8; g.setLineDash([4, 3]);
         g.beginPath(); g.moveTo(xo, L.top - 2); g.lineTo(xo, L.yW + L.hw + 2); g.stroke(); g.restore();
@@ -5491,6 +5510,15 @@ cxCv.addEventListener("pointerdown", e=>{
   const r = cxCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   const o = (CX.origs || []).find(q=>Math.abs(q.x - x) <= 14 && y <= 30);
   if (o){ CX.drag = {mode:"orig", o, x0:e.clientX, moved:false}; return; }
+  // مقبض نهاية مربع الصوت المحدَّد: يُسحب لتقريب النهاية أو إبعادها
+  const ph = CX.pcHandle;
+  if (ph && Math.abs(ph.x - x) <= 18 && y >= ph.y0 && y <= ph.y1 && project.items[ph.k] && project.items[ph.k+1]){
+    const it = project.items[ph.k], nx = project.items[ph.k+1];
+    if (playing) stopPreview();
+    CX.drag = {mode:"pcEnd", x0:e.clientX, t0:it.end, t:null, k:ph.k, min:it.start + 0.15, max:nx.end - 0.15, moved:false};
+    try{ navigator.vibrate && navigator.vibrate(6); }catch(x){}
+    return;
+  }
   const h = cxHit(x, y);
   const hSel = h && CX.sel && CX.sel.type==="cut" && CX.sel.an===h.an && CX.sel.i===h.i;
   if (h && !hSel){
@@ -5515,6 +5543,12 @@ cxCv.addEventListener("pointermove", e=>{
     CX.pps = clamp(CX.pinch.pps * d / CX.pinch.d, 12, 640); CX.dirty = true; return;
   }
   const d = CX.drag; if (!d || !project) return;
+  if (d.mode==="pcEnd"){
+    const dx = e.clientX - d.x0; if (Math.abs(dx) > 4) d.moved = true; if (!d.moved) return;
+    const t = clamp(d.t0 - dx/CX.pps, d.min, d.max); d.t = t;
+    const it = project.items[d.k], nx = project.items[d.k+1]; if (it && nx){ it.end = t; nx.start = t; }
+    CX.dirty = true; CX.actsKey = ""; return;
+  }
   if (d.mode==="cut"){
     const dx = e.clientX - d.x0; if (Math.abs(dx) > 5) d.moved = true; if (!d.moved) return;
     let t = clamp(d.t0 - dx/CX.pps, d.min, d.max), snapped = null;
@@ -5541,6 +5575,7 @@ function cxUp(e){
   if (CX.pinch){ if (CX.ptrs.size < 2){ CX.pinch = null; CX.drag = null; } return; }
   const d = CX.drag; CX.drag = null; if (!d || !project) return;
   if (d.mode==="orig"){ if (Math.abs(e.clientX - d.x0) < 10) cxResetCut(d.o.an, d.o.i); return; }
+  if (d.mode==="pcEnd"){ if (d.moved && d.t!=null){ const dd = +(d.t - d.t0).toFixed(2); const it = project.items[d.k], nx = project.items[d.k+1]; if (it && nx){ it.end = d.t0; nx.start = d.t0; } if (Math.abs(dd) >= 0.01) pcShift(d.k, dd); } CX.dirty = true; CX.actsKey = ""; return; }
   if (d.selCut && !d.moved){
     if (playing) stopPreview();
     CX.sel = {type:"cut", an:d.selCut.an, i:d.selCut.i}; CX.dirty = true; CX.actsKey = "";
@@ -5626,6 +5661,30 @@ function cxMoveWord(dir){
   CX.sel = {type:"cut", an:sel.an, i:j}; cutsChanged(); CX.actsKey = "";
   const k2 = cxCutItem(CX.sel); if (k2 >= 0){ seekPos = project.items[k2].end + 0.03; CX.tView = project.items[k2].end; CX.dirty = true; renderStill(); }
 }
+/* نهاية مربع الصوت: تُقدَّم أو تؤخَّر (بالزر أو بسحب المقبض) دون أن يتحرك الصوت أو يبدأ التشغيل */
+function pcEndRef(k){
+  const pr = project; if (!pr) return null; const it = pr.items[k], nx = pr.items[k+1];
+  if (!it || !nx || nx.kind!=="ayah" || it.kind!=="ayah") return null;
+  if (it.an && it.an===nx.an && it.w1) return {kind:"cut", an:it.an, i:it.w1 - 1};
+  const bk = pr.base ? pr.base.findIndex(b=>b.kind==="ayah" && b.num===nx.an) : -1;
+  return bk > 0 ? {kind:"vb", bk} : null;
+}
+function pcOffset(k){
+  const r = pcEndRef(k); if (!r) return 0;
+  try{
+    if (r.kind==="cut"){ const ov = CUTS[cutKey(r.an)]; return ov && ov.n ? (+ov.n[r.i] || 0) : 0; }
+    return vbGet(project.base[r.bk]) || 0;
+  }catch(e){ return 0; }
+}
+function pcShift(k, d){
+  const pr = project, it = pr && pr.items[k], r = pcEndRef(k); if (!it || !r) return;
+  const w0 = it.w0, an0 = it.an, keep = seekPos;
+  if (r.kind==="cut") cutNudge(r.an, r.i, d); else vbNudge(r.bk, d);
+  const nk = project.items.findIndex(x=>x.an===an0 && x.w0===w0); if (nk >= 0) CX.sel = {type:"pc", k:nk, an:an0};
+  if (playing) stopPreview();
+  seekPos = keep; CX.tView = keep; CX.dirty = true; CX.actsKey = ""; renderStill();
+  try{ navigator.vibrate && navigator.vibrate(4); }catch(e){}
+}
 /* أزرار العمل تحت الخط الزمني: تتغيّر بحسب ما اخترته (مثل كاب كت) */
 const cxActs = $("cxActs"), cxHint = $("cxHint");
 function cxPaintActs(force){
@@ -5645,8 +5704,11 @@ function cxPaintActs(force){
     const base = it.an ? pr.base.find(b=>b.kind==="ayah" && b.num===it.an) : null;
     key = "pc|"+sel.k+"|"+it.start.toFixed(2)+"|"+it.end.toFixed(2)+"|"+pr.key;
     hint = base && base.wt ? "هذا القارئ مؤقَّت كلمة بكلمة ✓ فالكتابة مطابقة لصوته غالباً"
-      : "الصوت ثابت لا يتحرك: قدّم بداية الجزء أو نهايته أو أخّرها حتى تطابق الكتابة صوت القارئ";
-    html = B("pcListen", "▶ استمع") + (okS ? Q("بداية الجزء", "ps-", "أبكر", "ps+", "أتأخّر") : "") + (okE ? Q("نهاية الجزء", "pe-", "أبكر", "pe+", "أتأخّر") : "") + B("audDone", "تم", false, "pri");
+      : "الصوت ثابت لا يتحرك: اسحب مقبض نهاية المربع، أو اضغط «أبكر» و«أتأخّر»، حتى تطابق الكتابة صوت القارئ";
+    // بداية الجزء هي نهاية الجزء الذي قبله، فيكفي ضبط النهاية؛ وبجانبها كم قُدِّمت أو أُخِّرت (+ أو −) بالأخضر
+    const off = okE ? pcOffset(sel.k) : 0, offT = Math.abs(off) >= 0.005 ? '<b class="cxOff">'+(off > 0 ? "+" : "−")+Math.abs(off).toFixed(2).replace(/0$/, "")+' ث</b>' : "";
+    key += "|"+off.toFixed(2);
+    html = B("pcListen", "▶ استمع") + (okE ? '<span class="cxPair glass"><small>نهاية الجزء</small><button type="button" class="wd" data-a="pe-">أبكر</button><button type="button" class="wd" data-a="pe+">أتأخّر</button>'+offT+'</span>' : "") + B("audDone", "تم", false, "pri");
   }
   else if (sel && sel.type==="tr" && pr.items[sel.k]){
     const it = pr.items[sel.k], prv = pr.items[sel.k-1], nx = pr.items[sel.k+1];
@@ -5705,18 +5767,9 @@ cxActs.addEventListener("click", e=>{
     CX.sel = null; invalidate(); tipToast(on ? "رجع التقسيم الذكي ✓" : "آية بآية: الآيات كاملة — اضغط الزر مرة أخرى لترجع التقسيم الذكي");
   }
   else if (a==="fine"){ CX.fine = !CX.fine; }
-  else if (a==="pcListen"){ if (sel && sel.type==="pc"){ const it = project.items[sel.k]; if (it) cutPlayAt(Math.max(0, it.start - 0.2), Math.min(8, it.end - it.start + 0.5)); } }
-  else if (/^p[se][+-]$/.test(a)){
-    if (sel && sel.type==="pc"){
-      const k = sel.k, it = project.items[k], d = a.endsWith("+") ? 0.1 : -0.1;
-      const L0 = a[1]==="s" ? project.items[k-1] : it, R0 = a[1]==="s" ? it : project.items[k+1];
-      if (L0 && R0 && R0.kind==="ayah"){
-        const w0 = it.w0, an0 = it.an;
-        if (L0.kind==="ayah" && L0.an && L0.an===R0.an && L0.w1) cutNudge(L0.an, L0.w1 - 1, d);
-        else { const bk = project.base.findIndex(b=>b.kind==="ayah" && b.num===R0.an); if (bk > 0) vbNudge(bk, d); }
-        const nk = project.items.findIndex(x=>x.an===an0 && x.w0===w0); if (nk >= 0) CX.sel = {type:"pc", k:nk, an:an0};
-      }
-    }
+  else if (a==="pcListen"){ if (sel && sel.type==="pc"){ const it = project.items[sel.k]; if (it) cutPlayAt(Math.max(0, it.start), Math.min(12, it.end - it.start + 0.35)); } }
+  else if (/^pe[+-]$/.test(a)){
+    if (sel && sel.type==="pc") pcShift(sel.k, a.endsWith("+") ? 0.1 : -0.1);
   }
   else if (a==="audDone"){ CX.sel = null; }
   else if (a==="trOpen"){ CX.trOpen = !CX.trOpen; }
@@ -6259,6 +6312,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
+<script src="qc2.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
