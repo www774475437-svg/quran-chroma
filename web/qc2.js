@@ -11,6 +11,28 @@ const LS2 = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 const vib2 = p=>{ try{ hap(p && p >= 8 ? "select" : "tap"); }catch(e){} }; // اهتزاز خفيف موحّد (يُطفأ من الإعدادات)
+/* ================== المظهر: نهاري، ليلي، أو تلقائي يتبع الجهاز ================== */
+const THEME = (function(){
+  const mq = matchMedia("(prefers-color-scheme: light)");
+  const mode = ()=>{ try{ return localStorage.getItem("qc_theme") || "dark"; }catch(e){ return "dark"; } };
+  function apply(){
+    if (document.documentElement.classList.contains("tb")) return; // مظهر «تبيان» له إعداده
+    const m = mode(), light = m==="light" || (m==="auto" && mq.matches);
+    document.documentElement.classList.toggle("light", light);
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = light ? "#f5efe3" : "#12110e";
+    try{ layoutCache.clear(); CX.dirty = true; if (!playing) renderStill(); }catch(e){}
+  }
+  mq.addEventListener ? mq.addEventListener("change", ()=>{ if (mode()==="auto") apply(); }) : mq.addListener(()=>{ if (mode()==="auto") apply(); });
+  const NAMES = {light:"نهاري", dark:"ليلي", auto:"تلقائي — يتبع الجهاز"};
+  function label(){ return NAMES[mode()] || "ليلي"; }
+  async function choose(after){
+    const L = [["light","نهاري"],["dark","ليلي"],["auto","تلقائي — يتبع الجهاز"]];
+    const c = await ACT.choose("المظهر", L.map(x=>x[1]+(x[0]===mode() ? " ✓" : ""))); if (!c) return;
+    const m = L.find(x=>c.indexOf(x[1])===0)[0];
+    try{ localStorage.setItem("qc_theme", m); }catch(e){} apply(); hap("select"); after && after();
+  }
+  return {apply, label, choose, mode};
+})();
 
 /* ================== [١٣] تلوين الكلمة المقروءة يعمل من البداية (ويظهر فقط مع القارئ المؤقَّت كلمة بكلمة) ================== */
 qcTry("hiword", ()=>{
@@ -580,6 +602,16 @@ const ICL = {
 };
 ICL.image = ICL.publish; ICL.grid = ICL.apps; ICL.palette = ICL.col; ICL.bg = ICL.publish;
 const svgL = (k, cls)=>'<svg class="ln '+(cls||"")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICL[k]||"")+'</svg>';
+/* أيقونات إضافية بالرسم نفسه */
+Object.assign(ICL, {
+  bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.8H5l1.5-1.8z"/><path d="M10 20.3a2.2 2.2 0 0 0 4 0"/>',
+  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17.5 4.8-4.6 3.4 3.1 2.6-2.3 4.2 3.8"/>',
+  magic:'<path d="m4.5 19.5 10-10"/><path d="m13 6.5 1.2-1.2 3.5 3.5-1.2 1.2z"/><path d="M18.5 3.5v2.4M17.3 4.7h2.4M6.5 4.5v2M5.5 5.5h2M19.5 14v2M18.5 15h2"/>',
+  trophy:'<path d="M7.5 4.5h9v3.8a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H4.8v1.2a3 3 0 0 0 3 3M16.5 6.2h2.7v1.2a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4"/><path d="M8.5 19.5h7l-.8-3.3H9.3z"/>',
+  plus:'<path d="M12 5.5v13M5.5 12h13"/>',
+  filter:'<path d="M4.5 6.5h15M7.5 12h9M10.5 17.5h3"/>',
+  check:'<path d="m5.5 12.5 4.3 4.2L18.5 8"/>'
+});
 const svg2 = (k, cls)=> ICL[k] ? svgL(k, cls) : '<svg class="'+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(IC2[k]||"")+'</svg>';
 /* أيقونة صغيرة بتدرّج لوني هادئ (مثل إعدادات الآيفون و«تبيان القرآن») */
 const GRAD2 = {gold:["#d8bd82","#b08d4f"], green:["#8fcaa4","#5a9e76"], blue:["#94b6e6","#5f86c4"], red:["#ec9a90","#cf6a5f"], purple:["#b8a8de","#8975bd"], teal:["#8fcfcb","#559f9a"], gray:["#c4c4c9","#929298"], brown:["#d3ac8c","#9d6c50"], orange:["#efbd86","#d48d4e"], navy:["#a3b1d6","#6676a6"]};
@@ -647,13 +679,15 @@ qcTry("settings2", ()=>{
     {t:"الحساب", rows:[
       {k:"person", c:"brown", t:"صفحتي الشخصية", s:"مقاطعي ومنشوراتي واسمي ورقمي", kw:"حساب ملف اسم رقم مقاطعي", fn:()=>openProfile("mine")},
       {k:"heart", c:"red", t:"ما أعجبني", s:()=>Object.values(LIKES).filter(Boolean).length+" مقطع", kw:"اعجاب قلب", fn:()=>openProfile("likes")},
+      {k:"bell", c:"red", t:"الإشعارات", s:"من أعجبه مقطعك ومن تابعك", kw:"اشعار تنبيه متابعة اعجاب", fn:()=>NTF.open()},
       {k:"mail", c:"green", t:"راسل المطوّر", s:"اقتراح، مشكلة، أو سؤال — يصلك الردّ هنا", kw:"تواصل رسالة مطور دعم", fn:()=>QC2.contact && QC2.contact()}
     ]},
     {t:"التصميم", rows:[
       {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، مكان النص، الألوان، الخطوط، الأحجام", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>PAGE2.open("التصميم والألوان", r=>{ const d = grpOf("التصميم والألوان"); if (d){ const body = d.querySelector(".grpBody"); [...body.children].filter(c=>!/أيقونة التطبيق/.test((c.querySelector("h3")||{}).textContent||"")).forEach(r.move); } })},
       {k:"apps", c:"navy", t:"أيقونة التطبيق", s:"اختر شكل الأيقونة على شاشتك", kw:"ايقونة شعار", fn:()=>PAGE2.open("أيقونة التطبيق", r=>{ const c = findCard("أيقونة التطبيق"); r.move(c); })},
       {k:"tune", c:"teal", t:"ترتيب أزرار الأدوات", s:"قدّم الأدوات التي تستعملها أكثر", kw:"ترتيب ادوات شريط", fn:()=>STRIP2.open()},
-      {k:"moon", c:"gray", t:"المظهر", s:()=>document.documentElement.classList.contains("light") ? "نهاري" : "ليلي", kw:"ليلي نهاري داكن فاتح وضع", fn:()=>{ const b = q2("themeBtn"); if (b) b.click(); setTimeout(paint, 60); }}
+      {k:"moon", c:"gray", t:"المظهر", s:()=>THEME.label(), kw:"ليلي نهاري داكن فاتح وضع تلقائي", fn:()=>THEME.choose(paint)},
+      {k:"hands", c:"teal", t:"الاهتزاز الخفيف", s:()=>hapOn() ? "مفعّل — عند الضغط والحفظ والنشر" : "متوقف", kw:"اهتزاز هزة لمس", fn:()=>{ try{ localStorage.setItem("qc_hap", hapOn() ? "0" : "1"); }catch(e){} hap("success"); paint(); tipToast(hapOn() ? "الاهتزاز الخفيف مفعّل ✓" : "أُوقف الاهتزاز"); }}
     ]},
     {t:"المحتوى", rows:[
       {k:"download", c:"blue", t:"التنزيل بلا إنترنت", s:"السورة والقارئ والتفسير على جهازك", kw:"تنزيل انترنت حفظ سورة قارئ", fn:()=>PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
@@ -1323,9 +1357,10 @@ const MOD = (function(){
     const f = F();
     PAGE2.open("التحديث الإجباري", async r=>{
       const m = (await f.appMeta()) || {};
-      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">كل نسخة أقدم من الرقم الذي تكتبه هنا تُطالَب بالتحديث قبل أن تعمل. نسخة الموقع تتحدث وحدها، فهذا للتطبيقات المثبّتة.</div><label class="f">أقل إصدار مسموح</label><input type="text" class="fvV" dir="ltr" placeholder="مثال: 2.0"><label class="f">رسالة التحديث</label><input type="text" class="fvM" maxlength="120" placeholder="نسخة جديدة فيها تحسينات كثيرة — حدّث الآن"><label class="f">رابط التحديث (اختياري)</label><input type="text" class="fvU" dir="ltr" placeholder="https://…"><button type="button" class="btn primary fvS" style="margin-top:14px">حفظ</button><button type="button" class="btn fvX">إلغاء التحديث الإجباري</button><div class="hint">الإصدار الحالي: '+QC2.VERSION+'</div>';
+      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">كل نسخة أقدم من الرقم الذي تكتبه هنا تُطالَب بالتحديث قبل أن تعمل. نسخة الموقع تتحدث وحدها، فهذا للتطبيقات المثبّتة.</div><label class="f">أقل إصدار مسموح</label><input type="text" class="fvV" dir="ltr" placeholder="مثال: 2.0"><label class="f">رسالة التحديث</label><input type="text" class="fvM" maxlength="120" placeholder="نسخة جديدة فيها تحسينات كثيرة — حدّث الآن"><label class="f">رابط التحديث (اختياري)</label><input type="text" class="fvU" dir="ltr" placeholder="https://…"><div class="setTitle" style="margin-top:16px">«قيّمنا» بعد أسبوع من الاستعمال</div><label class="f">رابط التطبيق في App Store</label><input type="text" class="fvI" dir="ltr" placeholder="https://apps.apple.com/app/id…"><label class="f">رابط التطبيق في Google Play</label><input type="text" class="fvA" dir="ltr" placeholder="https://play.google.com/store/apps/details?id=…"><div class="switch"><span>اعرض «قيّمنا» للمستخدمين (بعد نشر التطبيق في المتاجر)</span><input type="checkbox" class="fvR"></div><button type="button" class="btn primary fvS" style="margin-top:14px">حفظ</button><button type="button" class="btn fvX">إلغاء التحديث الإجباري</button><div class="hint">الإصدار الحالي: '+QC2.VERSION+'</div>';
       r.body.querySelector(".fvV").value = m.minVer || ""; r.body.querySelector(".fvM").value = m.msg || ""; r.body.querySelector(".fvU").value = m.url || "";
-      r.body.querySelector(".fvS").onclick = async ()=>{ try{ await f.setAppMeta({minVer:r.body.querySelector(".fvV").value.trim(), msg:r.body.querySelector(".fvM").value.trim(), url:r.body.querySelector(".fvU").value.trim()}); tipToast("حُفظ ✓"); }catch(e){ tipToast("تعذّر"); } };
+      r.body.querySelector(".fvI").value = m.iosStore || ""; r.body.querySelector(".fvA").value = m.androidStore || ""; r.body.querySelector(".fvR").checked = !!m.rate;
+      r.body.querySelector(".fvS").onclick = async ()=>{ try{ await f.setAppMeta({minVer:r.body.querySelector(".fvV").value.trim(), msg:r.body.querySelector(".fvM").value.trim(), url:r.body.querySelector(".fvU").value.trim(), iosStore:r.body.querySelector(".fvI").value.trim(), androidStore:r.body.querySelector(".fvA").value.trim(), rate:r.body.querySelector(".fvR").checked}); tipToast("حُفظ ✓"); }catch(e){ tipToast("تعذّر"); } };
       r.body.querySelector(".fvX").onclick = async ()=>{ try{ await f.setAppMeta({minVer:""}); tipToast("أُلغي ✓"); r.close(); }catch(e){ tipToast("تعذّر"); } };
     });
   }
@@ -1681,15 +1716,6 @@ const VIEWN = {open(list, idx){ PAGE2.open("", r=>{ r.pg.classList.add("dark1", 
 /* ================== المقاطع مثل تيك توك وإنستغرام ويوتيوب ==================
    خلفية مموّهة من ألوان المقطع نفسه، سحب أفقي لصفحة الناشر، صفحة القارئ وصفحة الخلفية، ضغط مطوّل بمعاينة صغيرة،
    متابعة القرّاء والمصمّمين وتبويب «المتابعة»، الإشعارات، التحدّي، «استعمل هذا القالب»، وتجهيز المقاطع التالية مسبقاً. */
-Object.assign(ICL, {
-  bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.8H5l1.5-1.8z"/><path d="M10 20.3a2.2 2.2 0 0 0 4 0"/>',
-  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17.5 4.8-4.6 3.4 3.1 2.6-2.3 4.2 3.8"/>',
-  magic:'<path d="m4.5 19.5 10-10"/><path d="m13 6.5 1.2-1.2 3.5 3.5-1.2 1.2z"/><path d="M18.5 3.5v2.4M17.3 4.7h2.4M6.5 4.5v2M5.5 5.5h2M19.5 14v2M18.5 15h2"/>',
-  trophy:'<path d="M7.5 4.5h9v3.8a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H4.8v1.2a3 3 0 0 0 3 3M16.5 6.2h2.7v1.2a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4"/><path d="M8.5 19.5h7l-.8-3.3H9.3z"/>',
-  plus:'<path d="M12 5.5v13M5.5 12h13"/>',
-  filter:'<path d="M4.5 6.5h15M7.5 12h9M10.5 17.5h3"/>',
-  check:'<path d="m5.5 12.5 4.3 4.2L18.5 8"/>'
-});
 const REEL3 = (function(){
   const F = ()=>window.QCFB || null;
   const me = ()=>{ const f = F(); return f && f.user ? f.user.uid : null; };
@@ -1958,3 +1984,46 @@ qcTry("reels3", ()=>{
   REELTABS.build();
   window.addEventListener("qcfb", ()=>setTimeout(async ()=>{ const c = await CHAL.active(); const b = document.querySelector('.rTabs [data-m="chal"]'); if (b) b.hidden = !c; }, 1200));
 });
+
+/* ================== اهتزاز خفيف عند الضغط على الأزرار (مثل الآيفون) ================== */
+qcTry("hapTap", ()=>{
+  document.addEventListener("click", e=>{
+    const b = e.target.closest && e.target.closest("button,.chip,.setRow,summary,[role=button],label.btn,.preset"); if (!b || b.disabled) return;
+    hap("tap");
+  }, true);
+});
+/* ================== «قيّمنا»: بعد أسبوع من الاستعمال، نافذة زجاجية، ثم متجر الآيفون أو أندرويد ================== */
+const RATE = (function(){
+  const K = "qc_rate", WEEK = 7*86400000;
+  try{ if (!localStorage.getItem("qc_first")) localStorage.setItem("qc_first", String(Date.now())); }catch(e){}
+  const inIOS = ()=> !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), inAnd = ()=> !!window.QCBridge;
+  async function maybe(){
+    try{
+      if (!inIOS() && !inAnd()) return;
+      const first = +localStorage.getItem("qc_first") || Date.now(), st = localStorage.getItem(K) || "";
+      if (Date.now() - first < WEEK || st==="done" || (st.indexOf("later:")===0 && Date.now() < +st.slice(6))) return;
+      const f = window.QCFB; if (!f || !f.appMeta) return;
+      const m = await f.appMeta(); if (!m || !m.rate) return;
+      if (inIOS() && !m.iosStore) return; if (inAnd() && !m.androidStore) return;
+      show(m);
+    }catch(e){}
+  }
+  function show(m){
+    const ov = document.createElement("div"); ov.className = "rateOv";
+    ov.innerHTML = '<div class="rateBox glass"><img src="icon-192.png" alt=""><b>هل أعجبك «القرآن كروما»؟</b><p>تقييمك في المتجر يساعد غيرك على أن يجده، وينفعنا كثيراً. جزاك الله خيراً.</p><div class="rateStars">★★★★★</div><button type="button" class="btn primary rGo">قيّمنا الآن</button><button type="button" class="btn rLater">لاحقاً</button></div>';
+    document.body.appendChild(ov); requestAnimationFrame(()=>ov.classList.add("show")); hap("select");
+    const close = ()=>{ ov.classList.remove("show"); setTimeout(()=>ov.remove(), 300); };
+    ov.querySelector(".rLater").onclick = ()=>{ try{ localStorage.setItem(K, "later:"+(Date.now() + 14*86400000)); }catch(e){} close(); };
+    ov.querySelector(".rGo").onclick = async ()=>{
+      try{ localStorage.setItem(K, "done"); }catch(e){} close(); hap("success");
+      if (inIOS()){
+        let ok = false; try{ ok = await webkit.messageHandlers.qc.postMessage({op:"rate"}); }catch(e){}
+        if (!ok && m.iosStore) window.open(m.iosStore.replace(/\?.*$/, "")+"?action=write-review", "_blank");
+      } else if (inAnd()){
+        try{ if (QCBridge.openStore) QCBridge.openStore(m.androidStore); else window.open(m.androidStore, "_blank"); }catch(e){ window.open(m.androidStore, "_blank"); }
+      }
+    };
+  }
+  window.addEventListener("qcfb", ()=>setTimeout(maybe, 8000));
+  return {maybe, show};
+})();

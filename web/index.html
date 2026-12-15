@@ -17,7 +17,7 @@
 /* مظهر «تبيان القرآن» حين يُفتح المحرر من داخله: ألوانه وأزراره، ويمكن الرجوع إلى المظهر الأصلي من الإعدادات */
 if(P.get("app")==="tibyan"){L.setItem("qc_host","tibyan");if(!L.getItem("qc_look"))L.setItem("qc_look","tibyan");var ac=P.get("ac");if(/^[0-9a-fA-F]{6}$/.test(ac||""))L.setItem("qc_look_ac","#"+ac);if(P.get("dark"))L.setItem("qc_look_dark",P.get("dark"));}
 if(L.getItem("qc_look")==="tibyan"){d.classList.add("tb");d.classList.toggle("light",L.getItem("qc_look_dark")!=="1");var c=L.getItem("qc_look_ac");if(c)d.style.setProperty("--tbAc",c);}
-else if(L.getItem("qc_theme")==="light")d.classList.add("light");})()}catch(e){}</script>
+else{var t=L.getItem("qc_theme");if(t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");}})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
 @font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
@@ -1607,8 +1607,10 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 /* اهتزاز خفيف مثل الآيفون: tap للأزرار، success عند انتهاء الحفظ، publish عند النشر. يُطفأ من الإعدادات.
    في تطبيق الآيفون والأندرويد يمرّ عبر محرّك الاهتزاز الأصلي؛ وفي المتصفح عبر vibrate إن وُجد */
 function hapOn(){ try{ return localStorage.getItem("qc_hap")!=="0"; }catch(e){ return true; } }
+let hapLast = 0;
 function hap(kind){
   if (!hapOn()) return; kind = kind || "tap";
+  const t = Date.now(); if ((kind==="tap" || kind==="select") && t - hapLast < 90) return; hapLast = t;
   try{
     const I = window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc;
     if (I){ const r = I.postMessage({op:"haptic", kind}); if (r && r.catch) r.catch(()=>{}); return; }
@@ -2888,7 +2890,7 @@ async function finishExport(blob, type, pr, W, H, publish){
     $("shareBtn").style.display="block";
     $("shareBtn").onclick = ()=>{ track("shares"); navigator.share({files:[file], title:name}).catch(()=>{}); };
   } else $("shareBtn").style.display="none";
-  $("prog").style.width="100%"; $("progPct").textContent = "اكتملت الصناعة ✓";
+  $("prog").style.width="100%"; $("progPct").textContent = "اكتملت الصناعة ✓"; hap("success");
   setStatus("تم صناعة الفيديو ✓ اضغط «تحميل الفيديو»", "ok");
   seekPos = 0; renderStill();
   libAdd(blob, type, name, pr, W, H).catch(e=>console.warn("lib:", e));
@@ -3307,12 +3309,12 @@ const PUBQ = {busy:false, async run(){
       try{
         const r = await F.publish(it, t=>pubToast("⬆ "+t, true));
         it.pubNum = r.num; it.pubState = "done"; await libDb("readwrite", st=>st.put(it)); libCache = null;
-        pubToast("نُشر ✓ رقم "+toAr(r.num)+" — يظهر الآن في «المقاطع»"); paintProfile();
+        pubToast("نُشر ✓ رقم "+toAr(r.num)+" — يظهر الآن في «المقاطع»"); paintProfile(); hap("publish");
       }catch(e){
         console.error(e); it.pubTries = (it.pubTries||0)+1; it.pubErr = String(e && e.message || e).slice(0,120);
         if (/أكبر من|سجّل|حدّ اليوم/.test(it.pubErr) || it.pubTries>=5) it.pubState = "failed";
         await libDb("readwrite", st=>st.put(it)); libCache = null;
-        pubToast("⚠️ تعذّر نشر المقطع: "+it.pubErr+(it.pubState==="pending" ? " — سيُعاد تلقائياً" : "")); paintProfile();
+        hap("warning"); pubToast("⚠️ تعذّر نشر المقطع: "+it.pubErr+(it.pubState==="pending" ? " — سيُعاد تلقائياً" : "")); paintProfile();
         if (it.pubState==="pending"){ setTimeout(()=>PUBQ.run(), 60000); break; }
       }
     }

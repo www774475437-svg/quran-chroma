@@ -591,3 +591,14 @@ body.reels2 #p-reels .reelsBar #reelsPublish{position:absolute;top:44px;right:0;
 .chHead .chL{font-size:13px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.14)}
 .chHead p{opacity:.8;line-height:1.7;font-size:14px}
 .chHead .btn{width:auto;min-width:180px;border-radius:999px}
+
+/* «قيّمنا»: نافذة زجاجية مثل الآيفون */
+.rateOv{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .25s}
+.rateOv.show{opacity:1}
+.rateBox{width:min(320px,84vw);border-radius:28px;padding:22px 20px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;background:color-mix(in srgb,var(--panel) 82%,transparent) !important;-webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);transform:scale(.9);transition:transform .35s cubic-bezier(.3,1.35,.5,1)}
+.rateOv.show .rateBox{transform:none}
+.rateBox img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+.rateBox b{font-size:18px}
+.rateBox p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+.rateStars{color:#f2b51e;font-size:26px;letter-spacing:4px}
+.rateBox .btn{width:100%;margin:2px 0}
