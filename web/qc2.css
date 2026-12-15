@@ -335,9 +335,14 @@ body.reels2[data-tab="p-reels"] nav.tabs button:not(.on){color:#fff;opacity:.85}
 .q2Force > div{max-width:360px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .q2Force img{width:96px;height:96px;border-radius:24px}.q2Force b{font-size:22px}.q2Force p{color:var(--muted);line-height:1.7;margin:0}
 
-/* [٦] صفحة القرآن أهدأ وأخف: شريط التنقل مختصر بالأيقونات وحدها، وأزرار العمل صف واحد يُسحب */
-body.ed[data-tab="p-ayat"] nav.tabs button,body.ed[data-tab="p-publish"] nav.tabs button{font-size:0 !important;gap:0 !important;padding-top:11px !important;padding-bottom:11px !important}
-body.ed[data-tab="p-ayat"] nav.tabs,body.ed[data-tab="p-publish"] nav.tabs{transform:scale(.94);transform-origin:bottom center}
+/* [٦] شريط التنقل بحجم واحد في كل الصفحات (أيقونات وحدها، ارتفاع ثابت، لا يصغر عند التمرير)، وأزرار العمل صف واحد يُسحب */
+@media (max-width:979px){
+  nav.tabs{left:14px !important;right:14px !important;width:auto !important;height:60px !important;box-sizing:border-box !important;padding:5px !important;bottom:max(10px, calc(env(safe-area-inset-bottom) - 8px)) !important;transform:none !important}
+  nav.tabs button{font-size:0 !important;gap:0 !important;padding:0 !important;height:100%}
+  body.navMin nav.tabs{transform:none !important}
+  body.navMin nav.tabs button{padding:0 !important}
+}
+@media (min-width:600px) and (max-width:979px){ nav.tabs{left:50% !important;right:auto !important;width:min(560px,92vw) !important;transform:translateX(-50%) !important} }
 .cxActs{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start !important;padding-bottom:2px}
 .cxActs::-webkit-scrollbar{display:none}
 .cxActs > *{flex:none}
@@ -363,16 +368,16 @@ nav.tabs button.on svg.ln *{fill:currentColor;fill-opacity:.16}
   nav.tabs button svg{transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
 }
 
-/* ===== المحرر: عند فتح أداة تصغر المعاينة وتختفي القوائم فترتفع اللوحة ===== */
+/* ===== المحرر: عند فتح أداة لا يتحرك شيء — العنوان و«إنشاء» والفيديو بمقاس يوتيوب والشرائط في أماكنها، واللوحة تُفتح بين الفيديو وشريط الأدوات ===== */
 @media (max-width:979px){
-  body.ed #preview{transition:max-height .38s cubic-bezier(.2,.8,.2,1)}
-  body.ed[data-tab="p-ayat"] #preview{max-height:30vh}
-  body.edOpen.ed[data-tab="p-ayat"] #preview,body.edOpen.ed[data-tab="p-publish"] #preview{max-height:22vh}
-  body.edOpen.ed header{display:none}
-  body.edOpen.ed main{padding-top:calc(env(safe-area-inset-top) + 4px) !important}
-  body.edOpen.ed nav.tabs{transform:translateY(170%) !important;opacity:0;pointer-events:none}
+  body.ed[data-tab="p-ayat"] #preview,body.ed[data-tab="p-publish"] #preview{max-height:min(30vh, calc((100vw - 24px) * .5625)) !important}
   nav.tabs{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
-  .edStrip{transition:bottom .38s cubic-bezier(.2,.8,.2,1)}
+  /* شريط الأدوات: بعرض شريط التنقل نفسه، أرفع منه قليلاً، وبالزجاج نفسه */
+  .edStrip{left:14px !important;right:14px !important;padding:4px 6px !important;border-radius:22px !important;background:color-mix(in srgb,var(--panel) 70%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.12) !important;box-shadow:0 10px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10) !important}
+  html.light .edStrip{background:rgba(255,253,248,.9) !important;border-color:rgba(0,0,0,.06) !important;box-shadow:0 8px 24px -10px rgba(0,0,0,.22) !important}
+  .edStrip button{font-size:10px !important;gap:2px !important;padding:3px 0 2px !important}
+  .edStrip button i{height:24px !important}
+  .edStrip button svg,.edStrip button svg.ln{width:22px !important;height:22px !important}
   .edSheet{transition:bottom .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),max-height .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s}
   .edSheet .edBody{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding:12px}
   /* ترتيب ما داخل الأدوات: بلا بطاقات داخل البطاقة، وعناوين صغيرة، وفواصل رفيعة */

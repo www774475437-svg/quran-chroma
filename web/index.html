@@ -5583,7 +5583,7 @@ function makeEditor(cfg){
   function place(){
     if (ED_WIDE.matches){ strip.style.bottom = sheet.style.bottom = sheet.style.maxHeight = ""; return; }
     const nav = $("tabs").getBoundingClientRect(), vh = window.innerHeight;
-    const sb = Math.max(8, vh - nav.top + 8); strip.style.bottom = sb+"px";
+    const sb = Math.max(8, vh - nav.top + 6); strip.style.bottom = sb+"px"; // قريب من شريط التنقل
     const sh = strip.getBoundingClientRect().height || 72; sheet.style.bottom = (sb + sh + 8)+"px";
     const st = document.querySelector(".stage").getBoundingClientRect().bottom;
     sheet.style.maxHeight = Math.max(240, vh - st - sb - sh - 14)+"px";
