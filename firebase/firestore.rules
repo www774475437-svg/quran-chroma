@@ -39,6 +39,7 @@ service cloud.firestore {
       allow create: if signed() && request.resource.data.uid == request.auth.uid
         && request.resource.data.hidden == false
         && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
+        && (!request.resource.data.keys().hasAny(['ch']) || exists(/databases/$(database)/documents/chal/$(request.resource.data.ch)))
         && getAfter(qpath()).data.d == today() && getAfter(qpath()).data.n == usedBefore() + 1 && getAfter(qpath()).data.n <= 2;
       allow update: if admin()
         || (can('hide') && onlyKeys(['hidden']))
@@ -113,6 +114,25 @@ service cloud.firestore {
     match /meta/announce { allow read: if true; allow write: if can('announce'); }
     match /meta/app { allow read: if true; allow write: if admin(); }
     match /alignfix/{s} { allow read: if true; allow write: if admin(); }
+    // المتابعة: قرّاء (k = 'r') ومصمّمون (k = 'u'). كل شخص يكتب متابعاته فقط، ومعرّفها ثابت فلا تتكرر
+    match /follows/{id} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.u == request.auth.uid
+        && request.resource.data.k in ['u', 'r'] && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() < 120
+        && id == request.auth.uid + '_' + request.resource.data.k + '_' + request.resource.data.t
+        && !(request.resource.data.k == 'u' && request.resource.data.t == request.auth.uid);
+      allow delete: if signed() && resource.data.u == request.auth.uid;
+    }
+    // الإشعارات: يكتبها من أعجبه المقطع أو تابع، ولا يقرؤها إلا صاحبها، ولا يغيّر فيها إلا «قُرئ»
+    match /notifs/{id} {
+      allow read: if signed() && resource.data.to == request.auth.uid;
+      allow create: if signed() && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
+        && request.resource.data.kind in ['like', 'follow'] && request.resource.data.read == false;
+      allow update: if signed() && resource.data.to == request.auth.uid && onlyKeys(['read']);
+      allow delete: if signed() && resource.data.to == request.auth.uid;
+    }
+    // التحدّي: يضعه المطوّر (أو من أعطاه صلاحية «التحدّي»)
+    match /chal/{id} { allow read: if true; allow write: if can('chal'); }
     match /{document=**} { allow read, write: if false; }
   }
 }

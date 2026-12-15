@@ -3240,7 +3240,9 @@ async function libAdd(blob, type, name, pr, W, H){
     drawFrame(c.getContext("2d"), tw, th, Math.min(pr.total*0.2, 3), pr.items, pr.total); thumb = c.toDataURL("image/jpeg", 0.7); } catch(e){}
   const rec = RECITERS[S.reciter];
   const cap = pr.chromaName ? "فيديو للنشر" : SURAH_NAMES[S.surah-1]+" · "+toAr(S.from)+(S.to>S.from ? "–"+toAr(S.to) : "");
-  const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" && rec ? rec.name : "", meta: pr.chromaName ? null : {surah:S.surah, from:S.from, to:S.to}};
+  const tpl = {}; for (const k of TPL_KEYS) tpl[k] = S[k];
+  const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" && rec ? rec.name : "", meta: pr.chromaName ? null : {surah:S.surah, from:S.from, to:S.to},
+    tpl: pr.chromaName ? null : tpl, bg: bgMedia && bgMedia.tag || "", bgName: bgMedia && bgMedia.tagName || ""};
   await libDb("readwrite", st=>st.put(item));
   libCache = null;
   const all = await libList();
@@ -4425,7 +4427,7 @@ $("bgVideoFile").addEventListener("change", async e=>{
     const url = URL.createObjectURL(f);
     const v = await makeVideo(url); v.loop = true;
     v.addEventListener("seeked", refreshStill);
-    clearBg(); bgMedia = {type:"video", el:v, url}; setTimeout(updateMakeMode, 0);
+    clearBg(); bgMedia = {type:"video", el:v, url}; setTimeout(updateMakeMode, 0); fileTag(f).then(t=>{ if (bgMedia && bgMedia.url===url) bgMedia.tag = t; });
     S.bgX = 0; S.bgY = 0; S.bgScale = 100; saveSettings(); syncUI();
     $("bgInfo").textContent = "✓ فيديو الخلفية: "+f.name+" — صوته محذوف، ويتكرر إذا كان أقصر من التلاوة.";
     $("preview").classList.add("drag"); refreshStill();
@@ -4435,10 +4437,12 @@ $("bgImageFile").addEventListener("change", e=>{
   const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
   const url = URL.createObjectURL(f);
   const img = new Image();
-  img.onload = ()=>{ clearBg(); bgMedia = {type:"image", el:img, url}; setTimeout(updateMakeMode, 0); S.bgX=0; S.bgY=0; S.bgScale=100; saveSettings(); syncUI(); $("bgInfo").textContent = "✓ صورة الخلفية: "+f.name; $("preview").classList.add("drag"); refreshStill(); };
+  img.onload = ()=>{ clearBg(); bgMedia = {type:"image", el:img, url}; setTimeout(updateMakeMode, 0); fileTag(f).then(t=>{ if (bgMedia && bgMedia.url===url) bgMedia.tag = t; }); S.bgX=0; S.bgY=0; S.bgScale=100; saveSettings(); syncUI(); $("bgInfo").textContent = "✓ صورة الخلفية: "+f.name; $("preview").classList.add("drag"); refreshStill(); };
   img.onerror = ()=> setStatus("⚠️ تعذّر فتح الصورة.", "err");
   img.src = url;
 });
+/* بصمة الخلفية: نفس الصورة أو الفيديو يعطي البصمة نفسها، فتُجمع المقاطع التي استعملت الخلفية نفسها */
+async function fileTag(f){ try{ const b = await f.slice(0, 262144).arrayBuffer(), h = new Uint8Array(await crypto.subtle.digest("SHA-256", b)); return "f:"+[...h.slice(0, 6)].map(x=>x.toString(16).padStart(2,"0")).join("")+(f.size%1e6).toString(36); }catch(e){ return ""; } }
 function clearBg(){ setTimeout(updateMakeMode, 0); if (bgMedia){ try{ bgMedia.el.pause && bgMedia.el.pause(); }catch(e){} try{ URL.revokeObjectURL(bgMedia.url); }catch(e){} } bgMedia = null; $("preview").classList.remove("drag"); }
 $("bgRemove").addEventListener("click", ()=>{ clearBg(); $("bgInfo").textContent = "صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط."; refreshStill(); });
 
@@ -4615,7 +4619,7 @@ function bgPresetUse(p){
   c.toBlob(b=>{
     if (!b) return;
     const url = URL.createObjectURL(b), img = new Image();
-    img.onload = ()=>{ clearBg(); bgMedia = {type:"image", el:img, url, preset:p.id}; setTimeout(updateMakeMode, 0); S.bgX=0; S.bgY=0; S.bgScale=100; saveSettings(); syncUI(); $("bgInfo").textContent = "✓ الخلفية: "+p.name; refreshStill(); bgPresetsPaint(); };
+    img.onload = ()=>{ clearBg(); bgMedia = {type:"image", el:img, url, preset:p.id, tag:"p:"+p.id, tagName:p.name}; setTimeout(updateMakeMode, 0); S.bgX=0; S.bgY=0; S.bgScale=100; saveSettings(); syncUI(); $("bgInfo").textContent = "✓ الخلفية: "+p.name; refreshStill(); bgPresetsPaint(); };
     img.src = url;
   }, "image/jpeg", 0.92);
 }
@@ -5108,7 +5112,7 @@ function paintAcct(){
   const F = window.QCFB, u = F && F.user;
   $("acOutBox").style.display = u ? "none" : ""; $("acInBox").style.display = u ? "" : "none";
   if (u){ $("acWho").textContent = "مسجّل باسم: "+(u.displayName||PROF.name)+" — "+u.email; if (u.displayName && u.displayName !== PROF.name){ PROF.name = u.displayName; saveProf(); paintProfile(); } }
-  $("pfBadge").textContent = u ? "حساب مسجّل" : "محفوظ على هذا الجهاز";
+  const pb = $("pfBadge"); if (pb) pb.textContent = u ? "حساب مسجّل" : "محفوظ على هذا الجهاز"; // أُزيل من الصفحة الشخصية الجديدة
 }
 const acErr = e => { const c = (e && e.code)||""; return c.includes("invalid-email") ? "البريد غير صحيح" : c.includes("weak-password") ? "كلمة المرور قصيرة (٦ أحرف على الأقل)" : c.includes("email-already") ? "هذا البريد مسجّل من قبل، اضغط دخول" : (c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) ? "البريد أو كلمة المرور غير صحيحة" : c.includes("network") ? "لا يوجد اتصال بالإنترنت" : "تعذّر تنفيذ الطلب"; };
 async function acGo(up){
@@ -6893,7 +6897,12 @@ try{
     if (n > DAILY) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
     const b = FS.writeBatch(db);
     b.set(qref, {d:today(), n});
-    b.set(FS.doc(FS.collection(db,"videos")), {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, w:it.w||0, h:it.h||0, url:R2.url, size:R2.size||0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now(), hidden:false});
+    const doc = {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, w:it.w||0, h:it.h||0, url:R2.url, size:R2.size||0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now(), hidden:false};
+    // التصميم نفسه («استعمل هذا القالب»)، وبصمة الخلفية، والتحدّي إن كانت آياته من التحدّي القائم
+    if (it.tpl) doc.tpl = it.tpl;
+    if (it.bg){ doc.bg = it.bg; if (it.bgName) doc.bgName = it.bgName; }
+    try{ const c = F.activeChallenge ? await F.activeChallenge() : null; if (c && m && m.surah===c.surah && m.from<=c.to && m.to>=c.from) doc.ch = c.id; }catch(e){}
+    b.set(FS.doc(FS.collection(db,"videos")), doc);
     await b.commit();
     return {num, tg};
   };

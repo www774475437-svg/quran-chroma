@@ -16,7 +16,7 @@ try{
   const G = {ready:true, staff:null, perms:{}, staffOff:false};
 
   /* ---------- الصلاحيات: المطوّر يملك كل شيء، والمشرف ما أُعطي فقط، وزر «أوقف الجميع» يوقف المشرفين ---------- */
-  const PERMS = [["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"]];
+  const PERMS = [["chal","التحدّي"],["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"]];
   const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"], "مراجع الصور":["pics"]};
   async function loadMe(){
     G.staff = null; G.perms = {}; G.staffOff = false;
@@ -48,6 +48,7 @@ try{
     if (on){ b.set(lr, {u, v:vid, at:now()}); b.update(vr, {likes:FS.increment(1)}); }
     else { b.delete(lr); b.update(vr, {likes:FS.increment(-1)}); }
     await b.commit();
+    if (on){ try{ const v = (await FS.getDoc(vr)).data(); if (v && v.uid && v.uid!==u) F.notify(v.uid, "like", {vid, num:v.num||0}); }catch(e){} }
   };
   F.myLikes = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("likes"), FS.where("u","==",u))); return s.docs.map(d=>d.data().v); };
   F.videoById = async id=>{ const s = await FS.getDoc(D("videos", id)); return s.exists() ? Object.assign({id:s.id}, s.data()) : null; };
@@ -88,6 +89,41 @@ try{
 
   /* ---------- المشاهدات والمشاركات: عدد يزيد واحداً ---------- */
   F.bump = async (vid, key)=>{ if (key!=="views" && key!=="shares") return; try{ await FS.updateDoc(D("videos", vid), {[key]: FS.increment(1)}); }catch(e){} };
+  /* ---------- مقاطع بحسب القارئ أو الخلفية أو التحدّي ---------- */
+  const vids = snap=> snap.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden && (v.url || v.tg));
+  F.videosWhere = async (field, val)=>{ if (!["reciter","bg","ch","uid"].includes(field) || !val) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where(field,"==",val), FS.limit(120))); return vids(s).sort((a,b)=>b.num-a.num); };
+  F.countWhere = async (field, val)=>{ try{ const r = await FS.getCountFromServer(FS.query(C("videos"), FS.where(field,"==",val))); return r.data().count; }catch(e){ return (await F.videosWhere(field, val)).length; } };
+
+  /* ---------- المتابعة: قرّاء ومصمّمون ---------- */
+  const fkey = t=> String(t||"").replace(/\//g, "-").slice(0, 110);
+  F.follow = async (k, t, name, on)=>{
+    const u = uid(); if (!u) throw new Error("login"); t = fkey(t); const ref = D("follows", u+"_"+k+"_"+t);
+    if (on){ await FS.setDoc(ref, {u, k, t, name:String(name||"").slice(0, 80), at:now()}); if (k==="u") F.notify(t, "follow", {}); }
+    else await FS.deleteDoc(ref);
+    MYF = null;
+  };
+  let MYF = null;
+  F.myFollows = async (force)=>{ const u = uid(); if (!u) return []; if (MYF && !force) return MYF; const s = await FS.getDocs(FS.query(C("follows"), FS.where("u","==",u))); MYF = s.docs.map(d=>d.data()); return MYF; };
+  F.isFollowing = async (k, t)=> (await F.myFollows()).some(f=>f.k===k && f.t===fkey(t));
+  F.followers = async (k, t)=>{ try{ const r = await FS.getCountFromServer(FS.query(C("follows"), FS.where("k","==",k), FS.where("t","==",fkey(t)))); return r.data().count; }catch(e){ return 0; } };
+  /* مقاطع من تتابعهم (مصمّمين وقرّاء)، الأحدث أولاً */
+  F.followingFeed = async ()=>{
+    const fs = await F.myFollows(true), us = fs.filter(f=>f.k==="u").map(f=>f.t), rs = fs.filter(f=>f.k==="r").map(f=>f.name || f.t), out = new Map();
+    const run = async (field, list)=>{ for (let i=0; i<list.length; i+=10){ const s = await FS.getDocs(FS.query(C("videos"), FS.where(field,"in",list.slice(i, i+10)), FS.limit(60))); for (const v of vids(s)) out.set(v.id, v); } };
+    await Promise.all([run("uid", us), run("reciter", rs)]);
+    return [...out.values()].sort((a,b)=>b.num-a.num).slice(0, 80);
+  };
+
+  /* ---------- الإشعارات: إعجاب بمقطعك أو متابعة لك ---------- */
+  F.notify = async (to, kind, extra)=>{ const u = uid(); if (!u || !to || to===u) return; try{ await FS.addDoc(C("notifs"), Object.assign({to, from:u, fromName:auth.currentUser.displayName||"مستخدم", kind, read:false, at:now()}, extra||{})); }catch(e){} };
+  F.myNotifs = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("notifs"), FS.where("to","==",u), FS.limit(200))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>b.at-a.at); };
+  F.notifsRead = async list=>{ const b = FS.writeBatch(db); let n = 0; for (const x of list) if (!x.read){ b.update(D("notifs", x.id), {read:true}); n++; } if (n) await b.commit(); };
+
+  /* ---------- التحدّي: آية أو سورة يختارها المطوّر، ومدة يحدّدها ---------- */
+  F.challenges = async ()=>{ const s = await FS.getDocs(FS.query(C("chal"), FS.limit(50))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>b.start-a.start); };
+  F.activeChallenge = async ()=>{ const t = now(); return (await F.challenges()).find(c=>c.start <= t && c.end > t && !c.off) || null; };
+  F.chalSave = async (id, o)=>{ if (id) await FS.setDoc(D("chal", id), o, {merge:true}); else await FS.addDoc(C("chal"), Object.assign({at:now(), by:uid()}, o)); log("تحدّي", o.title||id); };
+
   /* ---------- راسل المطوّر: محادثة لكل مستخدم، والردّ من المطوّر أو المشرف ---------- */
   F.myThread = async ()=>{ const u = uid(); if (!u) return null; const s = await FS.getDoc(D("msgs", u)); return s.exists() ? s.data() : null; };
   F.thread = async (tu)=>{ const s = await FS.getDocs(FS.query(C("msgs", tu, "m"), FS.orderBy("at","asc"), FS.limit(300))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
