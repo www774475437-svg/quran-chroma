@@ -16,8 +16,8 @@ try{
   const G = {ready:true, staff:null, perms:{}, staffOff:false};
 
   /* ---------- الصلاحيات: المطوّر يملك كل شيء، والمشرف ما أُعطي فقط، وزر «أوقف الجميع» يوقف المشرفين ---------- */
-  const PERMS = [["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"]];
-  const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"]};
+  const PERMS = [["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"]];
+  const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"], "مراجع الصور":["pics"]};
   async function loadMe(){
     G.staff = null; G.perms = {}; G.staffOff = false;
     const u = uid(); if (!u) return;
@@ -53,8 +53,41 @@ try{
   F.videoById = async id=>{ const s = await FS.getDoc(D("videos", id)); return s.exists() ? Object.assign({id:s.id}, s.data()) : null; };
   F.userVideos = async u=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",u))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden).sort((a,b)=>b.num-a.num); };
   F.userDoc = async u=>{ try{ const s = await FS.getDoc(D("users", u)); return s.exists() ? s.data() : null; }catch(e){ return null; } };
-  F.saveMe = async o=>{ const u = uid(); if (!u) return; const ok = {}; for (const k of ["name","photo","fav","bio","num"]) if (k in o) ok[k] = o[k]; await FS.setDoc(D("users", u), ok, {merge:true}); if (o.name){ try{ await AU.updateProfile(auth.currentUser, {displayName:o.name}); }catch(e){} } };
+  F.saveMe = async o=>{ const u = uid(); if (!u) return; const ok = {}; for (const k of ["name","fav","bio","num"].concat(F.isStaff() ? ["photo","cover"] : [])) if (k in o) ok[k] = o[k]; await FS.setDoc(D("users", u), ok, {merge:true}); if (o.name){ try{ await AU.updateProfile(auth.currentUser, {displayName:o.name}); }catch(e){} } };
 
+
+  /* ---------- الصور والخلفيات: تُراجَع قبل أن تظهر، ولكل شخص تغييران في اليوم ---------- */
+  const today = ()=> Math.floor((now() - 18000000)/86400000);
+  F.PIC_PER_DAY = 2;
+  F.myPic = async ()=>{ const u = uid(); if (!u) return null; try{ const s = await FS.getDoc(D("pics", u)); return s.exists() ? s.data() : null; }catch(e){ return null; } };
+  F.picLeft = async ()=>{ if (F.isStaff()) return 99; const p = await F.myPic(); if (p && p.blocked) return -1; return p && p.d===today() ? Math.max(0, F.PIC_PER_DAY - (p.n||0)) : F.PIC_PER_DAY; };
+  // kind: "photo" أو "cover"، و img صورة مصغّرة بصيغة data:image/jpeg
+  F.picSubmit = async (kind, img)=>{
+    const u = uid(); if (!u) throw new Error("login");
+    if (kind!=="photo" && kind!=="cover") throw new Error("kind");
+    if (F.isStaff()){ await FS.setDoc(D("users", u), {[kind]: img}, {merge:true}); return "live"; }
+    const p = await F.myPic(); if (p && p.blocked) throw new Error("blocked");
+    const n = p && p.d===today() ? (p.n||0) : 0; if (n >= F.PIC_PER_DAY) throw new Error("limit");
+    await FS.setDoc(D("pics", u), {[kind]: img, state:"wait", kind, at:now(), d:today(), n:n+1, name:auth.currentUser.displayName||"مستخدم", rej:(p && p.rej)||0}, {merge:false});
+    return "wait";
+  };
+  F.picsQueue = async ()=>{ const s = await FS.getDocs(FS.query(C("pics"), FS.where("state","==","wait"))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>a.at-b.at); };
+  F.picDecide = async (p, ok, why)=>{
+    if (ok){
+      const b = FS.writeBatch(db);
+      b.set(D("users", p.id), {[p.kind]: p[p.kind]}, {merge:true});
+      b.set(D("pics", p.id), {state:"ok", rej:0, by:uid(), done:now(), [p.kind]: FS.deleteField()}, {merge:true});
+      await b.commit();
+    } else {
+      const rej = (p.rej||0) + 1;
+      await FS.setDoc(D("pics", p.id), {state:"no", why:String(why||"").slice(0,120), rej, blocked: rej >= 3, by:uid(), done:now(), [p.kind]: FS.deleteField()}, {merge:true});
+    }
+    log(ok ? "قبل صورة" : "رفض صورة", p.name||p.id);
+  };
+  F.picUnblock = async id=>{ await FS.setDoc(D("pics", id), {blocked:false, rej:0, state:"ok"}, {merge:true}); log("أعاد الصور لـ", id); };
+
+  /* ---------- المشاهدات والمشاركات: عدد يزيد واحداً ---------- */
+  F.bump = async (vid, key)=>{ if (key!=="views" && key!=="shares") return; try{ await FS.updateDoc(D("videos", vid), {[key]: FS.increment(1)}); }catch(e){} };
   /* ---------- راسل المطوّر: محادثة لكل مستخدم، والردّ من المطوّر أو المشرف ---------- */
   F.myThread = async ()=>{ const u = uid(); if (!u) return null; const s = await FS.getDoc(D("msgs", u)); return s.exists() ? s.data() : null; };
   F.thread = async (tu)=>{ const s = await FS.getDocs(FS.query(C("msgs", tu, "m"), FS.orderBy("at","asc"), FS.limit(300))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };

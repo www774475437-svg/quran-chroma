@@ -343,3 +343,124 @@ body.ed[data-tab="p-ayat"] nav.tabs,body.ed[data-tab="p-publish"] nav.tabs{trans
 .cxActs > *{flex:none}
 .edStrip button i svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.2))}
 .edStrip button.on i svg{color:var(--accent)}
+
+/* ===== أيقونات خطّية موحّدة ===== */
+svg.ln{overflow:visible}
+nav.tabs button svg.ln{width:25px;height:25px;stroke-width:1.8}
+nav.tabs button.on svg.ln *{fill:currentColor;fill-opacity:.16}
+.edStrip button svg.ln{width:24px;height:24px}
+.edStrip button.on svg.ln *:not(text){fill:currentColor;fill-opacity:.14}
+.ico2 svg.ln{width:19px;height:19px;stroke-width:1.9}
+.rBtn svg.ln{stroke-width:2;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.rSave.on svg.ln *{fill:currentColor}
+
+/* ===== فقاعة التنقل: دائرة تنزلق مثل «تبيان» ===== */
+@media (max-width:979px){
+  nav.tabs .lens{transition:left .42s cubic-bezier(.3,1.3,.45,1),width .3s ease,opacity .2s !important}
+  html.light nav.tabs .lens{background:rgba(0,0,0,.055) !important;border:none !important;box-shadow:none !important}
+  nav.tabs .lens{background:rgba(255,255,255,.12) !important;border:none !important}
+  nav.tabs button:active svg{transform:scale(.86)}
+  nav.tabs button svg{transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+}
+
+/* ===== المحرر: عند فتح أداة تصغر المعاينة وتختفي القوائم فترتفع اللوحة ===== */
+@media (max-width:979px){
+  body.ed #preview{transition:max-height .38s cubic-bezier(.2,.8,.2,1)}
+  body.ed[data-tab="p-ayat"] #preview{max-height:30vh}
+  body.edOpen.ed[data-tab="p-ayat"] #preview,body.edOpen.ed[data-tab="p-publish"] #preview{max-height:22vh}
+  body.edOpen.ed header{display:none}
+  body.edOpen.ed main{padding-top:calc(env(safe-area-inset-top) + 4px) !important}
+  body.edOpen.ed nav.tabs{transform:translateY(170%) !important;opacity:0;pointer-events:none}
+  nav.tabs{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+  .edStrip{transition:bottom .38s cubic-bezier(.2,.8,.2,1)}
+  .edSheet{transition:bottom .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),max-height .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  .edSheet .edBody{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding:12px}
+  /* ترتيب ما داخل الأدوات: بلا بطاقات داخل البطاقة، وعناوين صغيرة، وفواصل رفيعة */
+  .edSheet .edBody > .card{background:none !important;border:none !important;box-shadow:none !important;padding:2px 2px 12px !important;margin:0 !important;border-radius:0 !important}
+  .edSheet .edBody > .card > h3{font-size:12.5px !important;font-weight:800;color:var(--muted);margin:10px 6px 8px !important;opacity:.9}
+  .edSheet .edBody > .card + .card{border-top:1px solid var(--line) !important;padding-top:6px !important}
+  .edSheet .edBody label{font-size:12.5px}
+  .edSheet .edBody button:active,.edSheet .edBody .chip:active,.edSheet .edBody .preset:active{transform:scale(.96)}
+  .edSheet .edBody input[type=range]{height:30px}
+}
+
+/* ===== النوافذ المنبثقة: زجاج بلّوري، وقائمة مجمّعة مثل الآيفون بألوان هادئة ===== */
+.q2Sheet{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);border:1px solid color-mix(in srgb,#fff 18%,transparent);border-bottom:none}
+.q2Scrim.show{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.actList{margin:4px 12px;padding:0;border-radius:18px;background:color-mix(in srgb,var(--text) 5%,transparent);overflow:hidden}
+.actRow{border-radius:0;padding:12px 14px;font-size:15.5px;font-weight:700}
+.actRow + .actRow{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent)}
+.actSheet .ico2{width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--text) 8%,transparent) !important;color:var(--text);box-shadow:none}
+.actSheet .ico2 svg{width:17px;height:17px}
+.actRow.red{color:#d0594e}
+.actRow.red .ico2{background:rgba(208,89,78,.12) !important;color:#d0594e}
+.actX{border-radius:18px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.ico2{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+
+/* ===== الصفحة الشخصية مثل «تبيان القرآن» ===== */
+.pf3NoMail{display:none !important}
+#p-profile .pfTop{position:sticky;top:0;z-index:6;padding:calc(env(safe-area-inset-top) + 6px) 2px 8px !important;margin:0 0 2px;background:linear-gradient(var(--bg) 78%,transparent)}
+.pf3Head{position:relative;width:100%;height:150px}
+.pf3Cover{position:absolute;top:0;left:0;right:0;height:96px;border-radius:24px;background-color:transparent;background-image:none;background-size:cover;background-position:center;overflow:hidden;cursor:pointer}
+.pf3Cover:not(.hasImg){background:linear-gradient(225deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--accent) 6%,transparent))}
+.pf3Cover.hasImg .pf3Mark{display:none}
+.pf3Mark{position:absolute;left:7%;top:50%;transform:translateY(-58%);font-family:"Aref Ruqaa",serif;font-weight:700;font-size:50px;line-height:1;color:color-mix(in srgb,var(--accent) 22%,transparent);pointer-events:none}
+.pf3AvW{position:absolute;top:46px;left:50%;transform:translateX(-50%)}
+#p-profile .pf3AvW .pfAv{width:92px !important;height:92px !important;margin:0 !important;border:2.5px solid var(--accent) !important;box-shadow:0 0 0 4px var(--bg) !important;font-size:38px;overflow:hidden;cursor:pointer}
+#p-profile .pf3AvW .pfAv img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.pf3Cam{position:absolute;bottom:0;inset-inline-end:-4px;width:32px;height:32px;border-radius:50%;padding:0;background:var(--accent);color:#fff;border:2.5px solid var(--bg);display:grid;place-items:center;cursor:pointer}
+.pf3Cam svg{width:16px;height:16px;stroke-width:2}
+#p-profile .pfName{font-family:"Aref Ruqaa",serif !important;font-size:28px !important;font-weight:700 !important;line-height:1.4 !important;margin-top:2px}
+.pf3Pend{font-size:12px;font-weight:800;color:var(--accent);margin-top:-2px}
+.pf3Sub{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px}
+.pf3Sub .pfId{font-size:12.5px !important;padding:0}
+.pf3Sub .pfSince::before{content:"·";margin-inline-end:8px}
+.pf3Soft{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:11px 20px;background:var(--panel);color:var(--text);font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.pf3Soft svg{width:19px;height:19px}
+.pfActs{justify-content:center}
+.pfEditBtn:active,.pf3Soft:active,.pf3Cam:active{transform:scale(.95)}
+#p-profile .pfStats{background:none !important;border:1px solid var(--line) !important;border-radius:18px !important;padding:12px 4px !important}
+#p-profile .pfStats b{font-size:20px}
+.pf3Tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;border-bottom:1px solid var(--line)}
+.pf3Tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;padding:9px 0 9px;cursor:pointer}
+.pf3Tabs button svg{width:22px;height:22px}
+.pf3Tabs button.on{color:var(--text);font-weight:900}
+.pf3Tabs button.on svg *{fill:currentColor;fill-opacity:.14}
+.pf3Ind{position:absolute;bottom:-1px;right:0;width:25%;height:3px;display:flex;justify-content:center;transition:transform .38s cubic-bezier(.3,1.25,.45,1)}
+.pf3Ind::after{content:"";width:40px;height:3px;border-radius:2px;background:var(--accent)}
+.pf3Box{min-height:260px}
+.pf3Box.inL{animation:pf3L .32s cubic-bezier(.2,.8,.2,1)}
+.pf3Box.inR{animation:pf3R .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes pf3L{from{opacity:.2;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes pf3R{from{opacity:.2;transform:translateX(26px)}to{opacity:1;transform:none}}
+.pf3Empty{text-align:center;color:var(--muted);padding:36px 16px;font-size:14px;line-height:1.8;display:flex;flex-direction:column;align-items:center}
+.gTile .gS{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:16px 4px 6px;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.gTile .gS span{display:inline-flex;align-items:center;gap:2px}
+.gTile .gS svg{width:12px;height:12px;stroke-width:2.2}
+.dTile img{width:100%;height:100%;object-fit:cover;display:block}
+.pf3Hint{text-align:center;margin:10px 8px}
+.q2Page.feedN .q2PBody{overflow:hidden}
+.feedN{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+.feedN > .reel2{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always}
+
+/* شروط الصورة */
+.picRules{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 18px 30px}
+.picRules .prIc{width:64px;height:64px;border-radius:22px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);margin:8px 0}
+.picRules .prIc svg{width:32px;height:32px}
+.picRules h3{margin:6px 0 4px;font-size:18px}
+.picRules ol{text-align:start;line-height:1.9;color:var(--muted);font-size:14.5px;padding-inline-start:20px;margin:6px 0 14px}
+.prOk{display:flex;align-items:center;gap:10px;font-weight:800;margin:4px 0 14px;cursor:pointer}
+.prOk input{width:22px;height:22px;accent-color:var(--accent)}
+.picRules .btn{width:100%}
+/* مراجعة الصور */
+.picQ{display:flex;flex-direction:column;gap:12px}
+.picCard{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel)}
+.picCard .picImg img{display:block;width:100%;max-height:260px;object-fit:cover}
+.picCard.photo .picImg{display:flex;justify-content:center;padding:14px}
+.picCard.photo .picImg img{width:160px;height:160px;border-radius:50%}
+.picTx{display:flex;flex-direction:column;padding:10px 14px 0}
+.picTx small{color:var(--muted)}
+.picBtns{display:flex;gap:8px;padding:10px 14px 14px}
+.picBtns button{flex:1;border:none;border-radius:12px;padding:10px;font:inherit;font-weight:800;cursor:pointer;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
+.picBtns .ok{background:#5a9e76;color:#fff}
+.picBtns .no{background:rgba(208,89,78,.14);color:#d0594e}

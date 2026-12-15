@@ -19,9 +19,13 @@ service cloud.firestore {
     match /users/{u} {
       allow read: if true;
       // صاحب الحساب يكتب بياناته إلا الشارة؛ والشارة يضعها من له صلاحية «التوثيق والأوسمة»
-      allow create: if signed() && request.auth.uid == u && !('badge' in request.resource.data);
-      allow update: if (signed() && request.auth.uid == u && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['badge']))
-                    || (can('badges') && onlyKeys(['badge']));
+      // الصورة والخلفية لا يضعهما صاحبهما مباشرة: تمرّان بالمراجعة (pics)، إلا المشرف
+      allow create: if (signed() && request.auth.uid == u && !request.resource.data.keys().hasAny(['badge']) && (staff() || !request.resource.data.keys().hasAny(['photo','cover'])))
+                    || (can('pics') && request.resource.data.keys().hasOnly(['photo','cover']));
+      allow update: if (signed() && request.auth.uid == u && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['badge'])
+                        && (staff() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['photo','cover'])))
+                    || (can('badges') && onlyKeys(['badge']))
+                    || (can('pics') && onlyKeys(['photo','cover']));
       allow delete: if signed() && request.auth.uid == u;
     }
     // مقطعان في اليوم لكل شخص: كل مقطع جديد يُكتب مع زيادة عدّاد اليوم في الدفعة نفسها
@@ -39,6 +43,9 @@ service cloud.firestore {
       allow update: if admin()
         || (can('hide') && onlyKeys(['hidden']))
         || (signed() && resource.data.uid == request.auth.uid && request.resource.data.hidden == resource.data.hidden && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes']))
+        // المشاهدات والمشاركات: تزيد واحداً فقط
+        || (onlyKeys(['views']) && request.resource.data.views == resource.data.get('views', 0) + 1)
+        || (onlyKeys(['shares']) && request.resource.data.shares == resource.data.get('shares', 0) + 1)
         // عدد الإعجابات: يزيد واحداً مع إنشاء إعجاب صاحبه، وينقص واحداً مع حذفه
         || (signed() && onlyKeys(['likes'])
             && ((request.resource.data.likes == resource.data.get('likes', 0) + 1 && existsAfter(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)) && !exists(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)))
@@ -66,6 +73,24 @@ service cloud.firestore {
                       || (can('msgs') && request.resource.data.by == request.auth.uid);
         allow delete: if can('msgs');
       }
+    }
+    // صور المستخدمين وخلفياتهم بانتظار المراجعة: تغييران في اليوم، ومن رُفضت صوره ثلاث مرات أُوقف عن الصور
+    function picOld() { return resource == null ? {} : resource.data; }
+    match /pics/{u} {
+      allow read: if (signed() && request.auth.uid == u) || can('pics');
+      allow create, update: if can('pics')
+        || (signed() && request.auth.uid == u
+            && picOld().get('blocked', false) != true
+            && request.resource.data.state == 'wait'
+            && request.resource.data.kind in ['photo', 'cover']
+            && request.resource.data[request.resource.data.kind] is string
+            && request.resource.data[request.resource.data.kind].size() < 400000
+            && request.resource.data.d == today()
+            && request.resource.data.n == (picOld().get('d', -1) == today() ? picOld().get('n', 0) + 1 : 1)
+            && request.resource.data.n <= 2
+            && request.resource.data.get('rej', 0) == picOld().get('rej', 0)
+            && request.resource.data.get('blocked', false) == false);
+      allow delete: if admin();
     }
     match /staff/{u} {
       allow read: if (signed() && request.auth.uid == u) || admin();

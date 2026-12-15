@@ -118,8 +118,10 @@ qcTry("sheets", ()=>{
     new MutationObserver(()=>{
       const open = sh.classList.contains("open");
       document.body.classList.toggle("edOpen", !!document.querySelector(".edSheet.open"));
-      if (open){ if (window.scrollY > 0) window.scrollTo({top:0, behavior:"instant"}); requestAnimationFrame(()=>fit(sh)); }
-      else { sh.style.height = ""; }
+      // عند فتح أداة: تصغر المعاينة ويختفي الشريط السفلي، فترتفع اللوحة وتتسع ليكون كل شيء في متناول اليد
+      const re = ()=>{ try{ ED.place(); EDP.place(); }catch(e){} if (sh.classList.contains("open")) fit(sh); };
+      if (open){ if (window.scrollY > 0) window.scrollTo({top:0, behavior:"instant"}); requestAnimationFrame(re); setTimeout(re, 200); setTimeout(re, 420); }
+      else { sh.style.height = ""; requestAnimationFrame(re); setTimeout(re, 420); }
     }).observe(sh, {attributes:true, attributeFilter:["class"]});
     window.addEventListener("resize", ()=>{ if (sh.classList.contains("open")) fit(sh); });
   }
@@ -450,11 +452,65 @@ const IC2 = {
   timer:'<path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>',
   flag:'<path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"/>',
   chat:'<path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>',
+  link:'<path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>',
+  eyeoff:'<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>',
+  trash:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
+  camera:'<path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>',
+  image:'<path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',
+  eye:'<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>',
+  share:'<path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5c0-1.66-1.34-3-3-3s-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81A2.99 2.99 0 0 0 3 12c0 1.66 1.34 3 3 3 .79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/>',
+  draft:'<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',
+  grid:'<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>',
+  bookmark:'<path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>',
   hands:'<path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3z"/>'
 };
-const svg2 = (k, cls)=>'<svg class="'+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(IC2[k]||"")+'</svg>';
+/* أيقونات التطبيق كلها: رسم خطّي واحد مرسوم باليد (سماكة واحدة وأطراف مستديرة)، بدل أيقونات المكتبات الجاهزة */
+const ICL = {
+  quran:'<path d="M12 6.4C10.3 4.9 7.6 4.4 4.3 4.7v9.6c3.3-.3 6 .2 7.7 1.7 1.7-1.5 4.4-2 7.7-1.7V4.7c-3.3-.3-6 .2-7.7 1.7zM12 6.4V16"/><path d="M6.5 17.6 17.5 21M17.5 17.6 6.5 21"/>',
+  publish:'<rect x="3.5" y="4.5" width="17" height="15" rx="3.6"/><circle cx="9" cy="9.6" r="1.6"/><path d="m4.2 17.2 4.4-4.2a1.5 1.5 0 0 1 2.1 0l4.9 4.8M13.6 15l1.7-1.6a1.5 1.5 0 0 1 2.1 0l2.8 2.7"/>',
+  reels:'<rect x="5" y="2.8" width="14" height="18.4" rx="3.8"/><path d="M10.3 9.4v5.2c0 .5.5.8.9.5l4-2.6a.6.6 0 0 0 0-1l-4-2.6c-.4-.3-.9 0-.9.5z"/>',
+  settings:'<path d="M18.75 10.13 L21.10 10.61 L21.10 13.39 L18.75 13.87 L18.09 15.45 L19.41 17.45 L17.45 19.41 L15.45 18.09 L13.87 18.75 L13.39 21.10 L10.61 21.10 L10.13 18.75 L8.55 18.09 L6.55 19.41 L4.59 17.45 L5.91 15.45 L5.25 13.87 L2.90 13.39 L2.90 10.61 L5.25 10.13 L5.91 8.55 L4.59 6.55 L6.55 4.59 L8.55 5.91 L10.13 5.25 L10.61 2.90 L13.39 2.90 L13.87 5.25 L15.45 5.91 L17.45 4.59 L19.41 6.55 L18.09 8.55Z"/><circle cx="12" cy="12" r="3"/>',
+  ayat:'<path d="M12 6.2C10.2 4.7 7.4 4.2 3.8 4.6v13c3.6-.4 6.4.1 8.2 1.6 1.8-1.5 4.6-2 8.2-1.6v-13c-3.6-.4-6.4.1-8.2 1.6zM12 6.2v13"/><path d="M6.6 8.6h2.6M6.6 11.6h2.6M14.8 8.6h2.6M14.8 11.6h2.6"/>',
+  rec:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+  tpl:'<rect x="3.5" y="3.5" width="7" height="9" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2.2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2.2"/>',
+  cut:'<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.1 7.9 20 17M8.1 16.1 20 7"/>',
+  txt:'<path d="M4 6h16M4 10.5h16M8 15h12M11.5 19.5H20"/>',
+  font:'<text x="12" y="18.2" text-anchor="middle" font-size="17" font-family="Amiri,\'Amiri Quran\',serif" font-weight="700" fill="currentColor" stroke="none">ع</text>',
+  col:'<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1 0 1.6-.8 1.3-1.7-.4-1.2.4-2.3 1.6-2.3H17a3.5 3.5 0 0 0 3.5-3.5c0-5.3-3.8-9.5-8.5-9.5z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.6" cy="7.5" r="1.1"/><circle cx="15.1" cy="7.7" r="1.1"/>',
+  size:'<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><rect x="8" y="9" width="8" height="6" rx="1.6"/>',
+  src:'<rect x="3" y="5" width="18" height="14" rx="3.6"/><path d="M10.3 9.6v4.8c0 .4.5.7.9.4l3.5-2.4a.5.5 0 0 0 0-.8l-3.5-2.4c-.4-.3-.9 0-.9.4z"/>',
+  make:'<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
+  person:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c.8-3.6 3.9-5.8 7.5-5.8s6.7 2.2 7.5 5.8"/>',
+  heart:'<path d="M12 19.8s-7.5-4.5-7.5-10.1A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10.1-7.5 10.1z"/>',
+  mail:'<rect x="3" y="5.5" width="18" height="13" rx="3.2"/><path d="m4.2 7.6 7.8 5.4 7.8-5.4"/>',
+  apps:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+  tune:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  download:'<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
+  star:'<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',
+  shield:'<path d="M12 3.5 5 6.3v5.2c0 4.3 3 7.7 7 9 4-1.3 7-4.7 7-9V6.3z"/><path d="m9 12 2.2 2.2L15.3 10"/>',
+  code:'<path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5"/>',
+  moon:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+  timer:'<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M9.5 2.8h5"/>',
+  flag:'<path d="M5.5 21V4.5M5.5 4.8h11l-2.2 4 2.2 4h-11"/>',
+  chat:'<path d="M20 11.5c0 4-3.6 7-8 7-1.2 0-2.3-.2-3.3-.6L4 19l1.2-3.6A6.6 6.6 0 0 1 4 11.5c0-4 3.6-7 8-7s8 3 8 7z"/>',
+  hands:'<path d="M7.5 12V6.8a1.4 1.4 0 0 1 2.8 0V11M10.3 10.5V5.2a1.4 1.4 0 0 1 2.8 0v5.3M13.1 10.5V6.5a1.4 1.4 0 0 1 2.8 0v6.8c0 3.9-2.5 6.9-6 6.9-2.4 0-3.9-1.3-5.1-3.3L3.6 14.6a1.4 1.4 0 0 1 2.3-1.6l1.6 1.9"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  eyeoff:'<path d="M9.9 5.4A9.5 9.5 0 0 1 12 5.2c5.5 0 8.8 6.8 8.8 6.8a15 15 0 0 1-2.6 3.5M6.4 6.5C4.3 8 3.2 12 3.2 12s3.3 6.8 8.8 6.8c1.6 0 3-.4 4.2-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 11.6a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9L17.5 7M10 11v5.5M14 11v5.5"/>',
+  camera:'<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8L9.8 4h4.4l1.5 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/>',
+  eye:'<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="3"/>',
+  share:'<path d="M12 15V3.8M8 7.5l4-3.7 4 3.7M6 11.5v6.7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6.7"/>',
+  draft:'<path d="M14.5 5.5l4 4M4 20l1-4.2L15.8 5a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.2 19z"/>',
+  bookmark:'<path d="M6.5 4.5h11v15.5L12 16.5 6.5 20z"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.5 4.5"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>'
+};
+ICL.image = ICL.publish; ICL.grid = ICL.apps; ICL.palette = ICL.col; ICL.bg = ICL.publish;
+const svgL = (k, cls)=>'<svg class="ln '+(cls||"")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICL[k]||"")+'</svg>';
+const svg2 = (k, cls)=> ICL[k] ? svgL(k, cls) : '<svg class="'+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(IC2[k]||"")+'</svg>';
 /* أيقونة صغيرة بتدرّج لوني هادئ (مثل إعدادات الآيفون و«تبيان القرآن») */
-const GRAD2 = {gold:["#e7c46b","#b0812f"], green:["#5fd39a","#2e8b57"], blue:["#6fb1ff","#2d6fd6"], red:["#ff8a7a","#d1453b"], purple:["#b79cff","#6e4fd3"], teal:["#5fd6d0","#21918b"], gray:["#b9b9be","#7a7a80"], brown:["#d9a77a","#8c4a2f"], orange:["#ffb15c","#e0711f"], navy:["#7d92c9","#2a3d72"]};
+const GRAD2 = {gold:["#d8bd82","#b08d4f"], green:["#8fcaa4","#5a9e76"], blue:["#94b6e6","#5f86c4"], red:["#ec9a90","#cf6a5f"], purple:["#b8a8de","#8975bd"], teal:["#8fcfcb","#559f9a"], gray:["#c4c4c9","#929298"], brown:["#d3ac8c","#9d6c50"], orange:["#efbd86","#d48d4e"], navy:["#a3b1d6","#6676a6"]};
 const tile2 = (k, c)=>{ const g = GRAD2[c] || GRAD2.gold; return '<span class="ico2" style="background:linear-gradient(145deg,'+g[0]+','+g[1]+')">'+svg2(k)+'</span>'; };
 
 /* ================== [٥] شريط التنقل السفلي بأيقونات «تبيان القرآن»، وأيقونات أدوات المحرر بتدرّج هادئ ================== */
@@ -581,12 +637,15 @@ const REEL2 = (function(){
   const liked = new Set(LS2.get("qc2_liked", []));
   const saveLiked = ()=> LS2.set("qc2_liked", [...liked].slice(-800));
   const HEART = '<svg viewBox="0 0 24 24" fill="currentColor">'+IC2.heart+'</svg>';
-  const SHARE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>';
-  const SAVE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>';
+  const SHARE = svgL("share");
+  const SAVE = svgL("bookmark");
   const MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
   const saved = new Set(LS2.get("qc2_saved", []));
   const fmtN = n => n >= 1000 ? toAr((n/1000).toFixed(n >= 10000 ? 0 : 1)) + "ألف" : toAr(n||0);
   function ini(n){ return (String(n||"ح").trim()[0] || "ح"); }
+  // اسم الناشر إن لم يُحفظ مع المقطع: يُؤخذ من حسابه مرة واحدة
+  const AUTH = new Map();
+  function authorOf(u){ if (!AUTH.has(u)){ const F = FB2(); AUTH.set(u, (F && F.userDoc ? F.userDoc(u) : Promise.resolve(null)).then(d=>d && d.name ? d.name : "").catch(()=>"")); } return AUTH.get(u); }
   /* بطاقة مقطع جديدة: الفيديو يملأ الشاشة، والأزرار عمود على الجانب، والناشر والوصف أسفل */
   function build(v){
     const F = FB2(), url = F ? F.videoUrl(v) : "", vid = v.id;
@@ -600,7 +659,8 @@ const REEL2 = (function(){
       + '<button type="button" class="rBtn rMore" aria-label="المزيد">'+MORE+'</button></div>'
       + '<div class="rInfo"><button type="button" class="rWho"><b></b><span class="rNum"></span></button><div class="rCap"></div><div class="rRec"></div></div><div class="rBar"><i></i></div>';
     const vEl = a.querySelector("video"); vEl.dataset.src = url;
-    a.querySelector(".rWho b").textContent = v.author || "—";
+    a.querySelector(".rWho b").textContent = v.author || "…";
+    if (!v.author && v.uid) authorOf(v.uid).then(n=>{ if (!n) return; v.author = n; a.querySelector(".rWho b").textContent = n; const sp = a.querySelector(".rAv span"); if (sp) sp.textContent = ini(n); });
     a.querySelector(".rNum").textContent = "#"+toAr(v.num||0);
     a.querySelector(".rCap").textContent = where;
     a.querySelector(".rRec").textContent = v.reciter ? "🎙 "+String(v.reciter).split(" — ")[0] : "";
@@ -641,22 +701,22 @@ const REEL2 = (function(){
   // رابط المشاركة دائماً على موقع التطبيق نفسه (يفتح المقطع داخل التطبيق)، لا رابط الملف ولا أي موقع آخر
   function appLink(v){ return "https://chromaquran.com/" + (v && v.id ? "?v="+encodeURIComponent(v.id) : ""); }
   async function share(v, url, where){
-    const link = appLink(v);
-    try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ الرابط ✓"); } }catch(e){}
+    const link = appLink(v), F = FB2();
+    try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ الرابط ✓"); } F && F.bump && F.bump(v.id, "shares"); }catch(e){}
   }
   /* القائمة: إبلاغ ونسخ رابط وتنزيل وصفحة الناشر — وللمشرف: إخفاء وحظر */
   function menu(v, a, url, where){
     const F = FB2(), canHide = F && F.can && F.can("hide"), canBan = F && F.can && F.can("ban"), mine = F && F.user && F.user.uid===v.uid;
     const items = [
       ["flag", "إبلاغ عن هذا المقطع", ()=>reportFlow(v), "red"],
-      ["person", "صفحة الناشر: "+(v.author||"—"), ()=>PUB.open(v.uid, v.author)],
+      ["person", "صفحة الناشر: "+(v.author||"…"), ()=>PUB.open(v.uid, v.author)],
       ["download", "تنزيل المقطع", ()=>{ if (url){ const x = document.createElement("a"); x.href = url; x.download = "quran-chroma-"+v.num+".mp4"; x.target = "_blank"; document.body.appendChild(x); x.click(); x.remove(); } }],
-      ["chat", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(appLink(v)); tipToast("تم نسخ الرابط ✓"); }catch(e){} }],
-      ["heart", "لا يهمّني — أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
+      ["link", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(appLink(v)); FB2() && FB2().bump && FB2().bump(v.id, "shares"); tipToast("تم نسخ الرابط ✓"); }catch(e){} }],
+      ["eyeoff", "لا يهمّني — أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
     ];
-    if (canHide) items.push(["shield", "إخفاؤه عن الجميع (إشراف)", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
+    if (canHide) items.push(["eyeoff", "إخفاؤه عن الجميع (إشراف)", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
     if (canBan && !mine) items.push(["flag", "حظر الناشر عن النشر (إشراف)", ()=>MOD.banFlow(v.uid, v.author), "red"]);
-    if (mine) items.push(["flag", "حذف مقطعي", async ()=>{ if (!confirm("حذف مقطعك من المقاطع؟")) return; try{ await F.deletePost(v); a.remove(); }catch(e){ tipToast("تعذّر الحذف"); } }, "red"]);
+    if (mine) items.push(["trash", "حذف مقطعي", async ()=>{ if (!confirm("حذف مقطعك من المقاطع؟")) return; try{ await F.deletePost(v); a.remove(); }catch(e){ tipToast("تعذّر الحذف"); } }, "red"]);
     ACT.open(items, where);
   }
   async function reportFlow(v){
@@ -664,17 +724,19 @@ const REEL2 = (function(){
     if (!why) return;
     try{ if (F.report2) await F.report2(v, why); else await F.report(v, why); tipToast("وصل البلاغ، جزاك الله خيراً ✓"); }catch(e){ tipToast("تعذّر إرسال البلاغ"); }
   }
+  const SEEN = new Set();
   /* تشغيل الظاهر فقط، وتجهيز التالي مسبقاً حتى لا تظهر شاشة سوداء */
   const io = new IntersectionObserver(es=>es.forEach(e=>{
     const a = e.target, v = a.querySelector("video");
     if (e.isIntersecting && e.intersectionRatio >= 0.6){
       if (!v.src && v.dataset.src) v.src = v.dataset.src; v.preload = "auto";
+      const id = a.dataset.vid; if (id && !SEEN.has(id)){ SEEN.add(id); setTimeout(()=>{ if (a.isConnected && !v.paused){ const F = FB2(); F && F.bump && F.bump(id, "views"); } }, 2500); }
       v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
       let n = a.nextElementSibling, k = 0; while (n && k < 2){ const nv = n.querySelector && n.querySelector("video"); if (nv && !nv.src && nv.dataset.src){ nv.preload = "auto"; nv.src = nv.dataset.src; try{ nv.load(); }catch(x){} } n = n.nextElementSibling; k++; }
     } else if (!v.paused) v.pause();
   }), {threshold:[0, 0.6]});
   function filterIds(list){ const h = new Set(LS2.get("qc2_nothx", [])); return list.filter(v=>!h.has(v.id)); }
-  return {build, menu, io, liked, saved, cacheKey:K_CACHE, filterIds, fmtN, ini};
+  return {build, menu, io, liked, saved, cacheKey:K_CACHE, filterIds, fmtN, ini, authorOf, share, appLink};
 })();
 qcTry("reels2", ()=>{
   const io0 = reelIO; // المراقب القديم لا يعمل بعد الآن
@@ -739,7 +801,8 @@ const PUB = (function(){
     const F = FB2();
     PAGE2.open(name || "الناشر", async r=>{
       r.body.innerHTML = '<div class="pub"><div class="pfAv2"><span>'+esc2(REEL2.ini(name))+'</span></div><h2 class="pubN"></h2><div class="pubSub hint"></div><div class="pfStats2"><div><b class="pv">…</b><span>مقاطع</span></div><div><b class="pl">…</b><span>إعجابات</span></div></div><div class="pubFav"></div><div class="pfGrid2"></div></div>';
-      r.body.querySelector(".pubN").textContent = name || "—";
+      r.body.querySelector(".pubN").textContent = name || "…";
+      if (!name) REEL2.authorOf(uid).then(n=>{ if (n){ r.body.querySelector(".pubN").textContent = n; const t = r.pg.querySelector(".q2PTop b"); if (t) t.textContent = n; } });
       if (F && F.can && (F.can("ban") || F.can("badges") || F.can("msgs"))){ r.act.innerHTML = '<button type="button" aria-label="إشراف">'+svg2("shield")+'</button>'; r.act.firstChild.onclick = ()=>MOD.userMenu(uid, name); }
       if (!F) return;
       const [u, vids] = await Promise.all([F.userDoc ? F.userDoc(uid) : null, F.userVideos ? F.userVideos(uid) : []]);
@@ -911,7 +974,7 @@ const MOD = (function(){
     const A = f.isAdmin(), can = p=> f.can(p);
     PAGE2.open(A ? "خانة المطوّر" : "خانة المشرف", r=>{
       r.body.innerHTML = (A ? '<div class="killSw"><div><b>زر الطوارئ</b><small>يوقف صلاحيات كل المشرفين فوراً، أو يعيدها.</small></div><button type="button" class="killBtn">أوقف الجميع</button></div>' : '')
-        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
+        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
         + sec("المشرفون", "#2e8b57", [["staff","shield","green","المشرفون وصلاحياتهم","إضافة مشرف، وقوالب الصلاحيات", !A], ["modlog","timer","teal","سجلّ المشرفين","كل ما فعله كل مشرف، مع البحث", !can("modlog")], ["modchat","chat","blue","رسائل المشرفين","حديث المطوّر والمشرفين فيما بينهم", false]])
         + sec("المحتوى والتوقيت", "#2d6fd6", [["timing","timer","blue","ضبط توقيت القرّاء","اضبط قارئاً كلمة كلمة وانشره للجميع", !f.isContrib()], ["contrib","hands","purple","طلبات المساهمين","من طلب المساهمة في توقيت القرّاء", !can("contrib")], ["badges","star","gold","الشارات وأصحابها","التوثيق والأوسمة", !can("badges")]])
         + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
@@ -919,13 +982,39 @@ const MOD = (function(){
       const kb = r.body.querySelector(".killBtn");
       if (kb){ const paint = on=>{ kb.textContent = on ? "أعِد المشرفين" : "أوقف الجميع"; kb.classList.toggle("on", on); }; f.staffAllState().then(paint); kb.onclick = async ()=>{ const on = !kb.classList.contains("on"); if (on && !confirm("إيقاف صلاحيات كل المشرفين الآن؟")) return; try{ await f.staffAllOff(on); paint(on); tipToast(on ? "أُوقف كل المشرفين" : "رجعت صلاحيات المشرفين"); }catch(e){ tipToast("تعذّر"); } }; }
       // أرقام صغيرة: ما ينتظر الردّ، والبلاغات الجديدة
+      if (can("pics") && f.picsQueue) f.picsQueue().then(l=>{ const el = r.body.querySelector('[data-n="pics"]'); if (el && l.length) el.textContent = toAr(l.length); }).catch(()=>{});
       if (can("msgs")) f.inbox().then(l=>{ const n = l.filter(t=>t.wait).length; const el = r.body.querySelector('[data-n="msgs"]'); if (el && n) el.textContent = toAr(n); }).catch(()=>{});
       if (can("reports")) f.reports().then(l=>{ const n = l.filter(x=>!x.state || x.state==="new").length; const el = r.body.querySelector('[data-n="reports"]'); if (el && n) el.textContent = toAr(n); }).catch(()=>{});
+    });
+  }
+  /* مراجعة الصور والخلفيات: قبول فتظهر للجميع، أو رفض بسبب */
+  function pics(){
+    const f = F();
+    PAGE2.open("الصور والخلفيات", async r=>{
+      const paint = async ()=>{
+        r.body.innerHTML = '<div class="hint q2g" style="margin:4px 4px 12px">الشرط: لا ذوات أرواح (إنسان أو حيوان أو طير، حقيقية أو مرسومة)، ولا ما يخالف الأدب والشرع. من رُفضت صوره ثلاث مرات متتالية أُوقف عن الصور.</div><div class="picQ"></div>';
+        const L = r.body.querySelector(".picQ"); let list = [];
+        try{ list = await f.picsQueue(); }catch(e){ L.innerHTML = '<div class="hint">تعذّر التحميل</div>'; return; }
+        if (!list.length){ L.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">لا شيء ينتظر المراجعة ✓</div>'; return; }
+        for (const p of list){
+          const c = document.createElement("div"); c.className = "picCard "+p.kind;
+          c.innerHTML = '<div class="picImg"><img alt=""></div><div class="picTx"><b></b><small></small></div><div class="picBtns"><button type="button" class="ok">قبول</button><button type="button" class="no">رفض</button><button type="button" class="who">صفحته</button></div>';
+          c.querySelector("img").src = p[p.kind] || "";
+          c.querySelector("b").textContent = p.name || p.id;
+          c.querySelector("small").textContent = (p.kind==="cover" ? "خلفية الصفحة" : "صورة الدائرة")+" · "+ago2(p.at)+(p.rej ? " · رُفض له "+toAr(p.rej) : "");
+          c.querySelector(".ok").onclick = async ()=>{ try{ await f.picDecide(p, true); c.remove(); tipToast("قُبلت ✓"); }catch(e){ tipToast("تعذّر"); } };
+          c.querySelector(".no").onclick = async ()=>{ const why = await ACT.choose("سبب الرفض", ["فيها ذوات أرواح", "مخالفة للأدب أو الشرع", "رموز دينية مخالفة", "غير واضحة", "سبب آخر"]); if (!why) return; try{ await f.picDecide(p, false, why); c.remove(); tipToast("رُفضت"); }catch(e){ tipToast("تعذّر"); } };
+          c.querySelector(".who").onclick = ()=>PUB.open(p.id, p.name);
+          L.appendChild(c);
+        }
+      };
+      paint();
     });
   }
   function open(k){
     const f = F();
     if (k==="msgs") return inbox();
+    if (k==="pics") return pics();
     if (k==="reports") return reports();
     if (k==="hidden") return list("المخفيات", async ()=> (await f.hiddenVideos()).map(v=>({t:"#"+toAr(v.num)+" · "+(v.author||""), s:(v.cap||"")+" · "+ago2(v.at), v, acts:[["إظهار", async ()=>{ await f.setHidden(v.id, false); }], ["فتح", ()=>VIEW1.open(Object.assign({}, v, {hidden:false}))]]})));
     if (k==="bans") return list("المحظورون والموقوفون", async ()=> (await f.bans()).map(b=>({t:b.name||b.id, s:(b.until ? "موقوف حتى "+new Date(b.until).toLocaleDateString("ar") : "محظور")+(b.why ? " · "+b.why : "")+(b.noMsg ? " · بلا مراسلة" : ""), acts:[["رفع الحظر", async ()=>{ await f.ban(b.id, null); }], ["صفحته", ()=>PUB.open(b.id, b.name)]]})));
@@ -1276,3 +1365,201 @@ qcTry("openShared", ()=>{
     try{ const v = await f.videoById(id); if (v && !v.hidden) VIEW1.open(v); else tipToast("هذا المقطع لم يعد متاحاً"); }catch(e){} };
   window.addEventListener("qc2fb", go); setTimeout(go, 2500); setTimeout(go, 6000);
 });
+
+/* ================== أيقونات المحرر بالرسم الخطّي الموحّد ================== */
+qcTry("icons3", ()=>{
+  const fix = ()=> document.querySelectorAll(".edStrip button[data-t]").forEach(b=>{ const i = b.querySelector("i"); if (i && ICL[b.dataset.t] && !i.querySelector("svg.ln")) i.innerHTML = svgL(b.dataset.t); });
+  fix(); setTimeout(fix, 800); setTimeout(fix, 2500);
+});
+
+/* ================== فقاعة شريط التنقل: دائرة تنزلق تحت الأيقونة المختارة مثل «تبيان القرآن» ================== */
+qcTry("navBubble", ()=>{
+  const nav = q2("tabs"); if (!nav) return;
+  const place = ()=>{
+    const lens = nav.querySelector(".lens"), b = nav.querySelector("button.on"); if (!lens || !b) return;
+    const r = nav.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const w = Math.min(q.width - 4, Math.max(54, r.height - 10));
+    lens.style.width = w+"px"; lens.style.left = (q.left - r.left + (q.width - w)/2)+"px";
+  };
+  new MutationObserver(()=>requestAnimationFrame(place)).observe(nav, {subtree:true, attributes:true, attributeFilter:["class","style"]});
+  addEventListener("resize", place); setTimeout(place, 300);
+});
+
+/* ================== الصفحة الشخصية مثل «تبيان القرآن» وأجمل: غلاف، اسم بخط الرقعة، أرقام حقيقية، تبويبات تُسحب ================== */
+const PIC = (function(){
+  const K = "qc2_picpend";
+  const pend = ()=> LS2.get(K, null);
+  async function flow(kind){
+    const F = FB2();
+    if (!F || !F.user){ tipToast("سجّل الدخول أولاً لتغيّر صورتك"); QC2.accountPage && QC2.accountPage(); return; }
+    let left = 2; try{ left = await F.picLeft(); }catch(e){}
+    if (left < 0){ tipToast("أُوقف تغيير الصور في حسابك لتكرار المخالفة"); return; }
+    if (left === 0){ tipToast("استعملت تغييريك اليوم، جرّب غداً"); return; }
+    const staff = F.isStaff && F.isStaff();
+    PAGE2.open(kind==="cover" ? "خلفية صفحتك" : "صورتك", r=>{
+      r.body.innerHTML = '<div class="picRules"><div class="prIc">'+svgL(kind==="cover" ? "image" : "camera")+'</div><h3>شروط الصورة</h3>'
+        + '<ol><li>بلا ذوات الأرواح (إنسان أو حيوان أو طير، حقيقية أو مرسومة). تصلح المناظر والسماء والبحر والزخارف والخطوط والمصاحف.</li>'
+        + '<li>لا عري ولا ما يخالف الأدب والشرع، ولا رموز دينية مخالفة كالصليب.</li>'
+        + '<li>'+(staff ? 'تظهر صورتك فوراً لأنك من المشرفين.' : 'كل صورة تُراجَع قبل أن تظهر للناس. لك تغييران في اليوم (بقي لك '+toAr(left)+')، ومن رُفضت صوره ثلاث مرات متتالية أُوقف عن الصور.')+'</li></ol>'
+        + '<label class="prOk"><input type="checkbox"><span>قرأت الشروط وألتزم بها</span></label>'
+        + '<button type="button" class="btn primary prPick" disabled>اختر '+(kind==="cover" ? "الخلفية" : "الصورة")+'</button><input type="file" accept="image/*" hidden></div>';
+      const cb = r.body.querySelector(".prOk input"), pk = r.body.querySelector(".prPick"), fi = r.body.querySelector('input[type=file]');
+      cb.onchange = ()=>{ pk.disabled = !cb.checked; };
+      pk.onclick = ()=> fi.click();
+      fi.onchange = ()=>{
+        const f = fi.files && fi.files[0]; if (!f) return;
+        const im = new Image();
+        im.onload = async ()=>{
+          const c = document.createElement("canvas"), g = c.getContext("2d");
+          if (kind==="cover"){ const W = 1080, H = 400; c.width = W; c.height = H; const sc = Math.max(W/im.width, H/im.height), w = im.width*sc, h = im.height*sc; g.drawImage(im, (W-w)/2, (H-h)/2, w, h); }
+          else { const S = 320; c.width = c.height = S; const m = Math.min(im.width, im.height); g.drawImage(im, (im.width-m)/2, (im.height-m)/2, m, m, 0, 0, S, S); }
+          URL.revokeObjectURL(im.src);
+          const img = c.toDataURL("image/jpeg", kind==="cover" ? 0.7 : 0.78);
+          pk.disabled = true; pk.textContent = "جارٍ الرفع…";
+          try{
+            const res = await F.picSubmit(kind, img);
+            if (res==="live"){ PROF[kind] = img; saveProf(); LS2.set(K, null); tipToast("تم ✓"); }
+            else { LS2.set(K, {kind, img, at:Date.now()}); tipToast("أُرسلت للمراجعة، وتظهر للناس بعد قبولها"); }
+            r.close(); vib2(8); paintProfile();
+          }catch(e){ const m = String(e && e.message || e); tipToast(m==="limit" ? "استعملت تغييريك اليوم" : m==="blocked" ? "أُوقف تغيير الصور في حسابك" : "تعذّر الرفع، تحقق من الإنترنت"); pk.disabled = false; pk.textContent = "اختر مرة أخرى"; }
+        };
+        im.src = URL.createObjectURL(f);
+      };
+    });
+  }
+  function choose(){
+    const items = [["camera", "تغيير صورة الدائرة", ()=>flow("photo"), "gold"], ["image", "تغيير خلفية الصفحة", ()=>flow("cover"), "blue"]];
+    ACT.open(items, "صورتك وخلفيتك");
+  }
+  return {flow, choose, pend, K};
+})();
+QC2.picFlow = PIC.flow;
+
+qcTry("profile3", ()=>{
+  const P = q2("p-profile"); if (!P) return;
+  P.classList.add("pf3");
+  const hero = P.querySelector(".pfHero"), av = q2("pfAv");
+  // الغلاف والصورة على حافته
+  const head = document.createElement("div"); head.className = "pf3Head";
+  head.innerHTML = '<div class="pf3Cover"><span class="pf3Mark">كروما</span></div><div class="pf3AvW"><button type="button" class="pf3Cam" aria-label="تغيير الصورة">'+svgL("camera")+'</button></div>';
+  hero.insertBefore(head, hero.firstChild);
+  head.querySelector(".pf3AvW").insertBefore(av, head.querySelector(".pf3Cam"));
+  head.querySelector(".pf3Cam").onclick = e=>{ e.stopPropagation(); PIC.choose(); };
+  av.onclick = ()=> PIC.choose();
+  head.querySelector(".pf3Cover").onclick = ()=>{ const F = FB2(); if (F && F.user) PIC.flow("cover"); };
+  // سطر الانتظار، ثم الرقم وتاريخ العضوية في سطر واحد
+  const pend = document.createElement("div"); pend.className = "pf3Pend"; q2("pfName").after(pend);
+  const idb = q2("pfIdBtn"); const sub = document.createElement("div"); sub.className = "pf3Sub"; idb.after(sub); sub.appendChild(idb); const since = q2("pfSince"); if (since) sub.appendChild(since);
+  const mail = q2("pfMail"); if (mail) mail.classList.add("pf3NoMail");
+  // الأزرار: حرّر صفحتك + راسل المطوّر
+  const acts = hero.querySelector(".pfActs");
+  if (acts){ const sh = acts.querySelector(".pfShareBtn"); const cm = document.createElement("button"); cm.type = "button"; cm.className = "pf3Soft"; cm.innerHTML = svgL("mail")+"راسل المطوّر"; cm.onclick = ()=>QC2.contact && QC2.contact(); if (sh) sh.replaceWith(cm); else acts.appendChild(cm); }
+  // الأرقام: مقاطع، إعجابات، مشاهدات، مشاركات
+  const st = P.querySelector(".pfStats");
+  st.innerHTML = '<div><b id="pfVids">0</b><span>مقاطع</span></div><div><b id="pfLikes">0</b><span>الإعجابات</span></div><div><b id="pfViews">0</b><span>المشاهدات</span></div><div><b id="pfShares">0</b><span>المشاركات</span></div><b id="pfDays" hidden></b><b id="pfPostsN" hidden></b>';
+  // التبويبات: مقاطعي، أعجبني، المحفوظة، المسودّة
+  const oldTabs = q2("pfTabs"); oldTabs.style.display = "none";
+  const T = [["mine","grid","مقاطعي"],["likes","heart","أعجبني"],["saved","bookmark","المحفوظة"],["draft","draft","المسودّة"]];
+  const bar = document.createElement("div"); bar.className = "pf3Tabs";
+  bar.innerHTML = T.map(t=>'<button type="button" data-v="'+t[0]+'">'+svgL(t[1])+'<span>'+t[2]+'</span></button>').join("") + '<i class="pf3Ind"></i>';
+  oldTabs.after(bar);
+  const note = P.querySelector(".pfNote"); if (note) note.style.display = "none";
+  const g = q2("pfGrid"), empty = q2("pfEmpty"), posts = q2("pfPosts");
+  const box = document.createElement("div"); box.className = "pf3Box"; g.before(box); box.append(g, empty); posts.style.display = "none";
+  let MY = [];
+  function setTab(v, dir){
+    pfMode = v; const i = T.findIndex(t=>t[0]===v);
+    bar.querySelectorAll("button").forEach((b, k)=>b.classList.toggle("on", k===i));
+    const ind = bar.querySelector(".pf3Ind"); ind.style.transform = "translateX("+(-i*100)+"%)";
+    if (dir){ box.classList.remove("inL","inR"); void box.offsetWidth; box.classList.add(dir > 0 ? "inL" : "inR"); }
+    render3();
+  }
+  bar.querySelectorAll("button").forEach((b, k)=> b.onclick = ()=>{ const cur = T.findIndex(t=>t[0]===pfMode); vib2(4); setTab(b.dataset.v, k - cur); });
+  // السحب يميناً ويساراً بين التبويبات مثل إنستغرام
+  let sx = null, sy = 0;
+  box.addEventListener("touchstart", e=>{ sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+  box.addEventListener("touchend", e=>{ if (sx==null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)*1.4) return; const cur = T.findIndex(t=>t[0]===pfMode); const nx = cur + (dx > 0 ? 1 : -1); if (nx < 0 || nx >= T.length) return; setTab(T[nx][0], dx > 0 ? 1 : -1); }, {passive:true});
+  const fmtN = n=> REEL2.fmtN(n||0);
+  function tile(v, i, list){
+    const t = gridTile(v);
+    t.querySelector(".gL") && t.querySelector(".gL").remove();
+    t.insertAdjacentHTML("beforeend", '<span class="gS"><span>'+svgL("eye")+fmtN(v.views)+'</span><span>'+svgL("heart")+fmtN(v.likes)+'</span><span>'+svgL("share")+fmtN(v.shares)+'</span></span>');
+    t.onclick = ()=> VIEWN.open(list, i);
+    return t;
+  }
+  async function render3(){
+    const F = FB2(), mode = pfMode;
+    g.innerHTML = ""; g.className = "pfGrid pfGrid2"; empty.style.display = "none";
+    const say = (t, btn)=>{ empty.style.display = ""; empty.innerHTML = '<div class="pf3Empty">'+esc2(t)+'</div>'; if (btn){ const b = document.createElement("button"); b.type = "button"; b.className = "btn primary"; b.style.marginTop = "12px"; b.textContent = btn[0]; b.onclick = btn[1]; empty.firstChild.appendChild(b); } };
+    if (mode==="mine"){
+      if (!F || !F.user){ say("سجّل الدخول لتظهر هنا مقاطعك المنشورة باسمك.", ["تسجيل الدخول", ()=>QC2.accountPage && QC2.accountPage()]); return; }
+      say("جاري التحميل…");
+      try{ MY = await F.myPosts(); }catch(e){ say("تعذّر التحميل، تحقق من الإنترنت."); return; }
+      if (pfMode!==mode) return;
+      if (!MY.length){ say("لم تنشر مقطعاً بعد. ما تصنعه تجده في «المسودّة»، ومنه تنشره."); return; }
+      empty.style.display = "none"; MY.forEach((v, i)=> g.appendChild(tile(v, i, MY)));
+      paintStats(); return;
+    }
+    if (mode==="likes" || mode==="saved"){
+      const ids = [...(mode==="saved" ? REEL2.saved : REEL2.liked)].reverse();
+      if (!ids.length){ say(mode==="saved" ? "ما تحفظه بعلامة الحفظ تجده هنا، ولا يراه غيرك." : "ما يعجبك تجده هنا، ولا يراه غيرك."); return; }
+      const known = new Map((FEED.items||[]).map(v=>[v.id, v])), L = [];
+      for (const id of ids){ let v = known.get(id); if (!v && F && F.videoById){ try{ v = await F.videoById(id); }catch(e){} } if (pfMode!==mode) return; if (v && !v.hidden) L.push(v); }
+      L.forEach((v, i)=> g.appendChild(tile(v, i, L))); if (!L.length) say("لا شيء هنا الآن."); return;
+    }
+    if (mode==="draft"){
+      const list = (await libList()).filter(it=>!it.pubNum);
+      if (pfMode!==mode) return;
+      if (!list.length){ say("المسودّة: ما صمّمته ولم تنشره بعد يُحفظ هنا تلقائياً على جهازك.", ["اصنع مقطعاً", ()=>showTab("p-publish")]); return; }
+      g.className = "pfGrid pfGrid2 drafts";
+      for (const it of list){
+        const t = document.createElement("button"); t.type = "button"; t.className = "gTile dTile";
+        if (it.thumb) t.innerHTML = '<img alt="" src="'+esc2(it.thumb)+'">';
+        t.insertAdjacentHTML("beforeend", '<span class="gT">'+esc2(it.cap||"")+'</span><span class="gS"><span>'+fmt(it.dur||0)+'</span>'+(it.pubState==="pending" ? '<span>يُنشر الآن…</span>' : '<span>'+svgL("draft")+'مسودّة</span>')+'</span>');
+        t.onclick = ()=> libOpen(it); g.appendChild(t);
+      }
+      const h = document.createElement("div"); h.className = "hint q2g pf3Hint"; h.textContent = "افتح المقطع واضغط «نشر للمجتمع» لينتقل إلى «مقاطعي». تُحفظ المسودّات على هذا الجهاز (آخر ٢٤)."; g.after(h); setTimeout(()=>{ if (pfMode!=="draft") h.remove(); }, 0);
+      return;
+    }
+  }
+  function paintStats(){
+    const F = FB2();
+    const set = (id, n)=>{ const el = q2(id); if (el) el.textContent = fmtN(n); };
+    if (!F || !F.user){ set("pfVids", 0); set("pfLikes", 0); set("pfViews", 0); set("pfShares", 0); return; }
+    const L = MY; set("pfVids", L.length); set("pfLikes", L.reduce((s, v)=>s + (v.likes||0), 0)); set("pfViews", L.reduce((s, v)=>s + (v.views||0), 0)); set("pfShares", L.reduce((s, v)=>s + (v.shares||0), 0));
+  }
+  renderPfGrid = render3;
+  QC2.pfTab = setTab;
+  // الرسم: الغلاف والصورة (المعتمدة، أو المنتظرة لصاحبها فقط) والاسم
+  const _pp = paintProfile;
+  paintProfile = function(){
+    _pp.apply(this, arguments);
+    const pd = PIC.pend(), cov = head.querySelector(".pf3Cover");
+    const cover = pd && pd.kind==="cover" ? pd.img : PROF.cover;
+    cov.style.backgroundImage = cover ? 'url("'+cover+'")' : ""; cov.classList.toggle("hasImg", !!cover);
+    if (pd && pd.kind==="photo") q2("pfAv").innerHTML = '<img alt="" src="'+esc2(pd.img)+'">';
+    pend.textContent = pd ? (pd.kind==="cover" ? "خلفيتك" : "صورتك")+" بانتظار المراجعة، ولا يراها غيرك الآن" : "";
+    pend.style.display = pd ? "" : "none";
+    const F = FB2(); head.querySelector(".pf3Cam").style.display = F && F.user ? "" : "none";
+    paintStats();
+  };
+  // المزامنة: الصورة والخلفية المعتمدتان من الحساب، ونتيجة المراجعة
+  const sync = async ()=>{
+    const F = FB2(); if (!F || !F.user || !F.userDoc) return;
+    try{
+      const u = await F.userDoc(F.user.uid);
+      if (u){ PROF.photo = u.photo || ""; PROF.cover = u.cover || ""; if (u.name) PROF.name = u.name; saveProf(); }
+      const p = F.myPic ? await F.myPic() : null, pd = PIC.pend();
+      if (pd && p && p.state!=="wait"){ LS2.set(PIC.K, null); if (p.state==="no") tipToast("لم تُقبل "+(pd.kind==="cover" ? "خلفيتك" : "صورتك")+(p.why ? ": "+p.why : "")); else tipToast("قُبلت "+(pd.kind==="cover" ? "خلفيتك" : "صورتك")+" ✓"); }
+      paintProfile();
+    }catch(e){}
+  };
+  addEventListener("qc2fb", sync); addEventListener("qc2me", sync);
+  // ⋯: نُقلت المشاركة إليه
+  const more = P.querySelector('.pfTop button[aria-label="الخيارات"]');
+  if (more){ const old = more.onclick; more.onclick = ()=>{ old && old(); setTimeout(()=>{ const L = document.querySelector(".actSheet .actList"); if (!L || L.querySelector(".shareMe")) return; const b = document.createElement("button"); b.type = "button"; b.className = "actRow shareMe"; b.innerHTML = tile2("share", "blue")+'<span>مشاركة صفحتي</span>'; b.onclick = async ()=>{ ACT.close(); const t = "صفحتي في «القرآن كروما»: "+PROF.name+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:"https://chromaquran.com/"}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} }; L.insertBefore(b, L.children[1] || null); }, 30); }; }
+  const tn = P.querySelector(".pfTop b"); if (tn) tn.id = "pfTopName";
+  setTab("mine");
+});
+/* عرض مقاطع متتالية بملء الشاشة (من الصفحة الشخصية): تقليب للأعلى والأسفل */
+const VIEWN = {open(list, idx){ PAGE2.open("", r=>{ r.pg.classList.add("dark1", "feedN"); const f = document.createElement("div"); f.className = "feedN"; list.forEach(v=>{ const a = REEL2.build(v); f.appendChild(a); }); r.body.appendChild(f); requestAnimationFrame(()=>{ const a = f.children[idx]; if (a) f.scrollTop = a.offsetTop; }); }); }};
