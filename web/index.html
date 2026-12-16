@@ -27,10 +27,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&family=Lateef:wght@400;700&family=Tajawal:wght@400;700;800&family=Cairo:wght@400;700;800&family=Noto+Kufi+Arabic:wght@400;700&family=Poppins:wght@400;500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script>/* الجسر إلى التطبيق الحاضن: تطبيق كروما للآيفون والماك، أو صفحة المحرر داخل «تبيان القرآن» */
+window.QC_NATIVE=(function(){try{if(window.TibyanHost){var n=0,p={};window.__tbR=function(id,v){var f=p[id];delete p[id];if(f)f(v)};
+return {tb:true,postMessage:function(o){return new Promise(function(res){var id=++n;p[id]=res;o=Object.assign({id:id},o);try{TibyanHost.postMessage(JSON.stringify(o))}catch(e){delete p[id];res(false)}})}}}
+return (window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.qc)||null}catch(e){return null}})();</script>
 <script>try{(function(){var d=document.documentElement,P=new URLSearchParams(location.search),L=localStorage;
 /* مظهر «تبيان القرآن» حين يُفتح المحرر من داخله: ألوانه وأزراره، ويمكن الرجوع إلى المظهر الأصلي من الإعدادات */
 if(P.get("app")==="tibyan"){L.setItem("qc_host","tibyan");if(!L.getItem("qc_look"))L.setItem("qc_look","tibyan");var ac=P.get("ac");if(/^[0-9a-fA-F]{6}$/.test(ac||""))L.setItem("qc_look_ac","#"+ac);if(P.get("dark"))L.setItem("qc_look_dark",P.get("dark"));}
-if(L.getItem("qc_look")==="tibyan"){d.classList.add("tb");d.classList.toggle("light",L.getItem("qc_look_dark")!=="1");var c=L.getItem("qc_look_ac");if(c)d.style.setProperty("--tbAc",c);}
+if(window.TibyanHost)d.classList.add("tbHost");if(L.getItem("qc_look")==="tibyan"){d.classList.add("tb");d.classList.toggle("light",L.getItem("qc_look_dark")!=="1");var c=L.getItem("qc_look_ac");if(c)d.style.setProperty("--tbAc",c);}
 else{var t=L.getItem("qc_theme")||"auto";if(t==="light"||t==="paper"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");if(t==="paper")d.classList.add("paper");}})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
@@ -964,6 +968,7 @@ html.tb .btn,html.tb .chip,html.tb .cxActs button{border-radius:14px}
 html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:#fff !important;box-shadow:none}
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
+html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
 <link rel="stylesheet" href="qc2.css?v=13">
 </head>
@@ -2089,6 +2094,12 @@ async function loadAyahAudio(surah, ayah){
   const url = "https://everyayah.com/data/"+folder+"/"+pad3(surah)+pad3(ayah)+".mp3";
   if (audioCache.has(url)) return audioCache.get(url);
   let buf;
+  /* داخل «تبيان القرآن»: التلاوة المنزّلة هناك تؤخذ من الهاتف، وما يُجلب يُحفظ في مكانها فلا يُنزَّل مرتين */
+  if (window.QC_NATIVE && QC_NATIVE.tb){
+    try{ const b64 = await Promise.race([QC_NATIVE.postMessage({op:"audio", url}), new Promise(r=>setTimeout(()=>r(""), 30000))]);
+      if (b64 && typeof b64 === "string"){ const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+        buf = await decode(u8.buffer); audioCache.set(url, buf); return buf; } }catch(e){ buf = undefined; }
+  }
   try { buf = await decode(await fetchWithRetry(url, "buf", 2)); }
   catch(e){
     if (!rec.alt || (S.customFolder||"").trim()) throw e;
@@ -3348,7 +3359,7 @@ const PUBQ = {busy:false, async run(){
 }};
 setInterval(()=>{ const F = window.QCFB; if (F && F.user && !PUBQ.busy) PUBQ.run(); }, 20000);
 /* جسر نسخة الآيفون: الرسائل ترجع وعداً، وجسر الأندرويد يرجع القيمة مباشرة؛ await تجمع الاثنين */
-const QCI = (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc) || null;
+const QCI = window.QC_NATIVE || null;
 const NB = QCI ? {begin:(n,m)=>QCI.postMessage({op:"begin",name:n,mime:m}), chunk:d=>QCI.postMessage({op:"chunk",data:d}), finish:()=>QCI.postMessage({op:"finish"}), share:()=>QCI.postMessage({op:"share"})} : null;
 async function saveViaBridge(blob, name, type){
   const QCBridge = NB || window.QCBridge;
@@ -4796,7 +4807,7 @@ function track(key, n){
 function dayKey(d){ return "d"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"); }
 (function trackOpen(){
   try{
-    const plat = window.QCBridge ? "app" : (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc) ? (window.QC_MAC ? "mac" : "ios") : "web";
+    const plat = window.QCBridge ? "app" : window.QC_NATIVE ? (window.QC_MAC ? "mac" : "ios") : "web";
     track("opens");
     if (!localStorage.getItem("qc_uid")){ localStorage.setItem("qc_uid", String(Date.now())); track("users"); track("users-"+plat); }
     const dk = dayKey(new Date());
@@ -5240,8 +5251,8 @@ $("pfIdBtn").addEventListener("click", async ()=>{
   try{ await navigator.clipboard.writeText(PROF.id); setStatus("تم نسخ الرقم ✓", "ok"); }
   catch(e){ setStatus("رقمك: " + PROF.id, ""); }
 });
-if (!window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc)) $("apkRow").style.display = "";
-if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) && !window.QCBridge && !(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc)) $("installRow").style.display = "";
+if (!window.QCBridge && !window.QC_NATIVE) $("apkRow").style.display = "";
+if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) && !window.QCBridge && !window.QC_NATIVE) $("installRow").style.display = "";
 window.__profReady = true;
 paintProfile();
 /* الحساب: يُربط بـ Firebase عند توفّره */
@@ -5261,7 +5272,7 @@ async function acGo(up){
   try{ if (up) await F.signUp(em, pw, $("acName").value.trim() || PROF.name); else await F.signIn(em, pw); $("acPass").value = ""; acMsg(""); }
   catch(e){ acMsg(acErr(e), true); }
 }
-const IN_IOS = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), IN_APP = IN_IOS || !!window.QCBridge;
+const IN_TB = !!(window.QC_NATIVE && QC_NATIVE.tb), IN_IOS = !!window.QC_NATIVE && !IN_TB, IN_APP = IN_IOS || IN_TB || !!window.QCBridge;
 /* نسخة الماك: الفيديو يُحفظ في مجلد التنزيلات بدل «الصور» */
 if (window.QC_MAC){ const sp = $("autoSave") && $("autoSave").closest(".switch"); const t = sp && sp.querySelector("span"); if (t) t.textContent = "حفظ الفيديو في مجلد التنزيلات تلقائياً عند اكتماله"; }
 if (IN_IOS) $("acApple").style.display = ""; if (!IN_APP) $("acGoogle").style.display = "";
@@ -7070,7 +7081,7 @@ try{
   F.signApple = async ()=>{
     const raw = crypto.randomUUID()+crypto.randomUUID();
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-    const r = await window.webkit.messageHandlers.qc.postMessage({op:"apple", nonce:hash});
+    const r = await window.QC_NATIVE.postMessage({op:"apple", nonce:hash});
     if (!r || !r.token) throw {code: r && r.error==="cancelled" ? "cancelled" : "apple-failed", detail: r && r.error};
     const cred = new AU.OAuthProvider("apple.com").credential({idToken:r.token, rawNonce:raw});
     const c = await AU.signInWithCredential(auth, cred);
