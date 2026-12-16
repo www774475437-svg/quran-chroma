@@ -9,6 +9,8 @@
 
 الناتج: web/timings/<القارئ>/<السورة>.json بصيغة بقية القرّاء [آخر كلمة، بداية، نهاية، ...] بأجزاء المئة من الثانية،
 ومعه عند الإعادة مفتاح "r": {الآية: [[رقم الكلمة، بداية، نهاية], ...]} لما أُعيدت قراءته.
+ومع القارئ الذي له تلاوة متصلة: "c": {الآية: موضع ملفها داخل ملف السورة المتصل}، و"x" لما اختلف تسجيله (أزمنة مطلقة)،
+فلا يُقصّ الصوت ولا يُقطع؛ التوقيت وحده هو المضاف.
 والتقرير: docs/timing/<القارئ>/<السورة>.md
 """
 import json, os, re, subprocess, sys, time, urllib.request
@@ -29,7 +31,7 @@ def get(url,f):
     return f
 M=get(STORE+'model.int8.onnx',CACHE+'/model.int8.onnx')
 TOK=[l.rstrip('\n').rsplit(' ',1)[0] for l in open(get(STORE+'tokens.txt',CACHE+'/tokens.txt'),encoding='utf8') if l.strip()]
-so=ort.SessionOptions(); so.intra_op_num_threads=2
+so=ort.SessionOptions(); so.intra_op_num_threads=int(os.environ.get('WT_THREADS','2'))
 S=ort.InferenceSession(M,so,providers=['CPUExecutionProvider'])
 def load(f):
     p=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar','16000','-f','f32le','-'],capture_output=True,check=True).stdout
@@ -42,6 +44,12 @@ def feats(x):
 def logp(x):
     f=feats(x); y,n=S.run(None,{'x':f[None].astype(np.float32),'x_lens':np.array([len(f)],np.int64)})
     return y[0][:n[0]], len(f)
+def greedy(lp):
+    b=lp.argmax(1); out=[];p=-1
+    for i,k in enumerate(b):
+        if k!=p and k!=0: out.append((i,TOK[k]))
+        p=k
+    return out
 ID={c:i for i,c in enumerate(TOK)}
 MAP={'ٱ':'ا','أ':'ا','إ':'ا','آ':'ا','ؤ':'و','ئ':'ي','ى':'ي','ة':'ه'}
 def norm(w):
@@ -107,10 +115,10 @@ def quiet(x):
             if i-s>=15: out.append((s*.01,i*.01))
             s=None
     return out
-def align2(x,W,pen=-10.):
+def align1(x,W,g,pen=-10.):
     """-> list of (word index, start, end, confidence, first peak, last peak) in the order heard"""
     real=[(k,norm(w)) for k,w in enumerate(W) if norm(w)]
-    g=wgrid(x); path,st,F=viterbi2(g,[[ID[c] for c in w] for _,w in real],pen); D=len(x)/16000
+    path,st,F=viterbi2(g,[[ID[c] for c in w] for _,w in real],pen); D=len(x)/16000
     own={}
     for q,(k,w) in enumerate(real):
         for c in range(len(w)): own[F[q]+2*c]=(q,c)
@@ -136,6 +144,37 @@ def align2(x,W,pen=-10.):
         if i+1<len(out) and gaps and gaps[-1][1]<=out[i+1][4]+.02: out[i+1][1]=max(out[i+1][1],min(gaps[-1][1],out[i+1][4]))
     return out,Q
 
+def spans(x,o,lim=1.3):
+    P=[(0,o[0][4])]+[(u[5],v[4]) for u,v in zip(o,o[1:])]+[(o[-1][5],len(x)/16000)]
+    return [(a+(.1 if i else 0),b-(.1 if i<len(P)-1 else 0)) for i,(a,b) in enumerate(P) if b-a>=lim]
+def heard(g): return ''.join(c for _,c in greedy(g[SH-1::SH])).replace('▁','')
+def align2(x,W):
+    """align, then listen again, alone, to every stretch the words do not explain: the model may have
+    dropped a short phrase said twice in a row"""
+    g=wgrid(x); o,Q=align1(x,W,g); n0={q[0] for q in o}; done=set()
+    for _ in range(3):
+        new=None
+        for a,b in spans(x,o,1.0):
+            if (round(a,1),round(b,1)) in done: continue
+            done.add((round(a,1),round(b,1)))
+            h=grid(x[int(a*16000):int(b*16000)])
+            if len(set(heard(h)))<4: continue
+            new=g.copy() if new is None else new; i=int(round(a*100)); k=min(len(h),len(g)-i); new[i:i+k]=h[:k]
+        if new is None: break
+        p,_=align1(x,W,new)
+        # kept only when it is clean: no word lost, and the words it adds were heard well
+        if {q[0] for q in p}>=n0 and np.mean([q[3] for q in p])>=np.mean([q[3] for q in o])-.03 and min(q[3] for q in p)>=min(.5,min(q[3] for q in o)): g,o=new,p
+    return o,Q
+def check(x,W,o):
+    """what a person should look at: a word not heard, a faint one, or speech the words do not account for"""
+    why=[]; miss={k for k in range(len(W)) if norm(W[k])}-{q[0] for q in o}
+    if miss: why.append('كلمة لم تُسمع')
+    weak=[W[q[0]] for q in o if q[3]<.45]
+    if weak: why.append('كلمة خافتة: '+' '.join(weak[:4]))
+    for a,b in spans(x,o):
+        h=heard(grid(x[int(a*16000):int(b*16000)]))
+        if len(set(h))>=5: why.append(f'كلام زائد عند {a:.1f}: {h[:30]}')
+    return why
 def pack(W,o):
     """first reading of every word in the app's format, and what was read again"""
     seen={}; rep=[]
@@ -148,25 +187,59 @@ def pack(W,o):
         else: s=e=round(seen[min(j for j in seen if j>k)][1]*100)       # ۞ is not read: no length
         fl+=[k+1,s,max(s,e)]
     return fl,rep
+# القارئ نفسه في التلاوة المتصلة (MP3Quran): رقم التلاوة ومجلدها
+READS={'Yasser_Ad-Dussary_128kbps':(92,'https://cdn.mp3quran.net/audio/yasser-dosari/r1/'),
+       'Maher_AlMuaiqly_64kbps':(102,'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'),
+       'Fares_Abbad_64kbps':(81,'https://cdn.mp3quran.net/audio/fares-abbad/r1/')}
+def find(x,z):
+    """where x sits inside z (seconds) and how alike they are"""
+    n=1<<int(np.ceil(np.log2(len(x)+len(z)))); c=np.fft.irfft(np.fft.rfft(z,n)*np.conj(np.fft.rfft(x,n)),n)[:max(1,len(z)-len(x)//2)]
+    p=int(c.argmax()); y=z[p:p+len(x)]; x=x[:len(y)]
+    return p/16000, float(np.dot(x,y)/np.sqrt(np.dot(x,x)*np.dot(y,y)+1e-12))
+def place(x,y,s,e):
+    """offset of the verse file inside the connected recording, or None when they are not the same take"""
+    a=max(0,int((s-4)*16000)); z=y[a:int((e+4)*16000)]; m=min(len(x),6*16000)
+    if len(z)<m: return None
+    p0,r0=find(x[:m],z); p1,r1=find(x[-m:],z); p1-=(len(x)-m)/16000
+    return a/16000+(p0+p1)/2 if min(r0,r1)>.85 and abs(p0-p1)<.03 else None
 def main(R,surahs):
+    import shutil
     for s in surahs:
-        V=json.load(open(f'{ROOT}/web/quran/{s}.json',encoding='utf8')); out={}; reps={}; rows=[]; bad=[]
+        dst=f'{ROOT}/web/timings/{R}/{s}.json'
+        if os.environ.get('WT_RESUME') and os.path.exists(dst) and '"c":' in open(dst).read(): continue
+        V=json.load(open(f'{ROOT}/web/quran/{s}.json',encoding='utf8')); out={}; reps={}; C={}; X={}; rows=[]; bad=[]
+        Y=None; tmp=f'{CACHE}/{R}/{s:03d}'
+        if R in READS:
+            rid,base=READS[R]; T={t['ayah']:(t['start_time']/1000,t['end_time']/1000) for t in json.load(open(get(f'https://mp3quran.net/api/v3/ayat_timing?surah={s}&read={rid}',f'{tmp}/t.json')))}
+            Y=load(get(f'{base}{s:03d}.mp3',f'{tmp}/all.mp3'))
+        from concurrent.futures import ThreadPoolExecutor
+        F=lambda a: get(f'https://everyayah.com/data/{R}/{s:03d}{a:03d}.mp3',f'{tmp}/{a}.mp3')
+        with ThreadPoolExecutor(4) as ex: files=list(ex.map(F,range(1,len(V)+1)))
         for a,v in enumerate(V,1):
-            W=words(v); f=get(f'https://everyayah.com/data/{R}/{s:03d}{a:03d}.mp3',f'{CACHE}/{R}/{s:03d}{a:03d}.mp3')
-            t0=time.time(); x=load(f); o,_=align2(x,W); dt=time.time()-t0
-            need=[k for k in range(len(W)) if norm(W[k])]
-            if sorted({p[0] for p in o})!=need or min(p[3] for p in o)<.4: bad.append(a)
+            W=words(v); t0=time.time(); x=load(files[a-1]); o,_=align2(x,W); why=check(x,W,o)
             fl,rp=pack(W,o); out[str(a)]=fl
             if rp: reps[str(a)]=rp
-            rows.append((a,len(need),len(x)/16000,dt,' '.join(W[p[0]-1] for p in rp)))
+            note=''
+            if Y is not None and a in T:
+                c=place(x,Y,*T[a])
+                if c is not None: C[str(a)]=round(c*100)
+                else:
+                    b=max(0,T[a][0]-.15); z=Y[int(b*16000):int((T[a][1]+.15)*16000)]; o2,_=align2(z,W); w2=check(z,W,o2)
+                    for q in o2: q[1]+=b; q[2]+=b
+                    f2,r2=pack(W,o2); X[str(a)]=[f2,r2]; note='تسجيل مختلف في التلاوة المتصلة'; why+=['متصلة: '+k for k in w2]
+            if why: bad.append((a,why))
+            rows.append((a,len({q[0] for q in o}),len(x)/16000,time.time()-t0,' '.join(W[p[0]-1] for p in rp),note))
         if reps: out['r']=reps
-        d=f'{ROOT}/web/timings/{R}'; os.makedirs(d,exist_ok=True)
-        json.dump(out,open(f'{d}/{s}.json','w',encoding='utf8'),separators=(',',':'))
+        if Y is not None:
+            out['c']=C
+            if X: out['x']=X
+        os.makedirs(os.path.dirname(dst),exist_ok=True); json.dump(out,open(dst,'w',encoding='utf8'),separators=(',',':'))
         n=sum(r[1] for r in rows); au=sum(r[2] for r in rows); cp=sum(r[3] for r in rows)
         d=f'{ROOT}/docs/timing/{R}'; os.makedirs(d,exist_ok=True)
-        L=[f'# توقيت الكلمات: {R}، السورة {s}','',f'- الآيات المكتملة: {len(rows)-len(bad)} من {len(V)}',f'- الكلمات: {n}',f'- مدة التلاوة: {au/60:.1f} دقيقة',f'- زمن القياس: {cp:.0f} ثانية',
-           '- آيات تحتاج مراجعة: '+('، '.join(map(str,bad)) or 'لا توجد'),'','| الآية | الكلمات | مدة التلاوة (ث) | زمن القياس (ث) | ما أعاده القارئ |','|---|---|---|---|---|']
-        L+=[f'| {a} | {w} | {t:.1f} | {c:.2f} | {r} |' for a,w,t,c,r in rows]
+        L=[f'# توقيت الكلمات: {R}، السورة {s}','',f'- الآيات: {len(rows)} من {len(V)}',f'- الكلمات: {n}',f'- مدة التلاوة: {au/60:.1f} دقيقة',f'- زمن القياس: {cp:.0f} ثانية',
+           '- للمراجعة: '+('؛ '.join(f'{a} ({"، ".join(w)})' for a,w in bad) or 'لا شيء'),'','| الآية | الكلمات | مدة التلاوة (ث) | زمن القياس (ث) | ما أعاده القارئ | ملاحظة |','|---|---|---|---|---|---|']
+        L+=[f'| {a} | {w} | {t:.1f} | {c:.2f} | {r} | {k} |' for a,w,t,c,r,k in rows]
         open(f'{d}/{s}.md','w',encoding='utf8').write('\n'.join(L)+'\n')
-        print(s,'ayat',len(rows),'words',n,'audio',round(au,1),'compute',round(cp,1),'review',bad,flush=True)
+        shutil.rmtree(tmp,ignore_errors=True)
+        print(json.dumps(dict(s=s,ayat=len(rows),words=n,audio=round(au,1),compute=round(cp,1),reps={k:len(v) for k,v in reps.items()},x=list(X),review=bad),ensure_ascii=False),flush=True)
 if __name__=='__main__': main(sys.argv[1],[int(x) for x in sys.argv[2:]])
