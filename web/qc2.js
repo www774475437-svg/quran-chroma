@@ -14,7 +14,7 @@ const vib2 = p=>{ try{ hap(p && p >= 8 ? "select" : "tap"); }catch(e){} }; // ا
 /* ================== المظهر: نهاري، ليلي، أو تلقائي يتبع الجهاز ================== */
 const THEME = (function(){
   const mq = matchMedia("(prefers-color-scheme: light)");
-  const mode = ()=>{ try{ return localStorage.getItem("qc_theme") || "light"; }catch(e){ return "light"; } };
+  const mode = ()=>{ try{ return localStorage.getItem("qc_theme") || "auto"; }catch(e){ return "auto"; } }; // الأصل: يتبع الجهاز
   function apply(){
     if (document.documentElement.classList.contains("tb")) return; // مظهر «تبيان» له إعداده
     const m = mode(), paper = m==="paper", light = paper || m==="light" || (m==="auto" && mq.matches);
@@ -25,11 +25,12 @@ const THEME = (function(){
   }
   mq.addEventListener ? mq.addEventListener("change", ()=>{ if (mode()==="auto") apply(); }) : mq.addListener(()=>{ if (mode()==="auto") apply(); });
   const NAMES = {light:"فاتح", paper:"ورقي", dark:"داكن", auto:"تلقائي — يتبع الجهاز"};
-  function label(){ return NAMES[mode()] || "فاتح"; }
+  function label(){ return NAMES[mode()] || "تلقائي — يتبع الجهاز"; }
   async function choose(after){
-    const L = [["light","فاتح"],["paper","ورقي"],["dark","داكن"],["auto","تلقائي — يتبع الجهاز"]];
-    const c = await ACT.choose("المظهر", L.map(x=>x[1]+(x[0]===mode() ? " ✓" : ""))); if (!c) return;
-    const m = L.find(x=>c.indexOf(x[1])===0)[0];
+    const L = [["auto","تلقائي — يتبع الجهاز","thAuto"],["light","فاتح","thSun"],["paper","ورقي","thPaper"],["dark","داكن","thMoon"]];
+    const cur = L.find(x=>x[0]===mode()) || L[0];
+    const c = await ACT.choose("المظهر", L.map(x=>x[1]), L.map(x=>x[2]), cur[1]); if (!c) return;
+    const m = (L.find(x=>x[1]===c) || L[0])[0];
     try{ localStorage.setItem("qc_theme", m); }catch(e){} apply(); hap("select"); after && after();
   }
   return {apply, label, choose, mode};
@@ -85,10 +86,9 @@ const ASP_SHEET = (function(){
   function build(){
     scrim = document.createElement("div"); scrim.className = "q2Scrim"; scrim.onclick = close; document.body.appendChild(scrim);
     sh = document.createElement("div"); sh.className = "aspSheet"; sh.setAttribute("role", "dialog");
-    sh.innerHTML = '<div class="aspRow" id="aspRow"></div><div class="aspFoot"><button type="button" class="aspOk" aria-label="تم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.6 4.5L19 7.5"/></svg></button><b>الأبعاد</b><span></span></div>';
+    sh.innerHTML = '<div class="edGrab"></div><div class="aspHead"><b>الأبعاد</b><button type="button" class="aspOk edDone" aria-label="تم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.6 4.5L19 7.5"/></svg></button></div><div class="aspRow" id="aspRow"></div>';
     document.body.appendChild(sh);
     sh.querySelector(".aspOk").onclick = close;
-    let y0 = null; sh.addEventListener("touchstart", e=>{ y0 = e.touches[0].clientY; }, {passive:true}); sh.addEventListener("touchmove", e=>{ if (y0!=null && e.touches[0].clientY - y0 > 70){ y0 = null; close(); } }, {passive:true});
   }
   function paint(){
     const row = sh.querySelector("#aspRow"); row.innerHTML = "";
@@ -183,6 +183,17 @@ qcTry("pinchText", ()=>{
     box.querySelector("span").textContent = note || (KEYS[k][3] + " · اسحبه أو كبّره بإصبعين");
     box.classList.add("on"); clearTimeout(hideT); hideT = setTimeout(()=>box.classList.remove("on"), 2600);
   }
+  // خط أحمر رفيع جداً في المعاينة فقط (لا يدخل في الفيديو) حين يلتصق النص بمكانه الأصلي
+  function textSnap(on, k){
+    const g = wrap.querySelector(".pvGuide"); if (!g) return;
+    let t = g.querySelector(".gt"); if (!t){ t = document.createElement("i"); t.className = "gt"; g.appendChild(t); }
+    const B = window.__TXB;
+    if (on && B && B[k]){
+      const r = cv.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), sc = r.height / B.H;
+      g.style.left = (r.left - wr.left)+"px"; g.style.top = (r.top - wr.top)+"px"; g.style.width = r.width+"px"; g.style.height = r.height+"px";
+      t.style.top = Math.round((B[k][0] + B[k][1]) / 2 * sc) + "px"; g.classList.add("on", "t");
+    } else { g.classList.remove("t"); if (!g.classList.contains("x") && !g.classList.contains("y")) g.classList.remove("on"); }
+  }
   const ptrs = new Map(); let pin = null, drag = null, lastTap = 0, lastK = "";
   const onTab = ()=> document.body.dataset.tab==="p-ayat" && !document.body.classList.contains("fs");
   cv.addEventListener("pointerdown", e=>{
@@ -210,14 +221,14 @@ qcTry("pinchText", ()=>{
       let v = Math.round((drag.v0 + dy / r.height * 100)*10)/10;
       // يلتصق بمكانه الأصلي مع هزّة خفيفة
       if (Math.abs(v) < 1.5){ if (+S[drag.key] !== 0) try{ hap("select"); }catch(x){} v = 0; }
-      S[drag.key] = clamp(v, -45, 45); layoutCache.clear(); renderStill(); show(drag.k, KEYS[drag.k][3] + (v===0 ? " · في مكانه" : "")); return;
+      S[drag.key] = clamp(v, -45, 45); layoutCache.clear(); renderStill(); show(drag.k, KEYS[drag.k][3] + (v===0 ? " · في مكانه" : "")); textSnap(v===0, drag.k); return;
     }
     if (!pin || ptrs.size < 2) return; e.stopImmediatePropagation();
     const [a, b] = [...ptrs.values()], K = KEYS[pin.k], d = Math.max(20, Math.hypot(a.x-b.x, a.y-b.y));
     const v = clamp(Math.round(pin.v0 * d / pin.d0), K[1], K[2]);
     if (v !== +S[K[0]]){ S[K[0]] = v; const inp = q2(K[0]), out = q2(K[0]+"V"); if (inp) inp.value = v; if (out) out.textContent = v; layoutCache.clear(); renderStill(); show(pin.k, K[3]+" · الحجم "+toAr(v)); }
   }, true);
-  const up = e=>{ ptrs.delete(e.pointerId); if (drag && drag.moved){ saveSettings(); try{ urPush(); }catch(x){} } if (!ptrs.size){ drag = null; setTimeout(()=>{ window.__qcTxtHit = false; }, 0); } if (pin && ptrs.size < 2){ pin = null; saveSettings(); try{ urPush(); }catch(x){} } };
+  const up = e=>{ ptrs.delete(e.pointerId); textSnap(false); if (drag && drag.moved){ saveSettings(); try{ urPush(); }catch(x){} } if (!ptrs.size){ drag = null; setTimeout(()=>{ window.__qcTxtHit = false; }, 0); } if (pin && ptrs.size < 2){ pin = null; saveSettings(); try{ urPush(); }catch(x){} } };
   cv.addEventListener("pointerup", up, true); cv.addEventListener("pointercancel", up, true);
   cv.style.touchAction = "none";
   // على الكمبيوتر: ⌘ أو Ctrl مع عجلة الفأرة فوق النص
@@ -641,6 +652,20 @@ const ICF = {
   size:'<path fill-rule="evenodd" d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM6.6 7.4c-.3 0-.6.3-.6.6v2.6h1.7V9.1h2.2V7.4zM17.4 16.6c.3 0 .6-.3.6-.6v-2.6h-1.7v1.5h-2.2v1.7z"/>',
   src:'<path fill-rule="evenodd" d="M5.5 4.5h13a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM10.2 9.2v5.6c0 .6.6.9 1.1.6l4.3-2.8c.4-.3.4-.9 0-1.2l-4.3-2.8c-.5-.3-1.1 0-1.1.6z"/>'
 };
+Object.assign(ICF, {
+  thSun:'<circle cx="12" cy="12" r="4.6"/><path d="M12 1.8a1 1 0 0 1 1 1v1.6a1 1 0 1 1-2 0V2.8a1 1 0 0 1 1-1zm0 16.8a1 1 0 0 1 1 1v1.6a1 1 0 1 1-2 0v-1.6a1 1 0 0 1 1-1zM22.2 12a1 1 0 0 1-1 1h-1.6a1 1 0 1 1 0-2h1.6a1 1 0 0 1 1 1zM5.4 12a1 1 0 0 1-1 1H2.8a1 1 0 1 1 0-2h1.6a1 1 0 0 1 1 1zm13.8-7.2a1 1 0 0 1 0 1.4l-1.1 1.1a1 1 0 1 1-1.4-1.4l1.1-1.1a1 1 0 0 1 1.4 0zM7.3 16.7a1 1 0 0 1 0 1.4l-1.1 1.1a1 1 0 1 1-1.4-1.4l1.1-1.1a1 1 0 0 1 1.4 0zm11.9 2.5a1 1 0 0 1-1.4 0l-1.1-1.1a1 1 0 1 1 1.4-1.4l1.1 1.1a1 1 0 0 1 0 1.4zM7.3 7.3a1 1 0 0 1-1.4 0L4.8 6.2a1 1 0 1 1 1.4-1.4l1.1 1.1a1 1 0 0 1 0 1.4z"/>',
+  thMoon:'<path d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4a.6.6 0 0 0-.8-.7A9.4 9.4 0 1 0 21.3 15.4a.6.6 0 0 0-.7-.8z"/>',
+  thPaper:'<path fill-rule="evenodd" d="M6.4 2.5h7.8l5.3 5.3v11.6a2.1 2.1 0 0 1-2.1 2.1H6.4a2.1 2.1 0 0 1-2.1-2.1V4.6a2.1 2.1 0 0 1 2.1-2.1zM13.6 3.9v3.4c0 .6.5 1 1 1h3.4zM7.8 12.2h8.4v1.6H7.8zm0 3.5h6.2v1.6H7.8z"/>',
+  thAuto:'<path fill-rule="evenodd" d="M8.2 1.8h7.6a2.6 2.6 0 0 1 2.6 2.6v15.2a2.6 2.6 0 0 1-2.6 2.6H8.2a2.6 2.6 0 0 1-2.6-2.6V4.4a2.6 2.6 0 0 1 2.6-2.6zM12 7.4a4.6 4.6 0 0 0 0 9.2z"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4"/>'
+});
+Object.assign(ICF, {
+  // أيقونة «القرآن» في الشريط السفلي: أيقونة التطبيق نفسها (الإطار المزخرف وفي وسطه زر التشغيل) بلون واحد مثل أخواتها
+  navApp:'<path fill-rule="evenodd" d="M12 4.3c-3.95 0-7.1 3.55-7.1 7.9s3.15 7.9 7.1 7.9 7.1-3.55 7.1-7.9-3.15-7.9-7.1-7.9zm0 1.9c2.85 0 5.15 2.7 5.15 6s-2.3 6-5.15 6-5.15-2.7-5.15-6 2.3-6 5.15-6z"/><path d="M12 .9c1.05 1.15 2.2 2.1 3.55 2.6-.95.75-2.2 1.25-3.55 1.25S9.4 4.25 8.45 3.5C9.8 3 10.95 2.05 12 .9z"/><path d="M12 23.5c1.05-1.15 2.2-2.1 3.55-2.6-.95-.75-2.2-1.25-3.55-1.25s-2.6.5-3.55 1.25c1.35.5 2.5 1.45 3.55 2.6z"/><path class="tri" d="M10.45 9.45v5.5c0 .55.6.88 1.06.58l4.15-2.75c.42-.28.42-.88 0-1.16L11.51 8.87c-.46-.3-1.06.03-1.06.58z"/>',
+  // «للنشر»: صورتان فوق بعض تتبدّلان عند الضغط
+  pub2:'<g class="pb"><path fill-rule="evenodd" d="M8.6 2.4h9.8a3 3 0 0 1 3 3v9.8a3 3 0 0 1-1.7 2.7V6.2c0-1.3-1-2.3-2.3-2.3H6a3 3 0 0 1 2.6-1.5z"/></g><g class="pf"><path fill-rule="evenodd" d="M5.4 5.4h10.4a2.8 2.8 0 0 1 2.8 2.8v10.4a2.8 2.8 0 0 1-2.8 2.8H5.4a2.8 2.8 0 0 1-2.8-2.8V8.2a2.8 2.8 0 0 1 2.8-2.8zM4.8 18.2l3.3-3.9a.9.9 0 0 1 1.4 0l2.1 2.4 1.3-1.6a.9.9 0 0 1 1.4 0l2.3 3.1zM13.6 11.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z"/></g>',
+  // «الآيات» في شريط الأدوات: المصحف مفتوحاً على كرسيّه مثل «تبيان القرآن»
+  ayat:'<path d="M11.25 8.3C9.4 6.3 6.6 5.3 3.7 5.6c-.6.06-1 .55-1 1.15v7.3c0 .62.55 1.08 1.16 1 2.65-.33 5.2.45 7.39 2.15z"/><path d="M12.75 8.3c1.85-2 4.65-3 7.55-2.7.6.06 1 .55 1 1.15v7.3c0 .62-.55 1.08-1.16 1-2.65-.33-5.2.45-7.39 2.15z"/><rect x="4.74" y="18.5" width="14.13" height="2.1" rx="1.05" transform="rotate(26.13 11.8 19.55)"/><rect x="5.14" y="18.5" width="14.13" height="2.1" rx="1.05" transform="rotate(-26.13 12.2 19.55)"/>'
+});
 const svgF = (k, cls)=>'<svg class="ln f '+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(ICF[k]||"")+'</svg>';
 /* أيقونات إضافية بالرسم نفسه */
 Object.assign(ICL, {
@@ -650,7 +675,10 @@ Object.assign(ICL, {
   trophy:'<path d="M7.5 4.5h9v3.8a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.2H4.8v1.2a3 3 0 0 0 3 3M16.5 6.2h2.7v1.2a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4"/><path d="M8.5 19.5h7l-.8-3.3H9.3z"/>',
   plus:'<path d="M12 5.5v13M5.5 12h13"/>',
   filter:'<path d="M4.5 6.5h15M7.5 12h9M10.5 17.5h3"/>',
-  check:'<path d="m5.5 12.5 4.3 4.2L18.5 8"/>'
+  check:'<path d="m5.5 12.5 4.3 4.2L18.5 8"/>',
+  refresh:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+  reply:'<path d="M10 7 5 11.5 10 16"/><path d="M5.5 11.5H14a5 5 0 0 1 5 5V18"/>',
+  copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.6"/><path d="M15.5 8.5V6.6a2.1 2.1 0 0 0-2.1-2.1H6.6a2.1 2.1 0 0 0-2.1 2.1v6.8c0 1.2.9 2.1 2.1 2.1h1.9"/>'
 });
 const svg2 = (k, cls)=> ICL[k] ? svgL(k, cls) : '<svg class="'+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(IC2[k]||"")+'</svg>';
 /* أيقونة صغيرة بتدرّج لوني هادئ (مثل إعدادات الآيفون و«تبيان القرآن») */
@@ -659,8 +687,14 @@ const tile2 = (k, c)=>{ const g = GRAD2[c] || GRAD2.gold; return '<span class="i
 
 /* ================== [٥] شريط التنقل السفلي بأيقونات «تبيان القرآن»، وأيقونات أدوات المحرر بتدرّج هادئ ================== */
 qcTry("nav2", ()=>{
-  const map = {"p-ayat":"quran", "p-publish":"publish", "p-reels":"reels", "p-settings":"settings"};
-  document.querySelectorAll("#tabs button[data-p]").forEach(b=>{ const k = map[b.dataset.p]; const sv = b.querySelector("svg"); if (k && sv){ const n = document.createElement("span"); n.innerHTML = svgF(k, "nv"); sv.replaceWith(n.firstChild); } });
+  const map = {"p-ayat":"navApp", "p-publish":"pub2", "p-reels":"reels", "p-settings":"settings"};
+  document.querySelectorAll("#tabs button[data-p]").forEach(b=>{ const k = map[b.dataset.p]; const sv = b.querySelector("svg"); if (k && sv){ const n = document.createElement("span"); n.innerHTML = svgF(k, "nv"); const ns = n.firstChild;
+    // كل الرسم داخل مجموعة واحدة تتحرك عند الضغط (والأيقونة نفسها تكبر بالقطرة، فلا تتعارض الحركتان)
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.setAttribute("class", "ga"); while (ns.firstChild) g.appendChild(ns.firstChild); ns.appendChild(g); ns.dataset.k = k; sv.replaceWith(ns); } });
+  // حركة كل أيقونة عند الضغط: المصحف يُقلَّب كالورق، والصورتان تتبدّلان، والمقطع يصعد ويأتي غيره، والترس يدور
+  const navEl = document.getElementById("tabs");
+  if (navEl) navEl.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("button[data-p]"); if (!b) return; const sv = b.querySelector("svg.nv"); if (!sv) return;
+    sv.classList.remove("nAnim"); void sv.getBoundingClientRect(); sv.classList.add("nAnim"); clearTimeout(sv._t); sv._t = setTimeout(()=>sv.classList.remove("nAnim"), 700); }, true);
 });
 /* أزرار العمل تحت الخط الزمني: رموز مرسومة بدل الوجوه التعبيرية */
 qcTry("acts2", ()=>{
@@ -809,6 +843,10 @@ const REEL2 = (function(){
   const liked = new Set(LS2.get("qc2_liked", []));
   const saveLiked = ()=> LS2.set("qc2_liked", [...liked].slice(-800));
   const HEART = '<svg viewBox="0 0 24 24" fill="currentColor">'+IC2.heart+'</svg>';
+  // «لايك» بإبهام مرفوع مثل «منتقيات الشعر»: مفرّغ قبل الإعجاب، وممتلئ بلون التطبيق بعده
+  const THUMB_P = 'M2.4 20.4h2.2c.6 0 1-.4 1-1v-9c0-.6-.4-1-1-1H2.4zM21.8 13.2c.1-.3.2-.6.2-.9V11c0-1.1-.9-2-2-2h-5.5l.9-4.6c.1-.5-.1-1-.4-1.4l-.9-.9a.7.7 0 0 0-1 0L7.6 7.9c-.4.4-.6.9-.6 1.4v8.3c0 1.5 1.2 2.8 2.7 2.8h7.9c.8 0 1.5-.4 1.8-1.1z';
+  const THUMB = '<span class="rTh"><svg class="o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="'+THUMB_P+'"/></svg><svg class="f" viewBox="0 0 24 24" fill="currentColor"><path d="'+THUMB_P+'"/></svg></span>';
+  const MUTE_I = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 9.3v5.4c0 .6.4 1 1 1h3.2l4.1 3.7c.6.6 1.7.1 1.7-.8V5.4c0-.9-1.1-1.4-1.7-.8L7.7 8.3H4.5c-.6 0-1 .4-1 1z"/><path d="m16.6 9.4 4.6 4.6m0-4.6-4.6 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   const SHARE = svgL("share");
   const SAVE = svgL("bookmark");
   const MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
@@ -824,9 +862,9 @@ const REEL2 = (function(){
     const F = FB2(), url = F ? F.videoUrl(v) : "", vid = v.id;
     const a = document.createElement("article"); a.className = "reel reel2"; a.dataset.f = feedKind(v); a.dataset.vid = vid;
     const where = v.surah ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? "الآيات "+toAr(v.from)+"–"+toAr(v.to) : "الآية "+toAr(v.from)) : (v.cap||"");
-    a.innerHTML = '<video muted loop playsinline preload="none"></video><div class="rTap"></div><div class="rHeart">'+HEART+'</div><div class="rPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg></div>'
+    a.innerHTML = '<video muted loop playsinline preload="none"></video><div class="rTap"></div><div class="rHeart"><span class="rHG">'+THUMB+'</span></div><div class="rMuteH">'+MUTE_I+'<span>المس لتسمع الصوت</span></div><div class="rPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg></div>'
       + '<div class="rSide"><button type="button" class="rAv" aria-label="صفحة الناشر"><span>'+esc2(ini(v.author))+'</span></button>'
-      + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+HEART+'<small>'+((v.likes||0) > 0 ? fmtN(v.likes) : "أعجبني")+'</small></button>'
+      + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+THUMB+'<small>'+((v.likes||0) > 0 ? fmtN(v.likes) : "أعجبني")+'</small></button>'
       + '<button type="button" class="rBtn rSave" aria-label="حفظ">'+SAVE+'<small>حفظ</small></button>'
       + '<button type="button" class="rBtn rUse" aria-label="استعمل هذا المقطع">'+svgF("tpl")+'<small>استعمله</small></button>'
       + '<button type="button" class="rBtn rShare" aria-label="مشاركة">'+SHARE+'<small>مشاركة</small></button>'
@@ -848,6 +886,7 @@ const REEL2 = (function(){
       if (on===liked.has(vid)) return;
       if (!F || !F.user){ tipToast("سجّل الدخول ليُحسب إعجابك"); openProfile("mine"); return; }
       if (on) liked.add(vid); else liked.delete(vid); count += on ? 1 : -1; saveLiked(); paintLike(); vib2(on ? [5, 30, 8] : 5);
+      likeB.classList.remove("pop", "unpop"); void likeB.offsetWidth; likeB.classList.add(on ? "pop" : "unpop");
       LIKES["p"+v.num] = on; try{ localStorage.setItem("qc_likes", JSON.stringify(LIKES)); }catch(e){}
       try{ await F.like(vid, on); }catch(e){ if (on) liked.delete(vid); else liked.add(vid); count += on ? -1 : 1; saveLiked(); paintLike(); tipToast("تعذّر حفظ الإعجاب، تحقق من الإنترنت"); }
     }
@@ -865,7 +904,7 @@ const REEL2 = (function(){
     tap.addEventListener("pointerup", e=>{
       clearTimeout(lpT); if (lp) return;
       const now = Date.now();
-      if (now - lt < 300){ lt = 0; clearTimeout(tap._t); const h = a.querySelector(".rHeart"); h.style.left = (e.offsetX)+"px"; h.style.top = (e.offsetY)+"px"; h.classList.remove("go"); void h.offsetWidth; h.classList.add("go"); toggleLike(true); return; }
+      if (now - lt < 300){ lt = 0; clearTimeout(tap._t); const h = a.querySelector(".rHeart"), ar = a.getBoundingClientRect(); h.style.left = (e.clientX - ar.left)+"px"; h.style.top = (e.clientY - ar.top)+"px"; vib2(8); h.classList.remove("go"); void h.offsetWidth; h.classList.add("go"); toggleLike(true); return; }
       lt = now; tap._t = setTimeout(()=>{
         // صامت بسبب منع المتصفح؟ الضغطة تُشغّل الصوت ولا توقف المقطع
         if (!vEl.paused && vEl.muted){ REELPLAY.soundOn(); vEl.muted = false; a.classList.remove("muted"); return; }
@@ -958,6 +997,66 @@ qcTry("reels2", ()=>{
   document.body.classList.add("reels2");
   try{ paintLikes = function(){ document.querySelectorAll(".reel2 .rLike").forEach(b=>{ const a = b.closest(".reel2"); b.classList.toggle("on", REEL2.liked.has(a.dataset.vid)); }); if (window.__profReady) paintProfile(); }; }catch(e){}
 });
+
+/* ================== [v4.3] كل اللوحات تُسحب باليد: من المقبض أو من رأسها، أو من محتواها إن كان في أعلاه.
+   تتبع الإصبع، فإن تجاوزت نصفها (أو سُحبت بسرعة) نزلت واختفت، وإلا رجعت مكانها بنعومة ================== */
+const SHDRAG = (function(){
+  const KINDS = [
+    {sel:".edSheet.open", mover:e=>e, close:e=>{ const b = e.querySelector(".edDone"); b && b.click(); }, ok:e=>!e.closest(".side")},
+    {sel:".aspSheet.show", mover:e=>e, close:e=>{ const b = e.querySelector(".aspOk"); b && b.click(); }},
+    {sel:".rgSheet.show", mover:e=>e.querySelector(".rgCard"), close:e=>{ const b = e.querySelector(".rgBack"); b && b.click(); }},
+    {sel:"#pick.show", mover:e=>e, close:()=>{ const b = document.getElementById("pkClose"); b && b.click(); }},
+    {sel:".q2Sheet.show", mover:e=>e, close:e=>{ const x = e.querySelector(".actX"); if (x){ x.click(); return; } const p = e.previousElementSibling; if (p && p.classList.contains("q2Scrim")) p.click(); },
+      ok:e=>!!(e.querySelector(".actX") || (e.previousElementSibling && e.previousElementSibling.classList.contains("q2Scrim")))}
+  ];
+  const SCROLL = ".edBody, .pkList, .actList, .q2Body, .tplEdBody, .rgPrev";
+  let st = null;
+  function find(t){
+    for (const k of KINDS){ const e = t.closest && t.closest(k.sel); if (e && (!k.ok || k.ok(e))){ const m = k.mover(e); if (m) return {k, e, m}; } }
+    return null;
+  }
+  function begin(x, y, t){
+    const f = find(t); if (!f) return;
+    if (t.closest(".rgWheel, .aspRow, input, textarea, select, [type=range], canvas")) { // عناصر تتحرّك بنفسها: من المقبض والرأس فقط
+      const r0 = f.m.getBoundingClientRect(); if (y - r0.top > 64) return; }
+    const r = f.m.getBoundingClientRect(), head = y - r.top < 64, sc = t.closest(SCROLL);
+    st = {f, x0:x, y0:y, t0:performance.now(), head, sc:(sc && f.m.contains(sc)) ? sc : null, on:false, dy:0, h:r.height};
+  }
+  function move(x, y, ev){
+    if (!st) return;
+    const dx = x - st.x0, dy = y - st.y0;
+    if (!st.on){
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)){ st = null; return; }
+      if (dy > 7 && (st.head || !st.sc || st.sc.scrollTop <= 0)){ st.on = true; st.y0 = y; st.f.m.style.transition = "none"; st.f.m.classList.add("shDrag"); }
+      else if (dy < -7 && !st.head){ st = null; return; }
+      else return;
+    }
+    if (ev && ev.cancelable) ev.preventDefault();
+    const d = y - st.y0; st.dy = d;
+    st.f.m.style.transform = "translateY(" + (d >= 0 ? d : -Math.min(14, Math.sqrt(-d) * 2)) + "px)";
+  }
+  function end(){
+    if (!st) return; const s0 = st; st = null; if (!s0.on) return;
+    const m = s0.f.m, dt = Math.max(1, performance.now() - s0.t0), v = s0.dy / dt;
+    m.classList.remove("shDrag");
+    if (s0.dy > s0.h * 0.5 || (v > 0.55 && s0.dy > 36)){
+      m.style.transition = "transform .24s cubic-bezier(.3,.6,.4,1)"; m.style.transform = "translateY(" + (s0.h + 60) + "px)";
+      try{ vib2 && vib2(4); }catch(e){}
+      setTimeout(()=>{ s0.f.k.close(s0.f.e); setTimeout(()=>{ m.style.transition = "none"; m.style.transform = ""; void m.offsetWidth; m.style.transition = ""; }, 60); }, 230);
+    } else {
+      m.style.transition = "transform .38s cubic-bezier(.34,1.4,.64,1)"; m.style.transform = "";
+      setTimeout(()=>{ if (!m.classList.contains("shDrag")) m.style.transition = ""; }, 400);
+    }
+  }
+  document.addEventListener("touchstart", e=>{ if (e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY, e.target); else st = null; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", e=>{ if (st && e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive:false, capture:true});
+  document.addEventListener("touchend", end, {capture:true}); document.addEventListener("touchcancel", end, {capture:true});
+  // بالفأرة (الماك والمتصفح): من المقبض والرأس
+  document.addEventListener("pointerdown", e=>{ if (e.pointerType !== "mouse" || e.button) return; begin(e.clientX, e.clientY, e.target); if (st && !st.head) st = null; }, true);
+  document.addEventListener("pointermove", e=>{ if (e.pointerType === "mouse" && st) move(e.clientX, e.clientY, null); }, true);
+  document.addEventListener("pointerup", e=>{ if (e.pointerType === "mouse") end(); }, true);
+  return {KINDS};
+})();
 
 /* لوحة أوامر صغيرة تنبثق من الأسفل (للضغط المطوّل وغيره) */
 const ACT = (function(){
@@ -1139,34 +1238,84 @@ qcTry("profile2", ()=>{
 });
 
 /* ================== [٧] راسل المطوّر: محادثة لكل مستخدم ================== */
-const ago2 = t=>{ const s = Math.max(0, (Date.now() - (t||0))/1000); if (s < 60) return "الآن"; if (s < 3600) return "قبل "+toAr(Math.floor(s/60))+" دقيقة"; if (s < 86400) return "قبل "+toAr(Math.floor(s/3600))+" ساعة"; return "قبل "+toAr(Math.floor(s/86400))+" يوماً"; };
+const ago2 = t=>{ const s = Math.max(0, (Date.now() - (t||0))/1000);
+  const n = (k, one, two, few, many)=> k===1 ? one : k===2 ? two : (k<=10 ? toAr(k)+" "+few : toAr(k)+" "+many);
+  if (s < 60) return "الآن"; if (s < 3600) return "قبل "+n(Math.floor(s/60), "دقيقة", "دقيقتين", "دقائق", "دقيقة");
+  if (s < 86400) return "قبل "+n(Math.floor(s/3600), "ساعة", "ساعتين", "ساعات", "ساعة");
+  return "قبل "+n(Math.floor(s/86400), "يوم", "يومين", "أيام", "يومًا"); };
 function chatPage(tu, title, staffSide, kind){
   const F = FB2();
   PAGE2.open(title, r=>{
-    r.body.classList.add("chatBody");
-    r.body.innerHTML = '<div class="chatList"><div class="hint" style="text-align:center;padding:20px 0">جاري التحميل…</div></div>';
+    r.pg.classList.add("chatPg"); r.body.classList.add("chatBody");
+    const dKey = "qc_chatDraft_"+(staffSide ? tu : (kind||"msg"));
+    // مثل «منتقيات الشعر»: سطر تنبيه أحمر ثابت في الأعلى، ثم الرسائل، ثم خانة الكتابة فوق الشريط السفلي
+    const note = staffSide ? "" : (kind==="report"
+      ? "صف المشكلة أو المحتوى المسيء بوضوح، ويراجعه المطوّر والمشرفون ويردّون عليك هنا."
+      : "يقرأ هذه الرسائل المطوّر والمشرفون ويردّون عليها هنا، فالتزم الأدب وعدم المخالفة.");
+    r.body.innerHTML = (note ? '<div class="chatNote">'+esc2(note)+'</div>' : '') + '<div class="chatList"><div class="chatWait"><i></i></div></div>';
     const bar = document.createElement("div"); bar.className = "chatBar";
-    bar.innerHTML = '<textarea rows="1" placeholder="'+(staffSide ? "اكتب ردّك…" : (kind==="report" ? "صف المشكلة أو المحتوى المسيء…" : "اكتب رسالتك للمطوّر…"))+'"></textarea><button type="button" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg></button>';
+    bar.innerHTML = '<div class="chatRe" hidden><span></span><button type="button" aria-label="إلغاء الرد">✕</button></div><div class="chatRow"><textarea rows="1" placeholder="'+(staffSide ? "اكتب ردّك" : (kind==="report" ? "صف المشكلة أو المحتوى المسيء" : "اكتب رسالتك"))+'"></textarea><button type="button" class="chatSend" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg></button></div>';
     r.pg.appendChild(bar);
-    const ta = bar.querySelector("textarea"), L = r.body.querySelector(".chatList");
-    ta.addEventListener("input", ()=>{ ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight)+"px"; });
+    const ta = bar.querySelector("textarea"), L = r.body.querySelector(".chatList"), reBox = bar.querySelector(".chatRe"), send = bar.querySelector(".chatSend");
+    let re = "";
+    const grow = ()=>{ ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight)+"px"; send.classList.toggle("on", !!ta.value.trim()); fitPad(); };
+    const fitPad = ()=>{ const br = bar.getBoundingClientRect(); r.body.style.setProperty("padding-bottom", Math.max(120, innerHeight - br.top + 12) + "px", "important"); };
+    try{ ta.value = localStorage.getItem(dKey) || ""; }catch(e){}
+    ta.addEventListener("input", ()=>{ grow(); try{ localStorage.setItem(dKey, ta.value); }catch(e){} });
+    const setRe = q=>{ re = q; reBox.hidden = !q; reBox.querySelector("span").textContent = q ? "ردّ على: "+q : ""; fitPad(); if (q) ta.focus(); };
+    reBox.querySelector("button").onclick = ()=>setRe("");
+    // لوحة المفاتيح: الخانة ترتفع معها، والشريط السفلي يختفي أثناء الكتابة
+    const vv = window.visualViewport;
+    const kb = ()=>{ if (!vv) return; const off = Math.max(0, innerHeight - vv.height - vv.offsetTop); const on = document.activeElement===ta && off > 60;
+      document.body.classList.toggle("chatKb", on); if (on) bar.style.setProperty("bottom", (off + 8)+"px", "important"); else bar.style.removeProperty("bottom"); fitPad(); if (on) r.body.scrollTop = r.body.scrollHeight; };
+    if (vv){ vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); }
+    ta.addEventListener("focus", ()=>setTimeout(kb, 60)); ta.addEventListener("blur", ()=>setTimeout(()=>{ document.body.classList.remove("chatKb"); bar.style.removeProperty("bottom"); fitPad(); }, 60));
+    const prevClose = r.onClose; r.onClose = ()=>{ document.body.classList.remove("chatKb"); if (vv){ vv.removeEventListener("resize", kb); vv.removeEventListener("scroll", kb); } prevClose && prevClose(); };
+    const RE = /^↩︎ «([^»]{0,160})»\n/;
+    function bubble(m){
+      const mine = staffSide ? m.role!=="user" : m.role==="user";
+      const d = document.createElement("div"); d.className = "msg"+(mine ? " me" : "");
+      const who = !mine || staffSide ? (m.role==="dev" ? "المطوّر" : m.role==="mod" ? "مشرف · "+(m.name||"") : (m.name||"")) : "";
+      let txt = String(m.t||""), q = ""; const mm = txt.match(RE); if (mm){ q = mm[1]; txt = txt.slice(mm[0].length); }
+      d.innerHTML = (who ? '<small>'+esc2(who)+'</small>' : '')+'<div class="bub">'+(q ? '<span class="bq"></span>' : '')+'<span class="bt"></span></div><span class="t">'+ago2(m.at)+'</span>';
+      if (q) d.querySelector(".bq").textContent = q; d.querySelector(".bt").textContent = txt;
+      // ضغطة مطوّلة على الرسالة: ردّ عليها أو انسخها
+      let lp = 0; const b = d.querySelector(".bub");
+      b.addEventListener("pointerdown", ()=>{ clearTimeout(lp); lp = setTimeout(()=>{ vib2(8); ACT.open([["reply","ردّ على هذه الرسالة",()=>setRe(txt.replace(/\s+/g," ").slice(0, 80)),"blue"],["copy","نسخ",()=>{ try{ navigator.clipboard.writeText(txt); tipToast("تم النسخ ✓"); }catch(e){} },"gray"]]); }, 480); });
+      ["pointerup","pointercancel","pointerleave","pointermove"].forEach(ev=>b.addEventListener(ev, ()=>clearTimeout(lp)));
+      b.addEventListener("contextmenu", e=>e.preventDefault());
+      return d;
+    }
     async function load(){
-      let ms = []; try{ ms = await F.thread(tu); }catch(e){ L.innerHTML = '<div class="hint" style="text-align:center">تعذّر التحميل</div>'; return; }
-      L.innerHTML = ms.length ? "" : '<div class="chatEmpty">'+tile2("mail","green")+'<b>'+(staffSide ? "لا رسائل" : "اكتب للمطوّر ما تريد")+'</b><span class="hint">'+(staffSide ? "" : "اقتراح، مشكلة، سؤال، أو تصحيح في آية أو تفسير — يصلك الردّ هنا.")+'</span></div>';
-      for (const m of ms){ const mine = staffSide ? m.role!=="user" : m.role==="user"; const d = document.createElement("div"); d.className = "msg"+(mine ? " me" : ""); d.innerHTML = (!mine || staffSide ? '<small>'+esc2(m.role==="dev" ? "المطوّر" : m.role==="mod" ? "مشرف · "+(m.name||"") : (m.name||""))+'</small>' : '')+'<div class="bub"></div><span class="t">'+ago2(m.at)+'</span>'; d.querySelector(".bub").textContent = m.t; L.appendChild(d); }
+      let ms = []; try{ ms = await F.thread(tu); }catch(e){ L.innerHTML = '<div class="chatEmpty"><b>تعذّر التحميل</b><span class="hint">تحقق من الإنترنت ثم اسحب الصفحة للأسفل لتحديثها.</span></div>'; return; }
+      L.innerHTML = "";
+      if (!ms.length) L.innerHTML = '<div class="chatEmpty"><span class="chatIco">'+svgL("mail")+'</span><b>'+(staffSide ? "لا رسائل" : "لا رسائل بعد")+'</b><span class="hint">'+(staffSide ? "" : "اكتب رسالتك في الأسفل: اقتراح، مشكلة، سؤال، أو تصحيح في آية أو تفسير — ويصلك الردّ هنا.")+'</span></div>';
+      let day = "";
+      for (const m of ms){
+        const dd = new Date(m.at||0), dk = dd.toDateString();
+        if (dk !== day){ day = dk; const sep = document.createElement("div"); sep.className = "chatDay"; const t0 = new Date(); t0.setHours(0,0,0,0);
+          sep.textContent = (m.at >= t0.getTime()) ? "اليوم" : (m.at >= t0.getTime()-86400000) ? "أمس" : dd.toLocaleDateString("ar-EG-u-nu-latn", {day:"numeric", month:"long"}); L.appendChild(sep); }
+        L.appendChild(bubble(m));
+      }
       r.body.scrollTop = r.body.scrollHeight;
       if (staffSide && F.threadMeta) F.threadMeta(tu, {seenS:Date.now()}).catch(()=>{});
     }
-    bar.querySelector("button").onclick = async ()=>{ const t = ta.value.trim(); if (!t) return; ta.value = ""; ta.style.height = "auto"; try{ await F.send(tu, t, {num:PROF.id, kind:kind||"msg"}); vib2(6); load(); }catch(e){ ta.value = t; tipToast(e && e.message==="login" ? "سجّل الدخول أولاً" : "تعذّر الإرسال، تحقق من الإنترنت"); } };
+    r.refresh = load;
+    send.onclick = async ()=>{ const t0 = ta.value.trim(); if (!t0) return; const t = (re ? "↩︎ «"+re.replace(/[«»\n]/g," ")+"»\n" : "") + t0;
+      ta.value = ""; grow(); send.disabled = true;
+      try{ await F.send(tu, t, {num:PROF.id, kind:kind||"msg"}); vib2(6); try{ localStorage.removeItem(dKey); }catch(e){} setRe(""); load(); }
+      catch(e){ ta.value = t0; grow(); tipToast(e && e.message==="login" ? "سجّل الدخول أولاً" : "تعذّر الإرسال، تحقق من الإنترنت"); }
+      send.disabled = false; };
     if (staffSide){ r.act.innerHTML = '<button type="button" aria-label="خيارات">'+svg2("shield")+'</button>'; r.act.firstChild.onclick = ()=>MOD.userMenu(tu, title); }
-    load();
+    else { r.act.innerHTML = '<button type="button" aria-label="تحديث">'+svgL("refresh")+'</button>'; r.act.firstChild.onclick = ()=>{ vib2(4); load(); }; }
+    grow(); load(); setTimeout(fitPad, 50);
   });
 }
 QC2.contact = function(kind){
   const F = FB2();
   if (!F || !F.user){ tipToast("سجّل الدخول أولاً ليصلك ردّ المطوّر"); QC2.accountPage ? QC2.accountPage() : openProfile("mine"); return; }
   if (F.banState && F.banState() && F.banState().noMsg){ tipToast("مراسلتك للمطوّر موقوفة"); return; }
-  chatPage(F.user.uid, kind==="report" ? "إبلاغ عن مشكلة" : "راسل المطوّر", false, kind);
+  chatPage(F.user.uid, kind==="report" ? "إبلاغ عن مشكلة" : "راسلنا", false, kind);
 };
 
 /* ================== [٧] خانة المطوّر والمشرفين: أقسام ملوّنة مثل «منتقيات الشعر» وأفضل ================== */
@@ -1470,7 +1619,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "4.2";
+QC2.VERSION = "4.3";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -1498,48 +1647,184 @@ const TIMING = (function(){
     window.addEventListener("qc2fb", fetchRemote);
     setInterval(()=>{ if (document.body.dataset.tab==="p-ayat") fetchRemote().catch(()=>{}); }, 2500);
   });
-  /* استوديو الضبط: اضغط الزر الكبير في لحظة بدء كل كلمة */
+  /* ================== [v4.3] استوديو ضبط التوقيت: موجة صوت القارئ في الأسفل تمشي مع التلاوة، وعلامة لكل كلمة تُسحب باليد،
+     نقر مع التلاوة أو تعديل كلمة كلمة (أبكر/أتأخّر)، تراجع وإعادة، تغيير القارئ والسورة والآيات من الصفحة نفسها، وحالة كل آية، وسجلّ يُسترجع منه ================== */
+  const HK = "qc2_wtHist", hist = LS2.get(HK, []);
+  function histAdd(o){ hist.unshift(Object.assign({at:Date.now()}, o)); if (hist.length > 80) hist.length = 80; LS2.set(HK, hist); }
   async function open(){
     let pr; try{ pr = await prepare(); }catch(e){ showError(e); return; }
     if (!pr.base){ tipToast("اختر قارئاً من القائمة أولاً"); return; }
-    const F = FB2(), canPub = !!(F && F.isContrib && F.isContrib()), recName = (document.querySelector("#reciter option:checked")||{}).textContent || "";
-    const ayahs = pr.base.filter(b=>b.kind==="ayah");
+    const F = FB2(), canPub = ()=> !!(F && F.isContrib && F.isContrib());
     PAGE2.open("ضبط توقيت القارئ", r=>{
-      let idx = 0, marks = [], run = null;
-      r.body.innerHTML = '<div class="wtHead"><b class="wtRec"></b><small class="hint wtSt"></small></div><div class="tplCats wtAy"></div><div class="wtWords"></div><button type="button" class="wtTap">ابدأ</button><div class="wtActs"><button type="button" class="btn" data-a="play">▶ استمع بالتوقيت</button><button type="button" class="btn" data-a="redo">↺ أعد هذه الآية</button><button type="button" class="btn primary" data-a="save">حفظ لي</button>'+(canPub ? '<button type="button" class="btn pub" data-a="pub">نشر للجميع ✓</button>' : '<button type="button" class="btn" data-a="ask">اطلب أن تكون مساهماً</button>')+'</div><div class="hint q2g wtHint">اضغط «ابدأ»، ثم اضغط الزر الكبير في اللحظة التي يبدأ فيها القارئ كل كلمة. الكلمة التالية تظهر مضاءة.</div>';
-      r.body.querySelector(".wtRec").textContent = recName.split(" — ")[0] + " · سورة " + SURAH_NAMES[S.surah-1];
-      const Wd = ()=> wordsOf(ayahs[idx].verse).slice(0, realCount(wordsOf(ayahs[idx].verse)));
-      const k = key();
-      function paintAy(){ r.body.querySelector(".wtAy").innerHTML = ayahs.map((b, i)=>'<button type="button" data-i="'+i+'" class="'+(i===idx ? "on" : "")+'">'+toAr(b.num)+(get(k, b.num) ? " ✓" : "")+'</button>').join(""); r.body.querySelectorAll(".wtAy button").forEach(b=>b.onclick = ()=>{ stop(); idx = +b.dataset.i; marks = []; paint(); }); }
-      function paint(hl){
-        paintAy(); const W = Wd(), have = get(k, ayahs[idx].num);
-        r.body.querySelector(".wtWords").innerHTML = W.map((w, i)=>'<span class="'+(i < marks.length ? "done" : "")+(i===(hl!=null ? hl : marks.length) ? " next" : "")+'">'+esc2(w)+'</span>').join(" ");
-        r.body.querySelector(".wtSt").textContent = have ? "لهذه الآية توقيت محفوظ ✓ — تستطيع إعادته" : "هذه الآية بلا توقيت بعد";
-        r.body.querySelector(".wtTap").textContent = run ? (marks.length < W.length ? "الكلمة "+toAr(marks.length+1)+" من "+toAr(W.length) : "انتهت") : "ابدأ";
+      r.pg.classList.add("wt3Pg");
+      let ayahs = [], idx = 0, marks = [], undo = [], redo = [], dirty = false, sel = -1, mode = "edit", tap = null, raf = 0, alive = true;
+      let v0 = 0, v1 = 1, zoom = 1, cvW = 0, cvH = 0, drag = null, k = key();
+      r.body.innerHTML =
+        '<div class="wt3Tip">اسحب العلامات على الموجة حتى تطابق بداية كل كلمة صوتَ القارئ، أو اختر «النقر مع التلاوة» واضغط عند بداية كل كلمة.</div>'
+        + '<div class="wt3Pick"><label class="wt3Sel"><small>القارئ</small><select class="wtRecS"></select></label><label class="wt3Sel"><small>السورة</small><select class="wtSurS"></select></label>'
+        + '<label class="wt3Sel sm"><small>من</small><select class="wtFromS"></select></label><label class="wt3Sel sm"><small>إلى</small><select class="wtToS"></select></label></div>'
+        + '<div class="wt3Ay"></div>'
+        + '<div class="wt3St"></div>'
+        + '<div class="wt3Words"></div>'
+        + '<div class="wt3Mode"><button type="button" data-m="edit" class="on">التعديل باليد</button><button type="button" data-m="tap">النقر مع التلاوة</button></div>'
+        + '<div class="wt3Edit"><div class="wt3Nudge"><button type="button" data-n="-0.05">أبكر</button><span class="wt3Cur">اختر كلمة</span><button type="button" data-n="0.05">أتأخّر</button></div></div>'
+        + '<button type="button" class="wt3Tap" hidden>ابدأ</button>'
+        + '<div class="wt3Save"><button type="button" class="btn" data-a="save">احفظ على جهازي</button><button type="button" class="btn pri" data-a="pub">انشر للجميع</button></div>';
+      // اللوحة السفلية الثابتة: الموجة والتشغيل (مثل المذكرات الصوتية)
+      const dock = document.createElement("div"); dock.className = "wt3Dock";
+      dock.innerHTML = '<div class="wt3Wave"><canvas></canvas><div class="wt3Time"></div></div>'
+        + '<div class="wt3Ctl"><button type="button" data-c="undo" aria-label="تراجع">'+svgL("reply")+'</button><button type="button" data-c="zo" aria-label="تصغير">−</button>'
+        + '<button type="button" data-c="back" aria-label="من أول الآية"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 6.2v11.6c0 .8-.9 1.3-1.6.8L8.4 13a1.2 1.2 0 0 1 0-2l7.6-5.6c.7-.5 1.6 0 1.6.8zM6.4 5.5c.7 0 1.2.5 1.2 1.2v10.6a1.2 1.2 0 1 1-2.4 0V6.7c0-.7.5-1.2 1.2-1.2z"/></svg></button>'
+        + '<button type="button" data-c="play" class="wt3Play" aria-label="تشغيل"></button>'
+        + '<button type="button" data-c="next" aria-label="الآية التالية"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.4 6.2v11.6c0 .8.9 1.3 1.6.8l7.6-5.6a1.2 1.2 0 0 0 0-2L8 5.4c-.7-.5-1.6 0-1.6.8zM17.6 5.5c-.7 0-1.2.5-1.2 1.2v10.6a1.2 1.2 0 1 0 2.4 0V6.7c0-.7-.5-1.2-1.2-1.2z"/></svg></button>'
+        + '<button type="button" data-c="zi" aria-label="تكبير">+</button><button type="button" data-c="redo" aria-label="إعادة" class="flip">'+svgL("reply")+'</button></div>';
+      r.pg.appendChild(dock);
+      const $b = sel2=> r.body.querySelector(sel2), cv = dock.querySelector("canvas"), g = cv.getContext("2d");
+      const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6z"/></svg>';
+      const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.2" y="5" width="4.2" height="14" rx="1.4"/><rect x="13.6" y="5" width="4.2" height="14" rx="1.4"/></svg>';
+      // ---- الاختيارات: القارئ والسورة والمدى، من عناصر المحرر نفسها فلا يختلف شيء
+      function fillPick(){
+        const rs = $b(".wtRecS"), src = document.getElementById("reciter"); rs.innerHTML = src ? src.innerHTML : ""; if (src) rs.value = src.value;
+        const ss = $b(".wtSurS"), su = document.getElementById("surah"); ss.innerHTML = su ? su.innerHTML : ""; ss.value = String(S.surah);
+        const mx = AYAH_COUNTS[S.surah-1], o = n=>'<option value="'+n+'">'+n+'</option>'; let h = ""; for (let i=1;i<=mx;i++) h += o(i);
+        $b(".wtFromS").innerHTML = h; $b(".wtToS").innerHTML = h; $b(".wtFromS").value = String(S.from); $b(".wtToS").value = String(S.to);
       }
-      function stop(){ if (playing) stopPreview(); run = null; }
+      const reload = async (keepNum)=>{ stop(); try{ pr = await prepare(); }catch(e){ showError(e); return; } k = key(); asked.delete(k); fetchRemote().then(()=>{ if (alive){ paintAy(); paintSt(); } }).catch(()=>{});
+        ayahs = (pr.base||[]).filter(x=>x.kind==="ayah"); idx = Math.max(0, ayahs.findIndex(x=>x.num===keepNum)); fillPick(); loadAyah(); };
+      const guard = async ()=>{ if (!dirty) return true; const c = await ACT.choose("لم تحفظ تعديل هذه الآية", ["احفظه على جهازي", "تجاهله"]); if (c==="احفظه على جهازي"){ doSave(); return true; } if (c==="تجاهله"){ dirty = false; return true; } return false; };
+      $b(".wtRecS").onchange = async e=>{ const v = e.target.value; if (!await guard()){ fillPick(); return; } const src = document.getElementById("reciter"); src.value = v; src.dispatchEvent(new Event("change")); reload(ayahs[idx] && ayahs[idx].num); };
+      $b(".wtSurS").onchange = async e=>{ const v = e.target.value; if (!await guard()){ fillPick(); return; } const su = document.getElementById("surah"); su.value = v; su.dispatchEvent(new Event("change")); reload(1); };
+      $b(".wtFromS").onchange = $b(".wtToS").onchange = async ()=>{ if (!await guard()){ fillPick(); return; } let f = +$b(".wtFromS").value, t = +$b(".wtToS").value; if (t < f) t = f; if (t - f > 39) t = f + 39; setRange(f, t); reload(f); };
+      // ---- العلامات: بداية كل كلمة (زمن مطلق على مقطع التلاوة)
+      const W = ()=>{ const b = ayahs[idx]; const ww = wordsOf(b.verse); return ww.slice(0, realCount(ww)); };
+      function initMarks(){
+        const b = ayahs[idx], n = W().length, saved = get(k, b.num);
+        if (saved && saved.length===n) return saved.map(x=>b.start + x[0]);
+        if (b.wt && b.wt.length===n) return b.wt.map(x=>x[0]);
+        // بلا توقيت: تقسيم تقريبي على طول الكلمات، ثم تسحبه بيدك
+        const L = W().map(w=>Math.max(2, w.replace(/[ً-ٰٟۖ-ۭ]/g, "").length)), tot = L.reduce((a,c)=>a+c, 0), d = Math.max(.1, b.end - b.start - .15);
+        let acc = 0; return L.map(l=>{ const t = b.start + .08 + d*acc/tot; acc += l; return t; });
+      }
+      const relW = ()=>{ const b = ayahs[idx]; return marks.map((m, i)=>[Math.max(0, m - b.start), Math.max(0, (i+1 < marks.length ? marks[i+1] : b.end) - b.start)]); };
+      const snap = ()=>{ undo.push(marks.slice()); if (undo.length > 60) undo.shift(); redo = []; };
+      function loadAyah(){ const b = ayahs[idx]; if (!b) return; marks = initMarks(); undo = []; redo = []; dirty = false; sel = -1; tap = null;
+        v0 = b.start - .3; v1 = b.end + .3; zoom = 1; paintAy(); paintWords(); paintSt(); paintCur(); fitCv(); draw(); }
+      // ---- أرقام الآيات بحالها
+      function stOf(num){ const R = remote.get(k), L = local[k] && local[k]["a"+num]; return L ? "mine" : (R && R["a"+num]) ? "pub" : (ayahs.find(x=>x.num===num)||{}).wt ? "auto" : "none"; }
+      function paintAy(){
+        $b(".wt3Ay").innerHTML = ayahs.map((b, i)=>'<button type="button" data-i="'+i+'" class="'+(i===idx ? "on " : "")+stOf(b.num)+'"><b>'+toAr(b.num)+'</b><i></i></button>').join("")
+          + '<div class="wt3Leg"><span class="pub"><i></i>منشور للجميع</span><span class="mine"><i></i>على جهازك</span><span class="auto"><i></i>تلقائي</span><span class="none"><i></i>بلا توقيت</span></div>';
+        $b(".wt3Ay").querySelectorAll("button").forEach(x=>x.onclick = async ()=>{ if (+x.dataset.i===idx) return; if (!await guard()) return; stop(); idx = +x.dataset.i; loadAyah(); x.scrollIntoView({inline:"center", block:"nearest", behavior:"smooth"}); });
+        const on = $b(".wt3Ay .on"); if (on) on.scrollIntoView({inline:"center", block:"nearest"});
+      }
+      function paintSt(){
+        const b = ayahs[idx]; if (!b) return; const R = remote.get(k), e = R && R["a"+b.num], st = stOf(b.num);
+        $b(".wt3St").innerHTML = '<b>الآية '+toAr(b.num)+'</b> · '+(dirty ? '<span class="dirty">تعديل لم يُحفظ</span>' : st==="mine" ? "محفوظ على جهازك" : st==="pub" ? "منشور للجميع"+(e && e.name ? " — "+esc2(e.name) : "")+(e && e.at ? " "+ago2(e.at) : "") : st==="auto" ? "توقيت تلقائي من القارئ — تستطيع تحسينه" : "بلا توقيت بعد — اسحب العلامات أو انقر مع التلاوة");
+        $b(".wt3Save [data-a=pub]").textContent = canPub() ? "انشر للجميع" : "اطلب صلاحية النشر";
+      }
+      function paintWords(hl){
+        const ws = W(); $b(".wt3Words").innerHTML = ws.map((w, i)=>'<span data-i="'+i+'" class="'+(i===sel ? "sel " : "")+(i===hl ? "now " : "")+(tap && i < tap.n ? "done" : "")+'">'+esc2(w)+'</span>').join(" ");
+        $b(".wt3Words").querySelectorAll("span").forEach(x=>x.onclick = ()=>{ const i = +x.dataset.i; sel = i; paintCur(); paintWords(); draw(); playFrom(marks[i] - .05); });
+      }
+      function paintCur(){ $b(".wt3Cur").textContent = sel < 0 ? "اختر كلمة أو علامة" : "الكلمة "+toAr(sel+1)+" · "+fmtD(marks[sel] - ayahs[idx].start); }
+      // ---- التشغيل
+      async function playFrom(t){ stop(); seekPos = Math.max(0, t); try{ await togglePlay(); }catch(e){} loop(); paintPlay(); }
+      function stop(){ if (playing) stopPreview(); paintPlay(); }
+      const paintPlay = ()=>{ dock.querySelector(".wt3Play").innerHTML = playing ? PAUSE : PLAY; };
+      function loop(){ cancelAnimationFrame(raf); const f = ()=>{ if (!alive) return; const b = ayahs[idx]; if (!b) return; const t = tlNow();
+          if (playing && t > b.end + .25 && !tap){ stop(); }
+          // تبقى رأس التشغيل ظاهرة حين تكبّر الموجة
+          if (playing && (t < v0 || t > v1)){ const w = v1 - v0; v0 = Math.max(b.start - .3, t - w*.3); v1 = v0 + w; }
+          let hl = -1; for (let i=0;i<marks.length;i++) if (t >= marks[i]) hl = i; if (playing && hl !== r._hl){ r._hl = hl; paintWords(hl); }
+          draw(); paintPlay(); if (playing) raf = requestAnimationFrame(f); else { r._hl = -1; paintWords(); } }; raf = requestAnimationFrame(f); }
+      // ---- الموجة والعلامات (الزمن يجري من اليمين إلى اليسار مثل القراءة)
+      function fitCv(){ const r0 = cv.parentNode.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio||1); cvW = r0.width; cvH = r0.height; cv.width = Math.round(cvW*dpr); cv.height = Math.round(cvH*dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      const X = t=> cvW - (t - v0) / (v1 - v0) * cvW, T = x=> v0 + (cvW - x) / cvW * (v1 - v0);
+      const css = n=> getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      function draw(){
+        if (!cvW) return; const b = ayahs[idx]; if (!b) return; const pk = cxPeaks(); g.clearRect(0, 0, cvW, cvH);
+        const acc = css("--accent") || "#8a5e24", tx = css("--text") || "#1f1b14", mid = cvH*.52, hh = cvH*.36, now = tlNow();
+        // خارج الآية باهت
+        g.fillStyle = "rgba(127,127,127,.08)"; const xa = X(b.start), xb = X(b.end); g.fillRect(xa, 0, cvW - xa, cvH); g.fillRect(0, 0, xb, cvH);
+        if (pk){ const step = 4, R = 100; for (let x=1; x<cvW; x+=step){ const t0 = T(x+step), t1 = T(x); let m = 0; for (let i=Math.floor(t0*R); i<=Math.ceil(t1*R); i++) if (pk[i] > m) m = pk[i];
+            const h = Math.max(1.5, m*hh); g.fillStyle = (playing && T(x) <= now) ? acc : "rgba(127,127,127,.55)"; g.beginPath(); g.roundRect ? g.roundRect(x, mid - h, 2.4, h*2, 1.2) : g.rect(x, mid - h, 2.4, h*2); g.fill(); } }
+        // علامة كل كلمة: خط ومقبض برقمها
+        g.font = "800 11px Tajawal, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        marks.forEach((m, i)=>{ const x = X(m); if (x < -20 || x > cvW + 20) return; const on = i===sel || (drag && drag.i===i);
+          g.strokeStyle = on ? acc : tx; g.globalAlpha = on ? 1 : .55; g.lineWidth = on ? 2 : 1.3; g.beginPath(); g.moveTo(x, 18); g.lineTo(x, cvH - 4); g.stroke(); g.globalAlpha = 1;
+          g.fillStyle = on ? acc : "rgba(127,127,127,.9)"; g.beginPath(); g.arc(x, 11, 9.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.fillText(String(i+1), x, 11.5); });
+        // رأس التشغيل
+        const xp = X(now); if (xp >= 0 && xp <= cvW){ g.fillStyle = "#ff3b30"; g.fillRect(xp - 1, 0, 2, cvH); }
+        dock.querySelector(".wt3Time").textContent = fmtD(Math.max(0, now - b.start)) + " / " + fmtD(b.end - b.start);
+      }
+      // السحب: علامة → تتحرك بين جارتيها، مكان فارغ → تحريك الموجة (إن كانت مكبّرة)، نقرة → تشغيل من هناك
+      cv.style.touchAction = "none";
+      cv.addEventListener("pointerdown", e=>{ const r0 = cv.getBoundingClientRect(), x = e.clientX - r0.left; let best = -1, bd = 22;
+        marks.forEach((m, i)=>{ const d = Math.abs(X(m) - x); if (d < bd){ bd = d; best = i; } });
+        drag = {x0:x, i:best, moved:false, v0, v1, t0:best >= 0 ? marks[best] : 0}; try{ cv.setPointerCapture(e.pointerId); }catch(z){}
+        if (best >= 0){ sel = best; paintCur(); paintWords(); draw(); } });
+      cv.addEventListener("pointermove", e=>{ if (!drag) return; const r0 = cv.getBoundingClientRect(), x = e.clientX - r0.left;
+        if (!drag.moved && Math.abs(x - drag.x0) < 4) return; if (!drag.moved){ drag.moved = true; if (drag.i >= 0){ snap(); if (playing) stop(); } }
+        if (drag.i >= 0){ const b = ayahs[idx], i = drag.i, lo = i > 0 ? marks[i-1] + .06 : b.start - .3, hi = i+1 < marks.length ? marks[i+1] - .06 : b.end - .05;
+          const t = clamp(drag.t0 + (drag.x0 - x) / cvW * (v1 - v0), lo, hi); if (Math.abs(t - marks[i]) > .001){ marks[i] = t; dirty = true; paintCur(); paintSt(); } }
+        else { const d = (x - drag.x0) / cvW * (drag.v1 - drag.v0); v0 = drag.v0 + d; v1 = drag.v1 + d; }
+        draw(); });
+      const up = ()=>{ const d = drag; drag = null; if (!d) return; if (!d.moved){ if (d.i >= 0){ playFrom(marks[d.i] - .05); } else { playFrom(T(d.x0)); } } else if (d.i >= 0){ vib2(4); } draw(); };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", ()=>{ drag = null; draw(); });
+      // تكبير بإصبعين أو بالأزرار
+      const zoomBy = (f, ct)=>{ const b = ayahs[idx]; const full = (b.end - b.start) + .6, w = clamp((v1 - v0) / f, .6, full); ct = ct==null ? (v0 + v1)/2 : ct; v0 = ct - w/2; v1 = ct + w/2;
+        if (v0 < b.start - .3){ v1 += (b.start - .3) - v0; v0 = b.start - .3; } if (v1 > b.end + .3){ v0 -= v1 - (b.end + .3); v1 = b.end + .3; } draw(); };
+      cv.addEventListener("wheel", e=>{ e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.25 : .8, T(e.clientX - cv.getBoundingClientRect().left)); }, {passive:false});
+      { const pts = new Map(); let d0 = 0; cv.addEventListener("pointerdown", e=>{ pts.set(e.pointerId, e.clientX); if (pts.size===2){ const [a1, a2] = [...pts.values()]; d0 = Math.abs(a1 - a2); drag = null; } });
+        cv.addEventListener("pointermove", e=>{ if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e.clientX); if (pts.size===2 && d0 > 10){ const [a1, a2] = [...pts.values()], d = Math.abs(a1 - a2); if (Math.abs(d/d0 - 1) > .04){ zoomBy(d/d0); d0 = d; } } });
+        const rm = e=>{ pts.delete(e.pointerId); }; cv.addEventListener("pointerup", rm); cv.addEventListener("pointercancel", rm); }
+      // ---- الأزرار
+      dock.querySelectorAll(".wt3Ctl button").forEach(x=>x.onclick = async ()=>{ const c = x.dataset.c, b = ayahs[idx]; vib2(4);
+        if (c==="play"){ if (playing){ stop(); return; } let t = tlNow(); if (t < b.start - .3 || t > b.end) t = b.start - .1; playFrom(t); }
+        if (c==="back"){ playFrom(b.start - .1); }
+        if (c==="next"){ if (!await guard()) return; if (idx < ayahs.length - 1){ stop(); idx++; loadAyah(); } else tipToast("هذه آخر آية في المدى"); }
+        if (c==="zi") zoomBy(1.6, playing ? tlNow() : (sel >= 0 ? marks[sel] : null)); if (c==="zo") zoomBy(1/1.6);
+        if (c==="undo" && undo.length){ redo.push(marks.slice()); marks = undo.pop(); dirty = true; paintCur(); paintSt(); draw(); }
+        if (c==="redo" && redo.length){ undo.push(marks.slice()); marks = redo.pop(); dirty = true; paintCur(); paintSt(); draw(); } });
+      r.body.querySelectorAll(".wt3Nudge button").forEach(x=>x.onclick = ()=>{ if (sel < 0){ tipToast("اختر كلمة أولاً (اضغطها أو اضغط علامتها)"); return; }
+        const b = ayahs[idx], i = sel, lo = i > 0 ? marks[i-1] + .06 : b.start - .3, hi = i+1 < marks.length ? marks[i+1] - .06 : b.end - .05;
+        snap(); marks[i] = clamp(marks[i] + (+x.dataset.n), lo, hi); dirty = true; vib2(4); paintCur(); paintSt(); draw(); playFrom(marks[i] - .05); });
+      // ---- النقر مع التلاوة
+      r.body.querySelectorAll(".wt3Mode button").forEach(x=>x.onclick = ()=>{ mode = x.dataset.m; r.body.querySelectorAll(".wt3Mode button").forEach(y=>y.classList.toggle("on", y===x));
+        $b(".wt3Edit").hidden = mode!=="edit"; $b(".wt3Tap").hidden = mode!=="tap"; tap = null; stop(); paintTap(); paintWords(); });
+      const paintTap = ()=>{ const n = W().length; $b(".wt3Tap").textContent = !tap ? "ابدأ — ثم اضغط هنا عند بداية كل كلمة" : tap.n < n ? "الكلمة "+toAr(tap.n+1)+" من "+toAr(n) : "انتهت ✓"; };
       let starting = false;
-      async function start(){ stop(); marks = []; starting = true; r.body.querySelector(".wtTap").textContent = "انتظر…"; const b = ayahs[idx]; seekPos = Math.max(0, b.start - 0.15); try{ await togglePlay(); }finally{ starting = false; } run = {b, t0:performance.now()}; paint(); }
-      r.body.querySelector(".wtTap").onclick = async ()=>{
-        if (starting) return;
-        if (!run){ await start(); return; }
-        const W = Wd(); if (marks.length >= W.length) return;
-        const t = tlNow(); marks.push(t); vib2(5); paint();
-        if (marks.length === W.length){ const b = ayahs[idx]; setTimeout(()=>{ stop(); paint(); }, Math.max(300, (b.end - t)*1000 + 200)); }
-      };
-      function rel(){ const b = ayahs[idx], W = Wd(); if (marks.length !== W.length) return null; return marks.map((s, i)=>[Math.max(0, s - b.start), Math.max(0, (i+1 < marks.length ? marks[i+1] : b.end) - b.start)]); }
-      r.body.querySelectorAll(".wtActs button").forEach(btn=>btn.onclick = async ()=>{
-        const a = btn.dataset.a, b = ayahs[idx];
-        if (a==="redo"){ stop(); marks = []; paint(); return; }
-        if (a==="play"){ const w = rel() || get(k, b.num); if (!w){ tipToast("اضبط الآية أولاً"); return; } stop(); seekPos = Math.max(0, b.start - 0.1); await togglePlay(); const t0 = b.start; const tick = ()=>{ if (!playing) { paint(); return; } const t = tlNow() - t0; let g = -1; for (let i=0;i<w.length;i++) if (t >= w[i][0] - 0.02) g = i; paint(g); if (t > b.end - t0 + 0.3){ stop(); paint(); return; } requestAnimationFrame(tick); }; tick(); return; }
-        const w = rel(); if (!w && a!=="ask"){ tipToast("اضغط كل الكلمات حتى آخر الآية أولاً"); return; }
-        if (a==="save"){ local[k] = local[k] || {}; local[k]["a"+b.num] = w; LS2.set(K, local); tipToast("حُفظ التوقيت على جهازك ✓"); afterSave(); }
-        if (a==="pub"){ try{ await F.putTiming(recKey(), S.surah, b.num, w, recName.split(" — ")[0]); const R = remote.get(k) || {}; R["a"+b.num] = {w}; remote.set(k, R); if (local[k]) delete local[k]["a"+b.num]; LS2.set(K, local); tipToast("نُشر التوقيت للجميع ✓"); afterSave(); }catch(e){ tipToast("تعذّر النشر: "+String(e && e.code || e && e.message || e).slice(0,50)); } }
-        if (a==="ask") QC2.contribAsk();
-      });
-      function afterSave(){ marks = []; invalidate(); try{ paintSum(true); }catch(e){} if (idx < ayahs.length-1){ idx++; } paint(); }
-      paint();
-      r.onClose = stop;
+      $b(".wt3Tap").onclick = async ()=>{ if (starting) return; const b = ayahs[idx], n = W().length;
+        if (!tap){ starting = true; snap(); tap = {n:0, m:marks.slice()}; paintTap(); try{ await playFrom(b.start - .15); }finally{ starting = false; } return; }
+        if (tap.n >= n) return; const t = tlNow(); tap.m[tap.n] = t; tap.n++; vib2(5);
+        // ما بعدها يُزاح ليبقى الترتيب صحيحاً
+        for (let i = tap.n; i < n; i++) if (tap.m[i] <= tap.m[i-1] + .06) tap.m[i] = Math.min(b.end - .05, tap.m[i-1] + .06);
+        marks = tap.m.slice(); dirty = true; paintTap(); paintWords(); paintSt(); draw();
+        if (tap.n === n) setTimeout(()=>{ stop(); tap = null; paintTap(); }, Math.max(300, (b.end - t)*1000 + 200)); };
+      // ---- الحفظ والنشر
+      function doSave(){ const b = ayahs[idx], w = relW(); local[k] = local[k] || {}; local[k]["a"+b.num] = w; LS2.set(K, local);
+        histAdd({k, rec:(document.querySelector("#reciter option:checked")||{}).textContent||"", s:S.surah, a:b.num, w, kind:"save"}); dirty = false; invalidate(); try{ paintSum(true); }catch(e){} paintAy(); paintSt(); refresh(); }
+      // بعد الحفظ يُعاد تجهيز التلاوة بالتوقيت الجديد، وتبقى الآية والعلامات كما هي
+      function refresh(){ const num = ayahs[idx] && ayahs[idx].num; prepare().then(p=>{ if (!alive) return; pr = p; ayahs = (pr.base||[]).filter(x=>x.kind==="ayah"); const i = ayahs.findIndex(x=>x.num===num); if (i >= 0) idx = i; paintAy(); draw(); }).catch(()=>{}); }
+      r.body.querySelectorAll(".wt3Save button").forEach(x=>x.onclick = async ()=>{ const b = ayahs[idx];
+        if (x.dataset.a==="save"){ doSave(); vib2(8); tipToast("حُفظ توقيت الآية "+toAr(b.num)+" على جهازك ✓"); return; }
+        if (!canPub()){ QC2.contribAsk && QC2.contribAsk(); return; }
+        const w = relW(), recName = ((document.querySelector("#reciter option:checked")||{}).textContent||"").split(" — ")[0];
+        try{ await F.putTiming(recKey(), S.surah, b.num, w, recName); const R = remote.get(k) || {}; R["a"+b.num] = {w, name:(F.user && F.user.displayName)||"", at:Date.now()}; remote.set(k, R);
+          if (local[k]) delete local[k]["a"+b.num]; LS2.set(K, local); histAdd({k, rec:recName, s:S.surah, a:b.num, w, kind:"pub"}); dirty = false; invalidate(); try{ paintSum(true); }catch(e){} paintAy(); paintSt(); refresh(); vib2(12); tipToast("نُشر توقيت الآية "+toAr(b.num)+" للجميع ✓"); }
+        catch(e){ tipToast("تعذّر النشر، تحقق من الإنترنت"); } });
+      // ---- السجلّ: ما ضبطتَه ومتى، والرجوع إلى أي توقيت سابق
+      r.act.innerHTML = '<button type="button" aria-label="السجلّ">'+svgL("timer")+'</button>';
+      r.act.firstChild.onclick = ()=>{ const H = hist.filter(h=>h.k===k).slice(0, 30), R = remote.get(k) || {};
+        const rows = H.map(h=>["timer", "الآية "+toAr(h.a)+" · "+(h.kind==="pub" ? "نشرتَه للجميع" : "حفظتَه على جهازك")+" · "+ago2(h.at), ()=>{ const i = ayahs.findIndex(x=>x.num===h.a);
+            if (i < 0){ tipToast("الآية "+toAr(h.a)+" خارج المدى الحالي — غيّر «من/إلى» أولاً"); return; } stop(); idx = i; loadAyah(); const b = ayahs[idx]; snap(); marks = h.w.map(x=>b.start + x[0]); dirty = true; paintSt(); paintWords(); draw(); tipToast("رجع التوقيت السابق — احفظه أو انشره"); }, "gray"]);
+        Object.keys(R).filter(x=>/^a\d+$/.test(x)).slice(0, 20).forEach(x=>{ const e = R[x]; if (e && e.name) rows.push(["person", "الآية "+toAr(+x.slice(1))+" · نشرها "+e.name+(e.at ? " "+ago2(e.at) : ""), ()=>{}, "green"]); });
+        if (!rows.length){ tipToast("لا شيء في السجلّ بعد لهذا القارئ وهذه السورة"); return; } ACT.open(rows, "السجلّ"); };
+      // ---- البداية
+      const onRs = ()=>{ fitCv(); draw(); }; addEventListener("resize", onRs);
+      r.onClose = ()=>{ alive = false; cancelAnimationFrame(raf); removeEventListener("resize", onRs); stop(); };
+      ayahs = pr.base.filter(x=>x.kind==="ayah"); fillPick(); paintPlay(); paintTap();
+      requestAnimationFrame(()=>{ loadAyah(); fetchRemote().then(()=>{ if (alive){ paintAy(); paintSt(); } }).catch(()=>{}); });
     }, {onClose:()=>{ if (playing) stopPreview(); }});
   }
   return {open, covered, key, get, fetchRemote};
@@ -1563,6 +1848,10 @@ qcTry("timingUI", ()=>{
   paintSum = function(force){
     _ps(force);
     try{ const sum = q2("edSum"); if (!sum || document.body.dataset.tab!=="p-ayat") return;
+      // لا يُعاد البناء كل ربع ثانية إن لم يتغيّر شيء (كان يحذف ويضيف بلا توقف)
+      const want = S.audioMode!=="reciter" ? "" : (!wtAvail() && TIMING.covered()) ? "wtUser" : !wtAvail() ? "wtFix" : "";
+      const has = sum.querySelector(".wtUser") ? "wtUser" : sum.querySelector(".wtFix") ? "wtFix" : "";
+      if (want===has) return;
       sum.querySelectorAll(".wtUser,.wtFix").forEach(x=>x.remove());
       if (S.audioMode!=="reciter") return;
       if (!wtAvail() && TIMING.covered()){ const b = document.createElement("button"); b.type = "button"; b.className = "glass wtBadge wtUser"; b.textContent = "⏱ توقيت مضبوط ✓"; b.onclick = ()=>showBubble(b, "توقيت مضبوط ومراجع", "ضُبط توقيت كلمات هذه الآيات بهذا القارئ يدوياً، فالتلوين والتقسيم الذكي دقيقان."); sum.appendChild(b); }
@@ -1823,7 +2112,7 @@ const REEL3 = (function(){
   /* ١) الخلفية المموّهة: لوحة صغيرة تُرسم من إطار المقطع، وتُكبَّر مموّهة خلفه */
   function blur(a, meta){
     const v = a.querySelector("video"); if (!v || a.querySelector(".rBlur")) return;
-    const setAr = (w, h)=>{ if (!w || !h) return; a.classList.toggle("land", w/h > 0.72); a.style.setProperty("--ar", w+"/"+h); if (REELPLAY.active===a) REELPLAY.mode(a); };
+    const setAr = (w, h)=>{ if (!w || !h) return; a.classList.toggle("land", w/h > 0.72); a.style.setProperty("--ar", w+"/"+h); a.style.setProperty("--arn", (w/h).toFixed(4)); if (REELPLAY.active===a) REELPLAY.mode(a); };
     if (meta && +meta.w && +meta.h) setAr(+meta.w, +meta.h); // قبل التحميل: من مقاسه المحفوظ
     // صورة صغيرة جداً من إطار المقطع تُكبَّر فتصير ضبابية وحدها، بلا تمويه ثقيل يبطئ التقليب
     const c = document.createElement("canvas"); c.className = "rBlur"; c.width = 36; c.height = 64; a.insertBefore(c, v);
@@ -2261,10 +2550,17 @@ const V4LENS = function(host, sel, onPick){
   host.classList.add("v4LensHost"); if (getComputedStyle(host).position==="static") host.style.position = "relative";
   const L = document.createElement("span"); L.className = "v4Lens"; host.insertBefore(L, host.firstChild);
   const btns = ()=>[...host.querySelectorAll(":scope > "+sel)].filter(b=>b.offsetParent!==null);
-  const put = (b, live)=>{ if (!b){ L.classList.remove("on"); return; } L.classList.add("on"); const g = live ? 8 : 0; L.style.left = (b.offsetLeft - g) + "px"; L.style.width = (b.offsetWidth + 2*g) + "px"; };
-  const rest = ()=>{ L.classList.remove("live"); host.querySelectorAll(".liv").forEach(x=>x.classList.remove("liv")); put(host.querySelector(":scope > "+sel+".on")); };
-  new MutationObserver(()=>requestAnimationFrame(rest)).observe(host, {subtree:true, attributes:true, attributeFilter:["class"]});
-  host.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest(sel); if (!b || b.parentNode!==host) return; L.classList.add("live"); put(b, true); clearTimeout(L._t); L._t = setTimeout(rest, 380); }, true);
+  const put = (b, live)=>{ if (!b){ if (L.classList.contains("on")) L.classList.remove("on"); return; } if (!L.classList.contains("on")) L.classList.add("on"); const g = live ? 9 : 0; L.style.left = (b.offsetLeft - g) + "px"; L.style.width = (b.offsetWidth + 2*g) + "px"; };
+  const rest = ()=>{ if (L.classList.contains("live")) L.classList.remove("live"); host.querySelectorAll(".liv").forEach(x=>x.classList.remove("liv")); put(host.querySelector(":scope > "+sel+".on")); };
+  // أثناء حركة القطرة لا نعيدها مكانها (كان ذلك يطفئها بعد إطار واحد فلا تُرى حركتها)
+  // يُعاد مكانها فقط حين يتغيّر زر (لا حين تتغيّر القطرة نفسها — كان ذلك يدور بلا توقف ٢٤٠ مرة في الثانية)
+  let qd = false;
+  new MutationObserver(rs=>{
+    if (L.classList.contains("live") || qd) return;
+    if (!rs.some(r=>r.target !== L && !(r.target.classList && r.target.classList.contains("liv")) && r.target.closest && r.target.closest(sel))) return;
+    qd = true; requestAnimationFrame(()=>{ qd = false; if (!L.classList.contains("live")) rest(); });
+  }).observe(host, {subtree:true, attributes:true, attributeFilter:["class"]});
+  host.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest(sel); if (!b || b.parentNode!==host) return; L.classList.add("live"); host.querySelectorAll(".liv").forEach(x=>x.classList.remove("liv")); b.classList.add("liv"); put(b, true); clearTimeout(L._t); L._t = setTimeout(rest, 380); }, true);
   let d = null;
   host.addEventListener("pointerdown", e=>{ d = {x:e.clientX, moved:false, over:null}; });
   host.addEventListener("pointermove", e=>{
@@ -2272,7 +2568,7 @@ const V4LENS = function(host, sel, onPick){
     if (!d.moved && Math.abs(e.clientX - d.x) > 10){ d.moved = true; host.classList.add("drag"); L.classList.add("live", "on"); try{ host.setPointerCapture(e.pointerId); }catch(x){} }
     if (!d.moved) return;
     let best = null, bd = 1e9; for (const b of btns()){ const r = b.getBoundingClientRect(), dd = Math.abs(e.clientX - (r.left + r.width/2)); if (dd < bd){ bd = dd; best = b; } }
-    if (!best) return; const hr = host.getBoundingClientRect(), w = best.offsetWidth + 16;
+    if (!best) return; const hr = host.getBoundingClientRect(), w = best.offsetWidth + 18;
     L.style.width = w + "px"; L.style.left = (e.clientX - hr.left + host.scrollLeft - w/2) + "px";
     if (best !== d.over){ d.over = best; host.querySelectorAll(".liv").forEach(x=>x.classList.remove("liv")); best.classList.add("liv"); try{ hap("select"); }catch(x){} }
   });
@@ -2283,4 +2579,31 @@ const V4LENS = function(host, sel, onPick){
 qcTry("v4lens", ()=>{
   const go = ()=>{ for (const E of [ED, EDP]) if (E && E.strip) V4LENS(E.strip, "button[data-t]"); };
   go(); setTimeout(go, 1200);
+});
+
+/* ================== [v4.3] شريط «حمّل التطبيق» حين يُفتح الموقع من الهاتف: يعرف الآيفون من سامسونج وأندرويد ==================
+   الروابط في store.json (تُضاف حين يُنشر التطبيق في المتجر) — لا يظهر داخل التطبيق نفسه، ويُغلق بـ✕ */
+qcTry("storeBanner", ()=>{
+  const inApp = !!(window.QCBridge || (window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc));
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (inApp || standalone) return;
+  try{ if (+localStorage.getItem("qc_sbX") > Date.now()) return; }catch(e){}
+  const ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), and = /Android/i.test(ua);
+  // الروابط من خانة المطوّر («رابط التطبيق في App Store / Google Play») أو من store.json
+  const metaLinks = ()=> new Promise(res=>{ let n = 0; const t = setInterval(async ()=>{ const F = window.QCFB; n++;
+    if (F && F.appMeta){ clearInterval(t); try{ const m = await F.appMeta(); res(m ? {ios:m.iosStore||"", android:m.androidStore||""} : {}); }catch(e){ res({}); } } else if (n > 40){ clearInterval(t); res({}); } }, 300); });
+  Promise.all([fetch("store.json", {cache:"no-cache"}).then(r=>r.ok ? r.json() : {}).catch(()=>({})), metaLinks()]).then(([J, M])=>{
+    const ok = u=> /^https:\/\/(apps\.apple\.com|play\.google\.com|testflight\.apple\.com)\//.test(String(u||"")) ? String(u).replace(/"/g, "") : "";
+    const L = {ios:ok((M && M.ios) || (J && J.ios)), android:ok((M && M.android) || (J && J.android))}; const desk = !ios && !and;
+    const btns = [];
+    const apple = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9c-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.3zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>';
+    const play = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.2 2.6c-.3.3-.4.7-.4 1.2v16.4c0 .5.1.9.4 1.2l9.1-9.4zM14.6 13.2l2.9 2.9-11.6 6.6c-.3.2-.6.2-.9.2zM14.6 10.8 5 1.1c.3 0 .6 0 .9.2l11.6 6.6zM18.9 8.7l2.4 1.4c.9.5.9 1.4 0 1.9l-2.4 1.4-3.1-3.2z"/></svg>';
+    if ((ios || desk) && L.ios) btns.push('<a class="sbGo" href="'+L.ios+'" target="_blank" rel="noopener">'+apple+'<span>'+(ios ? "افتح في App Store" : "App Store")+'</span></a>');
+    if ((and || desk) && L.android) btns.push('<a class="sbGo" href="'+L.android+'" target="_blank" rel="noopener">'+play+'<span>'+(and ? "حمّل من Google Play" : "Google Play")+'</span></a>');
+    if (!btns.length) return;
+    const b = document.createElement("div"); b.className = "storeBar";
+    b.innerHTML = '<button type="button" class="sbX" aria-label="إغلاق">✕</button><img src="icon-192.png" alt=""><div class="sbT"><b>القرآن كروما</b><small>'+(ios ? "التطبيق على الآيفون — أسرع وأجمل" : and ? "التطبيق على هاتفك — أسرع وأجمل" : "حمّل التطبيق على هاتفك")+'</small></div><div class="sbBtns">'+btns.join("")+'</div>';
+    document.body.appendChild(b); requestAnimationFrame(()=>b.classList.add("show"));
+    b.querySelector(".sbX").onclick = ()=>{ b.classList.remove("show"); setTimeout(()=>b.remove(), 400); try{ localStorage.setItem("qc_sbX", String(Date.now() + 7*86400000)); }catch(e){} };
+  }).catch(()=>{});
 });

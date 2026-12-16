@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12110e">
 <title>القرآن كروما</title>
+<meta name="description" content="اصنع مقطعاً قرآنياً جميلاً في دقيقة: اختر السورة والآيات والقارئ، وصمّم الخط والألوان والخلفية، ثم انشره للجميع.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="القرآن كروما">
+<meta property="og:title" content="القرآن كروما — اصنع مقطعاً قرآنياً في دقيقة">
+<meta property="og:description" content="اختر السورة والآيات والقارئ، وصمّم الخط والألوان والخلفية، ثم انشر مقطعك للجميع.">
+<meta property="og:url" content="https://chromaquran.com/">
+<meta property="og:image" content="https://chromaquran.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_AR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="القرآن كروما — اصنع مقطعاً قرآنياً في دقيقة">
+<meta name="twitter:description" content="اختر السورة والآيات والقارئ، وصمّم الخط والألوان والخلفية، ثم انشر مقطعك للجميع.">
+<meta name="twitter:image" content="https://chromaquran.com/og.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,7 +31,7 @@
 /* مظهر «تبيان القرآن» حين يُفتح المحرر من داخله: ألوانه وأزراره، ويمكن الرجوع إلى المظهر الأصلي من الإعدادات */
 if(P.get("app")==="tibyan"){L.setItem("qc_host","tibyan");if(!L.getItem("qc_look"))L.setItem("qc_look","tibyan");var ac=P.get("ac");if(/^[0-9a-fA-F]{6}$/.test(ac||""))L.setItem("qc_look_ac","#"+ac);if(P.get("dark"))L.setItem("qc_look_dark",P.get("dark"));}
 if(L.getItem("qc_look")==="tibyan"){d.classList.add("tb");d.classList.toggle("light",L.getItem("qc_look_dark")!=="1");var c=L.getItem("qc_look_ac");if(c)d.style.setProperty("--tbAc",c);}
-else{var t=L.getItem("qc_theme")||"light";if(t==="light"||t==="paper"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");if(t==="paper")d.classList.add("paper");}})()}catch(e){}</script>
+else{var t=L.getItem("qc_theme")||"auto";if(t==="light"||t==="paper"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");if(t==="paper")d.classList.add("paper");}})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
 @font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
@@ -161,7 +175,8 @@ header a{color:var(--copper);border-color:var(--line);background:var(--panel);pa
 .playBtn{width:52px;height:52px;background:var(--accent);color:var(--onaccent);box-shadow:0 6px 18px -6px rgba(179,139,63,.7)}
 .status.ok{color:var(--accent2)}
 main{padding:12px 14px}
-.panel.active{animation:panelIn .28s ease}
+.panel.active{animation:panelFade .24s ease}
+@keyframes panelFade{from{opacity:0}to{opacity:1}}
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card{border-radius:26px;padding:18px;margin-bottom:14px}
 .card h3{font-size:18px;font-weight:800;color:var(--text);margin-bottom:12px}
@@ -764,8 +779,8 @@ html.light .cxActs button.glass{background:rgba(255,255,255,.72);border-color:rg
 button:not(:disabled):active,.btn:active,.chip:active{transform:scale(.95)}
 .cxActs button{transition:transform .16s var(--spring),background-color .2s,border-color .2s,box-shadow .2s}
 /* الصفحات تنزلق عند التنقل من الشريط السفلي */
-@keyframes pgInR{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-@keyframes pgInL{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+@keyframes pgInR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes pgInL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 .panel.pgR{animation:pgInR .34s var(--ease) both}
 .panel.pgL{animation:pgInL .34s var(--ease) both}
 /* البطاقات (أدوات المحرر) تنبثق بزنبرك خفيف مع تعتيم خلفها */
@@ -950,7 +965,7 @@ html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=9">
+<link rel="stylesheet" href="qc2.css?v=10">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -4580,20 +4595,55 @@ window.qcAction = function(a){
   const fit = ()=>{
     if (!document.body.classList.contains("fs")) return;
     const cs = getComputedStyle(document.documentElement), sat = parseFloat(cs.getPropertyValue("--sat")) || 0;
-    const vw = window.innerWidth - 16, vh = window.innerHeight - 150, a = pv.width / pv.height;
+    // فوق أزرار التحكم وتحت زر الإغلاق دائماً، ولا يركب عليها حتى وهو مُدار
+    if (!window.__qcSafe){ const d = document.createElement("div"); d.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)"; document.body.appendChild(d); const c2 = getComputedStyle(d); window.__qcSafe = (parseFloat(c2.paddingTop)||0) + (parseFloat(c2.paddingBottom)||0); d.remove(); }
+    const vw = window.innerWidth - 16, vh = window.innerHeight - 200 - Math.max(sat, window.__qcSafe), a = pv.width / pv.height;
     const W = fsRot ? vh : vw, H = fsRot ? vw : vh;
     const w = Math.min(W, H*a), h = w / a;
     pv.style.width = w + "px"; pv.style.height = h + "px"; pv.style.transform = fsRot ? "rotate(90deg)" : "";
-    document.body.classList.toggle("fsTall", a < 1);
+    document.body.classList.toggle("fsTall", a < 1); document.body.classList.toggle("fsTurned", fsRot);
   };
-  const show = ()=>{ document.body.classList.remove("fsHide"); clearTimeout(hideT); hideT = setTimeout(()=>{ if (playing) document.body.classList.add("fsHide"); }, 2500); $("fsPlay").textContent = playing ? "❚❚" : "▶"; };
+  // التدوير بنعومة: يخفت ويصغر قليلاً، ثم يأخذ مقاسه واتجاهه الجديدين دفعة واحدة، ثم يظهر — بلا تقطّع
+  const turn = ()=>{
+    pv.style.transition = "opacity .16s ease, transform .16s ease"; pv.style.opacity = "0";
+    pv.style.transform = (fsRot ? "rotate(90deg) " : "") + "scale(.92)";
+    setTimeout(()=>{ fsRot = !fsRot; pv.style.transition = "none"; fit(); pv.style.transform += " scale(.96)"; void pv.offsetWidth;
+      pv.style.transition = "opacity .22s ease, transform .3s cubic-bezier(.2,.9,.3,1.15)"; pv.style.opacity = "1"; pv.style.transform = fsRot ? "rotate(90deg)" : "";
+      setTimeout(()=>{ pv.style.transition = ""; }, 340); }, 170);
+  };
+  // تقديم وتأخير بثوانٍ يختارها المستخدم بالضغط المطوّل (٣ أو ٥ أو ١٠ أو ١٥)، والأصل ٥ ثوانٍ
+  const skipN = ()=>{ let n = 5; try{ n = parseInt(localStorage.getItem("qc_fsSkip")) || 5; }catch(e){} return [3,5,10,15].includes(n) ? n : 5; };
+  const skipIc = (dir)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    + (dir < 0 ? '<path d="M12 4.5a8 8 0 1 1-7.4 5"/><path d="M4.2 4.6v5h5"/>' : '<path d="M12 4.5a8 8 0 1 0 7.4 5"/><path d="M19.8 4.6v5h-5"/>') + '</svg><b></b>';
+  const PLAY_I = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6z"/></svg>';
+  const PAUSE_I = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.2" y="5" width="4.2" height="14" rx="1.4"/><rect x="13.6" y="5" width="4.2" height="14" rx="1.4"/></svg>';
+  const ctl = document.createElement("div"); ctl.className = "fsCtl";
+  const fb = document.createElement("button"), ff = document.createElement("button");
+  fb.type = ff.type = "button"; fb.className = "fsSk"; ff.className = "fsSk"; fb.innerHTML = skipIc(-1); ff.innerHTML = skipIc(1);
+  fb.setAttribute("aria-label", "رجوع"); ff.setAttribute("aria-label", "تقديم");
+  const paintSk = ()=>{ const n = skipN(); fb.querySelector("b").textContent = n; ff.querySelector("b").textContent = n; };
+  wrap.appendChild(ctl);
+  { const fp = $("fsPlay"); ctl.append(ff, fp, fb); } paintSk();
+  const askSk = ()=>{ try{ hap("select"); }catch(e){}
+    const opts = [3,5,10,15];
+    const lab = n=>toAr(n)+(n===3 ? " ثوانٍ" : n===5 ? " ثوانٍ" : " ثانية");
+    if (typeof ACT!=="undefined" && ACT.choose) ACT.choose("كم ثانية يقدّم ويرجع؟", opts.map(lab), null, lab(skipN())).then(o=>{ const i = opts.map(lab).indexOf(o); if (i < 0) return; try{ localStorage.setItem("qc_fsSkip", String(opts[i])); }catch(e){} paintSk(); });
+    else { const v = prompt("كم ثانية؟ (3 أو 5 أو 10 أو 15)", skipN()); if (v && [3,5,10,15].includes(+v)){ try{ localStorage.setItem("qc_fsSkip", v); }catch(e){} paintSk(); } } };
+  for (const [b, d] of [[fb, -1], [ff, 1]]){
+    let lp = 0, longed = false;
+    b.addEventListener("pointerdown", e=>{ e.stopPropagation(); longed = false; clearTimeout(lp); lp = setTimeout(()=>{ longed = true; askSk(); }, 520); });
+    b.addEventListener("pointerup", ()=>clearTimeout(lp)); b.addEventListener("pointercancel", ()=>clearTimeout(lp)); b.addEventListener("pointerleave", ()=>clearTimeout(lp));
+    b.addEventListener("contextmenu", e=>e.preventDefault());
+    b.addEventListener("click", async e=>{ e.stopPropagation(); if (longed){ longed = false; return; } b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit"); try{ hap("tap"); }catch(x){} await skipBy(d*skipN()); show(); });
+  }
+  const show = ()=>{ document.body.classList.remove("fsHide"); clearTimeout(hideT); hideT = setTimeout(()=>{ if (playing) document.body.classList.add("fsHide"); }, 2500); $("fsPlay").innerHTML = playing ? PAUSE_I : PLAY_I; };
   const open = ()=>{ document.body.classList.add("fs"); fit(); show(); try{ navigator.vibrate && navigator.vibrate(5); }catch(e){} };
-  const close = ()=>{ document.body.classList.remove("fs", "fsHide", "fsTall"); fsRot = false; pv.style.width = pv.style.height = pv.style.transform = ""; };
+  const close = ()=>{ document.body.classList.remove("fs", "fsHide", "fsTall", "fsTurned"); fsRot = false; pv.style.width = pv.style.height = pv.style.transform = pv.style.opacity = pv.style.transition = ""; };
   // زر التدوير، والخروج بالسحب: إلى الأسفل أو من أحد الجانبين إلى الآخر
   const rotB = document.createElement("button"); rotB.type = "button"; rotB.className = "fsRot"; rotB.setAttribute("aria-label", "تدوير");
   rotB.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><rect x="7" y="11" width="10" height="7" rx="1.8"/></svg>';
   wrap.appendChild(rotB);
-  rotB.addEventListener("click", e=>{ e.stopPropagation(); fsRot = !fsRot; fit(); show(); try{ hap("select"); }catch(x){} });
+  rotB.addEventListener("click", e=>{ e.stopPropagation(); turn(); show(); try{ hap("select"); }catch(x){} });
   { let sw = null;
     wrap.addEventListener("pointerdown", e=>{ if (document.body.classList.contains("fs") && !e.target.closest("button")) sw = {x:e.clientX, y:e.clientY, t:Date.now()}; });
     wrap.addEventListener("pointerup", e=>{ if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, fast = Date.now() - sw.t < 700; sw = null;
@@ -4824,7 +4874,7 @@ function applyIcon(){
 /* ---------------- ربط الواجهة ---------------- */
 $("themeBtn").addEventListener("click", ()=>{
   // الزر بين الداكن وآخر مظهر فاتح اخترته (فاتح أو ورقي)
-  let cur = "light"; try{ cur = localStorage.getItem("qc_theme") || "light"; }catch(e){}
+  let cur = "auto"; try{ cur = localStorage.getItem("qc_theme") || "auto"; }catch(e){}
   const isLight = document.documentElement.classList.contains("light");
   let next = "dark";
   try{ if (isLight){ if (cur!=="auto") localStorage.setItem("qc_lastLight", cur==="paper" ? "paper" : "light"); } else next = localStorage.getItem("qc_lastLight") || "light"; localStorage.setItem("qc_theme", next); }catch(e){}
@@ -6542,8 +6592,7 @@ document.addEventListener("DOMContentLoaded", function(){
   document.addEventListener("keydown", e=>{ if (e.key==="Escape" && cur) close(); });
   // السحب للأسفل من المقبض يغلق الصفحة
   let y0 = null; const head = pick.querySelector(".grab");
-  [head, pick.querySelector(".pkHead")].forEach(h=>{ h.addEventListener("touchstart", e=>{ y0 = e.touches[0].clientY; }, {passive:true});
-    h.addEventListener("touchmove", e=>{ if (y0!=null && e.touches[0].clientY - y0 > 70){ y0 = null; close(); } }, {passive:true}); });
+  /* السحب باليد صار عامًا لكل اللوحات (SHDRAG في qc2.js) */
   const want = el => el && el.tagName==="SELECT" && NAMES[el.id] && !el.disabled;
   const stop = e=>{ const el = e.target; if (!want(el)) return; e.preventDefault(); el.blur(); if (e.type!=="touchstart") open(el); };
   document.addEventListener("mousedown", stop, true);
@@ -6999,7 +7048,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=9"></script>
+<script src="qc2.js?v=10"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
