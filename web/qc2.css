@@ -185,8 +185,8 @@ body.reels2 #p-reels .feed::-webkit-scrollbar{display:none}
 .reel2 .rBar{position:absolute;z-index:4;left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom));height:2px;background:rgba(255,255,255,.18)}
 .reel2 .rBar i{display:block;height:100%;width:0;background:#fff;transition:width .25s linear}
 .reel2.solo{height:calc(100dvh - 70px)}
-body.reels2[data-tab="p-reels"] nav.tabs{z-index:60 !important;background:rgba(20,20,22,.55) !important;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);color:#fff}
-body.reels2[data-tab="p-reels"] nav.tabs button:not(.on){color:#fff;opacity:.85}
+body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs{z-index:60 !important;background:rgba(20,20,22,.55) !important;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);color:#fff}
+body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs button:not(.on){color:#fff;opacity:.85}
 .q2Page.dark1{background:#000}
 .q2Page.dark1 .q2PTop{position:absolute;top:0;left:0;right:0;z-index:5}
 .q2Page.dark1 .q2PBody{padding:0}
@@ -614,15 +614,15 @@ body.reels2 #p-reels .reelsBar #reelsPublish{position:absolute;top:44px;right:0;
     -webkit-backdrop-filter:blur(26px) saturate(1.8) !important;backdrop-filter:blur(26px) saturate(1.8) !important;
     border:1.2px solid rgba(255,255,255,.9) !important;box-shadow:0 8px 22px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.04) !important}
   html:not(.light) nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.056)) !important;border-color:rgba(255,255,255,.18) !important;box-shadow:0 8px 22px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2) !important}
-  body.reels2[data-tab="p-reels"] nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.056)) !important;border-color:rgba(255,255,255,.18) !important}
+  body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.056)) !important;border-color:rgba(255,255,255,.18) !important}
   nav.tabs button{flex:1 1 0 !important;height:100% !important;min-width:0;padding:0 !important;margin:0 !important;display:flex !important;flex-direction:column !important;
     align-items:center !important;justify-content:center !important;gap:2px !important;font-size:12px !important;font-weight:700 !important;line-height:1.15 !important;
     letter-spacing:0;white-space:nowrap;color:#1f1b14 !important;opacity:1 !important;background:none !important;transition:transform .18s ease-out,color .2s}
-  html:not(.light) nav.tabs button,body.reels2[data-tab="p-reels"] nav.tabs button{color:#ede7d8 !important}
+  html:not(.light) nav.tabs button,body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs button{color:#ede7d8 !important}
   nav.tabs button svg,nav.tabs button svg.ln,nav.tabs button svg.nv{width:28px !important;height:28px !important;flex:none;margin:0 !important;stroke:none}
   nav.tabs button.on{color:var(--accent) !important;font-weight:800 !important}
   html.light nav.tabs button.on{color:#8a5e24 !important}
-  html:not(.light) nav.tabs button.on,body.reels2[data-tab="p-reels"] nav.tabs button.on{color:#d2b27a !important}
+  html:not(.light) nav.tabs button.on,body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs button.on{color:#d2b27a !important}
   nav.tabs button.liv{transform:scale(1.16)}
   body.navMin nav.tabs,body.navMin nav.tabs button{transform:none !important}
   body.navMin nav.tabs button{padding:0 !important;font-size:12px !important;gap:2px !important}
@@ -630,13 +630,13 @@ body.reels2 #p-reels .reelsBar #reelsPublish{position:absolute;top:44px;right:0;
     box-sizing:border-box;background:rgba(0,0,0,.065) !important;
     transition:left .38s cubic-bezier(.34,1.45,.64,1),width .3s cubic-bezier(.2,.8,.2,1),top .24s ease-out,bottom .24s ease-out,background .24s ease-out,box-shadow .24s ease-out,opacity .2s !important}
   nav.tabs .lens::after{content:"";position:absolute;left:20%;right:20%;top:3px;height:22%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0));opacity:0;transition:opacity .24s}
-  html:not(.light) nav.tabs .lens,body.reels2[data-tab="p-reels"] nav.tabs .lens{background:rgba(255,255,255,.12) !important}
+  html:not(.light) nav.tabs .lens,body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens{background:rgba(255,255,255,.12) !important}
   /* القطرة: زجاج صافٍ لامع من فوق، بحافة ألوان، وظل تحتها */
   nav.tabs .lens.mv{top:-4px !important;bottom:-4px !important;
     background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.72)) !important;
     box-shadow:0 5px 10px rgba(0,0,0,.16) !important;transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1),top .24s ease-out,bottom .24s ease-out,background .24s,box-shadow .24s !important}
   nav.tabs .lens.mv::after{opacity:1}
-  html:not(.light) nav.tabs .lens.mv,body.reels2[data-tab="p-reels"] nav.tabs .lens.mv{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.12)) !important;box-shadow:0 5px 10px rgba(0,0,0,.40) !important}
+  html:not(.light) nav.tabs .lens.mv,body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens.mv{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.12)) !important;box-shadow:0 5px 10px rgba(0,0,0,.40) !important}
   /* حافة القطرة: حلقة رفيعة بألوان قوس قزح فقط */
   nav.tabs .lens::before{content:"";position:absolute;inset:-1.8px;border-radius:inherit;padding:1.8px;opacity:0;transition:opacity .24s;
     background:conic-gradient(from 0deg,#fff,#8fd0ff,#fff,#ffb7da,#fff,#ffe19a,#fff);
@@ -722,3 +722,111 @@ html.light body.fs .fsClose,html.light body.fs .fsPlay,html.light body.fs .fsRot
 body.fs .fsRot{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 28px);width:46px;height:46px;border-radius:50%;z-index:10000;transition:opacity .25s}
 body.fs .fsRot svg{width:22px;height:22px}
 body.fs.fsHide .fsRot{opacity:0;pointer-events:none}
+
+/* ===== [v4] المقاطع حسب مقاسها ===== */
+.reel2.land{background:var(--bg)}
+.reel2.land .rBlur{display:none !important}
+.reel2.land video{inset:auto !important;left:10px !important;right:10px !important;width:calc(100% - 20px) !important;height:auto !important;aspect-ratio:var(--ar,16/9);
+  top:50% !important;transform:translateY(-62%);border-radius:18px;background:#000 !important;object-fit:cover !important;max-height:62vh;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+html.light .reel2.land .rBtn,html.light .reel2.land .rInfo,html.light .reel2.land .rWho{color:var(--text) !important;text-shadow:none !important;filter:none !important}
+html.light .reel2.land .rInfo *{text-shadow:none !important}
+html.light .reel2.land .rAv{border-color:var(--panel)}
+html.light .reel2.land .rPause{background:rgba(0,0,0,.30)}
+/* الشريط والرأس فاتحان فوق المقطع العرضي في المظهر الفاتح */
+html.light body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.50)) !important;border-color:rgba(255,255,255,.9) !important}
+html.light body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs button{color:#1f1b14 !important}
+html.light body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs button.on{color:#8a5e24 !important}
+html.light body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens{background:rgba(0,0,0,.065) !important}
+html.light body.reelLand .rTabs,html.light body.reelLand .rTabs button{color:var(--text) !important;text-shadow:none !important}
+
+/* شكل التحميل اللامع مثل يوتيوب (بدل الدائرة وكلمة «جاري التحميل») */
+@keyframes qcShim{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.skl,.feedSkel .skV,.feedSkel i{background:linear-gradient(100deg,rgba(127,127,127,.14) 30%,rgba(127,127,127,.26) 50%,rgba(127,127,127,.14) 70%) 0 0/250% 100%;animation:qcShim 1.3s linear infinite;border-radius:12px}
+.feedSkel{position:absolute;inset:0;z-index:3;display:none;pointer-events:none}
+.feedSkel.on{display:block}
+.feedSkel .skV{position:absolute;left:10px;right:10px;top:22%;height:30%;border-radius:18px}
+.feedSkel .skSide{position:absolute;left:14px;bottom:calc(140px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.feedSkel .skSide i{display:block;width:40px;height:40px;border-radius:50%}
+.feedSkel .skInfo{position:absolute;right:16px;bottom:calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.feedSkel .skInfo i{display:block;width:180px;height:14px}.feedSkel .skInfo i+i{width:120px}
+
+/* دائرة التنزيل الزجاجية */
+.dlOv{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .25s}
+.dlOv.show{opacity:1;pointer-events:auto}
+.dlCard{width:220px;padding:22px 18px 16px;border-radius:28px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.62));-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  border:1.2px solid rgba(255,255,255,.9);box-shadow:0 20px 50px rgba(0,0,0,.25);color:#1f1b14;transform:scale(.92);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+html:not(.light) .dlCard{background:linear-gradient(180deg,rgba(40,40,44,.82),rgba(28,28,30,.72));border-color:rgba(255,255,255,.16);color:#fff}
+.dlOv.show .dlCard{transform:scale(1)}
+.dlRing{width:110px;height:110px;transform:rotate(-90deg)}
+.dlRing circle{fill:none;stroke-width:8;stroke-linecap:round}
+.dlRing .bg{stroke:rgba(127,127,127,.2)}
+.dlRing .fg{stroke:var(--accent);stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .2s}
+.dlPct{position:absolute;top:62px;font-size:22px;font-weight:900}
+.dlTx{font-size:14px;font-weight:700;margin-top:4px}
+.dlX{margin-top:6px;border:none;border-radius:999px;padding:8px 22px;font:inherit;font-weight:700;background:rgba(127,127,127,.16);color:inherit}
+
+/* صفحة الناشر بتصميم الصفحة الشخصية نفسه */
+.pub3{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:4px 12px 120px}
+.pub3 .pf3AvW .pfAv{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;margin:0;border:2.5px solid var(--accent);box-shadow:0 0 0 4px var(--bg);font-size:38px;font-weight:900;overflow:hidden;
+  background:linear-gradient(145deg,#3a2a14,#1f160a);color:#f1d48a}
+.pub3 .pf3AvW .pfAv img{width:100%;height:100%;object-fit:cover}
+.pub3 .pfName{font-family:"Aref Ruqaa",serif;font-size:28px;font-weight:700;line-height:1.4;margin:0}
+.pub3 .pubActs{display:flex;gap:10px;justify-content:center;margin:8px 0 4px}
+.pub3 .pubFol.primary{background:var(--accent);color:var(--onaccent);border-color:transparent}
+.pub3 .pubStats{width:100%;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:18px;padding:12px 4px;margin:8px 0;background:var(--panel)}
+.pub3 .pubStats div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.pub3 .pubStats b{font-size:20px;font-weight:900}.pub3 .pubStats span{font-size:12px;color:var(--muted)}
+.pub3 .pfGrid2{width:100%}
+
+/* قوائم الاختيار: أيقونة لكل خيار، و✓ عند المختار، وزجاج واضح */
+.actSheet{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.74)) !important;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:1.2px solid rgba(255,255,255,.9)}
+html:not(.light) .actSheet{background:linear-gradient(180deg,rgba(44,44,46,.9),rgba(28,28,30,.86)) !important;border-color:rgba(255,255,255,.14)}
+.actRow .actIco{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);flex:none}
+.actRow .actIco svg{width:20px;height:20px}
+.actRow .actCk{margin-inline-start:auto;color:var(--accent);display:grid;place-items:center}
+.actRow .actCk svg{width:20px;height:20px;stroke-width:2.6}
+.actRow.on span:not(.actIco):not(.actCk){font-weight:800}
+
+/* الصفحات الداخلية (الإشعارات، صفحة الناشر…): يبقى شريط التنقل ظاهراً فوقها مثل «تبيان» */
+@media (max-width:979px){
+  body:has(.q2Page.show:not(.dark1)) nav.tabs{z-index:170 !important;display:flex !important;opacity:1 !important;transform:none !important}
+  .q2Page:not(.dark1) .q2PBody{padding-bottom:calc(110px + env(safe-area-inset-bottom)) !important}
+}
+
+/* المقطع العرضي: فوق الوسط قليلاً، فلا تغطيه أزرار الجانب؛ وزر «+ نشر» واضح في الفاتح */
+.reel2.land video{top:max(120px, 17%) !important;transform:none !important}
+html.light body.reelLand #reelsPublish{color:var(--text) !important;background:var(--panel) !important;border:1px solid var(--line) !important}
+
+#p-profile .pfStats > i{display:none !important}
+#p-profile .pfStats > div{display:flex;flex-direction:column;align-items:center;gap:2px}
+#p-profile .pfStats > div > :not(b):not(span){display:none !important}
+
+/* ===== [v4] الداكن مثل الصورة التي أعجبتك: لمعة مائلة من جهة، وسواد عميق من الجهة الأخرى ===== */
+@media (max-width:979px){
+  html:not(.light) nav.tabs,body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs{
+    background:radial-gradient(120% 150% at 16% 0%,rgba(255,255,255,.24),rgba(255,255,255,0) 52%),linear-gradient(180deg,rgba(44,44,48,.78),rgba(14,14,16,.86)) !important;
+    border:1px solid rgba(255,255,255,.14) !important;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12) !important}
+  html:not(.light) nav.tabs .lens:not(.mv),body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens:not(.mv){background:radial-gradient(120% 120% at 30% 0%,rgba(255,255,255,.22),rgba(255,255,255,.08) 70%) !important}
+  html:not(.light) .edStrip{background:radial-gradient(120% 150% at 16% 0%,rgba(255,255,255,.20),rgba(255,255,255,0) 52%),linear-gradient(180deg,rgba(44,44,48,.78),rgba(14,14,16,.86)) !important;border-color:rgba(255,255,255,.14) !important}
+}
+/* في الداكن: المقطع العرضي له حدود رفيعة تُظهر مقاسه على السواد */
+html:not(.light) .reel2.land video{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 20px 50px rgba(0,0,0,.6) !important}
+html:not(.light) .reel2.land{background:radial-gradient(90% 60% at 50% 30%,#1a1a1c,#000 70%)}
+
+/* ===== [v4] خانة المطوّر مثل «منتقيات الشعر»: لكل قسم لونه، وكل صف بطاقة ملوّنة خفيفة بأيقونة دائرية ممتلئة ===== */
+.hubSec{margin:18px 0 4px}
+.hubSec .hubT{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--hc);margin:0 6px 10px}
+.hubSec .hubT i{width:5px;height:20px;border-radius:3px}
+.hubSec .hubG{background:none !important;border:none !important;box-shadow:none !important;display:flex;flex-direction:column;gap:10px;padding:0 !important}
+.hubSec .hubRow{border-radius:24px !important;padding:14px 14px !important;min-height:72px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 13%,var(--panel)),color-mix(in srgb,var(--hc) 7%,var(--panel))) !important;
+  border:1px solid color-mix(in srgb,var(--hc) 28%,transparent) !important;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.hubSec .hubRow .ico2{width:48px;height:48px;border-radius:50%;background:var(--hc) !important}
+.hubSec .hubRow .ico2 svg{width:24px;height:24px}
+.hubSec .hubRow .tx b{font-size:16px;font-weight:900}
+.hubSec .hubRow .tx small{font-size:12.5px}
+.killSw{border-radius:24px;border:1px solid rgba(214,69,69,.35);background:color-mix(in srgb,#d64545 8%,var(--panel));padding:14px 16px;display:flex;align-items:center;gap:12px;margin:6px 0 4px}
+.killSw > div{flex:1;display:flex;flex-direction:column;gap:2px}.killSw b{color:#c0392b;font-size:16px}.killSw small{color:var(--muted)}
+.killBtn{border:none;border-radius:999px;padding:12px 20px;font:inherit;font-weight:800;background:#b3261e;color:#fff;box-shadow:0 8px 18px -8px rgba(179,38,30,.6)}
+.killBtn.on{background:var(--accent2)}

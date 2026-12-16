@@ -468,7 +468,44 @@ async function vUpload(req, env, url) {
   const d = new Date(), key = `videos/${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}/${num}.mp4`;
   await env.ALIGN.put(key, buf, { httpMetadata: { contentType: 'video/mp4', cacheControl: 'public, max-age=31536000, immutable' }, customMetadata: { uid: user.sub, num: String(num) } });
   await putJSON(env, qk, { d: day, n: used + 1 });
-  return new Response(JSON.stringify({ key, url: `${url.origin}/v/${key}`, size: buf.byteLength, left: V_DAILY - used - 1 }), { headers: { ...VCORS, 'content-type': 'application/json' } });
+  // تليجرام للنشر فقط: نسخة المقطع تدخل طابوراً يُرسَل منه 15 مقطعاً في الدقيقة على الأكثر (لا يُجلب من تليجرام شيء)
+  let tgq = false;
+  if (env.TG_BOT_TOKEN && env.TG_CHAT_ID && buf.byteLength <= 49 * 1048576) {
+    const cap = (url.searchParams.get('cap') || '').slice(0, 1000);
+    await putJSON(env, `tgq/${String(Date.now()).padStart(14, '0')}-${num}.json`, { key, num, cap, tries: 0 });
+    tgq = true;
+  }
+  return new Response(JSON.stringify({ key, url: `${url.origin}/v/${key}`, size: buf.byteLength, left: V_DAILY - used - 1, tgq }), { headers: { ...VCORS, 'content-type': 'application/json' } });
+}
+// طابور تليجرام: كل دقيقة يُرسَل 15 مقطعاً على الأكثر بالترتيب، والباقي ينتظر دوره؛ وإن رفض تليجرام مؤقتاً يُعاد لاحقاً
+const TG_PER_MIN = 15;
+async function runTgQueue(env) {
+  if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) return;
+  const pause = (await getJSON(env, 'tgq-state/pause.json')) || {};
+  if (pause.until && Date.now() < pause.until) return;
+  const list = await env.ALIGN.list({ prefix: 'tgq/', limit: TG_PER_MIN });
+  for (const o of list.objects) {
+    const job = await getJSON(env, o.key); if (!job) { await env.ALIGN.delete(o.key); continue; }
+    const v = await env.ALIGN.get(job.key); if (!v) { await env.ALIGN.delete(o.key); continue; }
+    const fd = new FormData();
+    fd.append('chat_id', env.TG_CHAT_ID);
+    if (job.cap) fd.append('caption', job.cap);
+    fd.append('supports_streaming', 'true');
+    fd.append('video', new File([await v.arrayBuffer()], `quran-chroma-${job.num}.mp4`, { type: 'video/mp4' }));
+    let r, d = {};
+    try { r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd }); d = await r.json().catch(() => ({})); } catch (_) {}
+    if (r && r.ok && d.ok) {
+      await putJSON(env, `tgd/${job.num}.json`, { file_id: d.result && d.result.video ? d.result.video.file_id : '', message_id: d.result ? d.result.message_id : 0, at: Date.now() });
+      await env.ALIGN.delete(o.key);
+    } else if (r && r.status === 429) {
+      const wait = ((d.parameters && d.parameters.retry_after) || 60) * 1000;
+      await putJSON(env, 'tgq-state/pause.json', { until: Date.now() + wait });
+      return;
+    } else {
+      job.tries = (job.tries || 0) + 1;
+      if (job.tries >= 8) await env.ALIGN.delete(o.key); else await putJSON(env, o.key, job);
+    }
+  }
 }
 // تشغيل المقطع: يدعم طلب جزء من الملف (Range) ليعمل في الآيفون
 async function vServe(req, env, key) {
@@ -491,7 +528,7 @@ async function vServe(req, env, key) {
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
-    ctx.waitUntil(Promise.allSettled([runOnce(env), ...LANES.map((L) => runLane(env, L))]));
+    ctx.waitUntil(Promise.allSettled([runOnce(env), runTgQueue(env), ...LANES.map((L) => runLane(env, L))]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);

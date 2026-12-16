@@ -950,7 +950,7 @@ html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=5">
+<link rel="stylesheet" href="qc2.css?v=6">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -3261,7 +3261,7 @@ async function libAdd(blob, type, name, pr, W, H){
   const all = await libList();
   for (const old of all.slice(LIB_MAX)) { try { await libDb("readwrite", st=>st.delete(old.id)); } catch(e){} }
   libCache = null;
-  if (document.body.dataset.tab==="p-profile") paintProfile(); else libList().then(l=>{ $("pfVids").textContent = l.length; });
+  if (document.body.dataset.tab==="p-profile") paintProfile(); // أرقام الصفحة يكتبها مكان واحد فقط (paintStats)، فلا يظهر رقمان
 }
 function libOpen(it){
   const old = $("libView"); if (old) old.remove();
@@ -5018,21 +5018,53 @@ function reelEl(v){
   reelIO.observe(vid);
   return a;
 }
-async function loadFeed(more){
-  const F = window.QCFB; if (!F || FEED.loading || (more && FEED.done)) return;
+/* المقاطع تظهر فوراً: آخر قائمة محفوظة في الهاتف تُعرض حالاً وتتجدّد في الخلفية، ومع مهلة وإعادة محاولة
+   وشكل رمادي لامع مكان «جاري التحميل» (مثل يوتيوب) — فلا تبقى الصفحة فارغة حتى تخرج وترجع */
+const FEED_CK = "qc_feed1";
+function feedSkel(on){
+  let k = document.getElementById("feedSkel");
+  if (!k){ k = document.createElement("div"); k.id = "feedSkel"; k.className = "feedSkel"; k.innerHTML = '<div class="skV"></div><div class="skSide"><i></i><i></i><i></i></div><div class="skInfo"><i></i><i></i></div>'; const p = $("p-reels"); if (p) p.appendChild(k); }
+  k.classList.toggle("on", !!on);
+}
+function feedRender(list){
+  $("feed").innerHTML = ""; FEED.items = [];
+  for (const v of list){ if (v.hidden || !v.url) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); } // مقاطع تليجرام وحدها لا تُعرض: المصدر الوحيد مستودع المقاطع
+  const has = FEED.items.length > 0;
+  $("feed").style.display = has ? "" : "none"; $("reelsEmpty").style.display = has ? "none" : "";
+  if (!has){ $("reelsEmptyT").textContent = "لا توجد مقاطع منشورة بعد"; }
+  try{ paintLikes(); filterReels(FEED.filter); }catch(e){}
+}
+async function loadFeed(more, tries){
+  tries = tries || 0;
+  const F = window.QCFB;
+  if (!more && !FEED.items.length && !FEED.cachedShown){
+    let ck = null; try{ ck = JSON.parse(localStorage.getItem(FEED_CK) || "null"); }catch(e){}
+    if (ck && ck.length){ FEED.cachedShown = true; feedRender(ck); }
+    else feedSkel(true);
+  }
+  if (!F){ if (tries < 40 && document.body.dataset.tab==="p-reels") setTimeout(()=>loadFeed(more, tries + 1), 400); return; }
+  if (FEED.loading || (more && FEED.done)) return;
   FEED.loading = true;
   try{
-    const got = await F.feed(more ? FEED.last : null);
-    if (!more){ FEED.items = []; $("feed").innerHTML = ""; }
+    const got = await Promise.race([F.feed(more ? FEED.last : null), new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout")), 9000))]);
     if (got.length) FEED.last = got[got.length-1].num; FEED.done = got.length < 15;
-    for (const v of got){ if (v.hidden || !(v.url || v.tg)) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
+    if (!more){
+      const fresh = got.filter(v=>!v.hidden && v.url), same = fresh.map(v=>v.num).join(",") === FEED.items.map(v=>v.num).join(",");
+      if (!same) feedRender(got);
+      else { FEED.items.forEach((v, i)=>Object.assign(v, fresh[i])); try{ paintLikes(); }catch(e){} }
+      try{ localStorage.setItem(FEED_CK, JSON.stringify(fresh.slice(0, 15).map(v=>({num:v.num, id:v.id, url:v.url, uid:v.uid, author:v.author, surah:v.surah, from:v.from, to:v.to, reciter:v.reciter, likes:v.likes||0, w:v.w, h:v.h, kind:v.kind, tpl:v.tpl, bg:v.bg, bgName:v.bgName, ch:v.ch, at:v.at})))); }catch(e){}
+    } else {
+      for (const v of got){ if (v.hidden || !v.url) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
+      try{ paintLikes(); filterReels(FEED.filter); }catch(e){}
+    }
     FEED.loaded = true;
-    const has = FEED.items.length > 0;
-    $("feed").style.display = has ? "" : "none"; $("reelsEmpty").style.display = has ? "none" : "";
-    if (!has){ $("reelsEmptyT").textContent = "لا توجد مقاطع منشورة بعد"; }
-    $("feedMore").style.display = has && !FEED.done ? "" : "none";
-    paintLikes(); filterReels(FEED.filter);
-  }catch(e){ console.warn(e); if (!FEED.items.length){ $("reelsEmptyT").textContent = "تعذّر تحميل المقاطع"; $("reelsEmptyD").textContent = "تحقق من الإنترنت ثم افتح الصفحة مرة أخرى."; } }
+    $("feedMore").style.display = FEED.items.length && !FEED.done ? "" : "none";
+  }catch(e){
+    console.warn(e);
+    if (tries < 3){ FEED.loading = false; setTimeout(()=>loadFeed(more, tries + 1), 1200*(tries + 1)); return; }
+    if (!FEED.items.length){ $("reelsEmptyT").textContent = "تعذّر تحميل المقاطع"; $("reelsEmptyD").textContent = "تحقق من الإنترنت، وستُحاوَل مرة أخرى وحدها."; $("reelsEmpty").style.display = ""; }
+  }
+  feedSkel(false);
   FEED.loading = false;
 }
 $("feedMore").addEventListener("click", ()=> loadFeed(true));
@@ -5064,8 +5096,8 @@ function paintProfile(){
   $("pfAv").textContent = ini;
   $("pfName").textContent = PROF.name;
   $("pfIdNum").textContent = PROF.id;
-  libList().then(l=>{ $("pfVids").textContent = l.length; });
-  $("pfLikes").textContent = liked;
+
+
   $("pfDays").textContent = Math.max(1, Math.floor((Date.now() - PROF.since) / 86400000) + 1);
   $("setLikesSub").textContent = liked + " مقطع";
   renderPfGrid();
@@ -6715,7 +6747,7 @@ const navEnd = ()=>{
   if (d && d.moved){ navEl.classList.remove("drag"); navEl.querySelectorAll("button.liv").forEach(x=>x.classList.remove("liv")); lens.classList.remove("mv"); if (d.over && !d.over.classList.contains("on")) showTab(d.over.dataset.p); setTimeout(()=>navLens(), 20); }
 };
 navEl.addEventListener("pointerup", navEnd); navEl.addEventListener("pointercancel", navEnd);
-navEl.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("button[data-p]"); if (b) navLive(b); }, true);
+navEl.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("button[data-p]"); if (b){ navLive(b); try{ window.qcClosePages && window.qcClosePages(); }catch(x){} } }, true);
 window.addEventListener("resize", ()=> navLens());
 setTimeout(()=> navLens(), 300);
 
@@ -6729,7 +6761,10 @@ const NEW_TPL_KEYS = ["order","posV","posT","posR","markShape","offV","offT","of
 const TPL_KEYS = ["order","posV","posT","posR","offV","offT","offR","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
 let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
 try{ const c = JSON.parse(localStorage.getItem("qc_cfg")||"null"); if (c && typeof c==="object") CFG = Object.assign(CFG, c); }catch(e){}
-function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k); return ids; }
+function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k);
+  // ترتيب المطوّر للقوالب (يصل للجميع)، وما لم يُرتَّب يأتي بعده
+  const ord = Array.isArray(CFG.order) ? CFG.order.filter(x=>ids.includes(x)) : [];
+  return ord.concat(ids.filter(x=>!ord.includes(x))); }
 function tplName(id){ return (CFG.names && CFG.names[id]) || TPL_NAMES[id] || id; }
 async function applyTpl(id){
   const before = Object.assign({}, S);
@@ -6812,12 +6847,18 @@ cfgApply(false);
       if (rc!=null && rc!=="") it("إلغاء القارئ الخاص", ()=>{ delete CFG.recs[id]; save(); });
       if (edited && !custom) it("إرجاع إعداداته الأصلية", ()=>{ delete CFG.sets[id]; save(); });
       if (id!=="orig") it(hid ? "إظهاره للمستخدمين" : "إخفاؤه عن المستخدمين", ()=>{ CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (!hid) CFG.hide.push(id); save(); });
+      const mv = d=>{ const L = tplIds(), i = L.indexOf(id), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; CFG.order = L; save("تم الترتيب ✓"); };
+      it("تقديمه ↑", ()=>mv(-1)); it("تأخيره ↓", ()=>mv(1));
       if (custom) it("حذف القالب", ()=>{ delete CFG.sets[id]; if (CFG.names) delete CFG.names[id]; if (CFG.recs) delete CFG.recs[id]; CFG.hide = (CFG.hide||[]).filter(x=>x!==id); if (CFG.def===id) CFG.def = "orig"; save(); }, true);
       r.onclick = e=>{ const was = m.classList.contains("open"); box.querySelectorAll(".dvMenu.open").forEach(x=>x.classList.remove("open")); if (!was) m.classList.add("open"); };
       box.append(r, m);
     }
   }
-  function open(){ paint(); msg(""); ov.style.display = "block"; }
+  function open(focus){ paint(); msg(""); ov.style.display = "block"; if (focus){ setTimeout(()=>{ const el = [...ov.querySelectorAll(".card h3")].find(h=>h.textContent.indexOf(focus)===0); if (el) el.scrollIntoView({block:"start"}); }, 60); } }
+  // يُستدعى من خانة المطوّر الجديدة: إضافة التصميم الحالي قالباً للجميع باسم ومكان
+  window.qcDev = {open, isAdmin, ids:()=>tplIds(), name:id=>tplName(id),
+    async addCurrent(name, pos){ const id = "c"+Date.now().toString(36); CFG.sets = CFG.sets||{}; CFG.names = CFG.names||{}; CFG.sets[id] = snap(); CFG.names[id] = name;
+      const L = tplIds().filter(x=>x!==id); L.splice(Math.max(0, Math.min(L.length, pos)), 0, id); CFG.order = L; return save("أُضيف القالب «"+name+"» للجميع ✓"); }};
   row.addEventListener("click", open);
   q("dvClose").onclick = ()=>{ ov.style.display = "none"; };
   q("dvSugSave").onclick = ()=>{ const s = +q("dvSur").value, mx = AYAH_COUNTS[s-1], f = Math.min(mx, Math.max(1, +q("dvFrom").value||1)), t = Math.min(mx, Math.max(f, +q("dvTo").value||f)); CFG.sug = {s, f, t, note:q("dvNote").value.trim(), at:Date.now()}; save("تم نشر اقتراح اليوم ✓"); };
@@ -6928,7 +6969,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=6"></script>
+<script src="qc2.js?v=7"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -6990,14 +7031,14 @@ try{
       + "\n\n"+[m ? tag("سورة "+SURAH_NAMES[m.surah-1]) : "", recN ? tag(recN) : "", name!=="—" ? tag(name) : "", myNum && myNum!=="—" ? "#رقم_"+myNum : ""].filter(Boolean).join(" ");
     // ١) الحفظ في Cloudflare R2 (المكان الأساسي للمقطع)
     say && say("جاري رفع المقطع…");
-    const up = await fetch(VID_WORKER+"/v/up?num="+num, {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken(), "content-type":"video/mp4"}, body:it.blob});
+    const up = await fetch(VID_WORKER+"/v/up?num="+num+"&cap="+encodeURIComponent(caption), {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken(), "content-type":"video/mp4"}, body:it.blob});
     if (up.status===429) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
     if (up.status===413) throw new Error("المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
     if (!up.ok) throw new Error("رفع المقطع: "+up.status);
     const R2 = await up.json();
-    // ٢) نسخة في قناة تيليجرام (إن تعذّرت لا يتوقف النشر)
+    // ٢) نسخة في قناة تيليجرام: يرسلها الخادم من طابوره (15 في الدقيقة)؛ وإن لم يكن طابور الخادم مفعّلاً بعدُ تُرسَل من هنا كما كانت
     let tg = null;
-    if (TG_WORKER && it.blob.size <= 49*1048576){
+    if (TG_WORKER && !R2.tgq && it.blob.size <= 49*1048576){
       try{
         say && say("جاري الإرسال إلى قناة تيليجرام…");
         const fd = new FormData(); fd.append("caption", caption); fd.append("video", it.blob, "video.mp4");
@@ -7029,11 +7070,11 @@ try{
     await AU.deleteUser(u);
     F.user = null; fire();
   };
-  F.videoUrl = v=> v.url || (v.tg && TG_WORKER ? TG_WORKER.replace(/\/$/,"")+"/f/"+v.tg : "");
+  F.videoUrl = v=> v.url || ""; // المصدر الوحيد مستودع المقاطع؛ تليجرام للنشر فقط ولا يُجلب منه شيء
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=5"></script>
+<script type="module" src="qc2m.js?v=6"></script>
 </div>
 
 <div id="pickScrim"></div>
