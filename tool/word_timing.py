@@ -7,7 +7,7 @@
   pip install onnxruntime kaldi-native-fbank numpy      (ويلزم ffmpeg)
   python3 tool/word_timing.py Yasser_Ad-Dussary_128kbps 53 [54 55 ...]
 
-الناتج: web/timings/<القارئ>/<السورة>.json بصيغة بقية القرّاء [آخر كلمة، بداية، نهاية، ...] بأجزاء المئة من الثانية،
+الناتج: data/timings/<القارئ>/<السورة>.json (ويضغطه tool/pack_timing.py للتطبيق) بصيغة بقية القرّاء [آخر كلمة، بداية، نهاية، ...] بأجزاء المئة من الثانية،
 ومعه عند الإعادة مفتاح "r": {الآية: [[رقم الكلمة، بداية، نهاية], ...]} لما أُعيدت قراءته.
 ومع القارئ الذي له تلاوة متصلة: "c": {الآية: موضع ملفها داخل ملف السورة المتصل}، و"x" لما اختلف تسجيله (أزمنة مطلقة)،
 فلا يُقصّ الصوت ولا يُقطع؛ التوقيت وحده هو المضاف.
@@ -205,7 +205,7 @@ def place(x,y,s,e):
 def main(R,surahs):
     import shutil
     for s in surahs:
-        dst=f'{ROOT}/web/timings/{R}/{s}.json'
+        dst=f'{ROOT}/data/timings/{R}/{s}.json'
         if os.environ.get('WT_RESUME') and os.path.exists(dst) and '"c":' in open(dst).read(): continue
         V=json.load(open(f'{ROOT}/web/quran/{s}.json',encoding='utf8')); out={}; reps={}; C={}; X={}; rows=[]; bad=[]
         Y=None; tmp=f'{CACHE}/{R}/{s:03d}'

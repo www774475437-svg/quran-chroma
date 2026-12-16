@@ -737,6 +737,8 @@ details.pfForm[open]>summary .chev{transform:rotate(-90deg)}
 .alDot i{width:9px;height:9px;border-radius:50%;background:#888;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px currentColor;color:#888}
 .alDot.g i{background:#3ee08f;color:#3ee08f}.alDot.l i{background:#f0a23a;color:#f0a23a}.alDot.y i{background:#f2c94c;color:#f2c94c}.alDot.r i{background:#ff5a5a;color:#ff5a5a}
 .alDot[hidden], body.fs .alDot{display:none !important}
+/* النقطة الثانية: قياس القارئ (توقيت كل كلمة)، وحولها حلقة تميّزها عن نقطة التقسيم */
+.alDot.wtDot{right:74px}.alDot.wtDot i{box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 0 3.5px currentColor}
 .fsClose,.fsPlay{display:none}
 body.fs{overflow:hidden}
 body.fs .canvasWrap{position:fixed !important;inset:0;z-index:9999;border-radius:0;border:none;background:#000;margin:0 !important;max-height:none !important}
@@ -989,7 +991,7 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
 
 <div class="layout">
 <section class="stage">
-  <div class="canvasWrap"><canvas id="preview" width="960" height="540"></canvas><div class="sizeTag" id="sizeTag"></div><button type="button" class="alDot" id="alDot" hidden aria-label="حالة التقسيم"><i></i></button><button type="button" class="fsBtn" id="fsBtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="fsClose" id="fsClose" aria-label="إغلاق">✕</button><button type="button" class="fsPlay" id="fsPlay" aria-label="تشغيل">▶</button></div>
+  <div class="canvasWrap"><canvas id="preview" width="960" height="540"></canvas><div class="sizeTag" id="sizeTag"></div><button type="button" class="alDot" id="alDot" hidden aria-label="حالة التقسيم"><i></i></button><button type="button" class="alDot wtDot" id="wtDot" hidden aria-label="قياس القارئ"><i></i></button><button type="button" class="fsBtn" id="fsBtn" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="fsClose" id="fsClose" aria-label="إغلاق">✕</button><button type="button" class="fsPlay" id="fsPlay" aria-label="تشغيل">▶</button></div>
   <button class="pvToggle" id="pvToggle" aria-label="تصغير المعاينة">⌃ إخفاء المعاينة</button>
   <div class="controls">
     <button class="skipBtn" id="back5" aria-label="رجوع ٥ ثوانٍ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 14.5A8 8 0 1 0 6.3 6.6"/><path d="M3.4 3.6v4.6h4.6"/><text x="12" y="15.4" text-anchor="middle" font-size="7.4" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">5</text></svg></button>
@@ -2077,15 +2079,27 @@ async function buildContinuous(rec, txt, list, readId){
     items.push({kind:"basmala", num:null, verse:txt.basmala, tafsir:"", trans:"", start:t, end:t+d});
     t += d - XF;
   }
-  const c0 = (joined ? basSeg.s : first.s)/1000, c1 = last.e/1000;
+  // التوقيت المقيس: بداية الآية تقع بين آخر كلمة قبلها وأول كلمة منها، فلا تُقطع كلمة ولا تُسمع كلمة من غيرها
+  const mf = measOn() ? measFolder() : null, md = mf && WT_MEAS[mf]===read.id ? await loadWT(mf, S.surah) : null, mw = new Map();
+  if (md) for (const v of txt.ayahs||[]){ const q = wtOnSurah(md, v.num, realCount(wordsOf(v.verse))); if (q) mw.set(v.num, q); }
+  const edge = a => { const x = byA.get(a), p = mw.get(a-1), q = mw.get(a);
+    const lo = p ? Math.max(...p.w.map(v=>v[1]), ...p.r.map(v=>v[2])) : null, hi = q ? Math.min(...q.w.map(v=>v[0])) : null;
+    let t = x ? x.s/1000 : byA.get(a-1).e/1000;
+    if (lo!=null && t < lo) t = x || lo - t < 1 ? lo : t; if (hi!=null && t > hi) t = hi; return Math.max(0, t); };
+  if (mw.size){ for (const it of list){ const x = byA.get(it.num); byA.set(it.num, Object.assign({}, x, {s0:x.s, s1:edge(it.num)*1000})); }
+    const e1 = edge(last.a+1)*1000; for (const it of list){ const x = byA.get(it.num); x.s = x.s1; } byA.get(last.a).e = Math.max(e1, byA.get(last.a).s + 300); }
+  const F1 = byA.get(first.a), L1 = byA.get(last.a);
+  const c0 = (joined ? basSeg.s : F1.s)/1000, c1 = L1.e/1000;
   const sp = await loadSpan(url, c0, c1);
   const off = Math.max(0, c0 - sp.origin), d = Math.min(c1-c0, sp.buffer.duration-off);
   if (d < (c1-c0)*0.9) throw new Error("الملف المجلوب أقصر من المطلوب");
   plan.push({buffer:sp.buffer, at:t, offset:off, dur:d});
   const rel = ms => t + Math.min(d, Math.max(0, ms/1000 - c0));
-  if (joined) items.push({kind:"basmala", num:null, verse:txt.basmala, tafsir:"", trans:"", start:rel(basSeg.s), end:rel(first.s)});
+  if (joined) items.push({kind:"basmala", num:null, verse:txt.basmala, tafsir:"", trans:"", start:rel(basSeg.s), end:rel(F1.s)});
   list.forEach((it,i)=>{ const x = byA.get(it.num); const nx = i+1<list.length ? byA.get(list[i+1].num) : null;
-    items.push({kind:it.kind, num:it.num, verse:it.verse, tafsir:it.tafsir, trans:it.trans, start:rel(x.s), end:rel(nx ? nx.s : x.e)}); });
+    items.push({kind:it.kind, num:it.num, verse:it.verse, tafsir:it.tafsir, trans:it.trans, start:rel(x.s), end:rel(nx ? nx.s : x.e)});
+    const q = mw.get(it.num), o = items[items.length-1];
+    if (q){ const at = v=>clamp(rel(v*1000), o.start, o.end); o.wt = q.w.map(v=>[at(v[0]), at(v[1])]); if (q.r.length) o.wtr = q.r.map(v=>[v[0], at(v[1]), at(v[2])]); o.wtM = true; o.b0 = rel(x.s0); } });
   return {items, plan, total: t + d + 0.7, readName: read.name};
 }
 async function loadAyahAudio(surah, ayah){
@@ -2180,7 +2194,7 @@ const PCACHE = (function(){
   const used = ()=>{ try{ return JSON.parse(localStorage.getItem(LK)||"{}") || {}; }catch(e){ return {}; } };
   const touch = k=>{ const u = used(); u[k] = Date.now(); try{ localStorage.setItem(LK, JSON.stringify(u)); }catch(e){} };
   /* مفتاح الصوت والنصوص (بلا القصّ والتعديلات التي تُطبَّق بعدها) */
-  function akey(){ return JSON.stringify([2, S.timedId|0, S.continuous!==false, preciseOn()?1:0, S.surah, S.from, S.to, S.reciter, (S.customFolder||"").trim(), S.addBasmala, S.tafsir, S.trans]); }
+  function akey(){ return JSON.stringify([2, S.timedId|0, S.continuous!==false, preciseOn()?1:measOn()?3:0, S.surah, S.from, S.to, S.reciter, (S.customFolder||"").trim(), S.addBasmala, S.tafsir, S.trans]); }
   const ok = ()=> !!window.indexedDB && S.audioMode==="reciter" && S.pubSource!=="chroma";
   async function get(k){
     if (!ok()) return null;
@@ -2263,7 +2277,7 @@ async function prepare(){
     const precise = preciseOn();
     if (precise) contNote = " — تقسيم دقيق";
     if (S.audioMode==="reciter" && !precise && (useTimed || S.continuous!==false) && !(S.customFolder||"").trim()){
-      try { const c = await buildContinuous(RECITERS[S.reciter]||RECITERS[0], txt, list, useTimed ? S.timedId : null); items = c.items; plan = c.plan; total = c.total; contNote = " — تلاوة متصلة"; }
+      try { const c = await buildContinuous(RECITERS[S.reciter]||RECITERS[0], txt, list, useTimed ? S.timedId : null); items = c.items; plan = c.plan; total = c.total; contNote = " — تلاوة متصلة"+(items.some(x=>x.wt) ? " بتوقيت كل كلمة" : ""); }
       catch(e){ console.warn("continuous:", e);
         if (useTimed && S.timedNoAyah) throw new Error("تعذّر تحميل التلاوة المتصلة لهذا القارئ. تأكد من الإنترنت أو اختر قارئاً من قسم «آية بآية». [السبب: "+String(e && e.message || e).slice(0,90)+"]");
         items = []; plan = []; total = 0; contNote = " — آية بآية (التلاوة المتصلة غير متاحة: "+String(e && e.message || e).slice(0,60)+")"; }
@@ -2276,7 +2290,7 @@ async function prepare(){
       const bufs = new Array(jobs.length); let done=0, next=0;
       const worker = async ()=>{ while(next<jobs.length){ const i=next++; bufs[i]=await loadAyahAudio(jobs[i].s, jobs[i].a); done++; setStatus("جاري تحميل التلاوة… "+done+" / "+jobs.length); } };
       await Promise.all([worker(),worker(),worker(),worker()]);
-      const wtd = precise ? await loadWT((RECITERS[S.reciter]||RECITERS[0]).folder, S.surah) : null;
+      const wtd = precise || measOn() ? await loadWT(measFolder() || (RECITERS[S.reciter]||RECITERS[0]).folder, S.surah) : null;
       // قصّ الصمت من أول كل ملف وآخره حتى تتصل الآيات بلا انقطاع
       let t = 0.4; // الآيات تتداخل بتلاشٍ متساوي القدرة (XF) بلا أي صمت بينها
       jobs.forEach((j,i)=>{ const b=bufs[i]; const tr=trimOf(b); const d=tr.end-tr.start;
@@ -2284,7 +2298,7 @@ async function prepare(){
         const item = {kind:j.kind, num:j.kind==="ayah"?j.num:null, verse:j.verse, tafsir:j.tafsir, trans:j.trans, start:t, end:t+d};
         if (wtd && j.kind==="ayah"){ const ww = wtWords(wtd[j.num], realCount(wordsOf(j.verse))); const at = x=>clamp(t+x-tr.start, t, t+d); if (ww) item.wt = ww.map(x=>[at(x[0]), at(x[1])]);
           // ما أعاد القارئ قراءته من الآية: [رقم الكلمة، بداية، نهاية] حتى يتبعه التلوين عند الإعادة
-          const rp = ww && wtd.r && wtd.r[j.num]; if (rp) item.wtr = rp.map(x=>[x[0]-1, at(x[1]/100), at(x[2]/100)]); }
+          const rp = ww && wtd.r && wtd.r[j.num]; if (rp) item.wtr = rp.map(x=>[x[0]-1, at(x[1]/100), at(x[2]/100)]); if (ww && measOn()) item.wtM = true; }
         items.push(item);
         t += d - XF; });
       total = t + XF + 0.7;
@@ -3652,17 +3666,54 @@ function autoSplitItems(items, buf){
 /* ===== التقسيم الدقيق ومحرر التقسيم =====
    توقيت الكلمات من مشروع cpfair/quran-align (رخصة CC BY 4.0) لملفات everyayah آيةً بآية */
 const WT_FOLDERS = new Set(["Alafasy_128kbps","Abdurrahmaan_As-Sudais_192kbps","Saood_ash-Shuraym_128kbps","Abu_Bakr_Ash-Shaatree_128kbps","Hani_Rifai_192kbps","Minshawy_Murattal_128kbps","Mohammad_al_Tablaway_128kbps","Abdul_Basit_Mujawwad_128kbps","Abdul_Basit_Murattal_192kbps","Husary_128kbps"]);
-/* قرّاء قيس توقيتهم من التسجيل نفسه (tool/word_timing.py) في بعض السور فقط: القارئ ← السور المقيسة */
-const WT_PART = {"Yasser_Ad-Dussary_128kbps": new Set([53])};
-function wtHas(folder, s){ return WT_FOLDERS.has(folder) || !!(WT_PART[folder] && WT_PART[folder].has(+s)); }
+/* قرّاء قيس توقيت كلماتهم من التسجيل نفسه للقرآن كله (tool/word_timing.py): القارئ ← رقم تلاوته المتصلة.
+   صوتهم يبقى متصلاً كما هو بلا أي قصّ؛ المضاف هو التوقيت وحده */
+const WT_MEAS = {"Yasser_Ad-Dussary_128kbps":92};
+const WT_READ = new Map(Object.entries(WT_MEAS).map(([f, id])=>[id, f]));
+/* مجلد توقيت القارئ المختار إن كان مقيساً، سواء اختير من «التلاوة المتصلة» أو من «آية بآية» */
+function measFolder(){
+  if (S.audioMode!=="reciter" || (S.customFolder||"").trim()) return null;
+  if (S.timedId) return WT_READ.get(+S.timedId) || null;
+  const f = (RECITERS[S.reciter]||RECITERS[0]).folder; return WT_MEAS[f] ? f : null;
+}
+function measOn(){ return S.precise!==false && !!measFolder(); }
 const wtCache = new Map();
-function wtAvail(s){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.audioMode==="reciter" && !S.timedId && !(S.customFolder||"").trim() && wtHas(rec.folder, s || S.surah); }
-function preciseOn(s){ return S.precise!==false && wtAvail(s); }
+function wtFiles(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.audioMode==="reciter" && !S.timedId && !(S.customFolder||"").trim() && WT_FOLDERS.has(rec.folder); }
+function wtAvail(){ return wtFiles() || !!measFolder(); }
+function preciseOn(){ return S.precise!==false && wtFiles(); }
 async function loadWT(folder, surah){
   const k = folder+"|"+surah; if (wtCache.has(k)) return wtCache.get(k);
   let d = {};
+  if (WT_MEAS[folder]){
+    try { const r = await fetch("timings/"+folder+".bin"); if (!r.ok) throw new Error("HTTP "+r.status);
+      unpackWT(new Uint8Array(await r.arrayBuffer())).forEach((x, i)=> wtCache.set(folder+"|"+(i+1), x)); return wtCache.get(k) || d;
+    } catch(e){ console.warn("wt:", e); return d; }
+  }
   try { const r = await fetch("timings/"+folder+"/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
   wtCache.set(k, d); return d;
+}
+/* توقيت القارئ كله مضغوطاً في ملف واحد (tool/pack_timing.py) ← لكل سورة: {الآية:[الكلمة، بداية، نهاية…]، r: ما أُعيد، c: موضع الآية في التلاوة المتصلة، x: ما اختلف تسجيله فيها} */
+function unpackWT(u){
+  if (u[0]!==81 || u[1]!==84 || u[2]!==49) throw new Error("ملف توقيت غير معروف");
+  let p = 3;
+  const n = ()=>{ let v = 0, m = 1, b; do { if (p >= u.length) throw new Error("ملف توقيت ناقص"); b = u[p++]; v += (b&127)*m; m *= 128; } while (b > 127); return v; };
+  const z = ()=>{ const v = n(); return v%2 ? -(v+1)/2 : v/2; };
+  const ws = ()=>{ const c = n(), o = []; let e = 0; for (let k=1;k<=c;k++){ const s = e + z(); e = s + n(); o.push(k, s, e); } return o; };
+  const rs = ()=>{ const c = n(), o = []; for (let k=0;k<c;k++){ const w = n(), s = n(); o.push([w, s, s + n()]); } return o; };
+  const out = [];
+  for (let s=0;s<114;s++){
+    const d = {r:{}, c:{}, x:{}}, cnt = n(); let pc = 0;
+    for (let a=1;a<=cnt;a++){ const f = n(); d[a] = ws(); if (f&1) d.r[a] = rs(); if (f&2) d.c[a] = pc += z(); if (f&4) d.x[a] = [ws(), rs()]; }
+    out.push(d);
+  }
+  return out;
+}
+/* توقيت الآية على ملف السورة المتصل بالثواني: {w:[[بداية، نهاية]…]، r:[[رقم الكلمة، بداية، نهاية]…]} */
+function wtOnSurah(d, num, n){
+  const x = d && d.x && d.x[num], c = d && d.c ? d.c[num] : null;
+  if (!x && c==null) return null;
+  const w = wtWords(x ? x[0] : d[num], n), o = x ? 0 : c/100; if (!w) return null;
+  return {w:w.map(v=>[v[0]+o, v[1]+o]), r:((x ? x[1] : d.r[num])||[]).map(v=>[v[0]-1, v[1]/100+o, v[2]/100+o])};
 }
 function isNumTok(w){ return /^[٠-٩۰-۹0-9۝]+$/.test(w||""); }
 function realCount(W){ return W.length - (W.length && isNumTok(W[W.length-1]) ? 1 : 0); }
@@ -3716,7 +3767,18 @@ function alDotState(){
   if (q==="weak") return {c:"y", t:nm+": تقسيم ذكي يُراجَع", d:"قسّم هذه الآية النموذج الأخف، فهي صفراء حتى يراجعها نموذج أقوى ثم يتغيّر لونها."+hint, an:b.num};
   return {c:"r", t:nm+": لم تُقسَّم بعد", d:"هذه الآية لم يبدأ تقسيمها بالذكاء الاصطناعي بعد أو تعذّر (تأكد من الإنترنت). يوزَّع فيها التفسير والترجمة بالتقدير حتى يكتمل، ويصلك وحده."+hint, an:b.num};
 }
+/* نقطة قياس القارئ: خضراء = وقت كل كلمة من هذه الآية مقيس من صوت هذا القارئ، صفراء = توقيت تلقائي بالتقدير */
+function wtDotState(){
+  const base = S.audioMode==="reciter" && project && project.base ? project.base.filter(x=>x.kind==="ayah") : null;
+  if (!base || !base.length) return null;
+  let t = 0; try{ t = (typeof playing!=="undefined" && playing) ? tlNow() : seekPos; }catch(e){}
+  const b = base.find(x=>t >= x.start && t < x.end) || base[0], nm = "الآية "+b.num;
+  if (b.wt) return {c:"g", t:nm+": قياس القارئ مضبوط ✓", d:b.wtUser ? "ضُبط وقت كل كلمة من هذه الآية باليد، فالتلوين والتقسيم يتبعان القارئ." : "قيس وقت كل كلمة من هذه الآية من صوت هذا القارئ نفسه، فالتلوين والتقسيم يتبعانه كلمة كلمة."};
+  return {c:"y", t:nm+": توقيت تلقائي", d:"هذه الآية لم تُقَس بعد بصوت هذا القارئ، فموضع التقسيم فيها تقديري. تستطيع ضبطها من «ضبط التوقيت»."};
+}
 function alDotPaint(){
+  const w = $("wtDot"), ws = wtDotState();
+  if (w){ w.hidden = !ws; if (ws){ w.className = "alDot wtDot "+ws.c; w.setAttribute("aria-label", ws.t); } }
   const el = $("alDot"); if (!el) return;
   const st = alDotState();
   el.hidden = !st; if (!st) return;
@@ -3774,7 +3836,7 @@ function vbNudge(k, d){
 
 let cutsVer = 0;
 function saveCuts(){ try { localStorage.setItem("qc_cuts", JSON.stringify(CUTS)); } catch(e){} }
-function recKey(s){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn(s)) ? "|c" : ""); }
+function recKey(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn()) ? "|c" : ""); }
 function cutKey(num){ return recKey()+"|"+S.surah+"|"+num; }
 function itemPauses(it, buf){ if (!it._ps){ try { it._ps = realPauses(it.start, it.end, buf); } catch(e){ it._ps = []; } } return it._ps; }
 /* زمن القصّ بعد الكلمة i: من توقيت الكلمات إن وُجد، وإلا تقدير بحسب طول الكلمات مع الالتصاق بأقرب وقفة حقيقية */
@@ -3806,7 +3868,7 @@ function autoCutsWT(it, W, n, buf){
   for (const p of itemPauses(it, buf)){
     let bi = -1, bd = 0.6;
     for (let i=0;i<n-1;i++){ const d = Math.abs(it.wt[i+1][0]-p.e); if (d < bd){ bd = d; bi = i; } }
-    if (bi>=0) cuts.set(bi, {i:bi, t:Math.max(p.s, p.e-0.12), hard:true});
+    if (bi>=0) cuts.set(bi, {i:bi, t:it.wtM ? cutTime(it, W, n, bi, buf) : Math.max(p.s, p.e-0.12), hard:true}); // المقيس: عند بداية الكلمة نفسها
   }
   for (let i=0;i<n-1;i++) if (!cuts.has(i) && /[ۖۗۘۚۛ]/.test(W[i])) cuts.set(i, {i, t:it.wt[i+1][0]-0.05, hard:false});
   let list = [...cuts.values()].sort((a,b)=>a.i-b.i);
@@ -3919,8 +3981,8 @@ function chunkCuts(it, W, n, buf, cuts){
   }
   // عبارة أعادها القارئ لا تُقطع: ينتقل القصّ إلى ما قبلها أو ما بعدها، فتبقى على الشاشة في المرتين
   if (it.wtr && it.wtr.length){
-    const ks = it.wtr.map(x=>x[0]), a = Math.min(...ks), b = Math.max(...ks);
-    for (const c of all) if (c.i >= a && c.i < b){ c.i = (a > 1 && c.i-(a-1) <= b-c.i) || b >= n-1 ? a-1 : b; c.t = cutTime(it, W, n, c.i, buf); }
+    const gs = []; for (const [k] of it.wtr){ const g = gs[gs.length-1]; if (g && k===g[1]+1) g[1] = k; else gs.push([k, k]); }
+    for (const [a, b] of gs) if (b - a < 10) for (const c of all) if (c.i >= a && c.i < b){ c.i = (a > 1 && c.i-(a-1) <= b-c.i) || b >= n-1 ? a-1 : b; c.t = cutTime(it, W, n, c.i, buf); }
   }
   all.sort((a,b)=>a.i-b.i);
   const res = []; let pi = -1, pt = it.start;
@@ -4525,7 +4587,7 @@ function tipOf(el){
   if (d.t && TIPS.t[d.t]) return TIPS.t[d.t];
   if (d.p && TIPS.p[d.p]) return TIPS.p[d.p];
   if (d.g && TIPS.g[d.g]) return TIPS.g[d.g];
-  if (el.id==="alDot"){ const st = alDotState(); return st ? [st.t, st.d] : null; }
+  if (el.id==="alDot" || el.id==="wtDot"){ const st = el.id==="wtDot" ? wtDotState() : alDotState(); return st ? [st.t, st.d] : null; }
   if (el.id && TIPS.id[el.id]) return TIPS.id[el.id];
   const t = (el.getAttribute("aria-label") || el.title || el.textContent || "").trim().replace(/\s+/g, " ");
   return t && t.length < 60 ? [t, ""] : null;
@@ -4680,6 +4742,7 @@ window.qcAction = function(a){
     const el = $("alDot"), st = alDotState(); if (!st) return;
     showBubble(el, st.t, st.d);
   });
+  $("wtDot").addEventListener("click", e=>{ e.stopPropagation(); const st = wtDotState(); if (st) showBubble($("wtDot"), st.t, st.d); });
   window.showBubble = function(el, t, d){
     document.querySelectorAll(".tipBub.dot").forEach(b=>b.remove());
     const bub = document.createElement("div"); bub.className = "tipBub dot";
@@ -4957,8 +5020,8 @@ function fillReciters(){
   const okA = i => F==="all" || F==="ayah" || (F==="fav" && isFav(String(i))) || (F==="warsh" && RECITERS[i].name.includes("ورش")) || (F==="muj" && RECITERS[i].name.includes("مجود"));
   const hitT = r => F!=="ayah" && (("t:"+r.id===cur) || (okT(r) && (!q || normName(tLabel(r)).includes(q))));
   const hitA = i => F!=="timed" && ((String(i)===cur) || (okA(i) && (!q || normName(RECITERS[i].name).includes(q))));
-  const tOpt = r => '<option value="t:'+r.id+'">'+esc(tLabel(r))+'</option>';
-  const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+(WT_FOLDERS.has(RECITERS[i].folder) ? "  ✓ توقيت دقيق" : "")+'</option>';
+  const tOpt = r => '<option value="t:'+r.id+'">'+esc(tLabel(r))+(WT_READ.has(r.id) ? "  ✓ توقيت دقيق" : "")+'</option>';
+  const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+(WT_FOLDERS.has(RECITERS[i].folder) || WT_MEAS[RECITERS[i].folder] ? "  ✓ توقيت دقيق" : "")+'</option>';
   let h = "";
   if (favs.length && !q && F==="all"){
     let f = "";
@@ -5447,7 +5510,7 @@ const DL = (function(){
   const K = "qc_dl2";
   const map = ()=>{ try{ return JSON.parse(localStorage.getItem(K)||"{}") || {}; }catch(e){ return {}; } };
   const setMap = m=>{ try{ localStorage.setItem(K, JSON.stringify(m)); }catch(e){} };
-  const keyOf = s => recKey(s)+"|"+(S.continuous!==false ? 1 : 0)+"|"+(preciseOn(s) ? 1 : 0)+"|"+[S.tafsir, S.trans].join(",")+"|"+s;
+  const keyOf = s => recKey()+"|"+(S.continuous!==false ? 1 : 0)+"|"+(preciseOn() ? 1 : measOn() ? 2 : 0)+"|"+[S.tafsir, S.trans].join(",")+"|"+s;
   let run = null; // {key, done, total, stop}
   const views = new Set();
   function has(s){ return !!map()[keyOf(s || S.surah)]; }
@@ -5455,7 +5518,8 @@ const DL = (function(){
     const out = new Set(["quran/"+s+".json", "https://api.alquran.cloud/v1/surah/"+s+"/editions/"+[S.tafsir, S.trans].join(","), "align/"+s+".json"]);
     for (const ed of [S.tafsir, S.trans]){ out.add("align-ai/"+ed+"/"+s+".json"); out.add(ALIGN_CLOUD+"/align-ai/"+ed+"/"+s+".json"); }
     const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim(), folder = custom || rec.folder;
-    const useTimed = !!S.timedId && !custom, precise = preciseOn(s);
+    const useTimed = !!S.timedId && !custom, precise = preciseOn();
+    if (measOn()) out.add("timings/"+measFolder()+".bin");
     let cont = false;
     if (!precise && (useTimed || S.continuous!==false) && !custom){
       try{
@@ -6539,7 +6603,7 @@ function cxLoop(){
   if (CX.wasPlaying && !playing){ CX.wasPlaying = false; CX.actsKey = ""; }
   if (CX.dirty && (!playing || !CX.lastDraw || now - CX.lastDraw >= 14)){ CX.lastDraw = now; cxDraw(); }
   if (now - CX.actsT > (playing ? 400 : 160) && !CX.drag){ CX.actsT = now; cxPaintActs(false); }
-  if (!CX.dotT || now - CX.dotT > 300){ CX.dotT = now; try{ const st = alDotState(), el = $("alDot"); if (el && st && el.className !== "alDot "+st.c) alDotPaint(); }catch(e){} }
+  if (!CX.dotT || now - CX.dotT > 300){ CX.dotT = now; try{ const st = alDotState(), el = $("alDot"); const w = $("wtDot"), ws = wtDotState(); if ((el && st && el.className !== "alDot "+st.c) || (w && (w.hidden !== !ws || (ws && w.className !== "alDot wtDot "+ws.c)))) alDotPaint(); }catch(e){} }
   if (now - CX.fitT > 700){ CX.fitT = now; cxLayout(); }
 }
 requestAnimationFrame(cxLoop);

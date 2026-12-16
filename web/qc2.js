@@ -384,7 +384,7 @@ const TPL2 = (function(){
       document.addEventListener("change", ()=>{ if (sh.classList.contains("show")) refresh(); }, true);
     }
     function render(){
-      const user = isUser(id), timed = (typeof preciseOn==="function" && preciseOn()) || !!S.timedId;
+      const user = isUser(id), timed = (typeof preciseOn==="function" && (preciseOn() || measOn())) || !!S.timedId;
       sh.innerHTML = '<div class="grab"></div><div class="q2Head"><b>تعديل القالب</b><button type="button" class="x" aria-label="إغلاق">✕</button></div>'
         + '<div class="q2Body"><label class="f">اسم القالب</label><input type="text" class="tnm" maxlength="30">'
         + sec("الخطوط", FONTS.map(([k,n])=>row(k,n)).join(""))
@@ -1632,15 +1632,16 @@ const TIMING = (function(){
     const k = key(), F = FB2(); if (!k || !F || !F.getTiming || asked.has(k)) return; asked.add(k);
     const d = await F.getTiming(recKey(), S.surah); if (!d) return; remote.set(k, d);
     // إن كانت آيات المشروع الحالي بلا توقيت ووصل توقيتها: يُعاد التجهيز مرة واحدة
-    if (project && project.base && project.base.some(b=>b.kind==="ayah" && !b.wt && get(k, b.num))){ invalidate(); try{ paintSum(true); }catch(e){} }
+    if (project && project.base && project.base.some(b=>b.kind==="ayah" && (!b.wt || b.wtM) && get(k, b.num))){ invalidate(); try{ paintSum(true); }catch(e){} }
   }
   // التوقيت المنشور أو المحفوظ يُطبَّق على الآيات قبل التقسيم، فيعمل التلوين والتقسيم الدقيق معه
   qcTry("wtApply", ()=>{
     const _aa = attachAlign;
     attachAlign = async function(items){
       try{ const k = key();
-        for (const it of items){ if (it.kind!=="ayah" || it.wt) continue; const w = get(k, it.num); if (!w) continue; const n = realCount(wordsOf(it.verse)); if (w.length!==n) continue;
-          it.wt = w.map(x=>[clamp(it.start + x[0], it.start, it.end), clamp(it.start + x[1], it.start, it.end)]); it.wtUser = true; }
+        for (const it of items){ if (it.kind!=="ayah" || (it.wt && !it.wtM)) continue; const w = get(k, it.num); if (!w) continue; const n = realCount(wordsOf(it.verse)); if (w.length!==n) continue;
+          const b0 = it.b0!=null ? it.b0 : it.start; // ما ضُبط باليد مقدَّم على القياس
+          it.wt = w.map(x=>[clamp(b0 + x[0], it.start, it.end), clamp(b0 + x[1], it.start, it.end)]); it.wtUser = true; delete it.wtr; delete it.wtM; }
       }catch(e){ console.warn(e); }
       return _aa.apply(this, arguments);
     };
@@ -1697,15 +1698,16 @@ const TIMING = (function(){
       $b(".wtFromS").onchange = $b(".wtToS").onchange = async ()=>{ if (!await guard()){ fillPick(); return; } let f = +$b(".wtFromS").value, t = +$b(".wtToS").value; if (t < f) t = f; if (t - f > 39) t = f + 39; setRange(f, t); reload(f); };
       // ---- العلامات: بداية كل كلمة (زمن مطلق على مقطع التلاوة)
       const W = ()=>{ const b = ayahs[idx]; const ww = wordsOf(b.verse); return ww.slice(0, realCount(ww)); };
+      const ref = b=> b.b0!=null ? b.b0 : b.start;
       function initMarks(){
         const b = ayahs[idx], n = W().length, saved = get(k, b.num);
-        if (saved && saved.length===n) return saved.map(x=>b.start + x[0]);
+        if (saved && saved.length===n) return saved.map(x=>ref(b) + x[0]);
         if (b.wt && b.wt.length===n) return b.wt.map(x=>x[0]);
         // بلا توقيت: تقسيم تقريبي على طول الكلمات، ثم تسحبه بيدك
         const L = W().map(w=>Math.max(2, w.replace(/[ً-ٰٟۖ-ۭ]/g, "").length)), tot = L.reduce((a,c)=>a+c, 0), d = Math.max(.1, b.end - b.start - .15);
         let acc = 0; return L.map(l=>{ const t = b.start + .08 + d*acc/tot; acc += l; return t; });
       }
-      const relW = ()=>{ const b = ayahs[idx]; return marks.map((m, i)=>[Math.max(0, m - b.start), Math.max(0, (i+1 < marks.length ? marks[i+1] : b.end) - b.start)]); };
+      const relW = ()=>{ const b = ayahs[idx]; const z = ref(b), lo = Math.min(0, b.start - z); return marks.map((m, i)=>[Math.max(lo, m - z), Math.max(lo, (i+1 < marks.length ? marks[i+1] : b.end) - z)]); };
       const snap = ()=>{ undo.push(marks.slice()); if (undo.length > 60) undo.shift(); redo = []; };
       function loadAyah(){ const b = ayahs[idx]; if (!b) return; marks = initMarks(); undo = []; redo = []; dirty = false; sel = -1; tap = null;
         v0 = b.start - .3; v1 = b.end + .3; zoom = 1; paintAy(); paintWords(); paintSt(); paintCur(); fitCv(); draw(); }
