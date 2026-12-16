@@ -20,7 +20,7 @@ const THEME = (function(){
     const m = mode(), paper = m==="paper", light = paper || m==="light" || (m==="auto" && mq.matches);
     document.documentElement.classList.toggle("light", light);
     document.documentElement.classList.toggle("paper", paper);
-    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = paper ? "#f5efe3" : light ? "#f2f2f7" : "#000000";
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = paper ? "#f5efe3" : light ? "#f3f2ee" : "#000000";
     try{ layoutCache.clear(); CX.dirty = true; if (!playing) renderStill(); }catch(e){}
   }
   mq.addEventListener ? mq.addEventListener("change", ()=>{ if (mode()==="auto") apply(); }) : mq.addListener(()=>{ if (mode()==="auto") apply(); });
@@ -1619,7 +1619,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "4.3.1";
+QC2.VERSION = "5.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

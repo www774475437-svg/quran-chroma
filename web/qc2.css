@@ -910,7 +910,7 @@ body.fs .fsSk{position:relative;width:50px;height:50px;border-radius:50%;display
   background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.25);color:#fff;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .22s var(--spring,ease)}
 html.light body.fs .fsSk{background:rgba(255,255,255,.72);color:#1f1b14;border-color:rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.14)}
-body.fs .fsSk svg{position:absolute;inset:9px;width:auto;height:auto}
+body.fs .fsSk svg{position:absolute}
 body.fs .fsSk b{font-size:11.5px;font-weight:900;line-height:1;margin-top:1px}
 body.fs .fsSk:active{transform:scale(.9)}
 body.fs .fsSk.hit svg{animation:fsSkSpin .38s cubic-bezier(.2,.8,.2,1)}
@@ -1179,3 +1179,115 @@ html:not(.light) .wt3Dock{background:radial-gradient(120% 150% at 16% 0%,rgba(25
 .aspSheet:not(.show){transform:translateY(calc(100% + 70vh)) !important;pointer-events:none}
 #pick:not(.show){transform:translateY(calc(100% + 70vh)) !important;pointer-events:none}
 .rgSheet:not(.show) .rgCard{transform:translateY(calc(100% + 70vh)) !important}
+
+/* =====================================================================================
+   [v5] هوية «القرآن كروما» البصرية — «الأسود والذهب»
+   مبنية على مبادئ Liquid Glass من أبل (طبقة زجاجية للتنقل والأدوات تطفو فوق المحتوى،
+   والمحتوى بمواد عادية واضحة) وعلى Material 3 (مؤشّر نشط واضح، أهداف لمس ≥ ٤٨، أدوار ألوان متناسقة)،
+   دون نسخ واجهة أحد: الذهب للإجراء والاختيار، والأخضر للحيّ والمضبوط، والحبر الدافئ للنص.
+   ===================================================================================== */
+:root:not(.tb){
+  /* اللوحة — الداكن: أسود عميق (للشاشات OLED) وذهب مضيء */
+  --bg:#000000; --panel:#151412; --panel2:#201e1a; --line:#2f2c26; --text:#f6f0e4; --muted:#a59d8e;
+  --accent:#ddb76a; --accent2:#3fcf8c; --copper:#ddb76a; --danger:#ff6b5e; --onaccent:#1a150c;
+  --accentC:rgba(221,183,106,.16); --onAccentC:#f1d48a;
+  /* القياسات: حواف متداخلة متناسقة، ومسافات بمضاعفات ٤ */
+  --r-xs:10px; --r-sm:14px; --r-md:18px; --r-lg:24px; --r-xl:30px; --r-pill:999px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+  /* الحركة */
+  --m-spring:cubic-bezier(.34,1.42,.64,1); --m-ease:cubic-bezier(.2,.8,.2,1); --m-fast:.18s; --m-mid:.28s; --m-slow:.38s;
+  /* الزجاج «العادي»: يضبّب ما خلفه ويضبط إضاءته ليبقى ما فوقه مقروءاً */
+  --lg-t1:rgba(40,38,34,.56); --lg-t2:rgba(16,15,13,.66);
+  --lg-e1:rgba(255,255,255,.26); --lg-e2:rgba(255,255,255,.05);
+  --lg-spec:inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.28);
+  --lg-shadow:0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35);
+  --lg-blur:blur(22px) saturate(1.8);
+  /* الزجاج الصافي فوق الصور والمقاطع، مع طبقة تعتيم خفيفة */
+  --cg-t1:rgba(255,255,255,.18); --cg-t2:rgba(255,255,255,.07); --cg-dim:rgba(0,0,0,.18);
+  /* المادة العادية للمحتوى (بلا تضبيب — أخف وأوضح) */
+  --mt-bg:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035)); --mt-edge:rgba(255,255,255,.10); --mt-spec:inset 0 1px 0 rgba(255,255,255,.08);
+  --mt-shadow:0 1px 2px rgba(0,0,0,.4);
+}
+html.light:not(.tb){
+  /* الفاتح: ورق دافئ خفيف، وحبر بني داكن، وذهب عميق بتباين يكفي للقراءة (٥٫٩ : ١ على الأبيض) */
+  --bg:#f3f2ee; --panel:#ffffff; --panel2:#efede7; --line:#dedad1; --text:#17140f; --muted:#6b655b;
+  --accent:#8c5f1e; --accent2:#1e9e6a; --copper:#8c5f1e; --danger:#d64545; --onaccent:#ffffff;
+  --accentC:rgba(140,95,30,.11); --onAccentC:#6e4a14;
+  --lg-t1:rgba(255,255,255,.66); --lg-t2:rgba(255,255,255,.46);
+  --lg-e1:rgba(255,255,255,.98); --lg-e2:rgba(255,255,255,.38);
+  --lg-spec:inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(40,28,8,.05);
+  --lg-shadow:0 12px 30px rgba(40,28,8,.12), 0 1px 3px rgba(40,28,8,.08);
+  --cg-t1:rgba(255,255,255,.80); --cg-t2:rgba(255,255,255,.56); --cg-dim:rgba(0,0,0,0);
+  --mt-bg:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.70)); --mt-edge:rgba(40,28,8,.08); --mt-spec:inset 0 1px 0 #fff;
+  --mt-shadow:0 1px 2px rgba(40,28,8,.06), 0 4px 12px -6px rgba(40,28,8,.10);
+}
+html.light.paper:not(.tb){--bg:#f5efe3;--panel:#fffdf8;--panel2:#efe7d7;--line:#d9cfbb;--text:#2b251c;--muted:#786e5e;--accent:#a67c2e;--accentC:rgba(166,124,46,.12)}
+
+/* ---------- طبقة الزجاج: التنقل والأدوات واللوحات (وحدها) ---------- */
+@media (max-width:979px){
+  :root:not(.tb) nav.tabs,:root:not(.tb) .edStrip,:root:not(.tb) .wt3Dock,:root:not(.tb) .storeBar,:root:not(.tb) .chatRow{
+    background:linear-gradient(180deg,var(--lg-t1),var(--lg-t2)) padding-box,linear-gradient(180deg,var(--lg-e1),var(--lg-e2)) border-box !important;
+    border:1px solid transparent !important;-webkit-backdrop-filter:var(--lg-blur) !important;backdrop-filter:var(--lg-blur) !important;
+    box-shadow:var(--lg-shadow),var(--lg-spec) !important}
+  /* مؤشّر الصفحة المختارة: كبسولة بلون الذهب الخفيف (مثل Material 3) ثم قطرة الزجاج عند اللمس */
+  :root:not(.tb) nav.tabs .lens:not(.mv){background:var(--accentC) !important}
+  :root:not(.tb) .v4Lens:not(.live){background:var(--accentC) !important}
+  :root:not(.tb) nav.tabs button{color:var(--text) !important}
+  :root:not(.tb) nav.tabs button.on{color:var(--accent) !important}
+  :root:not(.tb) .edStrip button{color:var(--text) !important;opacity:.86}
+  :root:not(.tb) .edStrip button.on{color:var(--accent) !important;opacity:1}
+}
+/* اللوحات: زجاج أثخن لأنها تحمل نصوصاً، وحواف أكبر متداخلة مع حواف الشاشة */
+:root:not(.tb) .edSheet:not(.side .edSheet),:root:not(.tb) .aspSheet,:root:not(.tb) .q2Sheet,:root:not(.tb) .rgSheet .rgCard{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 88%,transparent),color-mix(in srgb,var(--panel) 80%,transparent)) padding-box,linear-gradient(180deg,var(--lg-e1),var(--lg-e2)) border-box !important;
+  border:1px solid transparent !important;-webkit-backdrop-filter:blur(26px) saturate(1.8) !important;backdrop-filter:blur(26px) saturate(1.8) !important;
+  box-shadow:var(--lg-shadow),var(--lg-spec) !important;border-radius:var(--r-xl) !important}
+:root:not(.tb) #pick{border-radius:var(--r-xl) var(--r-xl) 0 0 !important;background:color-mix(in srgb,var(--panel) 92%,transparent) !important;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8)}
+:root:not(.tb) .edSheet .edBody > .card,:root:not(.tb) .edSheet .edBody > details > .grpBody > .card{border-radius:22px !important}
+/* الأزرار العائمة الصغيرة (رجوع، المظهر، الإغلاق…): دوائر زجاجية بنفس الوصفة */
+:root:not(.tb) .q2Back,:root:not(.tb) .q2PAct > button,:root:not(.tb) .themeBtn,:root:not(.tb) #urUndo,:root:not(.tb) #urRedo,:root:not(.tb) .cxZoom2 button{
+  background:linear-gradient(180deg,var(--lg-t1),var(--lg-t2)) padding-box,linear-gradient(180deg,var(--lg-e1),var(--lg-e2)) border-box !important;
+  border:1px solid transparent !important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 4px 14px -6px rgba(0,0,0,.22),var(--lg-spec) !important;color:var(--text) !important}
+:root:not(.tb) .q2PAct > button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+:root:not(.tb) .q2PAct > button svg{width:21px;height:21px}
+
+/* ---------- الزجاج الصافي فوق المقاطع والصور (المقاطع، ملء الشاشة) مع تعتيم خفيف ---------- */
+:root:not(.tb) .reel2:not(.land) .rIco,:root:not(.tb) .reel2:not(.land) ~ * .rIco,:root:not(.tb) body.reels2:not(.reelLand) #p-reels .rIco,:root:not(.tb) body.reels2:not(.reelLand) #p-reels .rTabsMid{
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07)) padding-box,linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.08)) border-box !important;
+  border:1px solid transparent !important;box-shadow:0 0 0 100vmax var(--cg-dim) inset,0 6px 18px rgba(0,0,0,.25) !important}
+:root:not(.tb) body.reels2:not(.reelLand) #p-reels .rTabsMid{box-shadow:0 6px 18px rgba(0,0,0,.25) !important;background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.30)) padding-box,linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06)) border-box !important}
+:root:not(.tb) body.reels2:not(.reelLand) #p-reels .rTabsMid button.on{background:rgba(255,255,255,.22)}
+
+/* ---------- المادة العادية: بطاقات المحتوى وأزراره (بلا تضبيب، واضحة وسريعة) ---------- */
+:root:not(.tb) .cxActs button,:root:not(.tb) #edSum > .sumC,:root:not(.tb) #edSumP > button,:root:not(.tb) .wt3Sel,:root:not(.tb) .wt3Nudge button,:root:not(.tb) .wt3Ay button:not(.on){
+  background:var(--mt-bg) !important;border:1px solid var(--mt-edge) !important;box-shadow:var(--mt-shadow),var(--mt-spec) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:root:not(.tb) .cxActs button.pri{background:var(--accent) !important;color:var(--onaccent) !important;border-color:transparent !important}
+:root:not(.tb) #edSum > .sumC{border-radius:var(--r-md) !important}
+/* صفحة «للنشر»: ثلاث خانات متساوية لا تُقطع (كانت تخرج عن الشاشة) */
+:root:not(.tb) #edSumP{display:grid !important;grid-template-columns:1.5fr 1fr 1fr;gap:8px !important;overflow:visible !important;padding:2px 12px !important;margin:2px 0 6px !important}
+:root:not(.tb) #edSumP > button{min-width:0;height:50px;border-radius:var(--r-md) !important;padding:6px 12px !important;display:flex !important;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;
+  font-size:13.5px !important;font-weight:800 !important;color:var(--text) !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+:root:not(.tb) #edSumP > button small{font-size:11.5px !important;font-weight:600 !important;color:var(--muted) !important}
+/* المنزلقات والمفاتيح بلون الهوية */
+:root:not(.tb) input[type=range]{accent-color:var(--accent)}
+:root:not(.tb) input[type=checkbox]{accent-color:var(--accent)}
+
+/* ---------- النصوص: سلّم واحد ---------- */
+:root:not(.tb) .q2PTop b{font-size:17px;font-weight:900;letter-spacing:0}
+:root:not(.tb) .setTitle,:root:not(.tb) .grpT{font-size:13px;font-weight:800;color:var(--muted)}
+
+/* ---------- إمكانية الوصول: «تقليل الشفافية» و«زيادة التباين» و«تقليل الحركة» ---------- */
+@media (prefers-reduced-transparency:reduce){
+  :root:not(.tb) nav.tabs,:root:not(.tb) .edStrip,:root:not(.tb) .wt3Dock,:root:not(.tb) .storeBar,:root:not(.tb) .chatRow,:root:not(.tb) .edSheet,:root:not(.tb) .aspSheet,:root:not(.tb) .q2Sheet,:root:not(.tb) .rgSheet .rgCard,:root:not(.tb) #pick{
+    background:var(--panel) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:1px solid var(--line) !important}
+}
+@media (prefers-contrast:more){
+  :root:not(.tb){--muted:var(--text);--line:color-mix(in srgb,var(--text) 40%,transparent)}
+  :root:not(.tb) nav.tabs,:root:not(.tb) .edStrip,:root:not(.tb) .edSheet,:root:not(.tb) .aspSheet,:root:not(.tb) .q2Sheet{border:1.5px solid var(--text) !important}
+}
+@media (prefers-reduced-motion:reduce){
+  :root:not(.tb) *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+/* إصلاح آيفون: سهما التقديم والرجوع في ملء الشاشة كانا يخرجان عن الدائرة (سفاري لا يحسب المقاس من inset) */
+body.fs .fsSk svg{position:absolute !important;right:auto !important;bottom:auto !important;left:50% !important;top:50% !important;width:32px !important;height:32px !important;margin:-16px 0 0 -16px !important}
+body.fs .fsSk b{position:relative;z-index:1;font-size:11px}
