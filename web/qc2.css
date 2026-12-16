@@ -1175,3 +1175,7 @@ html:not(.light) .wt3Dock{background:radial-gradient(120% 150% at 16% 0%,rgba(25
 .wt3Ctl .wt3Play svg{width:24px;height:24px}
 .wt3Ctl{direction:ltr}
 .storeBar .sbT b{white-space:nowrap}
+/* إصلاح: لوحة «الأبعاد» بعد إغلاقها كانت تبقى ظاهرة فوق الشريطين (تنزل بطولها فقط وهي مرفوعة فوق الأدوات) */
+.aspSheet:not(.show){transform:translateY(calc(100% + 70vh)) !important;pointer-events:none}
+#pick:not(.show){transform:translateY(calc(100% + 70vh)) !important;pointer-events:none}
+.rgSheet:not(.show) .rgCard{transform:translateY(calc(100% + 70vh)) !important}
