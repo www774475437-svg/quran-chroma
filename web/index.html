@@ -2282,7 +2282,9 @@ async function prepare(){
       jobs.forEach((j,i)=>{ const b=bufs[i]; const tr=trimOf(b); const d=tr.end-tr.start;
         plan.push({buffer:b, at:t, offset:tr.start, dur:d});
         const item = {kind:j.kind, num:j.kind==="ayah"?j.num:null, verse:j.verse, tafsir:j.tafsir, trans:j.trans, start:t, end:t+d};
-        if (wtd && j.kind==="ayah"){ const ww = wtWords(wtd[j.num], realCount(wordsOf(j.verse))); if (ww) item.wt = ww.map(x=>[clamp(t+x[0]-tr.start, t, t+d), clamp(t+x[1]-tr.start, t, t+d)]); }
+        if (wtd && j.kind==="ayah"){ const ww = wtWords(wtd[j.num], realCount(wordsOf(j.verse))); const at = x=>clamp(t+x-tr.start, t, t+d); if (ww) item.wt = ww.map(x=>[at(x[0]), at(x[1])]);
+          // ما أعاد القارئ قراءته من الآية: [رقم الكلمة، بداية، نهاية] حتى يتبعه التلوين عند الإعادة
+          const rp = ww && wtd.r && wtd.r[j.num]; if (rp) item.wtr = rp.map(x=>[x[0]-1, at(x[1]/100), at(x[2]/100)]); }
         items.push(item);
         t += d - XF; });
       total = t + XF + 0.7;
@@ -2525,8 +2527,10 @@ function drawFrame(ctx, W, H, t, items, total){
   const wtA = S.hiWord && L.verse && it.kind==="ayah" && (it.wtw || it.wt);
   if (wtA){
     let g = -1; for (let k=0;k<wtA.length;k++){ if (t >= wtA[k][0] - 0.02) g = k; else break; }
+    let gEnd = g >= 0 ? wtA[g][1] : 0;
+    if (it.wtr) for (const x of it.wtr) if (t >= x[1] - 0.02 && t < x[2]){ g = x[0]; gEnd = x[2]; }
     const loc = g - (it.w0 || 0);
-    if (g >= 0 && loc >= 0 && t <= wtA[g][1] + 0.6){
+    if (g >= 0 && loc >= 0 && t <= gEnd + 0.6){
       let before = 0; const pi = L.verse.pages.indexOf(vLines);
       for (let p=0;p<pi;p++) for (const ln of L.verse.pages[p]) before += wordsOf(ln).length;
       let k = loc - before;
@@ -3648,9 +3652,12 @@ function autoSplitItems(items, buf){
 /* ===== التقسيم الدقيق ومحرر التقسيم =====
    توقيت الكلمات من مشروع cpfair/quran-align (رخصة CC BY 4.0) لملفات everyayah آيةً بآية */
 const WT_FOLDERS = new Set(["Alafasy_128kbps","Abdurrahmaan_As-Sudais_192kbps","Saood_ash-Shuraym_128kbps","Abu_Bakr_Ash-Shaatree_128kbps","Hani_Rifai_192kbps","Minshawy_Murattal_128kbps","Mohammad_al_Tablaway_128kbps","Abdul_Basit_Mujawwad_128kbps","Abdul_Basit_Murattal_192kbps","Husary_128kbps"]);
+/* قرّاء قيس توقيتهم من التسجيل نفسه (tool/word_timing.py) في بعض السور فقط: القارئ ← السور المقيسة */
+const WT_PART = {"Yasser_Ad-Dussary_128kbps": new Set([53])};
+function wtHas(folder, s){ return WT_FOLDERS.has(folder) || !!(WT_PART[folder] && WT_PART[folder].has(+s)); }
 const wtCache = new Map();
-function wtAvail(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.audioMode==="reciter" && !S.timedId && !(S.customFolder||"").trim() && WT_FOLDERS.has(rec.folder); }
-function preciseOn(){ return S.precise!==false && wtAvail(); }
+function wtAvail(s){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.audioMode==="reciter" && !S.timedId && !(S.customFolder||"").trim() && wtHas(rec.folder, s || S.surah); }
+function preciseOn(s){ return S.precise!==false && wtAvail(s); }
 async function loadWT(folder, surah){
   const k = folder+"|"+surah; if (wtCache.has(k)) return wtCache.get(k);
   let d = {};
@@ -3767,7 +3774,7 @@ function vbNudge(k, d){
 
 let cutsVer = 0;
 function saveCuts(){ try { localStorage.setItem("qc_cuts", JSON.stringify(CUTS)); } catch(e){} }
-function recKey(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn()) ? "|c" : ""); }
+function recKey(s){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn(s)) ? "|c" : ""); }
 function cutKey(num){ return recKey()+"|"+S.surah+"|"+num; }
 function itemPauses(it, buf){ if (!it._ps){ try { it._ps = realPauses(it.start, it.end, buf); } catch(e){ it._ps = []; } } return it._ps; }
 /* زمن القصّ بعد الكلمة i: من توقيت الكلمات إن وُجد، وإلا تقدير بحسب طول الكلمات مع الالتصاق بأقرب وقفة حقيقية */
@@ -3887,7 +3894,7 @@ function piecesOf(it, W, n, cuts, ov){
   for (let k=0;k<m;k++) out.push({kind:it.kind, num:k===m-1 ? it.num : null,
     verse:(k===m-1 ? W.slice(bi[k]) : W.slice(bi[k], bi[k+1])).join(" "),
     tafsir:clauseText(T, bts, k, bt), trans:clauseText(R, brs, k, br),
-    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt, wtw:it.wt});
+    start:ts[k], end:ts[k+1], part:k+1, parts:m, an:it.num, w0:bi[k], w1:bi[k+1], tb1:bt[k+1], rb1:br[k+1], wtOk:!!it.wt, wtw:it.wt, wtr:it.wtr});
   return out;
 }
 /* التقسيم الذكي: لا تبقى على الشاشة عبارة طويلة — كل قطعة نحو ٤ إلى ٦ كلمات.
@@ -3909,6 +3916,11 @@ function chunkCuts(it, W, n, buf, cuts){
     }
     if (!c.end) all.push(c);
     prev = c.i;
+  }
+  // عبارة أعادها القارئ لا تُقطع: ينتقل القصّ إلى ما قبلها أو ما بعدها، فتبقى على الشاشة في المرتين
+  if (it.wtr && it.wtr.length){
+    const ks = it.wtr.map(x=>x[0]), a = Math.min(...ks), b = Math.max(...ks);
+    for (const c of all) if (c.i >= a && c.i < b){ c.i = (a > 1 && c.i-(a-1) <= b-c.i) || b >= n-1 ? a-1 : b; c.t = cutTime(it, W, n, c.i, buf); }
   }
   all.sort((a,b)=>a.i-b.i);
   const res = []; let pi = -1, pt = it.start;
@@ -5435,7 +5447,7 @@ const DL = (function(){
   const K = "qc_dl2";
   const map = ()=>{ try{ return JSON.parse(localStorage.getItem(K)||"{}") || {}; }catch(e){ return {}; } };
   const setMap = m=>{ try{ localStorage.setItem(K, JSON.stringify(m)); }catch(e){} };
-  const keyOf = s => recKey()+"|"+(S.continuous!==false ? 1 : 0)+"|"+(preciseOn() ? 1 : 0)+"|"+[S.tafsir, S.trans].join(",")+"|"+s;
+  const keyOf = s => recKey(s)+"|"+(S.continuous!==false ? 1 : 0)+"|"+(preciseOn(s) ? 1 : 0)+"|"+[S.tafsir, S.trans].join(",")+"|"+s;
   let run = null; // {key, done, total, stop}
   const views = new Set();
   function has(s){ return !!map()[keyOf(s || S.surah)]; }
@@ -5443,7 +5455,7 @@ const DL = (function(){
     const out = new Set(["quran/"+s+".json", "https://api.alquran.cloud/v1/surah/"+s+"/editions/"+[S.tafsir, S.trans].join(","), "align/"+s+".json"]);
     for (const ed of [S.tafsir, S.trans]){ out.add("align-ai/"+ed+"/"+s+".json"); out.add(ALIGN_CLOUD+"/align-ai/"+ed+"/"+s+".json"); }
     const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim(), folder = custom || rec.folder;
-    const useTimed = !!S.timedId && !custom, precise = preciseOn();
+    const useTimed = !!S.timedId && !custom, precise = preciseOn(s);
     let cont = false;
     if (!precise && (useTimed || S.continuous!==false) && !custom){
       try{
