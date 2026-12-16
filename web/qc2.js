@@ -14,19 +14,20 @@ const vib2 = p=>{ try{ hap(p && p >= 8 ? "select" : "tap"); }catch(e){} }; // ا
 /* ================== المظهر: نهاري، ليلي، أو تلقائي يتبع الجهاز ================== */
 const THEME = (function(){
   const mq = matchMedia("(prefers-color-scheme: light)");
-  const mode = ()=>{ try{ return localStorage.getItem("qc_theme") || "dark"; }catch(e){ return "dark"; } };
+  const mode = ()=>{ try{ return localStorage.getItem("qc_theme") || "light"; }catch(e){ return "light"; } };
   function apply(){
     if (document.documentElement.classList.contains("tb")) return; // مظهر «تبيان» له إعداده
-    const m = mode(), light = m==="light" || (m==="auto" && mq.matches);
+    const m = mode(), paper = m==="paper", light = paper || m==="light" || (m==="auto" && mq.matches);
     document.documentElement.classList.toggle("light", light);
-    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = light ? "#f5efe3" : "#12110e";
+    document.documentElement.classList.toggle("paper", paper);
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = paper ? "#f5efe3" : light ? "#f2f2f7" : "#000000";
     try{ layoutCache.clear(); CX.dirty = true; if (!playing) renderStill(); }catch(e){}
   }
   mq.addEventListener ? mq.addEventListener("change", ()=>{ if (mode()==="auto") apply(); }) : mq.addListener(()=>{ if (mode()==="auto") apply(); });
-  const NAMES = {light:"نهاري", dark:"ليلي", auto:"تلقائي — يتبع الجهاز"};
-  function label(){ return NAMES[mode()] || "ليلي"; }
+  const NAMES = {light:"فاتح", paper:"ورقي", dark:"داكن", auto:"تلقائي — يتبع الجهاز"};
+  function label(){ return NAMES[mode()] || "فاتح"; }
   async function choose(after){
-    const L = [["light","نهاري"],["dark","ليلي"],["auto","تلقائي — يتبع الجهاز"]];
+    const L = [["light","فاتح"],["paper","ورقي"],["dark","داكن"],["auto","تلقائي — يتبع الجهاز"]];
     const c = await ACT.choose("المظهر", L.map(x=>x[1]+(x[0]===mode() ? " ✓" : ""))); if (!c) return;
     const m = L.find(x=>c.indexOf(x[1])===0)[0];
     try{ localStorage.setItem("qc_theme", m); }catch(e){} apply(); hap("select"); after && after();
@@ -160,29 +161,37 @@ qcTry("pinchText", ()=>{
   const KEYS = {verse:["sVerse", 40, 140, "الآية"], tafsir:["sTafsir", 20, 90, "التفسير"], trans:["sTrans", 18, 80, "الترجمة"]};
   const box = document.createElement("div"); box.className = "txSel"; box.innerHTML = '<span></span>'; wrap.appendChild(box);
   let pick = null, hideT = 0;
-  function band(clientY){
+  // لمس دقيق: داخل حدود الحروف نفسها (طولها وعرضها) مع هامش صغير فقط، لا الفراغ حولها
+  function band(clientY, clientX){
     const B = window.__TXB; if (!B) return null;
-    const r = cv.getBoundingClientRect(); const y = (clientY - r.top) * (B.H / r.height);
-    let best = null, bd = 1e9;
-    for (const k of ["verse", "tafsir", "trans"]){ const b = B[k]; if (!b) continue; const d = y < b[0] ? b[0] - y : y > b[1] ? y - b[1] : 0; if (d < bd){ bd = d; best = k; } }
-    return bd < B.H*0.12 ? best : null;
+    const r = cv.getBoundingClientRect(), sx = B.W / r.width, sy = B.H / r.height;
+    const y = (clientY - r.top) * sy, x = clientX==null ? B.W/2 : (clientX - r.left) * sx, pad = Math.max(10, B.H*0.018);
+    for (const k of ["verse", "tafsir", "trans"]){ const b = B[k]; if (!b) continue; const hw = (b[2] || B.W)/2 + pad;
+      if (y >= b[0] - pad && y <= b[1] + pad && Math.abs(x - B.W/2) <= hw) return k; }
+    return null;
   }
   function show(k, note){
     const B = window.__TXB; if (!B || !B[k]){ box.classList.remove("on"); return; }
     const r = cv.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), sc = r.height / B.H;
     box.style.top = (r.top - wr.top + B[k][0]*sc - 6) + "px"; box.style.height = ((B[k][1] - B[k][0])*sc + 12) + "px";
-    box.style.left = (r.left - wr.left + 8) + "px"; box.style.width = (r.width - 16) + "px";
-    box.querySelector("span").textContent = note || (KEYS[k][3] + " · قرّب أو بعّد بإصبعين");
+    const bw = Math.min(r.width - 8, ((B[k][2] || B.W)*sc) + 20); box.style.left = (r.left - wr.left + (r.width - bw)/2) + "px"; box.style.width = bw + "px";
+    box.querySelector("span").textContent = note || (KEYS[k][3] + " · اسحبه أو كبّره بإصبعين");
     box.classList.add("on"); clearTimeout(hideT); hideT = setTimeout(()=>box.classList.remove("on"), 2600);
   }
-  const ptrs = new Map(); let pin = null;
+  const ptrs = new Map(); let pin = null, drag = null, lastTap = 0, lastK = "";
   const onTab = ()=> document.body.dataset.tab==="p-ayat" && !document.body.classList.contains("fs");
   cv.addEventListener("pointerdown", e=>{
     if (!onTab()) return;
     ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (ptrs.size===1){ pick = band(e.clientY); if (pick) show(pick); }
-    if (ptrs.size===2){
-      const [a, b] = [...ptrs.values()], k = band((a.y + b.y)/2) || pick; if (!k) return;
+    if (ptrs.size===1){
+      pick = band(e.clientY, e.clientX); window.__qcTxtHit = !!pick;
+      if (pick){ show(pick); const ok = {verse:"offV", tafsir:"offT", trans:"offR"}[pick]; drag = {k:pick, key:ok, y0:e.clientY, v0:+S[ok]||0, moved:false};
+        const now = Date.now(); if (now - lastTap < 300 && lastK===pick){ S[ok] = 0; saveSettings(); layoutCache.clear(); renderStill(); show(pick, KEYS[pick][3]+" · رجع إلى مكانه"); try{ hap("select"); }catch(x){} drag = null; }
+        lastTap = now; lastK = pick; try{ cv.setPointerCapture(e.pointerId); }catch(x){} }
+      else { box.classList.remove("on"); drag = null; }
+    }
+    if (ptrs.size===2){ drag = null;
+      const [a, b] = [...ptrs.values()], k = band((a.y + b.y)/2, (a.x + b.x)/2) || pick; if (!k) return;
       e.stopImmediatePropagation();
       const K = KEYS[k]; pin = {k, d0:Math.max(20, Math.hypot(a.x-b.x, a.y-b.y)), v0:+S[K[0]] || 40};
       if (playing) stopPreview(); show(k);
@@ -190,17 +199,25 @@ qcTry("pinchText", ()=>{
   }, true);
   cv.addEventListener("pointermove", e=>{
     if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (drag && ptrs.size===1){
+      const r = cv.getBoundingClientRect(), dy = e.clientY - drag.y0;
+      if (!drag.moved && Math.abs(dy) < 5) return; if (!drag.moved && playing) stopPreview(); drag.moved = true;
+      let v = Math.round((drag.v0 + dy / r.height * 100)*10)/10;
+      // يلتصق بمكانه الأصلي مع هزّة خفيفة
+      if (Math.abs(v) < 1.5){ if (+S[drag.key] !== 0) try{ hap("select"); }catch(x){} v = 0; }
+      S[drag.key] = clamp(v, -45, 45); layoutCache.clear(); renderStill(); show(drag.k, KEYS[drag.k][3] + (v===0 ? " · في مكانه" : "")); return;
+    }
     if (!pin || ptrs.size < 2) return; e.stopImmediatePropagation();
     const [a, b] = [...ptrs.values()], K = KEYS[pin.k], d = Math.max(20, Math.hypot(a.x-b.x, a.y-b.y));
     const v = clamp(Math.round(pin.v0 * d / pin.d0), K[1], K[2]);
     if (v !== +S[K[0]]){ S[K[0]] = v; const inp = q2(K[0]), out = q2(K[0]+"V"); if (inp) inp.value = v; if (out) out.textContent = v; layoutCache.clear(); renderStill(); show(pin.k, K[3]+" · الحجم "+toAr(v)); }
   }, true);
-  const up = e=>{ ptrs.delete(e.pointerId); if (pin && ptrs.size < 2){ pin = null; saveSettings(); try{ urPush(); }catch(x){} } };
+  const up = e=>{ ptrs.delete(e.pointerId); if (drag && drag.moved){ saveSettings(); try{ urPush(); }catch(x){} } if (!ptrs.size){ drag = null; setTimeout(()=>{ window.__qcTxtHit = false; }, 0); } if (pin && ptrs.size < 2){ pin = null; saveSettings(); try{ urPush(); }catch(x){} } };
   cv.addEventListener("pointerup", up, true); cv.addEventListener("pointercancel", up, true);
   cv.style.touchAction = "none";
   // على الكمبيوتر: ⌘ أو Ctrl مع عجلة الفأرة فوق النص
   cv.addEventListener("wheel", e=>{
-    if (!onTab() || !(e.ctrlKey || e.metaKey)) return; const k = band(e.clientY); if (!k) return;
+    if (!onTab() || !(e.ctrlKey || e.metaKey)) return; const k = band(e.clientY, e.clientX); if (!k) return;
     e.preventDefault(); e.stopImmediatePropagation(); const K = KEYS[k];
     const v = clamp(Math.round((+S[K[0]]||40) * (e.deltaY < 0 ? 1.05 : 0.95)), K[1], K[2]);
     S[K[0]] = v; const inp = q2(K[0]), out = q2(K[0]+"V"); if (inp) inp.value = v; if (out) out.textContent = v; layoutCache.clear(); renderStill(); show(k, K[3]+" · الحجم "+toAr(v)); saveSettings();
@@ -491,7 +508,7 @@ const FONT2 = (function(){
     if (qv && !hits.some(f=>nz(f)===nz(qv)) && /^[A-Za-z0-9 ]{3,40}$/.test(qv)) hits.unshift(qv.replace(/\b\w/g, c=>c.toUpperCase()));
     for (const f of hits){
       const r = document.createElement("div"); r.className = "pkRow pkF";
-      r.innerHTML = '<span class="t"><span class="nm"></span><small class="pv">'+(sid==="fTrans" ? "Say, I seek refuge in the Lord of mankind" : "قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ")+'</small></span><button type="button" class="fBtn" data-a="pv" aria-label="معاينة">👁</button><button type="button" class="fBtn dl" data-a="dl" aria-label="تنزيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></button>';
+      r.innerHTML = '<span class="t"><span class="nm"></span><small class="pv">'+(sid==="fTrans" ? "Say, I seek refuge in the Lord of mankind" : "قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ")+'</small></span><button type="button" class="fBtn" data-a="pv" aria-label="معاينة">'+svgL("eye")+'</button><button type="button" class="fBtn dl" data-a="dl" aria-label="تنزيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></button>';
       r.querySelector(".nm").textContent = (AR_NAMES[f] ? AR_NAMES[f]+" · " : "") + f;
       const pvEl = r.querySelector(".pv");
       r.querySelector('[data-a="pv"]').onclick = async ()=>{ linkFor(f); pvEl.style.fontFamily = '"'+f+'", system-ui'; pvEl.classList.add("on"); const ok = await ready(f); if (!ok){ pvEl.textContent = "لم يُعثر على هذا الخط في خطوط Google"; } };
@@ -603,6 +620,23 @@ const ICL = {
 };
 ICL.image = ICL.publish; ICL.grid = ICL.apps; ICL.palette = ICL.col; ICL.bg = ICL.publish;
 const svgL = (k, cls)=>'<svg class="ln '+(cls||"")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICL[k]||"")+'</svg>';
+/* أيقونات ممتلئة بأسلوب أيقونات أبل/تبيان: كتلة واحدة، زوايا مستديرة، فراغات داخلية بقاعدة evenodd */
+const ICF = {
+  quran:'<path fill-rule="evenodd" d="M6.2 2.6h11.3c.9 0 1.6.7 1.6 1.6v13.1c0 .5-.4.9-.9.9H7.1a1.35 1.35 0 0 0 0 2.7h11.4c.4 0 .7.3.7.7s-.3.8-.7.8H7.1A2.9 2.9 0 0 1 4.2 19V4.6c0-1.1.9-2 2-2zM12 6.1 14.6 8.7 12 11.3 9.4 8.7z"/>',
+  ayat:'<path d="M2.6 5.6c0-.7.5-1.3 1.2-1.4 2.7-.5 5.4 0 7.5 1.4.3.2.5.6.5 1v12.6c0 .6-.7 1-1.2.7-2-1.2-4.4-1.6-6.8-1.2-.6.1-1.2-.4-1.2-1z"/><path d="M21.4 5.6c0-.7-.5-1.3-1.2-1.4-2.7-.5-5.4 0-7.5 1.4-.3.2-.5.6-.5 1v12.6c0 .6.7 1 1.2.7 2-1.2 4.4-1.6 6.8-1.2.6.1 1.2-.4 1.2-1z"/>',
+  publish:'<path fill-rule="evenodd" d="M6.3 3.3h11.4a3 3 0 0 1 3 3v11.4a3 3 0 0 1-3 3H6.3a3 3 0 0 1-3-3V6.3a3 3 0 0 1 3-3zM5.6 17.4l3.6-4.3a1 1 0 0 1 1.5 0l2.3 2.7 1.5-1.8a1 1 0 0 1 1.5 0l2.5 3.4zM16 10.4a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/>',
+  reels:'<path fill-rule="evenodd" d="M8.2 2.4h7.6a3.2 3.2 0 0 1 3.2 3.2v12.8a3.2 3.2 0 0 1-3.2 3.2H8.2A3.2 3.2 0 0 1 5 18.4V5.6a3.2 3.2 0 0 1 3.2-3.2zM10.3 8.9v6.2c0 .6.6.9 1.1.6l4.6-3.1c.4-.3.4-.9 0-1.2l-4.6-3.1c-.5-.3-1.1 0-1.1.6z"/>',
+  settings:'<path fill-rule="evenodd" d="M19.5 12c0-.23-.01-.45-.03-.68l1.86-1.41c.4-.3.51-.86.26-1.3l-1.87-3.23c-.25-.44-.79-.62-1.25-.42l-2.15.91c-.37-.26-.76-.49-1.17-.68l-.29-2.31c-.06-.5-.49-.88-.99-.88h-3.73c-.51 0-.94.38-1 .88l-.29 2.31c-.41.19-.8.42-1.17.68l-2.15-.91c-.46-.2-1-.02-1.25.42L2.41 8.62c-.25.44-.14.99.26 1.3l1.86 1.41c-.02.22-.03.44-.03.67s.01.45.03.68l-1.86 1.41c-.4.3-.51.86-.26 1.3l1.87 3.23c.25.44.79.62 1.25.42l2.15-.91c.37.26.76.49 1.17.68l.29 2.31c.06.5.49.88.99.88h3.73c.5 0 .93-.38.99-.88l.29-2.31c.41-.19.8-.42 1.17-.68l2.15.91c.46.2 1 .02 1.25-.42l1.87-3.23c.25-.44.14-.99-.26-1.3l-1.86-1.41c.03-.23.04-.45.04-.68zM12.04 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/>',
+  rec:'<path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>',
+  tpl:'<rect x="3" y="3" width="8" height="10" rx="2.4"/><rect x="13" y="3" width="8" height="6" rx="2.4"/><rect x="3" y="15" width="8" height="6" rx="2.4"/><rect x="13" y="11" width="8" height="10" rx="2.4"/>',
+  cut:'<rect x="2.5" y="6" width="8" height="12" rx="2.6"/><rect x="13.5" y="6" width="8" height="12" rx="2.6"/><rect x="11.2" y="2.5" width="1.6" height="19" rx=".8"/>',
+  txt:'<rect x="3" y="4.5" width="18" height="2.6" rx="1.3"/><rect x="3" y="10.7" width="18" height="2.6" rx="1.3"/><rect x="8" y="16.9" width="13" height="2.6" rx="1.3"/>',
+  font:'<rect x="2.5" y="4" width="11.5" height="3" rx="1.5"/><rect x="6.75" y="4" width="3" height="16" rx="1.5"/><rect x="13" y="10" width="8.5" height="2.6" rx="1.3"/><rect x="15.95" y="10" width="2.6" height="10" rx="1.3"/>',
+  col:'<path d="M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.2-.64-1.67-.08-.1-.13-.21-.13-.33 0-.28.22-.5.5-.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm5.5 11c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm-3-4c-.83 0-1.5-.67-1.5-1.5S13.67 6 14.5 6s1.5.67 1.5 1.5S15.33 9 14.5 9zM5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S7.33 13 6.5 13 5 12.33 5 11.5zm6-4c0 .83-.67 1.5-1.5 1.5S8 8.33 8 7.5 8.67 6 9.5 6s1.5.67 1.5 1.5z"/>',
+  size:'<path fill-rule="evenodd" d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM6.6 7.4c-.3 0-.6.3-.6.6v2.6h1.7V9.1h2.2V7.4zM17.4 16.6c.3 0 .6-.3.6-.6v-2.6h-1.7v1.5h-2.2v1.7z"/>',
+  src:'<path fill-rule="evenodd" d="M5.5 4.5h13a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zM10.2 9.2v5.6c0 .6.6.9 1.1.6l4.3-2.8c.4-.3.4-.9 0-1.2l-4.3-2.8c-.5-.3-1.1 0-1.1.6z"/>'
+};
+const svgF = (k, cls)=>'<svg class="ln f '+(cls||"")+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+(ICF[k]||"")+'</svg>';
 /* أيقونات إضافية بالرسم نفسه */
 Object.assign(ICL, {
   bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.8H5l1.5-1.8z"/><path d="M10 20.3a2.2 2.2 0 0 0 4 0"/>',
@@ -621,7 +655,7 @@ const tile2 = (k, c)=>{ const g = GRAD2[c] || GRAD2.gold; return '<span class="i
 /* ================== [٥] شريط التنقل السفلي بأيقونات «تبيان القرآن»، وأيقونات أدوات المحرر بتدرّج هادئ ================== */
 qcTry("nav2", ()=>{
   const map = {"p-ayat":"quran", "p-publish":"publish", "p-reels":"reels", "p-settings":"settings"};
-  document.querySelectorAll("#tabs button[data-p]").forEach(b=>{ const k = map[b.dataset.p]; const sv = b.querySelector("svg"); if (k && sv){ const n = document.createElement("span"); n.innerHTML = svg2(k, "nv"); sv.replaceWith(n.firstChild); } });
+  document.querySelectorAll("#tabs button[data-p]").forEach(b=>{ const k = map[b.dataset.p]; const sv = b.querySelector("svg"); if (k && sv){ const n = document.createElement("span"); n.innerHTML = svgF(k, "nv"); sv.replaceWith(n.firstChild); } });
 });
 /* أزرار العمل تحت الخط الزمني: رموز مرسومة بدل الوجوه التعبيرية */
 qcTry("acts2", ()=>{
@@ -1498,7 +1532,7 @@ qcTry("timingUI", ()=>{
     }catch(e){}
   };
   const mark = ()=>{ const b = cxActs.querySelector('button[data-a="smart"]'); if (!b) return; const on = timed() && S.autoSplit; b.classList.toggle("q2timed", on);
-    const h = q2("cxHint"); if (h && on && b.classList.contains("on") && !/الأدق/.test(h.textContent)) h.textContent = "توقيت هذا القارئ مضبوط كلمة بكلمة: اضغط «التقسيم الذكي» فهو الأدق — " + h.textContent; };
+  };
   new MutationObserver(mark).observe(cxActs, {childList:true});
   setInterval(()=>{ try{ paintSum(false); }catch(e){} }, 3000);
 });
@@ -1547,7 +1581,7 @@ qcTry("openShared", ()=>{
 
 /* ================== أيقونات المحرر بالرسم الخطّي الموحّد ================== */
 qcTry("icons3", ()=>{
-  const fix = ()=> document.querySelectorAll(".edStrip button[data-t]").forEach(b=>{ const i = b.querySelector("i"); if (i && ICL[b.dataset.t] && !i.querySelector("svg.ln")) i.innerHTML = svgL(b.dataset.t); });
+  const fix = ()=> document.querySelectorAll(".edStrip button[data-t]").forEach(b=>{ const i = b.querySelector("i"); const k = b.dataset.t; if (i && (ICF[k] || ICL[k]) && !i.querySelector("svg.f")) i.innerHTML = ICF[k] ? svgF(k) : svgL(k); });
   fix(); setTimeout(fix, 800); setTimeout(fix, 2500);
 });
 
@@ -2061,3 +2095,25 @@ const RATE = (function(){
   window.addEventListener("qcfb", ()=>setTimeout(maybe, 8000));
   return {maybe, show};
 })();
+
+/* ================== [v4] «قِس ورتّب توقيت الكلمات» في أداة القارئ، و«لون الكلمة المقروءة» في أداة النص ================== */
+qcTry("v4tools", ()=>{
+  const add = ()=>{
+    const sel = document.getElementById("reciter"), card = sel && sel.closest(".card");
+    if (card && !card.querySelector(".v4Timing")){
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn v4Timing";
+      b.innerHTML = '<span>قِس ورتّب توقيت الكلمات</span><small>إن كان تلوين كلمة متأخراً أو مبكراً تضبطه هنا، ويُحفظ لهذا القارئ</small>';
+      b.onclick = ()=>{ try{ if (S.audioMode!=="reciter"){ tipToast("اختر قارئاً أولاً"); return; } TIMING.open(); }catch(e){} };
+      card.appendChild(b);
+    }
+    const hw = document.querySelector('[data-toggle="hiWord"]'), tc = hw && hw.closest(".card");
+    if (tc && !tc.querySelector(".v4Hi")){
+      const l = document.createElement("label"); l.className = "v4Hi";
+      l.innerHTML = '<span>لون الكلمة المقروءة</span><input type="color">';
+      const inp = l.querySelector("input"); inp.value = S.cHi || "#3ee08f";
+      inp.addEventListener("input", ()=>{ S.cHi = inp.value; const o = document.getElementById("cHi"); if (o) o.value = inp.value; saveSettings(); if (!playing) renderStill(); });
+      (hw.parentElement && hw.parentElement.classList.contains("chips") ? hw.parentElement : hw).insertAdjacentElement("afterend", l);
+    }
+  };
+  add(); setTimeout(add, 1500);
+});

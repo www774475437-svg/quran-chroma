@@ -361,9 +361,6 @@ nav.tabs button.on svg.ln *{fill:currentColor;fill-opacity:.16}
 
 /* ===== فقاعة التنقل: دائرة تنزلق مثل «تبيان» ===== */
 @media (max-width:979px){
-  nav.tabs .lens{transition:left .42s cubic-bezier(.3,1.3,.45,1),width .3s ease,opacity .2s !important}
-  html.light nav.tabs .lens{background:rgba(0,0,0,.055) !important;border:none !important;box-shadow:none !important}
-  nav.tabs .lens{background:rgba(255,255,255,.12) !important;border:none !important}
   nav.tabs button:active svg{transform:scale(.86)}
   nav.tabs button svg{transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
 }
@@ -607,33 +604,46 @@ body.reels2 #p-reels .reelsBar #reelsPublish{position:absolute;top:44px;right:0;
 /* مقطع صامت لأن المتصفح منع الصوت: إشارة صغيرة، وأي لمسة تفتح الصوت */
 .reel2.muted .rTap::after{content:"🔇 المس لتسمع الصوت";position:absolute;top:calc(env(safe-area-inset-top) + 104px);left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12.5px;font-weight:800;pointer-events:none;white-space:nowrap}
 
-/* ===== [v3.1] شريط التنقل مثل «تبيان القرآن» بالضبط: زجاج شفاف، الاسم تحت كل أيقونة بخط عريض،
-   المختار بلون بنّي داخل فقاعة رمادية ناعمة، وعند الانتقال تنزلق فقاعة زجاجية أكبر بحافة ملونة.
-   الحجم ثابت في كل الصفحات ===== */
+/* ===== [v4] شريط التنقل مثل «تبيان القرآن» بأرقامه نفسها: ارتفاع 70، بُعد 12، زجاج Glass(tint .8)،
+   أيقونات ممتلئة 28 والاسم 12 عريضاً، فقاعة رمادية في الراحة وقطرة زجاجية بحافة قوس قزح عند الضغط والسحب ===== */
 @media (max-width:979px){
-  nav.tabs{left:12px !important;right:12px !important;width:auto !important;height:66px !important;box-sizing:border-box !important;
-    padding:5px 6px !important;bottom:max(8px, calc(env(safe-area-inset-bottom) - 10px)) !important;transform:none !important;
-    display:flex !important;align-items:stretch !important;border-radius:999px !important;overflow:visible !important;
-    background:rgba(250,248,244,.42) !important;-webkit-backdrop-filter:blur(22px) saturate(1.9) !important;backdrop-filter:blur(22px) saturate(1.9) !important;
-    border:.5px solid rgba(255,255,255,.55) !important;box-shadow:0 8px 28px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.6) !important}
-  html:not(.light) nav.tabs{background:rgba(34,32,29,.46) !important;border-color:rgba(255,255,255,.14) !important;box-shadow:0 10px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10) !important}
-  body.reels2[data-tab="p-reels"] nav.tabs{background:rgba(20,20,22,.40) !important;border-color:rgba(255,255,255,.16) !important}
+  nav.tabs{left:12px !important;right:12px !important;width:auto !important;height:70px !important;box-sizing:border-box !important;
+    padding:5px 4px !important;bottom:max(8px, calc(env(safe-area-inset-bottom) - 2px)) !important;transform:none !important;
+    display:flex !important;align-items:stretch !important;border-radius:35px !important;overflow:visible !important;
+    background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.50)) !important;
+    -webkit-backdrop-filter:blur(26px) saturate(1.8) !important;backdrop-filter:blur(26px) saturate(1.8) !important;
+    border:1.2px solid rgba(255,255,255,.9) !important;box-shadow:0 8px 22px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.04) !important}
+  html:not(.light) nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.056)) !important;border-color:rgba(255,255,255,.18) !important;box-shadow:0 8px 22px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2) !important}
+  body.reels2[data-tab="p-reels"] nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.056)) !important;border-color:rgba(255,255,255,.18) !important}
   nav.tabs button{flex:1 1 0 !important;height:100% !important;min-width:0;padding:0 !important;margin:0 !important;display:flex !important;flex-direction:column !important;
-    align-items:center !important;justify-content:center !important;gap:3px !important;font-size:11.5px !important;font-weight:800 !important;line-height:1.15 !important;
-    letter-spacing:0;white-space:nowrap;color:var(--text) !important;opacity:1 !important;background:none !important}
-  nav.tabs button svg,nav.tabs button svg.ln,nav.tabs button svg.nv{width:25px !important;height:25px !important;flex:none;margin:0 !important}
-  nav.tabs button.on{color:var(--accent) !important}
-  body.reels2[data-tab="p-reels"] nav.tabs button:not(.on){color:#fff !important}
+    align-items:center !important;justify-content:center !important;gap:2px !important;font-size:12px !important;font-weight:700 !important;line-height:1.15 !important;
+    letter-spacing:0;white-space:nowrap;color:#1f1b14 !important;opacity:1 !important;background:none !important;transition:transform .18s ease-out,color .2s}
+  html:not(.light) nav.tabs button,body.reels2[data-tab="p-reels"] nav.tabs button{color:#ede7d8 !important}
+  nav.tabs button svg,nav.tabs button svg.ln,nav.tabs button svg.nv{width:28px !important;height:28px !important;flex:none;margin:0 !important;stroke:none}
+  nav.tabs button.on{color:var(--accent) !important;font-weight:800 !important}
+  html.light nav.tabs button.on{color:#8a5e24 !important}
+  html:not(.light) nav.tabs button.on,body.reels2[data-tab="p-reels"] nav.tabs button.on{color:#d2b27a !important}
+  nav.tabs button.liv{transform:scale(1.16)}
   body.navMin nav.tabs,body.navMin nav.tabs button{transform:none !important}
-  body.navMin nav.tabs button{padding:0 !important;font-size:11.5px !important;gap:3px !important}
-  nav.tabs .lens{top:5px !important;bottom:5px !important;border-radius:999px !important;border:none !important;box-shadow:none !important;
-    background:rgba(0,0,0,.065) !important;transition:left .44s cubic-bezier(.3,1.25,.45,1),width .3s ease,transform .3s cubic-bezier(.3,1.4,.5,1),background .3s ease,box-shadow .3s ease,opacity .2s !important}
-  html:not(.light) nav.tabs .lens{background:rgba(255,255,255,.13) !important}
-  /* أثناء الانتقال أو السحب: عدسة زجاجية مكبّرة بحافة قوس قزح */
-  nav.tabs .lens.mv,nav.tabs.drag .lens{top:-4px !important;bottom:-4px !important;transform:scale(1.06);
-    background:rgba(255,255,255,.72) !important;box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 0 0 1.5px rgba(255,255,255,.9),0 0 0 1.5px rgba(255,170,200,.55),0 0 0 3px rgba(150,210,255,.35) !important}
-  html:not(.light) nav.tabs .lens.mv,html:not(.light) nav.tabs.drag .lens{background:rgba(255,255,255,.22) !important}
-  nav.tabs button:active svg{transform:scale(.88)}
+  body.navMin nav.tabs button{padding:0 !important;font-size:12px !important;gap:2px !important}
+  nav.tabs .lens{top:5px !important;bottom:5px !important;border-radius:999px !important;border:none !important;box-shadow:none !important;z-index:0 !important;
+    box-sizing:border-box;background:rgba(0,0,0,.065) !important;
+    transition:left .38s cubic-bezier(.34,1.45,.64,1),width .3s cubic-bezier(.2,.8,.2,1),top .24s ease-out,bottom .24s ease-out,background .24s ease-out,box-shadow .24s ease-out,opacity .2s !important}
+  nav.tabs .lens::after{content:"";position:absolute;left:20%;right:20%;top:3px;height:22%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0));opacity:0;transition:opacity .24s}
+  html:not(.light) nav.tabs .lens,body.reels2[data-tab="p-reels"] nav.tabs .lens{background:rgba(255,255,255,.12) !important}
+  /* القطرة: زجاج صافٍ لامع من فوق، بحافة ألوان، وظل تحتها */
+  nav.tabs .lens.mv{top:-4px !important;bottom:-4px !important;
+    background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.72)) !important;
+    box-shadow:0 5px 10px rgba(0,0,0,.16) !important;transition:left .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1),top .24s ease-out,bottom .24s ease-out,background .24s,box-shadow .24s !important}
+  nav.tabs .lens.mv::after{opacity:1}
+  html:not(.light) nav.tabs .lens.mv,body.reels2[data-tab="p-reels"] nav.tabs .lens.mv{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.12)) !important;box-shadow:0 5px 10px rgba(0,0,0,.40) !important}
+  /* حافة القطرة: حلقة رفيعة بألوان قوس قزح فقط */
+  nav.tabs .lens::before{content:"";position:absolute;inset:-1.8px;border-radius:inherit;padding:1.8px;opacity:0;transition:opacity .24s;
+    background:conic-gradient(from 0deg,#fff,#8fd0ff,#fff,#ffb7da,#fff,#ffe19a,#fff);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  nav.tabs .lens.mv::before{opacity:1}
+  html:not(.light) nav.tabs .lens.mv::after{opacity:.3}
+  nav.tabs.drag .lens{transition:left .07s linear,width .2s,top .24s,bottom .24s,background .24s,box-shadow .24s !important}
 }
 @media (min-width:600px) and (max-width:979px){ nav.tabs{left:50% !important;right:auto !important;width:min(560px,92vw) !important;transform:translateX(-50%) !important} }
 /* شريط أدوات المحرر بالزجاج نفسه وبعرض شريط التنقل */
@@ -642,3 +652,73 @@ body.reels2 #p-reels .reelsBar #reelsPublish{position:absolute;top:44px;right:0;
   html:not(.light) .edStrip{background:rgba(34,32,29,.46) !important;border-color:rgba(255,255,255,.14) !important;box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.10) !important}
 }
 @media (min-width:600px) and (max-width:979px){ .edStrip{left:50% !important;right:auto !important;width:min(560px,92vw) !important;transform:translateX(-50%) !important} }
+/* الأيقونات الممتلئة: لا شفافية ولا خطوط فوقها */
+svg.ln.f *{fill:currentColor !important;fill-opacity:1 !important;stroke:none !important}
+
+/* ===== [v4] الضغط على الأزرار: انكماش واثق قليلاً ثم رجوع بارتداد (مثل كلود وتبيان) ===== */
+button:not(#tabs button):not(.tlClip):not([disabled]),.btn,.chip,.preset,.setRow,.meRow,.pkRow{transition:transform .22s cubic-bezier(.3,1.5,.5,1),background-color .2s,color .2s,box-shadow .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+button:not(#tabs button):not(.tlClip):not([disabled]):active,.btn:active,.chip:active,.preset:active{transform:scale(.95);transition-duration:.08s}
+.setRow:active,.meRow:active,.pkRow:active{transform:scale(.985);transition-duration:.08s}
+
+/* ===== [v4] صف أزرار التقسيم: مفاتيح واضحة بحجم واحد، لا ألوان مختلطة، لا شيء مقطوع ===== */
+.cxActs{flex-wrap:wrap !important;justify-content:center !important;overflow:visible !important;gap:8px !important;padding:0 4px 4px !important}
+.cxActs button{height:40px !important;padding:0 16px !important;font-size:13.5px !important;font-weight:700 !important;border-radius:999px !important;display:inline-flex !important;align-items:center;gap:10px;
+  background:var(--panel) !important;color:var(--text) !important;border:1px solid var(--line) !important;box-shadow:0 1px 2px rgba(0,0,0,.05) !important}
+.cxActs button.q2timed{box-shadow:0 1px 2px rgba(0,0,0,.05) !important;outline:none !important}
+.cxActs button.pri{background:var(--accent) !important;color:var(--onaccent) !important;border-color:transparent !important}
+.cxActs button.dang{color:var(--danger) !important}
+/* مثل مفاتيح الآيفون بالعربية: المطفأ مقبضه يميناً، والمضاء ينتقل يساراً ويتلوّن */
+.cxActs button.cxSw .tg{position:relative;display:block;width:36px;height:22px;border-radius:999px;background:rgba(120,120,128,.24) !important;border:none !important;flex:none;transition:background .22s}
+.cxActs button.cxSw .tg::after{content:"";position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.22);transition:right .25s cubic-bezier(.3,1.4,.5,1)}
+.cxActs button.cxSw.on .tg{background:var(--accent) !important}
+.cxActs button.cxSw.on .tg::after{right:16px}
+.cxActs button.cxSw.on{border-color:color-mix(in srgb,var(--accent) 45%,var(--line)) !important}
+.cxHint{white-space:normal !important;color:var(--muted) !important;font-size:12.5px !important;line-height:1.45;margin:8px 10px 8px !important;min-height:0 !important}
+
+/* ===== [v4] خانات المحرر الثلاث: متساوية، لا تُقطع ===== */
+#edSum{display:grid !important;grid-template-columns:1fr 1fr 1.35fr;gap:8px !important;overflow:visible !important;margin:2px 0 8px !important;padding:2px 12px !important}
+#edSum > .sumC{min-width:0;height:50px;border-radius:16px !important;padding:6px 12px !important;display:flex !important;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:start;
+  background:var(--panel) !important;border:1px solid var(--line) !important;box-shadow:0 1px 2px rgba(0,0,0,.05) !important;white-space:nowrap}
+#edSum > .sumC small{font-size:11.5px !important;font-weight:600 !important;color:var(--muted) !important;margin:0 !important;display:flex;align-items:center;gap:4px}
+#edSum > .sumC b{font-size:14px;font-weight:800;color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#edSum .wtOk{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--accent2);color:#fff;font-size:9px;font-weight:900}
+#edSum .wtUser,#edSum .wtFix{display:none !important}
+.v4Timing{display:flex !important;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:12px;padding:12px 14px !important;border-radius:16px !important;text-align:start;background:var(--panel2) !important;border:1px solid var(--line) !important;color:var(--text) !important}
+.v4Timing span{font-weight:800;font-size:14px}.v4Timing small{color:var(--muted);font-size:12px;font-weight:500}
+.v4Hi{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px;font-weight:700;font-size:14px}
+.v4Hi input{width:44px;height:30px;border:none;border-radius:10px;padding:0;background:none}
+
+/* ===== [v4] قائمة الاختيار: صفوف متساوية، وعيّنة الخط بخطه، وتحت المعاينة في المحرر ===== */
+#pick .pkRow{min-height:58px}
+#pick .pkRow .t{font-size:15.5px !important;font-weight:700 !important}
+#pick .pkRow .t small{display:block;font-size:12.5px !important;font-weight:500 !important;color:var(--muted);margin-top:2px}
+#pick .pkRow.pkFont{min-height:72px}
+#pick .pkRow .t small.pkSample{font-size:19px !important;font-weight:400 !important;color:var(--text);opacity:.82;margin-top:4px;line-height:1.5}
+#pickScrim.low{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+#pick.low{box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.fBtn svg{width:20px;height:20px}
+.fBtn.dl{background:var(--panel2) !important;color:var(--text) !important}
+/* زر «صناعة الفيديو» ظاهر دائماً أسفل نافذته (لا يغطيه شريط ولا يحتاج تمريراً) */
+.edSheet #exportBtn{position:sticky;bottom:0;z-index:2;width:100%;min-height:52px;font-size:16px;font-weight:800;border-radius:999px;box-shadow:0 -10px 20px var(--panel),0 8px 18px -8px rgba(0,0,0,.35)}
+
+/* خطوط الإرشاد عند تحريك الخلفية (تظهر حين تلتصق بالمنتصف) */
+.pvGuide{position:absolute;pointer-events:none;z-index:4;opacity:0;transition:opacity .15s}
+.pvGuide.on{opacity:1}
+.pvGuide i{position:absolute;background:#ffd84a;box-shadow:0 0 0 .5px rgba(0,0,0,.4);opacity:0}
+.pvGuide .gx{left:50%;top:0;bottom:0;width:1px}.pvGuide .gy{top:50%;left:0;right:0;height:1px}
+.pvGuide.x .gx,.pvGuide.y .gy{opacity:1}
+
+/* ===== [v4] ملء الشاشة: الفيديو قائم بمقاسه وزواياه مستديرة، وحدوده واضحة بلا سواد كامل ===== */
+body.fs .canvasWrap{display:grid !important;place-items:center !important;background:var(--bg) !important;touch-action:none}
+html:not(.light) body.fs .canvasWrap{background:#000 !important}
+body.fs #preview{border-radius:18px !important;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+/* الداكن: خطّ رفيع فوق الفيديو وتحته يُظهر مقاسه */
+html:not(.light) body.fs #preview{box-shadow:0 -1px 0 rgba(255,255,255,.22),0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(255,255,255,.06) !important}
+/* الفاتح: بلون التطبيق مع توهّج ضبابي متدرّج حول الفيديو */
+html.light body.fs #preview{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 18px 60px rgba(0,0,0,.28),0 0 120px 20px rgba(0,0,0,.10) !important}
+body.fs .fsClose,body.fs .fsPlay,body.fs .fsRot{background:rgba(255,255,255,.18) !important;-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(255,255,255,.25) !important;color:#fff}
+html.light body.fs .fsClose,html.light body.fs .fsPlay,html.light body.fs .fsRot{background:rgba(255,255,255,.72) !important;color:#1f1b14 !important;border-color:rgba(255,255,255,.9) !important;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.fsRot{display:none}
+body.fs .fsRot{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 28px);width:46px;height:46px;border-radius:50%;z-index:10000;transition:opacity .25s}
+body.fs .fsRot svg{width:22px;height:22px}
+body.fs.fsHide .fsRot{opacity:0;pointer-events:none}
