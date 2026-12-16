@@ -948,7 +948,7 @@ html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=4">
+<link rel="stylesheet" href="qc2.css?v=5">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -1669,7 +1669,7 @@ window.qcAudioWake = ()=>{ if (actx && actx.state!=="running") actx.resume().cat
 ["pointerdown","touchend","keydown"].forEach(ev=> document.addEventListener(ev, ()=>{ if (actx && actx.state!=="running") actx.resume().catch(()=>{}); }, {capture:true, passive:true}));
 document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && actx && actx.state!=="running") actx.resume().catch(()=>{}); });
 /* الخروج إلى تطبيق آخر يوقف المعاينة في مكانها (مثل تيك توك)، فلا ترجع لتجد ❚❚ وزمناً متجمّداً */
-document.addEventListener("visibilitychange", ()=>{ if (document.hidden && typeof playing!=="undefined" && playing && !exporting) stopPreview(); });
+// الصوت يستمر حين يُقفل الهاتف أو يُصغَّر التطبيق (مثل تطبيقات الصوت)، ومراقب التوقف لا يعمل إلا والصفحة ظاهرة
 function decode(buf){
   const ctx = getCtx();
   return new Promise((res,rej)=>{
@@ -2611,6 +2611,7 @@ let playFixes = 0; // محاولات إصلاح الصوت المتتالية (�
 async function togglePlay(){
   if (playing){ stopPreview(); return; }
   if (typeof tlStop==="function" && TL.src) tlStop();
+  if (window.qcStopSample) window.qcStopSample(); // لا تبقى عيّنة قارئ تعمل مع التلاوة
   if (exporting) return;
   let ctx = getCtx(); // داخل لمسة المستخدم حتى يسمح المتصفح بالصوت
   const c0 = ctx.currentTime, p0 = performance.now();
@@ -5398,9 +5399,11 @@ const RECWAY = (function(){
     scrim = document.createElement("div"); scrim.className = "q2Scrim"; scrim.onclick = close; document.body.appendChild(scrim);
     sh = document.createElement("div"); sh.className = "q2Sheet recWay"; document.body.appendChild(sh);
   }
-  function stopSample(){ if (au){ try{ au.pause(); }catch(e){} au = null; } }
+  let tok = 0; // كل عيّنة لها رقم؛ عيّنة قديمة تأخر تحميلها لا تبدأ بعد أن تُبدَّل القارئ
+  function stopSample(){ tok++; if (au){ try{ au.pause(); au.removeAttribute("src"); au.load(); }catch(e){} au = null; } }
+  window.qcStopSample = stopSample;
   async function sample(btn){
-    stopSample(); if (typeof playing!=="undefined" && playing) stopPreview();
+    stopSample(); const my = tok; if (typeof playing!=="undefined" && playing) stopPreview();
     btn.disabled = true; btn.textContent = "…";
     try{
       const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim();
@@ -5408,11 +5411,14 @@ const RECWAY = (function(){
       if (S.timedId && !custom){
         const reads = await loadTimedReads(), read = reads.find(r=>r.id===S.timedId);
         const tm = await loadTiming(read, S.surah), x = tm.find(t=>t.a===S.from) || tm[0];
+        if (my !== tok) return;
         url = read.base + pad3(S.surah) + ".mp3"; at = x.s/1000;
       } else url = "https://everyayah.com/data/"+(custom || rec.folder)+"/"+pad3(S.surah)+pad3(S.from)+".mp3";
-      au = new Audio(url); au.preload = "auto";
-      if (at) au.addEventListener("loadedmetadata", ()=>{ try{ au.currentTime = at; }catch(e){} }, {once:true});
-      await au.play();
+      if (my !== tok) return;
+      const me = new Audio(url); au = me; me.preload = "auto";
+      if (at) me.addEventListener("loadedmetadata", ()=>{ try{ me.currentTime = at; }catch(e){} }, {once:true});
+      await me.play();
+      if (my !== tok || au !== me){ try{ me.pause(); }catch(e){} return; }
       btn.textContent = "■ إيقاف العيّنة"; btn.disabled = false; btn.onclick = ()=>{ stopSample(); btn.textContent = "▶ استمع إلى عيّنة"; btn.onclick = ()=>sample(btn); };
       const a0 = au; setTimeout(()=>{ if (au===a0){ stopSample(); if (btn.isConnected){ btn.textContent = "▶ استمع إلى عيّنة"; btn.onclick = ()=>sample(btn); } } }, 12000);
     }catch(e){ btn.disabled = false; btn.textContent = "تعذّرت العيّنة — تحقق من الإنترنت"; }
@@ -6600,8 +6606,12 @@ const navEl = $("tabs"); const lens = document.createElement("span"); lens.class
 function navLens(over){
   const b = over || navEl.querySelector("button.on"); if (!b){ lens.style.opacity = "0"; return; }
   lens.style.opacity = "1"; const r = navEl.getBoundingClientRect(), q = b.getBoundingClientRect();
-  lens.style.left = (q.left - r.left)+"px"; lens.style.width = q.width+"px";
+  // فقاعة واحدة في وسط الزر (مثل «تبيان القرآن»): أعرض من ارتفاعها قليلاً، ولا تخرج عن الزر
+  const w = innerWidth < 980 ? Math.min(q.width - 4, 78) : q.width, x = Math.round((b.offsetParent===navEl ? b.offsetLeft : q.left - r.left) + (q.width - w)/2) + "px";
+  if (lens.style.left && lens.style.left !== x && !navEl.classList.contains("drag")){ lens.classList.remove("mv"); void lens.offsetWidth; lens.classList.add("mv"); clearTimeout(lens._mv); lens._mv = setTimeout(()=>lens.classList.remove("mv"), 460); }
+  lens.style.left = x; lens.style.width = w+"px";
 }
+window.qcNavLens = navLens;
 let navDrag = null;
 navEl.addEventListener("pointerdown", e=>{ navDrag = {x:e.clientX, moved:false}; });
 navEl.addEventListener("pointermove", e=>{ if (!navDrag) return; if (Math.abs(e.clientX-navDrag.x) > 8){ navDrag.moved = true; navEl.classList.add("drag"); } if (navDrag.moved){ const b = document.elementFromPoint(e.clientX, e.clientY); const btn = b && b.closest && b.closest("#tabs button"); if (btn && btn!==navDrag.over){ navDrag.over = btn; navLens(btn); try{ navigator.vibrate && navigator.vibrate(5); }catch(x){} } } });
@@ -6819,7 +6829,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=5"></script>
+<script src="qc2.js?v=6"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -6924,7 +6934,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=4"></script>
+<script type="module" src="qc2m.js?v=5"></script>
 </div>
 
 <div id="pickScrim"></div>

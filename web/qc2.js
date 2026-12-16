@@ -739,6 +739,28 @@ qcTry("settings2", ()=>{
 
 /* ================== [٣] صفحة المقاطع مثل تيك توك ويوتيوب: ملء الشاشة، ثابتة، سريعة، قلب وعدده، ضغط مطوّل، صفحة الناشر ================== */
 const FB2 = ()=> window.QCFB || null;
+/* ===== تشغيل المقاطع مثل تيك توك: مقطع واحد يعمل، والصوت يبقى مفعّلاً بعد أول لمسة ===== */
+const REELPLAY = (function(){
+  let active = null, on = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.qc) || !!window.QCBridge; // التطبيق يسمح بالصوت من البداية
+  try{ if (sessionStorage.getItem("qc_rsnd")==="1") on = true; }catch(e){}
+  const feedVids = ()=>document.querySelectorAll("#feed video");
+  function soundOn(){ on = true; try{ sessionStorage.setItem("qc_rsnd", "1"); }catch(e){} }
+  function pauseOthers(a){ feedVids().forEach(x=>{ if (x.closest(".reel2")!==a && !x.paused) x.pause(); }); }
+  function activate(a, v){
+    active = a; pauseOthers(a);
+    if (typeof playing!=="undefined" && playing) try{ stopPreview(); }catch(e){} // لا يجتمع صوتان
+    if (window.qcStopSample) window.qcStopSample();
+    v.muted = !on; a.classList.toggle("muted", !on);
+    const p = v.play();
+    if (p && p.catch) p.then(()=>{ if (active!==a || !a.isConnected) v.pause(); }).catch(()=>{ if (active!==a) return; v.muted = true; a.classList.add("muted"); v.play().catch(()=>{}); });
+  }
+  function guard(a, v){ if (active!==a || !a.isConnected) try{ v.pause(); }catch(e){} }
+  function left(a){ if (active===a) active = null; }
+  function pauseAll(){ active = null; feedVids().forEach(x=>{ if (!x.paused) x.pause(); }); }
+  // أول لمسة في صفحة المقاطع تفتح الصوت (المتصفح يمنعه قبلها)
+  document.addEventListener("pointerdown", e=>{ if (!on && e.target.closest && e.target.closest("#p-reels") && !e.target.closest(".rTap")){ /* لمسة المقطع نفسه تعالجها tap */ soundOn(); const v = active && active.querySelector("video"); if (v){ v.muted = false; active.classList.remove("muted"); } } }, true);
+  return {activate, guard, left, pauseAll, soundOn, get active(){ return active; }};
+})();
 const REEL2 = (function(){
   const K_CACHE = "qc2_feedcache";
   const liked = new Set(LS2.get("qc2_liked", []));
@@ -749,7 +771,8 @@ const REEL2 = (function(){
   const MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
   const saved = new Set(LS2.get("qc2_saved", []));
   const fmtN = n => n >= 1000 ? toAr((n/1000).toFixed(n >= 10000 ? 0 : 1)) + "ألف" : toAr(n||0);
-  function ini(n){ return (String(n||"ح").trim()[0] || "ح"); }
+  function ini(n){ const m = String(n||"").match(/\p{L}/u); return m ? m[0] : "ح"; }
+  const realName = n => (n && /\p{L}/u.test(String(n))) ? String(n) : ""; // «—» ليس اسماً
   // اسم الناشر إن لم يُحفظ مع المقطع: يُؤخذ من حسابه مرة واحدة
   const AUTH = new Map();
   function authorOf(u){ if (!AUTH.has(u)){ const F = FB2(); AUTH.set(u, (F && F.userDoc ? F.userDoc(u) : Promise.resolve(null)).then(d=>d && d.name ? d.name : "").catch(()=>"")); } return AUTH.get(u); }
@@ -760,12 +783,13 @@ const REEL2 = (function(){
     const where = v.surah ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? "الآيات "+toAr(v.from)+"–"+toAr(v.to) : "الآية "+toAr(v.from)) : (v.cap||"");
     a.innerHTML = '<video muted loop playsinline preload="none"></video><div class="rTap"></div><div class="rHeart">'+HEART+'</div><div class="rPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg></div>'
       + '<div class="rSide"><button type="button" class="rAv" aria-label="صفحة الناشر"><span>'+esc2(ini(v.author))+'</span></button>'
-      + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+HEART+'<small>'+fmtN(v.likes||0)+'</small></button>'
+      + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+HEART+'<small>'+((v.likes||0) > 0 ? fmtN(v.likes) : "أعجبني")+'</small></button>'
       + '<button type="button" class="rBtn rSave" aria-label="حفظ">'+SAVE+'<small>حفظ</small></button>'
       + '<button type="button" class="rBtn rShare" aria-label="مشاركة">'+SHARE+'<small>مشاركة</small></button>'
       + '<button type="button" class="rBtn rMore" aria-label="المزيد">'+MORE+'</button></div>'
       + '<div class="rInfo"><button type="button" class="rWho"><b></b><span class="rNum"></span></button><div class="rCap"></div><div class="rRec"></div></div><div class="rBar"><i></i></div>';
     const vEl = a.querySelector("video"); vEl.dataset.src = url;
+    if (!realName(v.author)) v.author = "";
     a.querySelector(".rWho b").textContent = v.author || "…";
     if (!v.author && v.uid) authorOf(v.uid).then(n=>{ if (!n) return; v.author = n; a.querySelector(".rWho b").textContent = n; const sp = a.querySelector(".rAv span"); if (sp) sp.textContent = ini(n); });
     a.querySelector(".rNum").textContent = "#"+toAr(v.num||0);
@@ -773,7 +797,7 @@ const REEL2 = (function(){
     a.querySelector(".rRec").textContent = v.reciter ? "🎙 "+String(v.reciter).split(" — ")[0] : "";
     const likeB = a.querySelector(".rLike"), cnt = likeB.querySelector("small");
     let count = v.likes||0;
-    const paintLike = ()=>{ likeB.classList.toggle("on", liked.has(vid)); cnt.textContent = fmtN(Math.max(0, count)); };
+    const paintLike = ()=>{ likeB.classList.toggle("on", liked.has(vid)); cnt.textContent = count > 0 ? fmtN(count) : "أعجبني"; };
     paintLike();
     async function toggleLike(force){
       const F = FB2(); const on = force!=null ? force : !liked.has(vid);
@@ -797,10 +821,15 @@ const REEL2 = (function(){
       clearTimeout(lpT); if (lp) return;
       const now = Date.now();
       if (now - lt < 300){ lt = 0; clearTimeout(tap._t); const h = a.querySelector(".rHeart"); h.style.left = (e.offsetX)+"px"; h.style.top = (e.offsetY)+"px"; h.classList.remove("go"); void h.offsetWidth; h.classList.add("go"); toggleLike(true); return; }
-      lt = now; tap._t = setTimeout(()=>{ if (vEl.paused){ vEl.muted = false; vEl.play().catch(()=>{}); a.classList.remove("paused"); } else { vEl.pause(); a.classList.add("paused"); } }, 280);
+      lt = now; tap._t = setTimeout(()=>{
+        // صامت بسبب منع المتصفح؟ الضغطة تُشغّل الصوت ولا توقف المقطع
+        if (!vEl.paused && vEl.muted){ REELPLAY.soundOn(); vEl.muted = false; a.classList.remove("muted"); return; }
+        if (vEl.paused){ REELPLAY.soundOn(); REELPLAY.activate(a, vEl); a.classList.remove("paused"); } else { vEl.pause(); a.classList.add("paused"); }
+      }, 280);
     });
     tap.addEventListener("pointercancel", ()=>clearTimeout(lpT));
     vEl.addEventListener("timeupdate", ()=>{ const d = vEl.duration||0; if (d) a.querySelector(".rBar i").style.width = (100*vEl.currentTime/d)+"%"; });
+    vEl.addEventListener("play", ()=>REELPLAY.guard(a, vEl)); // مقطع بدأ بعد أن تركته: يتوقف فوراً، فلا يبقى صوته
     vEl.addEventListener("waiting", ()=>a.classList.add("buf")); vEl.addEventListener("playing", ()=>a.classList.remove("buf", "paused"));
     io.observe(a);
     return a;
@@ -838,10 +867,10 @@ const REEL2 = (function(){
     if (e.isIntersecting && e.intersectionRatio >= 0.6){
       if (!v.src && v.dataset.src) v.src = v.dataset.src; v.preload = "auto";
       const id = a.dataset.vid; if (id && !SEEN.has(id)){ SEEN.add(id); setTimeout(()=>{ if (a.isConnected && !v.paused){ const F = FB2(); F && F.bump && F.bump(id, "views"); } }, 2500); }
-      v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); });
+      REELPLAY.activate(a, v);
       // التالي يُجهَّز كاملاً، والاثنان بعده بدايتهما فقط، والبعيد يُفرَّغ (مثل تيك توك)
       try{ REEL3.windowAt(a); }catch(x){}
-    } else if (!v.paused) v.pause();
+    } else { if (!v.paused) v.pause(); REELPLAY.left(a); }
   }), {threshold:[0, 0.6]});
   function filterIds(list){ const h = new Set(LS2.get("qc2_nothx", [])); return list.filter(v=>!h.has(v.id)); }
   return {build, menu, io, liked, saved, cacheKey:K_CACHE, filterIds, fmtN, ini, authorOf, share, appLink};
@@ -1369,7 +1398,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "3.0";
+QC2.VERSION = "3.1";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -1525,13 +1554,9 @@ qcTry("icons3", ()=>{
 /* ================== فقاعة شريط التنقل: دائرة تنزلق تحت الأيقونة المختارة مثل «تبيان القرآن» ================== */
 qcTry("navBubble", ()=>{
   const nav = q2("tabs"); if (!nav) return;
-  const place = ()=>{
-    const lens = nav.querySelector(".lens"), b = nav.querySelector("button.on"); if (!lens || !b) return;
-    const r = nav.getBoundingClientRect(), q = b.getBoundingClientRect();
-    const w = Math.min(q.width - 4, Math.max(54, r.height - 10));
-    lens.style.width = w+"px"; lens.style.left = (q.left - r.left + (q.width - w)/2)+"px";
-  };
-  new MutationObserver(()=>requestAnimationFrame(place)).observe(nav, {subtree:true, attributes:true, attributeFilter:["class","style"]});
+  // مكان الفقاعة يحسبه navLens وحده (كان حسابان يتنازعان فتنزاح الفقاعة عن الأيقونة)
+  const place = ()=>{ if (typeof window.qcNavLens==="function" && !nav.classList.contains("drag")) window.qcNavLens(); };
+  nav.querySelectorAll("button").forEach(b=>new MutationObserver(()=>requestAnimationFrame(place)).observe(b, {attributes:true, attributeFilter:["class"]}));
   addEventListener("resize", place); setTimeout(place, 300);
 });
 
@@ -1727,13 +1752,15 @@ const REEL3 = (function(){
   function blur(a, meta){
     const v = a.querySelector("video"); if (!v || a.querySelector(".rBlur")) return;
     if (meta && +meta.w && +meta.h) a.classList.toggle("land", meta.w/meta.h > 0.72); // قبل التحميل: من مقاسه المحفوظ
-    const c = document.createElement("canvas"); c.className = "rBlur"; c.width = 27; c.height = 48; a.insertBefore(c, v);
-    const g = c.getContext("2d");
-    const paint = ()=>{ if (v.readyState >= 2){ try{ g.drawImage(v, 0, 0, c.width, c.height); a.classList.add("hasBlur"); }catch(e){} } };
+    // صورة صغيرة جداً من إطار المقطع تُكبَّر فتصير ضبابية وحدها، بلا تمويه ثقيل يبطئ التقليب
+    const c = document.createElement("canvas"); c.className = "rBlur"; c.width = 36; c.height = 64; a.insertBefore(c, v);
+    const t = document.createElement("canvas"); t.width = 5; t.height = 9; // تصغير شديد ثم تكبير ناعم = ضباب بلا كلفة
+    const g = c.getContext("2d"), gt = t.getContext("2d"); g.imageSmoothingQuality = "high";
+    const paint = ()=>{ if (v.readyState >= 2){ try{ gt.drawImage(v, 0, 0, t.width, t.height); g.drawImage(t, 0, 0, c.width, c.height); g.fillStyle = "rgba(0,0,0,.38)"; g.fillRect(0, 0, c.width, c.height); a.classList.add("hasBlur"); }catch(e){} } };
     v.addEventListener("loadeddata", paint); v.addEventListener("seeked", paint);
     v.addEventListener("loadedmetadata", ()=>{ const r = v.videoWidth / (v.videoHeight || 1); a.classList.toggle("land", r > 0.72); });
     let iv = 0;
-    v.addEventListener("playing", ()=>{ clearInterval(iv); paint(); iv = setInterval(()=>{ if (v.paused || !a.isConnected){ clearInterval(iv); return; } paint(); }, 1600); });
+    v.addEventListener("playing", ()=>{ clearInterval(iv); paint(); iv = setInterval(()=>{ if (v.paused || !a.isConnected){ clearInterval(iv); return; } paint(); }, 4000); });
     v.addEventListener("pause", ()=>clearInterval(iv));
   }
   /* ٢) السحب أفقياً على المقطع يفتح صفحة الناشر */
@@ -1784,8 +1811,8 @@ const REEL3 = (function(){
     const all = [...document.querySelectorAll("#feed .reel2")], i = all.indexOf(a); if (i < 0) return;
     all.forEach((x, j)=>{
       const v = x.querySelector("video"); if (!v) return; const d = j - i;
-      if (d===1){ if (!v.src && v.dataset.src){ v.preload = "auto"; v.src = v.dataset.src; try{ v.load(); }catch(e){} } else v.preload = "auto"; }
-      else if (d===2 || d===3){ if (!v.src && v.dataset.src){ v.preload = "metadata"; v.src = v.dataset.src; } }
+      if (d===1 || d===2){ if (!v.src && v.dataset.src){ v.preload = "auto"; v.src = v.dataset.src; try{ v.load(); }catch(e){} } else v.preload = "auto"; }
+      else if (d===3 || d===-1){ if (!v.src && v.dataset.src){ v.preload = "metadata"; v.src = v.dataset.src; } }
       else if (Math.abs(d) > 6 && v.src){ try{ v.pause(); }catch(e){} v.removeAttribute("src"); try{ v.load(); }catch(e){} }
     });
   }
@@ -1977,6 +2004,12 @@ const REELTABS = (function(){
   }
   return {build, set, get mode(){ return mode; }};
 })();
+qcTry("reelsStop", ()=>{
+  const _st = showTab; showTab = function(id){ if (id!=="p-reels") REELPLAY.pauseAll(); return _st.apply(this, arguments); };
+  document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click", ()=>{ if (b.dataset.p!=="p-reels") REELPLAY.pauseAll(); }, true));
+  const feed = q2("feed");
+  if (feed) new MutationObserver(ms=>ms.forEach(m=>m.removedNodes.forEach(n=>{ if (n.querySelectorAll && !n.isConnected) n.querySelectorAll("video").forEach(v=>{ try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){} }); }))).observe(feed, {childList:true});
+});
 qcTry("reels3", ()=>{
   // كل مقطع يُبنى يحصل على الإضافات
   const _b = REEL2.build; REEL2.build = function(v){ return REEL3.enhance(_b(v), v); };

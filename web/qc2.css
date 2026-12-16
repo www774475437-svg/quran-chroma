@@ -519,14 +519,15 @@ nav.tabs button.on svg.ln *{fill:currentColor;fill-opacity:.16}
 #pick{z-index:9200 !important}
 
 /* ===== المقاطع مثل تيك توك: خلفية مموّهة من ألوان المقطع ===== */
-.reel2 .rBlur{position:absolute;inset:-12%;width:124%;height:124%;filter:blur(32px) saturate(1.45) brightness(.62);transform:translateZ(0);opacity:0;transition:opacity .5s ease;pointer-events:none}
+.reel2 .rBlur{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;opacity:0;transition:opacity .4s ease;pointer-events:none}
+.reel2{contain:layout paint}
 .reel2.hasBlur .rBlur{opacity:1}
 .reel2 video{background:transparent !important}
 .reel2:not(.land) video{object-fit:cover}
 .reel2.land video{object-fit:contain}
 .reel2 .rRec.link{display:inline-flex;align-items:center;gap:4px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:4px}
 .reel2 .rChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.reel2 .rChip{display:inline-flex;align-items:center;gap:5px;border:none;border-radius:999px;padding:6px 11px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-shadow:none;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.reel2 .rChip{display:inline-flex;align-items:center;gap:5px;border:none;border-radius:999px;padding:6px 11px;background:rgba(0,0,0,.38);color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-shadow:none;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
 .reel2 .rChip:active{transform:scale(.93)}
 .reel2 .rChip svg{width:15px;height:15px}
 .reel2 .rChip.gold{background:rgba(214,168,90,.35)}
@@ -602,3 +603,42 @@ body.reels2 #p-reels .reelsBar #reelsPublish{position:absolute;top:44px;right:0;
 .rateBox p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 .rateStars{color:#f2b51e;font-size:26px;letter-spacing:4px}
 .rateBox .btn{width:100%;margin:2px 0}
+
+/* مقطع صامت لأن المتصفح منع الصوت: إشارة صغيرة، وأي لمسة تفتح الصوت */
+.reel2.muted .rTap::after{content:"🔇 المس لتسمع الصوت";position:absolute;top:calc(env(safe-area-inset-top) + 104px);left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12.5px;font-weight:800;pointer-events:none;white-space:nowrap}
+
+/* ===== [v3.1] شريط التنقل مثل «تبيان القرآن» بالضبط: زجاج شفاف، الاسم تحت كل أيقونة بخط عريض،
+   المختار بلون بنّي داخل فقاعة رمادية ناعمة، وعند الانتقال تنزلق فقاعة زجاجية أكبر بحافة ملونة.
+   الحجم ثابت في كل الصفحات ===== */
+@media (max-width:979px){
+  nav.tabs{left:12px !important;right:12px !important;width:auto !important;height:66px !important;box-sizing:border-box !important;
+    padding:5px 6px !important;bottom:max(8px, calc(env(safe-area-inset-bottom) - 10px)) !important;transform:none !important;
+    display:flex !important;align-items:stretch !important;border-radius:999px !important;overflow:visible !important;
+    background:rgba(250,248,244,.42) !important;-webkit-backdrop-filter:blur(22px) saturate(1.9) !important;backdrop-filter:blur(22px) saturate(1.9) !important;
+    border:.5px solid rgba(255,255,255,.55) !important;box-shadow:0 8px 28px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.6) !important}
+  html:not(.light) nav.tabs{background:rgba(34,32,29,.46) !important;border-color:rgba(255,255,255,.14) !important;box-shadow:0 10px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10) !important}
+  body.reels2[data-tab="p-reels"] nav.tabs{background:rgba(20,20,22,.40) !important;border-color:rgba(255,255,255,.16) !important}
+  nav.tabs button{flex:1 1 0 !important;height:100% !important;min-width:0;padding:0 !important;margin:0 !important;display:flex !important;flex-direction:column !important;
+    align-items:center !important;justify-content:center !important;gap:3px !important;font-size:11.5px !important;font-weight:800 !important;line-height:1.15 !important;
+    letter-spacing:0;white-space:nowrap;color:var(--text) !important;opacity:1 !important;background:none !important}
+  nav.tabs button svg,nav.tabs button svg.ln,nav.tabs button svg.nv{width:25px !important;height:25px !important;flex:none;margin:0 !important}
+  nav.tabs button.on{color:var(--accent) !important}
+  body.reels2[data-tab="p-reels"] nav.tabs button:not(.on){color:#fff !important}
+  body.navMin nav.tabs,body.navMin nav.tabs button{transform:none !important}
+  body.navMin nav.tabs button{padding:0 !important;font-size:11.5px !important;gap:3px !important}
+  nav.tabs .lens{top:5px !important;bottom:5px !important;border-radius:999px !important;border:none !important;box-shadow:none !important;
+    background:rgba(0,0,0,.065) !important;transition:left .44s cubic-bezier(.3,1.25,.45,1),width .3s ease,transform .3s cubic-bezier(.3,1.4,.5,1),background .3s ease,box-shadow .3s ease,opacity .2s !important}
+  html:not(.light) nav.tabs .lens{background:rgba(255,255,255,.13) !important}
+  /* أثناء الانتقال أو السحب: عدسة زجاجية مكبّرة بحافة قوس قزح */
+  nav.tabs .lens.mv,nav.tabs.drag .lens{top:-4px !important;bottom:-4px !important;transform:scale(1.06);
+    background:rgba(255,255,255,.72) !important;box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 0 0 1.5px rgba(255,255,255,.9),0 0 0 1.5px rgba(255,170,200,.55),0 0 0 3px rgba(150,210,255,.35) !important}
+  html:not(.light) nav.tabs .lens.mv,html:not(.light) nav.tabs.drag .lens{background:rgba(255,255,255,.22) !important}
+  nav.tabs button:active svg{transform:scale(.88)}
+}
+@media (min-width:600px) and (max-width:979px){ nav.tabs{left:50% !important;right:auto !important;width:min(560px,92vw) !important;transform:translateX(-50%) !important} }
+/* شريط أدوات المحرر بالزجاج نفسه وبعرض شريط التنقل */
+@media (max-width:979px){
+  .edStrip{left:12px !important;right:12px !important;background:rgba(250,248,244,.42) !important;-webkit-backdrop-filter:blur(22px) saturate(1.9) !important;backdrop-filter:blur(22px) saturate(1.9) !important;border:.5px solid rgba(255,255,255,.55) !important;box-shadow:0 8px 28px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.6) !important}
+  html:not(.light) .edStrip{background:rgba(34,32,29,.46) !important;border-color:rgba(255,255,255,.14) !important;box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.10) !important}
+}
+@media (min-width:600px) and (max-width:979px){ .edStrip{left:50% !important;right:auto !important;width:min(560px,92vw) !important;transform:translateX(-50%) !important} }

@@ -21,6 +21,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [audio]
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBg
