@@ -1291,3 +1291,5 @@ html.light.paper:not(.tb){--bg:#f5efe3;--panel:#fffdf8;--panel2:#efe7d7;--line:#
 /* إصلاح آيفون: سهما التقديم والرجوع في ملء الشاشة كانا يخرجان عن الدائرة (سفاري لا يحسب المقاس من inset) */
 body.fs .fsSk svg{position:absolute !important;right:auto !important;bottom:auto !important;left:50% !important;top:50% !important;width:32px !important;height:32px !important;margin:-16px 0 0 -16px !important}
 body.fs .fsSk b{position:relative;z-index:1;font-size:11px}
+/* إصلاح: المقطع الطولي (٩:١٦) كان يظهر مضغوطاً في ملء الشاشة بسبب حدّ ارتفاع المحرّر */
+body.fs.ed[data-tab] #preview,body.fs #preview{max-height:none !important;max-width:none !important;aspect-ratio:auto !important}

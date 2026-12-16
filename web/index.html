@@ -965,7 +965,7 @@ html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=12">
+<link rel="stylesheet" href="qc2.css?v=13">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -4603,6 +4603,8 @@ window.qcAction = function(a){
     pv.style.width = w + "px"; pv.style.height = h + "px"; pv.style.transform = fsRot ? "rotate(90deg)" : "";
     document.body.classList.toggle("fsTall", a < 1); document.body.classList.toggle("fsTurned", fsRot);
   };
+  // إن تغيّر مقاس الفيديو (عرضي ← طولي) والشاشة مفتوحة يُعاد ضبطها فوراً فلا يظهر مضغوطاً
+  try{ new MutationObserver(()=>{ if (document.body.classList.contains("fs")) fit(); }).observe(pv, {attributes:true, attributeFilter:["width","height"]}); }catch(e){}
   // التدوير بنعومة: يخفت ويصغر قليلاً، ثم يأخذ مقاسه واتجاهه الجديدين دفعة واحدة، ثم يظهر — بلا تقطّع
   const turn = ()=>{
     pv.style.transition = "opacity .16s ease, transform .16s ease"; pv.style.opacity = "0";
