@@ -950,7 +950,7 @@ html.tb .btn.primary,html.tb #makeTop{background:var(--accent) !important;color:
 html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=7">
+<link rel="stylesheet" href="qc2.css?v=9">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -5710,12 +5710,19 @@ function makeEditor(cfg){
   let cur = null, marks = [], last = null;
   function place(){
     if (ED_WIDE.matches){ strip.style.bottom = sheet.style.bottom = sheet.style.maxHeight = ""; return; }
-    const nav = $("tabs").getBoundingClientRect(), vh = window.innerHeight;
-    const sb = Math.max(8, vh - nav.top + 6); strip.style.bottom = sb+"px"; // قريب من شريط التنقل
+    // مكان الشريط من تخطيط شريط التنقل الثابت (لا من موضعه أثناء حركة ظهوره أول الفتح، التي كانت تُنزل الأدوات تحته)
+    const navE = $("tabs"), vh = window.innerHeight, cs = getComputedStyle(navE);
+    const navH = navE.offsetHeight || 70, navB = parseFloat(cs.bottom) || 8;
+    const sb = Math.max(8, Math.round(navB + navH + 6)); strip.style.bottom = sb+"px"; // قريب من شريط التنقل
     const sh = strip.getBoundingClientRect().height || 72; sheet.style.bottom = (sb + sh + 8)+"px";
     const st = document.querySelector(".stage").getBoundingClientRect().bottom;
     sheet.style.maxHeight = Math.max(240, vh - st - sb - sh - 14)+"px";
   }
+  // يُعاد الحساب حين يتغيّر شريط التنقل أو الخطوط أو اتجاه الشاشة، وبعد اكتمال الفتح
+  try{ new ResizeObserver(()=>place()).observe($("tabs")); }catch(e){}
+  window.addEventListener("load", ()=>{ place(); setTimeout(place, 400); setTimeout(place, 1200); });
+  try{ document.fonts && document.fonts.ready.then(()=>place()); }catch(e){}
+  setTimeout(place, 300); setTimeout(place, 1500);
   function close(){
     if (!cur) return;
     marks.forEach(([m, el])=>{ if (m.parentNode){ m.parentNode.insertBefore(el, m); m.remove(); } });
@@ -5820,6 +5827,12 @@ function paintSum(force){
 const CX = {manual:(()=>{ try{ return localStorage.getItem("qc_manual")==="1"; }catch(e){ return false; } })(), pps:80, tView:0, sel:null, drag:null, ptrs:new Map(), pinch:null, vel:0, inert:0, dirty:true,
   peaks:null, peaksKey:"", pkey:"", pvPending:false, actsKey:"", actsT:0, fitT:0, wasPlaying:false};
 const cxCv = $("cxCv"), cxWrap = $("cxTl");
+/* تكبير الخط الزمني وتصغيره: زرّان صغيران في زاويته (بدل صف تحت الأزرار كان ينزل تحت شريط الأدوات) */
+{ const zb = document.createElement("div"); zb.className = "cxZoom2";
+  zb.innerHTML = '<button type="button" data-z="-" aria-label="تصغير الخط الزمني">−</button><button type="button" data-z="+" aria-label="تكبير الخط الزمني">+</button>';
+  cxWrap.appendChild(zb);
+  zb.addEventListener("pointerdown", e=>e.stopPropagation());
+  zb.addEventListener("click", e=>{ const b = e.target.closest("button[data-z]"); if (!b) return; e.stopPropagation(); CX.pps = clamp(CX.pps*(b.dataset.z==="+" ? 1.5 : 1/1.5), 12, 640); CX.dirty = true; try{ hap("select"); }catch(x){} }); }
 function tlNow(){ return playing ? clamp(playing.from + ((playing.ctx || getCtx()).currentTime - playing.when), 0, project ? project.total : 0) : seekPos; }
 const cxX = (t, c)=> c + (CX.tView - t)*CX.pps;          // الزمن يجري من اليمين إلى اليسار مثل القراءة
 const cxT = (x, c)=> CX.tView - (x - c)/CX.pps;
@@ -6015,6 +6028,11 @@ function cxDraw(){
       g.fillStyle = "#ffffff"; cxRR(g, x1 - 7, hy, 14, 26, 7); g.fill(); g.strokeStyle = C.sel; g.lineWidth = 1.5; g.stroke();
       g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x1 - 2.5, hy + 8, 1.2, 10); g.fillRect(x1 + 1.3, hy + 8, 1.2, 10);
       CX.pcHandle = {x:x1, k:sel.k, y0:L.yW - 8, y1:L.yW + L.hw + 8};
+      // الموضع الأصلي للصوت: خط أخضر تعود إليه (مثل مواضع الآيات من قبل)
+      try{ const off = pcOffset(sel.k); if (Math.abs(off) >= 0.005){ const xo = cxX(it.end - off, c);
+        g.fillStyle = "#2fb36b"; g.fillRect(xo - 1, L.top, 2, L.yW + L.hw - L.top + 4);
+        g.font = "800 9.5px system-ui, sans-serif"; const tw = g.measureText("الأصل").width + 10; cxRR(g, xo - tw/2, L.yW + L.hw + 2, tw, 14, 7); g.fill();
+        g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText("الأصل", xo, L.yW + L.hw + 9); } }catch(e){}
     }
   }
   if (sel && sel.type==="tr" && items[sel.k] && L.showTr){
@@ -6310,7 +6328,7 @@ function cxPaintActs(force){
     // بداية الجزء هي نهاية الجزء الذي قبله، فيكفي ضبط النهاية؛ وبجانبها كم قُدِّمت أو أُخِّرت (+ أو −) بالأخضر
     const off = okE ? pcOffset(sel.k) : 0, offT = Math.abs(off) >= 0.005 ? '<b class="cxOff">'+(off > 0 ? "+" : "−")+Math.abs(off).toFixed(2).replace(/0$/, "")+' ث</b>' : "";
     key += "|"+off.toFixed(2);
-    html = B("pcListen", "▶ استمع") + (okE ? '<span class="cxPair glass"><small>نهاية الجزء</small><button type="button" class="wd" data-a="pe-">أبكر</button><button type="button" class="wd" data-a="pe+">أتأخّر</button>'+offT+'</span>' : "") + B("audDone", "تم", false, "pri");
+    html = B("pcListen", "▶ استمع") + (okE && Math.abs(off) >= 0.005 ? B("pcReset", "↺ الأصلي") : "") + (okE ? '<span class="cxPair glass"><small>نهاية الجزء</small><button type="button" class="wd" data-a="pe-">أبكر</button><button type="button" class="wd" data-a="pe+">أتأخّر</button>'+offT+'</span>' : "") + B("audDone", "تم", false, "pri");
   }
   else if (sel && sel.type==="tr" && pr.items[sel.k]){
     const it = pr.items[sel.k], prv = pr.items[sel.k-1], nx = pr.items[sel.k+1];
@@ -6341,7 +6359,7 @@ function cxPaintActs(force){
     hint = (mv ? "الخط الأخضر مكانه الأصلي، اضغط ↺ لإرجاعه — " : "الفاصل محدَّد: اسحبه الآن ليظهر النص في وقته — ") + "بعد «"+w+"»، الآية "+toAr(sel.an);
     key += "|"+(CX.fine?1:0);
     html = B("listen", "▶ استمع") + B("del", "حذف الفاصل", false, "dang") + B("reset", "↺ تلقائي") + FINE
-      + (CX.fine ? Q("العبارة", "w-", "كلمة أقل", "w+", "كلمة أكثر") + (it.trans ? Q("الترجمة", "tr-", "أقل", "tr+", "أكثر") : "") + (it.tafsir && S.showTafsir ? Q("التفسير", "tf-", "أقل", "tf+", "أكثر") : "") + ZOOM : "");
+      + (CX.fine ? Q("العبارة", "w-", "كلمة أقل", "w+", "كلمة أكثر") + (it.trans ? Q("الترجمة", "tr-", "أقل", "tr+", "أكثر") : "") + (it.tafsir && S.showTafsir ? Q("التفسير", "tf-", "أقل", "tf+", "أكثر") : "") : "");
   } else {
     if (sel && sel.type==="cut") CX.sel = null;
     const w = cxWhere(CX.tView);
@@ -6352,10 +6370,16 @@ function cxPaintActs(force){
     key += "|"+(CX.fine?1:0);
     // لا زر فارغاً معطّلاً: يظهر «قصّ» حين يصلح القصّ فقط، و«إرجاع» حين في الآية تقسيم يدوي فقط
     html = MODES + (ok ? B("split", "قصّ عند الخط", false, "pri") : "")
-      + (w && w.base && CUTS[cutKey(w.base.num)] ? B("reset", "↺ إرجاع تقسيم الآية") : "") + FINE + (CX.fine ? ZOOM : "");
+      + (w && w.base && CUTS[cutKey(w.base.num)] ? B("reset", "↺ إرجاع تقسيم الآية") : "") + FINE;
   }
   if (!force && key === CX.actsKey) return;
   CX.actsKey = key; cxActs.innerHTML = html; cxHint.textContent = hint;
+  // لا يبقى زر تحت شريط الأدوات: إن طالت الأزرار يقصر الخط الزمني قليلاً بدلها
+  requestAnimationFrame(()=>{ try{
+    const stp = document.querySelector('.edStrip[data-for="p-ayat"]'); if (!stp || ED_WIDE.matches) return;
+    cxWrap.style.maxHeight = ""; const over = cxActs.getBoundingClientRect().bottom - (stp.getBoundingClientRect().top - 6);
+    if (over > 0){ cxWrap.style.maxHeight = Math.max(110, cxWrap.getBoundingClientRect().height - over) + "px"; CX.dirty = true; }
+  }catch(e){} });
 }
 cxActs.addEventListener("click", e=>{
   const b = e.target.closest("button[data-a]"); if (!b || b.disabled || !project) return;
@@ -6374,6 +6398,7 @@ cxActs.addEventListener("click", e=>{
     if (sel && sel.type==="pc") pcShift(sel.k, a.endsWith("+") ? 0.1 : -0.1);
   }
   else if (a==="audDone"){ CX.sel = null; }
+  else if (a==="pcReset"){ if (sel && sel.type==="pc"){ const off = pcOffset(sel.k); if (Math.abs(off) >= 0.005){ pcShift(sel.k, -off); try{ hap("select"); }catch(x){} } } }
   else if (a==="trOpen"){ CX.trOpen = !CX.trOpen; }
   else if (/^(tf|tr)[SE][+-]$/.test(a)){
     if (sel && sel.type===a.slice(0,2)){ const k = sel.k, it = project.items[k], sgn = a.endsWith("+") ? 1 : -1;
@@ -6694,6 +6719,11 @@ const RG = (function(){
   function open(){
     N = AYAH_COUNTS[S.surah-1]; f = clamp(S.from, 1, N); t = clamp(S.to, f, N);
     q("rgSur").textContent = "سورة "+SURAH_NAMES[S.surah-1]+" ▾";
+    // بالمقاس والمكان نفسيهما لنوافذ الأدوات: تحت المعاينة وفوق شريط الأدوات، فلا تغطي الشريطين
+    try{ if (!ED_WIDE.matches){ ED.place(); const es = ED.sheet, stp = ED.strip, st = document.querySelector(".stage").getBoundingClientRect().bottom;
+      const sb = parseFloat(es.style.bottom) || ((stp ? innerHeight - stp.getBoundingClientRect().top : 160) + 8);
+      const card = sh.querySelector(".rgCard"), h = Math.max(300, innerHeight - st - sb - 10);
+      card.style.margin = "0 8px " + sb + "px"; card.style.height = card.style.maxHeight = h + "px"; card.style.overflowY = "auto"; card.style.boxSizing = "border-box"; sh.classList.add("rgLow"); } }catch(e){}
     sh.classList.add("show");
     requestAnimationFrame(()=>{ build(q("rgFrom"), f); build(q("rgTo"), t); prev(); });
     loadText(S.surah);
@@ -6969,7 +6999,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=8"></script>
+<script src="qc2.js?v=9"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};

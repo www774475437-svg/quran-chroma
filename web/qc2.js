@@ -109,7 +109,12 @@ const ASP_SHEET = (function(){
     layoutCache.clear(); if (!playing) renderStill(); else sizePreview();
     paintTag(); try{ paintSum(true); }catch(e){}
   }
-  function open(){ if (!sh) build(); paint(); sh.classList.add("show"); scrim.classList.add("show"); }
+  function open(){ if (!sh) build(); paint();
+    // بمكان نوافذ الأدوات نفسه: فوق شريط الأدوات وبعرضه، ولا يغبّش المعاينة
+    try{ const E = document.body.dataset.tab==="p-publish" ? EDP : ED; const low = document.body.classList.contains("ed") && !ED_WIDE.matches && E && E.strip;
+      sh.classList.toggle("low", !!low); scrim.classList.toggle("aspClear", !!low);
+      if (low){ E.place(); sh.style.bottom = (innerHeight - E.strip.getBoundingClientRect().top + 8) + "px"; } else sh.style.bottom = ""; }catch(e){}
+    sh.classList.add("show"); scrim.classList.add("show"); }
   function close(){ if (!sh) return; sh.classList.remove("show"); scrim.classList.remove("show"); }
   return {open, close, set};
 })();
@@ -1465,7 +1470,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "4.1";
+QC2.VERSION = "4.2";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2247,4 +2252,35 @@ qcTry("ptr", ()=>{
   }, {passive:true});
   const end = ()=>{ if (!st) return; const go = st.on && st.d >= GO; st = null; if (go) refresh(); else reset(); };
   document.addEventListener("touchend", end, {passive:true}); document.addEventListener("touchcancel", end, {passive:true});
+});
+
+
+/* ================== [v4.2] عدسة زجاجية تنزلق وتتبع الإصبع في شريط الأدوات (بلا ألوان) ================== */
+const V4LENS = function(host, sel, onPick){
+  if (!host || host.querySelector(":scope > .v4Lens")) return;
+  host.classList.add("v4LensHost"); if (getComputedStyle(host).position==="static") host.style.position = "relative";
+  const L = document.createElement("span"); L.className = "v4Lens"; host.insertBefore(L, host.firstChild);
+  const btns = ()=>[...host.querySelectorAll(":scope > "+sel)].filter(b=>b.offsetParent!==null);
+  const put = (b, live)=>{ if (!b){ L.classList.remove("on"); return; } L.classList.add("on"); const g = live ? 8 : 0; L.style.left = (b.offsetLeft - g) + "px"; L.style.width = (b.offsetWidth + 2*g) + "px"; };
+  const rest = ()=>{ L.classList.remove("live"); host.querySelectorAll(".liv").forEach(x=>x.classList.remove("liv")); put(host.querySelector(":scope > "+sel+".on")); };
+  new MutationObserver(()=>requestAnimationFrame(rest)).observe(host, {subtree:true, attributes:true, attributeFilter:["class"]});
+  host.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest(sel); if (!b || b.parentNode!==host) return; L.classList.add("live"); put(b, true); clearTimeout(L._t); L._t = setTimeout(rest, 380); }, true);
+  let d = null;
+  host.addEventListener("pointerdown", e=>{ d = {x:e.clientX, moved:false, over:null}; });
+  host.addEventListener("pointermove", e=>{
+    if (!d) return;
+    if (!d.moved && Math.abs(e.clientX - d.x) > 10){ d.moved = true; host.classList.add("drag"); L.classList.add("live", "on"); try{ host.setPointerCapture(e.pointerId); }catch(x){} }
+    if (!d.moved) return;
+    let best = null, bd = 1e9; for (const b of btns()){ const r = b.getBoundingClientRect(), dd = Math.abs(e.clientX - (r.left + r.width/2)); if (dd < bd){ bd = dd; best = b; } }
+    if (!best) return; const hr = host.getBoundingClientRect(), w = best.offsetWidth + 16;
+    L.style.width = w + "px"; L.style.left = (e.clientX - hr.left + host.scrollLeft - w/2) + "px";
+    if (best !== d.over){ d.over = best; host.querySelectorAll(".liv").forEach(x=>x.classList.remove("liv")); best.classList.add("liv"); try{ hap("select"); }catch(x){} }
+  });
+  const end = ()=>{ const x = d; d = null; if (!x || !x.moved) return; host.classList.remove("drag"); if (x.over){ onPick ? onPick(x.over) : x.over.click(); } setTimeout(rest, 30); };
+  host.addEventListener("pointerup", end); host.addEventListener("pointercancel", ()=>{ d = null; host.classList.remove("drag"); rest(); });
+  window.addEventListener("resize", rest); setTimeout(rest, 300);
+};
+qcTry("v4lens", ()=>{
+  const go = ()=>{ for (const E of [ED, EDP]) if (E && E.strip) V4LENS(E.strip, "button[data-t]"); };
+  go(); setTimeout(go, 1200);
 });

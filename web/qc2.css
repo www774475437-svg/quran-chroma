@@ -842,3 +842,41 @@ html:not(.light) .ptr{background:linear-gradient(180deg,rgba(60,60,64,.9),rgba(2
 .ptr.ready .ptrIco{transform:scale(1.08)}
 .ptr.spin .ptrRing{animation:ptrSpin .8s linear infinite}
 @keyframes ptrSpin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+.cxActs button.cxSw.q2timed{color:var(--text) !important;background:var(--panel) !important}
+/* زرّا تكبير الخط الزمني في زاويته */
+.cxZoom2{position:absolute;bottom:8px;left:8px;z-index:6;display:flex;gap:6px}
+.cxZoom2 button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 86%,transparent);color:var(--text);font:inherit;font-size:18px;font-weight:800;line-height:1;display:grid;place-items:center;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+
+/* نافذة «اختر الآيات» بمقاس نوافذ الأدوات، ولا تُعتم المعاينة */
+.rgSheet.rgLow .rgBack{background:transparent !important}
+.rgSheet.rgLow .rgCard{width:auto !important;flex:1;max-width:none}
+
+/* ===== [v4.2] السحب على الشريط بلا تأخر، والأيقونة المختارة كاملة اللون ===== */
+nav.tabs button svg,nav.tabs button svg *{opacity:1 !important;fill-opacity:1 !important}
+nav.tabs .lens{will-change:left,width}
+nav.tabs.drag .lens{transition:top .2s,bottom .2s,background .2s,box-shadow .2s !important}
+nav.tabs.drag button{transition:transform .12s ease-out !important}
+/* العدسة في شريط الأدوات وأي شريط أزرار: زجاج صافٍ بلا ألوان (الألوان للشريط السفلي فقط) */
+.v4Lens{position:absolute;z-index:0;top:4px;bottom:4px;border-radius:18px;pointer-events:none;opacity:0;background:rgba(0,0,0,.06);
+  transition:left .38s cubic-bezier(.34,1.45,.64,1),width .3s cubic-bezier(.2,.8,.2,1),top .22s,bottom .22s,background .22s,box-shadow .22s,opacity .2s;will-change:left,width}
+html:not(.light) .v4Lens{background:rgba(255,255,255,.10)}
+.v4Lens.on{opacity:1}
+.v4Lens.live{top:-5px;bottom:-5px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72));box-shadow:0 5px 12px rgba(0,0,0,.14),inset 0 0 0 1px rgba(255,255,255,.9)}
+html:not(.light) .v4Lens.live{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.10));box-shadow:0 5px 12px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.18)}
+.v4LensHost.drag .v4Lens{transition:top .2s,bottom .2s,background .2s,box-shadow .2s}
+.v4LensHost > button{position:relative;z-index:1}
+.v4LensHost > button.liv{transform:scale(1.1)}
+.edStrip button.on,.side > .edStrip button.on{background:none !important}
+
+/* ===== [v4.2] نافذة «الأبعاد» مثل نوافذ الأدوات: ألوان المظهر، زجاج، نفس العرض والمكان ===== */
+.aspSheet{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,transparent),color-mix(in srgb,var(--panel) 84%,transparent)) !important;color:var(--text) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.14)}
+.aspSheet.low{left:8px;right:8px;border-radius:26px;padding-bottom:8px;max-width:none}
+.q2Scrim.aspClear{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+.aspCard{color:var(--muted) !important}
+.aspCard .box{background:var(--panel2) !important;color:var(--text) !important}
+.aspCard.on .box{border-color:var(--accent) !important}
+.aspCard.on small{color:var(--accent) !important}
+.aspFoot{border-top-color:var(--line) !important}
+.aspOk{color:var(--accent) !important}
