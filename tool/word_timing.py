@@ -152,18 +152,25 @@ def align2(x,W):
     """align, then listen again, alone, to every stretch the words do not explain: the model may have
     dropped a short phrase said twice in a row"""
     g=wgrid(x); o,Q=align1(x,W,g); n0={q[0] for q in o}; done=set()
-    for _ in range(3):
-        new=None
+    again=True
+    while again:
+        again=False
         for a,b in spans(x,o,1.0):
             if (round(a,1),round(b,1)) in done: continue
             done.add((round(a,1),round(b,1)))
-            h=grid(x[int(a*16000):int(b*16000)])
-            if len(set(heard(h)))<4: continue
-            new=g.copy() if new is None else new; i=int(round(a*100)); k=min(len(h),len(g)-i); new[i:i+k]=h[:k]
-        if new is None: break
-        p,_=align1(x,W,new)
-        # kept only when it is clean: no word lost, and the words it adds were heard well
-        if {q[0] for q in p}>=n0 and np.mean([q[3] for q in p])>=np.mean([q[3] for q in o])-.03 and min(q[3] for q in p)>=min(.5,min(q[3] for q in o)): g,o=new,p
+            # the stretch alone, and with a little more around it: what is dropped in one is often heard in the other
+            for m in (0,.25,-.2):
+                a1,b1=max(0,a-m),min(len(x)/16000,b+m)
+                if b1-a1<.6: continue
+                h=grid(x[int(a1*16000):int(b1*16000)])
+                if len(set(heard(h)))<4: continue
+                new=g.copy(); i=int(round(a1*100)); k=min(len(h),len(g)-i); e=int(m*100) if m>0 else 0
+                new[i+e:i+k-e]=h[e:k-e]
+                p,_=align1(x,W,new)
+                # kept only when it is clean: no word lost, and what it adds was heard well
+                add=[q for q in p if a-.15<=q[4]<=b+.15]
+                if {q[0] for q in p}>=n0 and len(p)>len(o) and add and np.mean([q[3] for q in add])>=.8 and min(q[3] for q in add)>=.6 and min(q[3] for q in p)>=min(.4,min(q[3] for q in o)): g,o=new,p; again=True; break
+            if again: break
     return o,Q
 def check(x,W,o):
     """what a person should look at: a word not heard, a faint one, or speech the words do not account for"""
