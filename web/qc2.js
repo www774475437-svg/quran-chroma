@@ -1465,7 +1465,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "4.0";
+QC2.VERSION = "4.1";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2205,4 +2205,46 @@ qcTry("v4tools", ()=>{
     }
   };
   add(); setTimeout(add, 1500);
+});
+
+/* ================== [v4] السحب من الأعلى للتحديث: أيقونة التطبيق في دائرة تمتلئ حلقتها مع السحب، ثم تدور وهي تُحدِّث (مثل «تبيان») ================== */
+qcTry("ptr", ()=>{
+  const el = document.createElement("div"); el.className = "ptr";
+  el.innerHTML = '<svg viewBox="0 0 60 60" class="ptrRing"><circle cx="30" cy="30" r="26" class="bg"/><circle cx="30" cy="30" r="26" class="fg"/></svg><img alt="" class="ptrIco">';
+  document.body.appendChild(el);
+  const fg = el.querySelector(".fg"), ico = el.querySelector(".ptrIco"), MAX = 120, GO = 78, C = 163.4;
+  const scroller = t=>{ for (let n = t; n && n !== document.body; n = n.parentElement){ const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return n; } return document.scrollingElement; };
+  const blocked = t=> !t.closest || t.closest("canvas, #cxWrap, .edSheet, .edStrip, #pick, .q2Sheet, .aspSheet, nav.tabs, input, textarea, select, .reel2 .rSide, .dlOv, .rgSheet, body.fs *");
+  let st = null, busy = false;
+  function paint(d){ const p = Math.min(1, d/GO); el.style.transform = "translate(-50%, "+(Math.min(MAX, d) - 64)+"px) scale("+(.6 + .4*p)+")"; el.style.opacity = String(Math.min(1, d/30)); fg.style.strokeDashoffset = String(C*(1 - p)); el.classList.toggle("ready", p >= 1); }
+  function reset(){ el.classList.remove("spin", "ready"); el.style.transition = "transform .3s cubic-bezier(.2,.8,.2,1), opacity .25s"; el.style.transform = "translate(-50%, -64px) scale(.6)"; el.style.opacity = "0"; setTimeout(()=>{ el.style.transition = ""; }, 320); }
+  async function refresh(){
+    busy = true; el.classList.add("spin"); el.style.transition = "transform .25s"; el.style.transform = "translate(-50%, 46px) scale(1)"; fg.style.strokeDashoffset = String(C*.72); hap("success");
+    const tab = document.body.dataset.tab, t0 = Date.now();
+    try{
+      if (document.querySelector(".q2Page.show")){ const r = PAGE2.top && PAGE2.top(); if (r && r.refresh) await r.refresh(); }
+      else if (tab==="p-reels"){ FEED.loaded = false; FEED.done = false; FEED.last = null; await loadFeed(false); }
+      else if (tab==="p-profile"){ try{ paintProfile(); }catch(e){} }
+      else { try{ paintSum && paintSum(true); }catch(e){} }
+      document.dispatchEvent(new CustomEvent("qcRefresh", {detail:{tab}}));
+    }catch(e){}
+    await sleep(Math.max(0, 700 - (Date.now() - t0)));
+    busy = false; reset();
+  }
+  document.addEventListener("touchstart", e=>{
+    if (busy || e.touches.length !== 1 || document.body.classList.contains("fs") || blocked(e.target)) { st = null; return; }
+    const sc = scroller(e.target); if (!sc || sc.scrollTop > 0) { st = null; return; }
+    // صفحة المقاطع: من أول مقطع فقط
+    if (sc.id === "feed" && sc.scrollTop > 0) { st = null; return; }
+    ico.src = (document.querySelector('link[rel="apple-touch-icon"]') || {}).href || "apple-touch-icon.png";
+    st = {y:e.touches[0].clientY, x:e.touches[0].clientX, sc, d:0, on:false};
+  }, {passive:true});
+  document.addEventListener("touchmove", e=>{
+    if (!st) return; const t = e.touches[0], dy = t.clientY - st.y, dx = t.clientX - st.x;
+    if (!st.on){ if (dy > 8 && dy > Math.abs(dx)*1.4 && st.sc.scrollTop <= 0) st.on = true; else if (dy < 0 || Math.abs(dx) > 12){ st = null; return; } else return; }
+    st.d = Math.max(0, dy*0.55); paint(st.d);
+    if (st.d >= GO && !st.hapd){ st.hapd = true; hap("select"); } else if (st.d < GO) st.hapd = false;
+  }, {passive:true});
+  const end = ()=>{ if (!st) return; const go = st.on && st.d >= GO; st = null; if (go) refresh(); else reset(); };
+  document.addEventListener("touchend", end, {passive:true}); document.addEventListener("touchcancel", end, {passive:true});
 });
