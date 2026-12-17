@@ -1517,18 +1517,6 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
 </div>
 </div>
 
-<div class="sheet" id="mushafSheet">
-  <div class="sheetHead">
-    <button class="btn small" id="mushafClose">إغلاق</button>
-    <select id="mushafSurah"></select>
-  </div>
-  <div class="sheetBody" id="mushafBody"></div>
-  <div class="sheetFoot">
-    <div class="hint" id="mushafInfo" style="margin:0;flex:1">اضغط على أول آية ثم على آخر آية تريدها.</div>
-    <button class="btn primary small" id="mushafOk" disabled>اعتماد</button>
-  </div>
-</div>
-
 <div class="overlay" id="devOverlay">
   <div style="font-size:20px;font-weight:800;color:var(--accent)">📊 لوحة المطوّر</div>
   <div class="hint" id="devNote">جاري تحميل الإحصائيات…</div>
@@ -4547,47 +4535,10 @@ function openAyahSearch(){
   inp.closest(".searchBox").addEventListener("click", e=>{ if (e.target!==inp) go(e); });
   $("searchClear").style.display = "none"; })();
 
-/* ---------------- المصحف الخفيف ---------------- */
-let mSel = {surah:1, a:0, b:0};
-async function openMushafAt(surah, ayah){
-  if (playing) stopPreview();
-  mSel = {surah, a:ayah||0, b:ayah||0};
-  if (!$("mushafSurah").options.length) $("mushafSurah").innerHTML = $("surah").innerHTML;
-  $("mushafSurah").value = surah;
-  $("mushafSheet").classList.add("show");
-  await renderMushaf();
-}
-async function renderMushaf(){
-  const body = $("mushafBody"); body.innerHTML = '<div class="resNote" style="text-align:center">جاري التحميل…</div>';
-  const surah = mSel.surah;
-  try{
-    let q = textCache.get("q|"+surah);
-    if (!q){ q = await fetchWithRetry("quran/"+surah+".json","json"); textCache.set("q|"+surah, q); }
-    if (surah !== mSel.surah) return;
-    body.innerHTML = "";
-    if (surah!==1 && surah!==9){ const b=document.createElement("div"); b.className="bsm"; b.textContent=BASMALA; body.appendChild(b); }
-    q.forEach((t,i)=>{ const sp=document.createElement("span"); sp.className="v"; sp.dataset.n=i+1; sp.textContent=String(t).trim()+" "; body.appendChild(sp); });
-    paintMushaf(); body.scrollTop = 0;
-    if (mSel.a){ const el = body.querySelector('.v[data-n="'+mSel.a+'"]'); if (el) el.scrollIntoView({block:"center"}); }
-  }catch(e){ body.innerHTML = '<div class="resNote" style="text-align:center">تعذّر تحميل السورة.</div>'; }
-}
-function paintMushaf(){
-  const {a,b} = mSel;
-  $("mushafBody").querySelectorAll(".v").forEach(el=>{ const n=+el.dataset.n; el.classList.toggle("sel", a>0 && n>=a && n<=b); el.classList.toggle("edge", a>0 && (n===a||n===b)); });
-  $("mushafOk").disabled = !a;
-  $("mushafInfo").textContent = !a ? "اضغط على أول آية ثم على آخر آية تريدها." : (a===b ? "من آية "+toAr(a)+" — اضغط على آخر آية، أو اضغط «اعتماد» لآية واحدة." : "من آية "+toAr(a)+" إلى آية "+toAr(b)+" ("+toAr(b-a+1)+" آيات)");
-}
+/* ---------------- المصحف (mushaf.js): صفحات مصحف المدينة لاختيار الآيات ---------------- */
 let mStage = 0;
-$("mushafBody").addEventListener("click", e=>{
-  const el = e.target.closest(".v"); if (!el) return; const n = +el.dataset.n;
-  if (!mSel.a || mStage===2 || (mSel.a!==mSel.b)){ mSel.a = mSel.b = n; mStage = 1; }
-  else { if (n < mSel.a){ mSel.b = mSel.a; mSel.a = n; } else mSel.b = n; mStage = 2; }
-  paintMushaf();
-});
-$("mushafSurah").addEventListener("change", ()=>{ mSel = {surah:+$("mushafSurah").value, a:0, b:0}; mStage=0; renderMushaf(); });
-$("mushafClose").addEventListener("click", ()=> $("mushafSheet").classList.remove("show"));
-$("mushafOk").addEventListener("click", ()=>{ if (!mSel.a) return; $("mushafSheet").classList.remove("show"); $("searchResults").style.display="none"; pickRange(mSel.surah, mSel.a, mSel.b); });
-$("openMushaf").addEventListener("click", ()=>{ mStage=0; openMushafAt(S.surah, 0); });
+function openMushafAt(surah, ayah){ return window.MUSHAF.open(surah, ayah); }
+$("openMushaf").addEventListener("click", ()=>{ window.MUSHAF.open(S.surah, S.from, S.to); });
 
 /* ---------------- مزامنة الفيديوهات (الخلفية والكروما) ---------------- */
 let chromaClip = null, chromaFileKey = "";
@@ -7262,6 +7213,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
+<script src="mushaf.js?v=1"></script>
 <script src="qc2.js?v=17"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
