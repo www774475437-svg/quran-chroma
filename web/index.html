@@ -3834,7 +3834,8 @@ const WT_MEAS = [ // بترتيب ظهورهم في القائمة؛ ay: قيس�
   {read:81, file:"mq81", rec:"Fares_Abbad_64kbps"},
   {read:137, file:"mq137"},
   {read:20, file:"mq20"},
-  {read:76, file:"mq76", rec:"Ali_Jaber_64kbps"}
+  {read:76, file:"mq76", rec:"Ali_Jaber_64kbps"},
+  {read:243, file:"mq243"}
 ];
 const WT_READ = new Map(WT_MEAS.map(m=>[m.read, m])), WT_REC = new Map(WT_MEAS.filter(m=>m.rec).map(m=>[m.rec, m])), WT_FILE = new Set(WT_MEAS.map(m=>m.file));
 /* ملف توقيت القارئ المختار إن كان مقيساً، سواء اختير من «التلاوة المتصلة» أو من «آية بآية» */
@@ -7329,7 +7330,7 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=23"></script>
+<script src="qc2.js?v=24"></script>
 <script src="qc3.js?v=4"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
