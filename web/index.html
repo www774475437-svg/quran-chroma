@@ -529,20 +529,20 @@ body[data-tab="p-profile"] main{padding-bottom:calc(130px + env(safe-area-inset-
 #pubPill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:150;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;display:none;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
 #pubPill.show{display:block}
 /* ===== شاشة الإنشاء ===== */
-#mkOv{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:20px}
-#mkOv.show{display:flex}
-#mkOv .mkBox{width:min(340px,100%);border-radius:28px;padding:26px 20px 20px;text-align:center;color:var(--text)}
-#mkOv .ring{position:relative;width:150px;height:150px;margin:0 auto 14px}
-#mkOv .ring svg{width:150px;height:150px;transform:rotate(-90deg)}
-#mkOv .ring circle{fill:none;stroke-width:9}
-#mkOv .ring .bg{stroke:rgba(255,255,255,.12)}
-html.light #mkOv .ring .bg{stroke:rgba(0,0,0,.10)}
-#mkOv .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
-#mkOv .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-#mkOv h4{margin:0 0 6px;font-size:17px}
-#mkOv p{margin:0 0 4px;font-size:13px;color:var(--muted);line-height:1.8;min-height:20px}
-#mkOv .warn{color:var(--accent);font-weight:800;font-size:14px;margin:8px 0 14px}
-#mkOv .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+:is(#mkOv,#rcgOv){position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:20px}
+:is(#mkOv,#rcgOv).show{display:flex}
+:is(#mkOv,#rcgOv) .mkBox{width:min(340px,100%);border-radius:28px;padding:26px 20px 20px;text-align:center;color:var(--text)}
+:is(#mkOv,#rcgOv) .ring{position:relative;width:150px;height:150px;margin:0 auto 14px}
+:is(#mkOv,#rcgOv) .ring svg{width:150px;height:150px;transform:rotate(-90deg)}
+:is(#mkOv,#rcgOv) .ring circle{fill:none;stroke-width:9}
+:is(#mkOv,#rcgOv) .ring .bg{stroke:rgba(255,255,255,.12)}
+html.light :is(#mkOv,#rcgOv) .ring .bg{stroke:rgba(0,0,0,.10)}
+:is(#mkOv,#rcgOv) .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+:is(#mkOv,#rcgOv) .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+:is(#mkOv,#rcgOv) h4{margin:0 0 6px;font-size:17px}
+:is(#mkOv,#rcgOv) p{margin:0 0 4px;font-size:13px;color:var(--muted);line-height:1.8;min-height:20px}
+:is(#mkOv,#rcgOv) .warn{color:var(--accent);font-weight:800;font-size:14px;margin:8px 0 14px}
+:is(#mkOv,#rcgOv) .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 #mkOv.done .ring .fg{stroke:#35c46a}
 #mkOv:not(.done) .onDone, #mkOv.done .onRun{display:none}
 /* ===== صفحة الترحيب وتسجيل الدخول ===== */
@@ -954,6 +954,8 @@ input,textarea,[contenteditable="true"],.canCopy,.canCopy *{-webkit-user-select:
 #pick .pkRow .t{flex:1;min-width:0}
 #pick .pkRow small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
 #pick .pkRow .bd{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,#2fbf71 18%,transparent);color:#2fbf71}
+/* النقطة الذهبية: توقيت أصلي، لتمييزه عن المقيس من التسجيل */
+#pick .pkRow .bd .bdO{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent,#c8963e);margin-inline-start:6px;vertical-align:middle}
 #pick .pkRow .ck{flex:none;width:22px;color:var(--accent);font-size:17px;font-weight:900}
 #pick .pkNone{text-align:center;color:var(--muted);padding:40px 0}
 .setSearch input,.setSearch input:focus{box-shadow:none !important;background:transparent !important;min-height:0}
@@ -1058,11 +1060,11 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <div id="uploadBox" style="display:none">
         <label class="btn" for="audioFile" style="text-align:center">📁 اختر ملف صوت أو فيديو</label>
         <input type="file" id="audioFile" accept="audio/*,video/*,.mp3,.m4a,.mp4,.mov,.wav,.aac,.ogg,.webm" style="display:none">
-        <div class="hint" id="fileInfo">يستخرج التطبيق الصوت من الفيديو تلقائياً. اختر السورة والآيات التي يقرؤها القارئ في الملف.</div>
+        <div class="hint" id="fileInfo">يستخرج التطبيق الصوت من الفيديو، ويعرف الآيات التي يقرؤها القارئ وحده. المعالجة كلها على جهازك.</div>
         <div class="switch"><span>يبدأ القارئ بالاستعاذة</span><input type="checkbox" id="hasIstiadha"></div>
         <div class="switch"><span>يبدأ القارئ بالبسملة</span><input type="checkbox" id="hasBasmala"></div>
         <button class="btn" id="tapSyncBtn" disabled>ضبط يدوي بالنقر مع التلاوة</button>
-        <div class="hint">بعد الرفع توزَّع الآيات تلقائياً بحسب طولها. اسحب الخطوط الذهبية لضبط كل آية، أو اضغط آية في الموجة واضبطها وحدها. زر ⏪ و⏩ يرجّع ويقدّم خمس ثوانٍ.</div>
+        <div class="hint">بعد الرفع يعرف التطبيق السورة والآيات وحده، ويوقّت كل كلمة. وإن أردت التعديل فاسحب الخطوط الذهبية لضبط كل آية، أو اضغط آية في الموجة واضبطها وحدها. زر ⏪ و⏩ يرجّع ويقدّم خمس ثوانٍ.</div>
         <div id="tlBox" style="display:none">
           <div class="splitTools">
             <div class="hint">اختر آية من المحرر، ثم قسّمها عند الوقفات الطبيعية في التلاوة. يتوزّع نص الآية والتفسير والترجمة على أجزائها تلقائياً، فيظهر كل جزء مع تفسيره في وقته.</div>
@@ -2080,7 +2082,7 @@ async function buildContinuous(rec, txt, list, readId){
     t += d - XF;
   }
   // التوقيت المقيس: بداية الآية تقع بين آخر كلمة قبلها وأول كلمة منها، فلا تُقطع كلمة ولا تُسمع كلمة من غيرها
-  const mf = measOn() ? measFolder() : null, md = mf && WT_MEAS[mf]===read.id ? await loadWT(mf, S.surah) : null, mw = new Map();
+  const mf = measOn() ? measFolder() : null, md = mf && (WT_READ.get(read.id)||{}).file===mf ? await loadWT(mf, S.surah) : null, mw = new Map();
   if (md) for (const v of txt.ayahs||[]){ const q = wtOnSurah(md, v.num, realCount(wordsOf(v.verse))); if (q) mw.set(v.num, q); }
   const edge = a => { const x = byA.get(a), p = mw.get(a-1), q = mw.get(a);
     const lo = p ? Math.max(...p.w.map(v=>v[1]), ...p.r.map(v=>v[2])) : null, hi = q ? Math.min(...q.w.map(v=>v[0])) : null;
@@ -2311,14 +2313,14 @@ async function prepare(){
       const all = extras.concat(list);
       const clipStart = Math.max(0, segments[0].start - 0.4);
       const clipEnd = Math.min(uploadBuf.duration, segments[segments.length-1].end + 0.6);
-      items.push(...buildUploadItems(all, clipStart));
+      items.push(...(upAuto() ? upBaseItems(list, clipStart) : buildUploadItems(all, clipStart)));
       total = clipEnd - clipStart;
       plan.push({buffer:uploadBuf, at:0, offset:clipStart, dur:total});
     }
     plan = [{buffer: renderPlan(plan, total), at:0, offset:0, dur:total}];
     let base = null;
     let snap = null;
-    if (S.audioMode==="reciter" && S.pubSource!=="chroma"){
+    if ((S.audioMode==="reciter" || upAuto()) && S.pubSource!=="chroma"){
       base = items; await attachAlign(base);
       snap = baseSnap(base);
       vbApply(base);
@@ -3427,8 +3429,8 @@ $("audioFile").addEventListener("change", async e=>{
     $("tapSyncBtn").disabled = false;
     idb("readwrite", st=>st.put(f,"file")).catch(()=>{});
     tlLoad();
-    await startManualSplit();
-    setStatus("تم استخراج الصوت ✓ اسحب الخطوط الذهبية لضبط كل آية", "ok");
+    e.target.value = "";
+    await recognizeUpload();
   }catch(err){
     uploadBuf = null;
     setStatus("⚠️ تعذّر استخراج الصوت من هذا الملف. قد يكون بلا صوت أو بصيغة غير مدعومة. جرّب ملف MP3 أو M4A أو MP4.", "err");
@@ -3436,6 +3438,55 @@ $("audioFile").addEventListener("change", async e=>{
   }
   e.target.value = "";
 });
+
+/* ---------------- التعرّف التلقائي: يعرف السورة والآيات من صوت القارئ، ويوقّت كل كلمة (asr.js) ---------------- */
+const RCG = {run:0};
+function rcgOverlay(){
+  let ov = $("rcgOv"); if (ov) return ov;
+  ov = document.createElement("div"); ov.id = "rcgOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-live", "polite");
+  ov.innerHTML = '<div class="mkBox glass"><div class="ring"><svg viewBox="0 0 150 150"><circle class="bg" cx="75" cy="75" r="66"/><circle class="fg" cx="75" cy="75" r="66" stroke-dasharray="414.7" stroke-dashoffset="414.7"/></svg><b class="pc">0%</b></div><h4 class="ttl"></h4><p class="sub"></p><div class="acts"><button type="button" class="btn skip">تخطٍّ، سأختار الآيات بنفسي</button></div></div>';
+  document.body.appendChild(ov); ov.querySelector(".skip").onclick = ()=>{ RCG.run++; ov.classList.remove("show"); startManualSplit().then(()=>setStatus("اختر السورة والآيات، ثم اسحب الخطوط لضبط كل آية", "")).catch(showError); };
+  return ov;
+}
+function rcgPaint(stage, p){
+  const ov = rcgOverlay(), T = {model:["تجهيز التعرّف التلقائي","يُنزَّل مرة واحدة فقط (نحو 30 ميجا) ثم يعمل بلا تنزيل"], listen:["يستمع إلى التلاوة…","يعرف السورة والآيات، ويوقّت كل كلمة"], align:["يضبط وقت كل كلمة…","لحظات ويظهر"]}[stage];
+  const q = Math.round((stage==="align" ? 1 : p)*100); ov.querySelector(".fg").style.strokeDashoffset = 414.7*(1-q/100); ov.querySelector(".pc").textContent = q+"%"; ov.querySelector(".ttl").textContent = T[0]; ov.querySelector(".sub").textContent = T[1];
+}
+async function recognizeUpload(){
+  const my = ++RCG.run, gone = ()=> my!==RCG.run, hide = ()=>{ const o = $("rcgOv"); if (o && !gone()) o.classList.remove("show"); };
+  const manual = async msg=>{ hide(); if (gone()) return; await startManualSplit(); setStatus(msg, ""); };
+  if (uploadBuf.duration > 45*60) return manual("المقطع أطول من 45 دقيقة، فاختر الآيات بنفسك ثم اسحب الخطوط لضبطها.");
+  rcgPaint("model", 0); rcgOverlay().classList.add("show");
+  let r = null;
+  try{
+    if (!window.ASR) await new Promise((res, rej)=>{ const s = document.createElement("script"); s.src = "asr.js?v=1"; s.onload = res; s.onerror = ()=>rej(new Error("asr.js")); document.head.appendChild(s); });
+    r = await ASR.recognize(uploadBuf, (st, p)=>{ if (!gone()) rcgPaint(st, p); }, gone);
+  }catch(e){ if (gone()) return; console.warn("asr:", e); return manual(navigator.onLine===false ? "التعرّف التلقائي يحتاج الإنترنت أول مرة. اختر السورة والآيات بنفسك الآن." : "تعذّر التعرّف التلقائي على هذا الجهاز. اختر السورة والآيات بنفسك ثم اسحب الخطوط لضبطها."); }
+  if (gone()) return;
+  if (!r) return manual("لم يتعرّف التطبيق على الآيات في هذا المقطع. اختر السورة والآيات بنفسك ثم اسحب الخطوط لضبطها.");
+  S.surah = r.surah; S.from = r.from; S.to = r.to; S.hasIstiadha = r.ist; S.hasBasmala = r.bas; S.audioMode = "upload"; S.autoSplit = true;
+  const t2 = x=>+x.toFixed(2), lab = {istiadha:"الاستعاذة", basmala:"البسملة"};
+  histPush();
+  segments = r.items.map((it, i)=>({kind:it.kind, label:lab[it.kind] || "آية "+toAr(it.num), num:it.num||undefined, ai:i, pi:0, pn:1, start:t2(it.start), end:t2(it.end), w0:it.w0, w1:it.w1, wt:it.wt.map(z=>[t2(z[0]), t2(z[1])]), wtr:it.wtr.map(z=>[z[0], t2(z[1]), t2(z[2])])}));
+  segRangeKey = rangeKey(); saveSettings(); syncUI(); renderSegList(); invalidate(); hide();
+  const nm = SURAH_NAMES[r.surah-1]+" "+(r.from===r.to ? toAr(r.from) : toAr(r.from)+" - "+toAr(r.to));
+  setStatus("✓ عرف التطبيق الآيات: "+nm+(r.conf < .75 || r.cov < .7 ? ". الصوت غير واضح في مواضع، فراجعها" : ""), "ok");
+  try{ hap("success"); }catch(e){}
+}
+/* مقاطع عرفها التطبيق ووقّت كلماتها: تُعامل كقارئ مقيس (تلوين وتقسيم ذكي) */
+const upAuto = ()=> S.audioMode==="upload" && segments.length > 0 && segments.every(s=>s.wt && s.pn===1);
+function upBaseItems(list, clipStart){
+  return segments.map(s=>{
+    const a = s.kind==="ayah" ? list.find(x=>x.num===s.num) : null, o = t=>clamp(t, s.start, s.end)-clipStart;
+    const it = {kind:s.kind, num:a ? a.num : null, verse:s.kind==="istiadha" ? ISTIADHA : s.kind==="basmala" ? BASMALA : a.verse, tafsir:a ? a.tafsir : "", trans:a ? a.trans : "", start:s.start-clipStart, end:s.end-clipStart};
+    if (a){
+      const W = wordsOf(a.verse), n = realCount(W);
+      if (s.w0 > 0 || s.w1 < n) it.verse = W.slice(s.w0, s.w1).concat(s.w1 >= n ? W.slice(n) : []).join(" "); // بدأ القارئ أو وقف وسط الآية: يظهر ما قرأه
+      if (realCount(wordsOf(it.verse))===s.wt.length){ it.wt = s.wt.map(z=>[o(z[0]), o(z[1])]); it.wtM = true; if (s.wtr && s.wtr.length) it.wtr = s.wtr.map(z=>[z[0]-s.w0, o(z[1]), o(z[2])]); }
+    }
+    return it;
+  });
+}
 
 /* ---------------- التقسيم اليدوي: توزيع أولي ثم ضبط بالخطوط ---------------- */
 const SEG_KEY = "qc_seg";
@@ -3668,13 +3719,15 @@ function autoSplitItems(items, buf){
 const WT_FOLDERS = new Set(["Alafasy_128kbps","Abdurrahmaan_As-Sudais_192kbps","Saood_ash-Shuraym_128kbps","Abu_Bakr_Ash-Shaatree_128kbps","Hani_Rifai_192kbps","Minshawy_Murattal_128kbps","Mohammad_al_Tablaway_128kbps","Abdul_Basit_Mujawwad_128kbps","Abdul_Basit_Murattal_192kbps","Husary_128kbps"]);
 /* قرّاء قيس توقيت كلماتهم من التسجيل نفسه للقرآن كله (tool/word_timing.py): القارئ ← رقم تلاوته المتصلة.
    صوتهم يبقى متصلاً كما هو بلا أي قصّ؛ المضاف هو التوقيت وحده */
-const WT_MEAS = {"Yasser_Ad-Dussary_128kbps":92};
-const WT_READ = new Map(Object.entries(WT_MEAS).map(([f, id])=>[id, f]));
-/* مجلد توقيت القارئ المختار إن كان مقيساً، سواء اختير من «التلاوة المتصلة» أو من «آية بآية» */
+const WT_MEAS = [ // بترتيب ظهورهم في القائمة؛ ay: قيست ملفاته آيةً بآية أيضاً
+  {read:92, file:"Yasser_Ad-Dussary_128kbps", rec:"Yasser_Ad-Dussary_128kbps", ay:1}
+];
+const WT_READ = new Map(WT_MEAS.map(m=>[m.read, m])), WT_REC = new Map(WT_MEAS.filter(m=>m.rec).map(m=>[m.rec, m])), WT_FILE = new Set(WT_MEAS.map(m=>m.file));
+/* ملف توقيت القارئ المختار إن كان مقيساً، سواء اختير من «التلاوة المتصلة» أو من «آية بآية» */
 function measFolder(){
   if (S.audioMode!=="reciter" || (S.customFolder||"").trim()) return null;
-  if (S.timedId) return WT_READ.get(+S.timedId) || null;
-  const f = (RECITERS[S.reciter]||RECITERS[0]).folder; return WT_MEAS[f] ? f : null;
+  const m = S.timedId ? WT_READ.get(+S.timedId) : WT_REC.get((RECITERS[S.reciter]||RECITERS[0]).folder);
+  return m && (S.timedId || m.ay || S.continuous!==false) ? m.file : null;
 }
 function measOn(){ return S.precise!==false && !!measFolder(); }
 const wtCache = new Map();
@@ -3684,7 +3737,7 @@ function preciseOn(){ return S.precise!==false && wtFiles(); }
 async function loadWT(folder, surah){
   const k = folder+"|"+surah; if (wtCache.has(k)) return wtCache.get(k);
   let d = {};
-  if (WT_MEAS[folder]){
+  if (WT_FILE.has(folder)){
     try { const r = await fetch("timings/"+folder+".bin"); if (!r.ok) throw new Error("HTTP "+r.status);
       unpackWT(new Uint8Array(await r.arrayBuffer())).forEach((x, i)=> wtCache.set(folder+"|"+(i+1), x)); return wtCache.get(k) || d;
     } catch(e){ console.warn("wt:", e); return d; }
@@ -3769,7 +3822,7 @@ function alDotState(){
 }
 /* نقطة قياس القارئ: خضراء = وقت كل كلمة من هذه الآية مقيس من صوت هذا القارئ، صفراء = توقيت تلقائي بالتقدير */
 function wtDotState(){
-  const base = S.audioMode==="reciter" && project && project.base ? project.base.filter(x=>x.kind==="ayah") : null;
+  const base = project && project.base ? project.base.filter(x=>x.kind==="ayah") : null;
   if (!base || !base.length) return null;
   let t = 0; try{ t = (typeof playing!=="undefined" && playing) ? tlNow() : seekPos; }catch(e){}
   const b = base.find(x=>t >= x.start && t < x.end) || base[0], nm = "الآية "+b.num;
@@ -3836,7 +3889,7 @@ function vbNudge(k, d){
 
 let cutsVer = 0;
 function saveCuts(){ try { localStorage.setItem("qc_cuts", JSON.stringify(CUTS)); } catch(e){} }
-function recKey(){ const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn()) ? "|c" : ""); }
+function recKey(){ if (S.audioMode==="upload") return "up:"+uploadName; const rec = RECITERS[S.reciter]||RECITERS[0]; return S.timedId ? "t"+S.timedId : ((S.customFolder||"").trim()||rec.folder)+((S.continuous!==false && !preciseOn()) ? "|c" : ""); }
 function cutKey(num){ return recKey()+"|"+S.surah+"|"+num; }
 function itemPauses(it, buf){ if (!it._ps){ try { it._ps = realPauses(it.start, it.end, buf); } catch(e){ it._ps = []; } } return it._ps; }
 /* زمن القصّ بعد الكلمة i: من توقيت الكلمات إن وُجد، وإلا تقدير بحسب طول الكلمات مع الالتصاق بأقرب وقفة حقيقية */
@@ -4051,7 +4104,7 @@ function cutNudge(an, i, d){ const ov = cutMaterialize(an); ov.n[i] = +(((+ov.n[
 function cutReset(an){ delete CUTS[cutKey(an)]; cutsChanged(); }
 async function cutRender(){
   const body = $("cutBody"); if (!body || body.style.display==="none") return;
-  if (S.audioMode!=="reciter"){ body.innerHTML = '<div class="hint">هذا المحرر للقارئ من القائمة. للصوت الذي ترفعه أنت استخدم محرر التوقيت في قسم «صوت أو فيديو من عندي».</div>'; return; }
+  if (S.audioMode!=="reciter" && !upAuto()){ body.innerHTML = '<div class="hint">هذا المحرر للقارئ من القائمة. للصوت الذي ترفعه أنت استخدم محرر التوقيت في قسم «صوت أو فيديو من عندي».</div>'; return; }
   if (!project){ body.innerHTML = '<div class="hint">جاري تحميل التلاوة…</div>'; }
   let pr; try { pr = await prepare(); } catch(e){ body.innerHTML = ""; showError(e); return; }
   if (!pr.base){ body.innerHTML = ""; return; }
@@ -5012,18 +5065,21 @@ function fillSurahs(){
 function loadRecFavs(){ try{ const a = JSON.parse(localStorage.getItem("qc_recfav")||"[]"); return Array.isArray(a) ? a.map(String) : []; }catch(e){ return []; } }
 function curRecVal(){ const timedOk = !!S.timedId && timedReads && timedReads.some(r=>r.id===S.timedId); return timedOk ? "t:"+S.timedId : String(S.reciter); }
 let recFilter = "all";
+const WT_TAG = /\s*✓ توقيت (مقيس|أصلي)\s*$/;
+/* من له أكثر من تسجيل: نوع كل نسخة بين قوسين (من MP3Quran) */
+const READ_KIND = {39:"مرتّل",326:"المصحف المعلّم",50:"مرتّل",169:"المصحف المعلّم",51:"مجوّد",53:"مرتّل",102:"مرتّل",103:"المصحف المعلّم",133:"مجوّد",106:"مرتّل",10912:"مجوّد",109:"مرتّل",320:"تلاوة مميّزة",112:"مرتّل",113:"مجوّد",114:"المصحف المعلّم",10924:"تسجيل 1387هـ",118:"مرتّل",119:"مجوّد",332:"المصحف المعلّم",121:"مرتّل",122:"مجوّد",125:"مرتّل",288:"مجوّد",243:"مرتّل",286:"المصحف المعلّم"};
 function fillReciters(){
   const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const q = normName($("recSearch").value), cur = curRecVal(), favs = loadRecFavs();
-  const tLabel = r => r.name+(r.rewaya?" — "+r.rewaya:"");
+  const tLabel = r => r.name+(READ_KIND[r.id] ? " ("+READ_KIND[r.id]+")" : "")+(r.rewaya?" — "+r.rewaya:"");
   // القارئ المختار يبقى ظاهراً دائماً حتى لا يتغير الاختيار أثناء البحث
   const F = recFilter, isFav = v => favs.includes(v);
   const okT = r => F==="all" || F==="timed" || (F==="fav" && isFav("t:"+r.id)) || (F==="warsh" && (r.name+" "+r.rewaya).includes("ورش")) || (F==="muj" && (r.name+" "+r.rewaya).includes("مجود"));
   const okA = i => F==="all" || F==="ayah" || (F==="fav" && isFav(String(i))) || (F==="warsh" && RECITERS[i].name.includes("ورش")) || (F==="muj" && RECITERS[i].name.includes("مجود"));
   const hitT = r => F!=="ayah" && (("t:"+r.id===cur) || (okT(r) && (!q || normName(tLabel(r)).includes(q))));
   const hitA = i => F!=="timed" && ((String(i)===cur) || (okA(i) && (!q || normName(RECITERS[i].name).includes(q))));
-  const tOpt = r => '<option value="t:'+r.id+'">'+esc(tLabel(r))+(WT_READ.has(r.id) ? "  ✓ توقيت دقيق" : "")+'</option>';
-  const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+(WT_FOLDERS.has(RECITERS[i].folder) || WT_MEAS[RECITERS[i].folder] ? "  ✓ توقيت دقيق" : "")+'</option>';
+  const tOpt = r => '<option value="t:'+r.id+'">'+esc(tLabel(r))+(WT_READ.has(r.id) ? "  ✓ توقيت مقيس" : "")+'</option>';
+  const aOpt = i => '<option value="'+i+'">'+esc(RECITERS[i].name)+(WT_FOLDERS.has(RECITERS[i].folder) ? "  ✓ توقيت أصلي" : WT_REC.has(RECITERS[i].folder) ? "  ✓ توقيت مقيس" : "")+'</option>';
   let h = "";
   if (favs.length && !q && F==="all"){
     let f = "";
@@ -5033,8 +5089,13 @@ function fillReciters(){
     }
     if (f) h += '<optgroup label="المفضّلون">'+f+'</optgroup>';
   }
-  if (timedReads && timedReads.length){ const l = timedReads.filter(hitT); if (l.length) h += '<optgroup label="تلاوة متصلة (سورة كاملة بتوقيت الآيات)">' + l.map(tOpt).join("") + '</optgroup>'; }
-  const la = recOrder().filter(hitA); if (la.length) h += '<optgroup label="آية بآية">' + la.map(aOpt).join("") + '</optgroup>';
+  /* من عُرف وقت كل كلمة من تلاوته في أعلى القائمة: المقيس من التسجيل، ثم ذو التوقيت الأصلي، ثم البقية */
+  const ms = WT_MEAS.map(m=>(timedReads||[]).find(r=>r.id===m.read)).filter(r=>r && hitT(r));
+  if (ms.length) h += '<optgroup label="توقيت مقيس (كل كلمة من صوت القارئ)">' + ms.map(tOpt).join("") + '</optgroup>';
+  const la = recOrder().filter(hitA), lo = la.filter(i=>WT_FOLDERS.has(RECITERS[i].folder)), lr = la.filter(i=>!WT_FOLDERS.has(RECITERS[i].folder));
+  if (lo.length) h += '<optgroup label="توقيت أصلي (كل كلمة، آية بآية)">' + lo.map(aOpt).join("") + '</optgroup>';
+  if (timedReads && timedReads.length){ const l = timedReads.filter(r=>hitT(r) && !WT_READ.has(r.id)); if (l.length) h += '<optgroup label="تلاوة متصلة (سورة كاملة بتوقيت الآيات)">' + l.map(tOpt).join("") + '</optgroup>'; }
+  if (lr.length) h += '<optgroup label="آية بآية">' + lr.map(aOpt).join("") + '</optgroup>';
   $("reciter").innerHTML = h;
   const nT = (timedReads||[]).filter(hitT).length, nA = recOrder().filter(hitA).length;
   if ($("recCount")) $("recCount").textContent = (q||F!=="all") ? ("النتائج: "+toAr(nT+nA)+" قارئ"+(nT||nA ? "" : " — لا توجد نتائج")) : "";
@@ -5650,7 +5711,7 @@ const RECWAY = (function(){
   function open(){
     if (!sh) build();
     const v = $("reciter"), o = v && v.options[v.selectedIndex];
-    const nm = o ? o.textContent.replace(/^★\s*/, "").replace(/\s*✓ توقيت دقيق\s*$/, "") : "";
+    const nm = o ? o.textContent.replace(/^★\s*/, "").replace(WT_TAG, "") : "";
     sh.innerHTML = '<div class="grab"></div><div class="q2Head"><b></b><button type="button" class="x" aria-label="إغلاق">✕</button></div><div class="q2Body"><div class="rwSub"></div><div class="rwWays"></div><button type="button" class="rwSample">▶ استمع إلى عيّنة</button></div>';
     sh.querySelector(".q2Head b").textContent = nm || "القارئ";
     sh.querySelector(".rwSub").textContent = (S.timedId ? "تلاوة متصلة" : "آية بآية") + " · سورة " + SURAH_NAMES[S.surah-1];
@@ -5939,7 +6000,7 @@ function setRange(f, t){
 function paintSum(force){
   if (document.body.dataset.tab==="p-ayat"){
     const recSel = document.querySelector("#recSel, #reciter") || (findCard("مصدر الصوت")||document).querySelector("select");
-    const rec = S.audioMode==="reciter" ? (recSel && recSel.selectedOptions && recSel.selectedOptions[0] ? recSel.selectedOptions[0].textContent.split(" — ")[0].replace(/\s*✓ توقيت دقيق\s*$/, "") : "") : "صوت من عندي";
+    const rec = S.audioMode==="reciter" ? (recSel && recSel.selectedOptions && recSel.selectedOptions[0] ? recSel.selectedOptions[0].textContent.split(" — ")[0].replace(WT_TAG, "").replace(/ \(مرتّل\)$/, "") : "") : "صوت من عندي";
     const wtOn = S.audioMode==="reciter" && wtAvail();
     const tplB = document.querySelector('#template button.on');
     const k = [S.surah, S.from, S.to, rec, wtOn, tplB ? tplB.textContent : ""].join("|");
@@ -6640,12 +6701,12 @@ document.addEventListener("DOMContentLoaded", function(){
     for (const o of rows()){
       if (o.g!==undefined){ pendG = o.g; continue; }
       if (o.disabled || o.hidden || o.style.display==="none") continue;
-      const raw = o.textContent.trim(), exact = /✓ توقيت دقيق/.test(raw), txt = raw.replace(/\s*✓ توقيت دقيق\s*$/, "");
+      const raw = o.textContent.trim(), wtk = (WT_TAG.exec(raw)||[])[1], txt = raw.replace(WT_TAG, "");
       const lang = cur.id==="transSel" ? (LANG_AR[o.value.split(".")[0]] || "") : "";
       if (q && !nz(txt).includes(q) && !nz(o.value).includes(q) && !nz(lang).includes(q)) continue;
       if (pendG){ const g = document.createElement("div"); g.className = "pkGrp"; g.textContent = pendG; list.appendChild(g); pendG = null; }
       const parts = txt.split(" — "), b = document.createElement("button"); b.type = "button"; b.className = "pkRow" + (o.value===cur.value ? " on" : "");
-      b.innerHTML = '<span class="t"></span>' + (exact ? '<span class="bd">⏱ توقيت دقيق</span>' : '') + (cur.dataset.preview==="marker" ? '<canvas class="mkPv"></canvas>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
+      b.innerHTML = '<span class="t"></span>' + (wtk ? '<span class="bd">⏱ توقيت '+wtk+(wtk==="أصلي" ? '<i class="bdO" aria-hidden="true"></i>' : '')+'</span>' : '') + (cur.dataset.preview==="marker" ? '<canvas class="mkPv"></canvas>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
       if (cur.dataset.preview==="marker"){ const cvx = b.querySelector(".mkPv"), v = o.value; setTimeout(()=>{ try{ drawMarkPreview(cvx, v); }catch(e){} }, 0); }
       const t = b.querySelector(".t"), isFont = /^f(Verse|Tafsir|Trans)$/.test(cur.id);
       if (isFont){
@@ -7139,7 +7200,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=13"></script>
+<script src="qc2.js?v=14"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};

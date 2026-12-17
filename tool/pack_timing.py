@@ -23,10 +23,10 @@ def pack(R):
     for s in range(1,115):
         f=f'{ROOT}/data/timings/{R}/{s}.json'
         if not os.path.exists(f): miss.append(s); u(0); continue
-        d=json.load(open(f)); n=sum(k.isdigit() for k in d); u(n); pc=0
+        d=json.load(open(f)); n=max(int(k) for k in list(d)+list(d.get('x',{})) if k.isdigit()); u(n); pc=0
         for a in map(str,range(1,n+1)):
             r=d.get('r',{}).get(a); c=d.get('c',{}).get(a); x=d.get('x',{}).get(a)
-            u((1 if r else 0)|(2 if c is not None else 0)|(4 if x else 0)); ws(d[a])
+            u((1 if r else 0)|(2 if c is not None else 0)|(4 if x else 0)); ws(d.get(a,[]))
             if r: rs(r)
             if c is not None: z(c-pc); pc=c
             if x: ws(x[0]); rs(x[1])

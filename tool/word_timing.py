@@ -5,7 +5,8 @@
 يسمع الآية في نوافذ قصيرة، ويقبل رجوع القارئ إلى كلمة سابقة (إعادة عبارة)، والدقة 10 أجزاء من الألف.
 
   pip install onnxruntime kaldi-native-fbank numpy      (ويلزم ffmpeg)
-  python3 tool/word_timing.py Yasser_Ad-Dussary_128kbps 53 [54 55 ...]
+  python3 tool/word_timing.py Yasser_Ad-Dussary_128kbps 53 [54 55 ...]   (آية بآية، مع موضعها في المتصلة)
+  python3 tool/word_timing.py mq102 53 ...                               (من التلاوة المتصلة نفسها: رقمها في MP3Quran)
 
 الناتج: data/timings/<القارئ>/<السورة>.json (ويضغطه tool/pack_timing.py للتطبيق) بصيغة بقية القرّاء [آخر كلمة، بداية، نهاية، ...] بأجزاء المئة من الثانية،
 ومعه عند الإعادة مفتاح "r": {الآية: [[رقم الكلمة، بداية، نهاية], ...]} لما أُعيدت قراءته.
@@ -13,7 +14,7 @@
 فلا يُقصّ الصوت ولا يُقطع؛ التوقيت وحده هو المضاف.
 والتقرير: docs/timing/<القارئ>/<السورة>.md
 """
-import json, os, re, subprocess, sys, time, urllib.request
+import difflib, json, os, re, subprocess, sys, time, urllib.request
 import numpy as np, kaldi_native_fbank as knf, onnxruntime as ort
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE=os.environ.get('WT_CACHE', os.path.expanduser('~/.cache/word-timing'))
@@ -172,16 +173,42 @@ def align2(x,W):
                 if {q[0] for q in p}>=n0 and len(p)>len(o) and add and np.mean([q[3] for q in add])>=.8 and min(q[3] for q in add)>=.6 and min(q[3] for q in p)>=min(.4,min(q[3] for q in o)): g,o=new,p; again=True; break
             if again: break
     return o,Q
+def like(a,b): return difflib.SequenceMatcher(None,a,b).ratio()
 def check(x,W,o):
-    """what a person should look at: a word not heard, a faint one, or speech the words do not account for"""
-    why=[]; miss={k for k in range(len(W)) if norm(W[k])}-{q[0] for q in o}
+    """what a person should look at: a word not heard, a faint one, or speech the words do not account for.
+    Each doubt is listened to again alone, and dropped when the second hearing settles it."""
+    why=[]; D=len(x)/16000; cut=lambda a,b: heard(grid(x[int(max(0,a)*16000):int(min(D,b)*16000)]))
+    miss={k for k in range(len(W)) if norm(W[k])}-{q[0] for q in o}
     if miss: why.append('كلمة لم تُسمع')
-    weak=[W[q[0]] for q in o if q[3]<.45]
+    weak=[]
+    for n,q in enumerate(o):
+        if q[3]>=.45: continue
+        w=norm(W[q[0]]); e=min(q[2],q[5]+.15)
+        if max(like(w,cut(q[1]-p,e+p)) for p in (.04,.12,.22))>=.6: continue
+        # with its neighbours: the model hears a phrase better than a lone word
+        a=max(0,n-1); b=min(len(o)-1,n+1); ph=''.join(norm(W[t[0]]) for t in o[a:b+1])
+        if like(ph,cut(o[a][1]-.05,min(o[b][2],o[b][5]+.2)))>=.8: continue
+        weak.append(W[q[0]])
     if weak: why.append('كلمة خافتة: '+' '.join(weak[:4]))
     for a,b in spans(x,o):
-        h=heard(grid(x[int(a*16000):int(b*16000)]))
-        if len(set(h))>=5: why.append(f'كلام زائد عند {a:.1f}: {h[:30]}')
+        H=[cut(a+u,b-v) for u,v in ((0,0),(.12,.05),(.05,.2))]; H=[h for h in H if len(set(h))>=4]
+        # a long vowel makes the model guess, differently each time; real speech is heard the same
+        real=[h for n,h in enumerate(H) if any(like(h,k)>=.6 for m,k in enumerate(H) if m!=n)]
+        if real: why.append(f'كلام زائد عند {a:.1f}: {real[0][:30]}')
     return why
+def from_surah(Y,W,s,e):
+    """a verse out of the connected recording, times in the surah file; a wider cut when the edges are in doubt"""
+    best=None
+    for m in (.15,.6,1.6):
+        b=max(0,s-m); z=Y[int(b*16000):int((e+m)*16000)]
+        if len(z)<4000: continue
+        o,_=align2(z,W); why=check(z,W,o); need=len({k for k in range(len(W)) if norm(W[k])}-{q[0] for q in o})
+        # speech of the neighbour verse inside a wider cut is not a doubt about this one
+        if m>.15: why=[k for k in why if not (k.startswith('كلام زائد') and (float(k.split('عند ')[1].split(':')[0])<m+.1 or float(k.split('عند ')[1].split(':')[0])>len(z)/16000-2*m-.3))]
+        sc=(-need,-len(why),min(q[3] for q in o))
+        if best is None or sc>best[0]: best=(sc,[[q[0],q[1]+b,q[2]+b,q[3],q[4]+b,q[5]+b] for q in o],why)
+        if not why: break
+    return best[1],best[2]
 def pack(W,o):
     """first reading of every word in the app's format, and what was read again"""
     seen={}; rep=[]
@@ -249,4 +276,29 @@ def main(R,surahs):
         open(f'{d}/{s}.md','w',encoding='utf8').write('\n'.join(L)+'\n')
         shutil.rmtree(tmp,ignore_errors=True)
         print(json.dumps(dict(s=s,ayat=len(rows),words=n,audio=round(au,1),compute=round(cp,1),reps={k:len(v) for k,v in reps.items()},x=list(X),review=bad),ensure_ascii=False),flush=True)
-if __name__=='__main__': main(sys.argv[1],[int(x) for x in sys.argv[2:]])
+def main_read(R,surahs):
+    """R = mq<read>: the connected recitation itself (MP3Quran), for reciters the app plays that way"""
+    import shutil
+    rid=int(R[2:]); rd=next(r for r in json.load(open(get('https://mp3quran.net/api/v3/ayat_timing/reads',CACHE+'/reads.json'))) if r['id']==rid)
+    for s in surahs:
+        dst=f'{ROOT}/data/timings/{R}/{s}.json'
+        if os.environ.get('WT_RESUME') and os.path.exists(dst): continue
+        V=json.load(open(f'{ROOT}/web/quran/{s}.json',encoding='utf8')); tmp=f'{CACHE}/{R}/{s:03d}'; X={}; rows=[]; bad=[]
+        try:
+            T={t['ayah']:(t['start_time']/1000,t['end_time']/1000) for t in json.load(open(get(f'https://mp3quran.net/api/v3/ayat_timing?surah={s}&read={rid}',f'{tmp}/t.json')))}
+            Y=load(get(f"{rd['folder_url']}{s:03d}.mp3",f'{tmp}/all.mp3'))
+        except Exception as e:
+            print(json.dumps(dict(s=s,absent=str(e)[:80]),ensure_ascii=False),flush=True); continue
+        for a,v in enumerate(V,1):
+            if a not in T: bad.append((a,['لا توقيت للآية في المصدر'])); continue
+            W=words(v); t0=time.time(); o,why=from_surah(Y,W,*T[a]); fl,rp=pack(W,o); X[str(a)]=[fl,rp]
+            if why: bad.append((a,why))
+            rows.append((a,len({q[0] for q in o}),T[a][1]-T[a][0],time.time()-t0,' '.join(W[p[0]-1] for p in rp)))
+        os.makedirs(os.path.dirname(dst),exist_ok=True); json.dump(dict(read=rid,x=X),open(dst,'w',encoding='utf8'),separators=(',',':'))
+        n=sum(r[1] for r in rows); au=sum(r[2] for r in rows); cp=sum(r[3] for r in rows); d=f'{ROOT}/docs/timing/{R}'; os.makedirs(d,exist_ok=True)
+        L=[f"# توقيت الكلمات: {rd['name']}، السورة {s}",'',f'- الآيات: {len(rows)} من {len(V)}',f'- الكلمات: {n}',f'- مدة التلاوة: {au/60:.1f} دقيقة',f'- زمن القياس: {cp:.0f} ثانية',
+           '- للمراجعة: '+('؛ '.join(f'{a} ({"، ".join(w)})' for a,w in bad) or 'لا شيء'),'','| الآية | الكلمات | مدة التلاوة (ث) | ما أعاده القارئ |','|---|---|---|---|']
+        L+=[f'| {a} | {w} | {t:.1f} | {r} |' for a,w,t,c,r in rows]
+        open(f'{d}/{s}.md','w',encoding='utf8').write('\n'.join(L)+'\n'); shutil.rmtree(tmp,ignore_errors=True)
+        print(json.dumps(dict(s=s,ayat=len(rows),words=n,audio=round(au,1),compute=round(cp,1),reps={k:len(v[1]) for k,v in X.items() if v[1]},x=[],review=bad),ensure_ascii=False),flush=True)
+if __name__=='__main__': (main_read if re.fullmatch(r'mq\d+',sys.argv[1]) else main)(sys.argv[1],[int(x) for x in sys.argv[2:]])
