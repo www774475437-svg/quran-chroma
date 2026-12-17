@@ -649,3 +649,118 @@ const FIX3 = (function(){
   qcTry("fix3", ()=>{ const ov = document.getElementById("mkOv"); if (ov) new MutationObserver(()=>{ if (ov.classList.contains("done")) setTimeout(paintBtn, 300); }).observe(ov, {attributes:true, attributeFilter:["class"]}); });
   return {start, get cur(){ return cur; }};
 })();
+
+
+/* ===== [5.6.3] صفحة «عن التطبيق» بترتيب «تبيان القرآن»: المطوّر، التحديثات، التطبيق، المصادر والتراخيص، ثم الاسم والإصدار ===== */
+window.ABOUT3 = (function(){
+  const I = p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+  const ICO = {
+    person:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6"/>',
+    send:'<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+    news:'<circle cx="12" cy="12" r="9"/><path d="M12 16V8.2M8.4 11.6 12 8l3.6 3.6"/>',
+    play:'<rect x="3.2" y="5" width="17.6" height="14" rx="3.4"/><path d="M10.4 9.3v5.4l4.5-2.7z" fill="currentColor"/>',
+    shield:'<path d="M12 3l7 3v5.5c0 4.4-2.9 8.1-7 9.5-4.1-1.4-7-5.1-7-9.5V6z"/><path d="m9 12 2.2 2.2L15.2 10"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>',
+    doc:'<path d="M7 3h7l4 4v14H7zM14 3v4h4M9.8 12h4.6M9.8 16h4.6"/>',
+    down:'<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/>',
+    phone:'<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.8"/><path d="M12 9v5M9.5 11.5h5"/>',
+    look:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+    code:'<path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.4 5.5l-2.8 13"/>'
+  };
+  const esc = t=>String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function row(k, t, s, o){
+    o = o || {};
+    const tag = o.href ? "a" : (o.fn ? "button" : "div");
+    const at = o.href ? ' href="'+esc(o.href)+'"'+(o.same ? '' : ' target="_blank" rel="noopener"')+(o.dl ? ' download' : '') : (o.fn ? ' type="button"' : '');
+    return '<'+tag+' class="setRow ab3Row'+(o.href || o.fn ? '' : ' flat')+'"'+at+(o.id ? ' data-a="'+o.id+'"' : '')+'><span class="ico">'+I(ICO[k])+'</span><span class="tx"><b>'+esc(t)+'</b>'+(s ? '<small>'+esc(s)+'</small>' : '')+'</span>'+(o.href || o.fn ? '<span class="chev">‹</span>' : '')+'</'+tag+'>';
+  }
+  const shown = id=>{ const e = document.getElementById(id); return !!(e && e.style.display!=="none"); };
+  const ver = ()=>{ try{ return QC2.VERSION || ""; }catch(e){ return ""; } };
+
+  /* ما أضيف في آخر تحديث: يُحدَّث مع كل نسخة */
+  const NEWS = {v:"5.6", items:[
+    ["يعمل بلا إنترنت", "صفحات التطبيق ونص القرآن والتفسير الميسر والترجمة الإنجليزية صارت كلها داخله."],
+    ["اصنع مقطعك", "من أي مقطع يعجبك في «المقاطع»: يُفتح بآياته وتصميمه لتضيف صورتك أو فيديوك."],
+    ["استعمل هذا القالب", "خذ تصميم المقطع فقط، أو احفظه في قوالبك، أو انسخ منه ما تختار: القارئ والآيات والقالب."],
+    ["بحث أسهل", "بحث الآيات والقرّاء في ورقة من الأسفل، ومصحف كامل لاختيار الآيات."],
+    ["النشر في القرآن كروما", "نسبة الرفع أمامك، وإعادة الرفع إن انقطع، وعشرة مقاطع في اليوم."],
+    ["حفظ تلقائي في الصور", "يُحفظ المقطع في الصور فور انتهائه، ويمكن إيقاف ذلك من الإعدادات."],
+    ["توقيت كل كلمة", "قرّاء أكثر تُلوَّن كلماتهم مع التلاوة كلمة كلمة."]
+  ]};
+  function openNews(){
+    PAGE2.open("ما الجديد", r=>{
+      r.body.innerHTML = '<div class="setTitle">الإصدار '+esc(ver() || NEWS.v)+'</div><div class="setGroup ab3List">'
+        + NEWS.items.map(x=>'<div class="ab3Li"><i></i><span><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></span></div>').join("") + '</div>';
+    });
+  }
+  const LIC = [
+    ["التفسير الميسر", "مجمع الملك فهد لطباعة المصحف الشريف", "نخبة من العلماء. محفوظ داخل التطبيق."],
+    ["Saheeh International", "ترجمة معاني القرآن إلى الإنجليزية", "محفوظة داخل التطبيق."],
+    ["alquran.cloud", "واجهة مفتوحة", "نص القرآن، والتفاسير والترجمات الأخرى التي تُجلب عند اختيارها."],
+    ["Quran.com", "واجهة مفتوحة", "ترتيب أسطر صفحات المصحف."],
+    ["quran-align", "Creative Commons Attribution 4.0 (CC BY 4.0)", "توقيت الكلمات لبعض القرّاء. github.com/cpfair/quran-align"],
+    ["EveryAyah و MP3Quran", "تلاوات القرّاء", "تُشغَّل من مواقعها، وتُحفظ في جهازك إن نزّلتها."],
+    ["نموذج التعرّف على التلاوة", "MIT License", "النموذج الصغير في «تبيان القرآن»، أصله quran-asr-tiny لصاحبه Abdou ثم دُرّب على تلاوات إضافية. يعمل على جهازك."],
+    ["ONNX Runtime Web — Microsoft", "MIT License", "المحرّك الذي يشغّل نموذج التعرّف داخل التطبيق."],
+    ["YAMNet و MediaPipe — Google", "Apache License 2.0", "كشف الموسيقى في الصوت الذي تضيفه، على جهازك."],
+    ["الخطوط", "SIL Open Font License وترخيص مجمع الملك فهد", "خط حفص (KFGQPC)، Amiri و Amiri Quran، Tajawal، Noto Naskh Arabic، Poppins، Michroma، Share Tech Mono."],
+    ["Firebase — Google", "Apache License 2.0", "الحساب والمقاطع المنشورة."]
+  ];
+  function openLic(){
+    PAGE2.open("التراخيص", r=>{
+      r.body.innerHTML = '<div class="hint" style="margin:2px 6px 12px">أصحاب المصادر المفتوحة التي يقوم عليها التطبيق، جزاهم الله خيراً.</div><div class="setGroup ab3List">'
+        + LIC.map(x=>'<div class="ab3Li lic"><span><b dir="auto">'+esc(x[0])+'</b><em dir="auto">'+esc(x[1])+'</em><small dir="auto">'+esc(x[2])+'</small></span></div>').join("") + '</div>';
+    });
+  }
+  function open(){
+    PAGE2.open("عن التطبيق", r=>{
+      let h = '<div class="setTitle">المطوّر</div><div class="setGroup">'
+        + row("person", "أبو عبد الرحمن الأثري", "المطوّر")
+        + row("send", "تواصل مع المطوّر", "تيليجرام", {href:"https://t.me/alhsaar4"}) + '</div>';
+      h += '<div class="setTitle">التحديثات</div><div class="setGroup">' + row("news", "ما الجديد", "ما أضيف في آخر تحديث", {fn:1, id:"news"}) + '</div>';
+      h += '<div class="setTitle">التطبيق</div><div class="setGroup ab3App">'
+        + row("play", "المقدمة والمميزات", "شاهد ما يقدّمه التطبيق", {fn:1, id:"intro"})
+        + (shown("lookRow") ? row("look", "مظهر المحرر", (document.getElementById("lookSub") || {}).textContent || "", {fn:1, id:"look"}) : "")
+        + (shown("apkRow") ? row("down", "تحميل تطبيق الأندرويد", "ملف APK للتثبيت المباشر", {href:(document.getElementById("apkRow") || {}).getAttribute ? document.getElementById("apkRow").getAttribute("href") : "quran-chroma.apk", same:1, dl:1}) : "")
+        + (shown("installRow") ? row("phone", "أضِف التطبيق إلى الشاشة الرئيسية", "من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»") : "")
+        + row("shield", "سياسة الخصوصية وشروط الاستعمال", "ما نجمعه وكيف تحذف بياناتك", {href:"privacy.html"})
+        + (shown("devRow") ? row("code", "خانة المطوّر", "القوالب، الإحصائيات، المشرفون", {fn:1, id:"dev"}) : "") + '</div>';
+      h += '<div class="setTitle">المصادر والتراخيص</div><div class="setGroup">'
+        + row("info", "المصادر", "نص القرآن والتفاسير والترجمات من alquran.cloud، والتفسير الميسر لمجمع الملك فهد، والتلاوات من EveryAyah و MP3Quran")
+        + row("doc", "التراخيص", "أصحاب نماذج الصوت والمصادر المفتوحة ورخصهم", {fn:1, id:"lic"}) + '</div>';
+      h += '<div class="ab3Foot" data-a="ver">القرآن كروما • الإصدار '+esc(ver())+'</div>';
+      r.body.innerHTML = h;
+      r.body.classList.add("ab3");
+      const click = id=>{ const e = document.getElementById(id); if (e) e.click(); };
+      r.body.addEventListener("click", e=>{
+        const a = e.target.closest("[data-a]"); if (!a) return;
+        const k = a.dataset.a;
+        if (k==="news") openNews(); else if (k==="lic") openLic(); else if (k==="intro") click("showIntro");
+        else if (k==="look") click("lookRow"); else if (k==="dev") click("devRow");
+        else if (k==="ver"){ click("verRow");                   // ١٥ ضغطة تفتح خانة المطوّر كما كانت
+          setTimeout(()=>{ const g = r.body.querySelector(".ab3App"); if (g && shown("devRow") && !g.querySelector('[data-a="dev"]')) g.insertAdjacentHTML("beforeend", row("code", "خانة المطوّر", "القوالب، الإحصائيات، المشرفون", {fn:1, id:"dev"})); }, 1500); }
+      });
+    });
+  }
+  return {open, openNews, openLic};
+})();
+
+/* ===== [5.6.3] الآيفون: لون كتابة شريط الحالة يتبع الصفحة (داكن على الفاتح، أبيض على الداكن) ===== */
+(function(){
+  const h = window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc;
+  if (!h || window.TibyanHost) return;
+  let last = null;
+  function send(){
+    const d = document.documentElement, b = document.body; if (!b) return;
+    const reelDark = b.dataset.tab==="p-reels" && b.classList.contains("reels2") && !b.classList.contains("reelLand") && !b.classList.contains("pgOpen");
+    const light = d.classList.contains("light") && !reelDark && !document.querySelector("#mkOv.show");
+    if (light===last) return; last = light;
+    try{ const p = h.postMessage({op:"theme", light:light}); if (p && p.catch) p.catch(()=>{}); }catch(e){}
+  }
+  try{
+    new MutationObserver(send).observe(document.documentElement, {attributes:true, attributeFilter:["class"]});
+    new MutationObserver(send).observe(document.body, {attributes:true, attributeFilter:["class", "data-tab"]});
+    const mk = document.getElementById("mkOv"); if (mk) new MutationObserver(send).observe(mk, {attributes:true, attributeFilter:["class"]});
+  }catch(e){}
+  send(); setTimeout(send, 1200);
+})();

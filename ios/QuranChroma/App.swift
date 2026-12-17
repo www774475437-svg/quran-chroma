@@ -95,7 +95,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     private var saveHandle: FileHandle?
     private var saveURL: URL?
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    /// لون كتابة شريط الحالة يتبع الصفحة: داكن على الصفحة الفاتحة، وأبيض على الداكنة (تخبرنا به الصفحة)
+    private var lightPage = false
+    override var preferredStatusBarStyle: UIStatusBarStyle { lightPage ? .darkContent : .lightContent }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -350,6 +352,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             c.delegate = self
             c.presentationContextProvider = self
             c.performRequests()
+        case "theme":
+            let l = (body["light"] as? Bool) ?? false
+            if l != lightPage { lightPage = l; setNeedsStatusBarAppearanceUpdate() }
+            replyHandler(true, nil)
         case "haptic":
             // اهتزاز خفيف مثل الآيفون: نقرة للأزرار، ونمط مختلف عند انتهاء الحفظ والنشر
             switch (body["kind"] as? String) ?? "tap" {

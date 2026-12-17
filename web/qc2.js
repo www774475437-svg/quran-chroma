@@ -770,7 +770,7 @@ qcTry("settings2", ()=>{
       {k:"star", c:"gold", t:"المفضلة", s:"اختياراتك المحفوظة", kw:"مفضلة حفظ", fn:()=>PAGE2.open("المفضلة", r=>{ const d = grpOf("المفضلة"); if (d) [...d.querySelector(".grpBody").children].forEach(r.move); })}
     ]},
     {t:"التطبيق", rows:[
-      {k:"info", c:"gray", t:"عن التطبيق", s:"المقدمة، الإصدار، التحميل، التواصل", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=>PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
+      {k:"info", c:"gray", t:"عن التطبيق", s:"المقدمة، الإصدار، التحميل، التواصل", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=> window.ABOUT3 ? ABOUT3.open() : PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
       {k:"shield", c:"green", t:"الخصوصية والشروط", s:"كيف نحفظ بياناتك", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")}
     ]},
     {t:"الإدارة", id:"set2Admin", rows:[
@@ -1639,7 +1639,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.6.2";
+QC2.VERSION = "5.6.3";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
