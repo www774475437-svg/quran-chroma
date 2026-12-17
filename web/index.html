@@ -958,6 +958,20 @@ input,textarea,[contenteditable="true"],.canCopy,.canCopy *{-webkit-user-select:
 #pick .pkRow .bd .bdO{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent,#c8963e);margin-inline-start:6px;vertical-align:middle}
 #pick .pkRow .ck{flex:none;width:22px;color:var(--accent);font-size:17px;font-weight:900}
 #pick .pkNone{text-align:center;color:var(--muted);padding:40px 0}
+#pick .pkChips{display:flex;gap:7px;overflow-x:auto;padding:2px 14px 10px;flex:none;scrollbar-width:none}
+#pick .pkChips::-webkit-scrollbar{display:none}
+#pick .pkChips button{flex:none;border:none;background:color-mix(in srgb,var(--text) 7%,var(--panel));color:var(--text);font:inherit;font-size:13.5px;font-weight:700;padding:8px 15px;border-radius:999px;cursor:pointer}
+#pick .pkChips button.on{background:var(--accent);color:var(--onaccent,#fff)}
+#pick .pkRow .st{flex:none;width:38px;height:38px;border-radius:50%;border:none;background:none;color:var(--muted);font-size:19px;display:grid;place-items:center;cursor:pointer}
+#pick .pkRow .st.on{color:var(--accent)}
+#pick .pkRow.pkAy{display:block;padding:13px 10px}
+#pick .pkRow.pkAy .t{display:block;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:19px;font-weight:400;line-height:1.95}
+#pick .pkRow.pkAy .t mark{background:none;color:var(--accent);font-weight:700}
+#pick .pkRow.pkAy small{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--accent);margin-top:1px}
+#pick .pkRow.pkSu{gap:12px}
+#pick .pkRow.pkSu .no{flex:none;width:40px;height:40px;border-radius:13px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);display:grid;place-items:center;font-weight:900;font-size:15px}
+#pick .pkRow.pkSu .go{flex:none;font-size:12.5px;font-weight:800;color:var(--accent)}
+#pick.kb{transition:none}
 .setSearch input,.setSearch input:focus{box-shadow:none !important;background:transparent !important;min-height:0}
 
 /* ===== المظهر «ورقي»: اللون الكريمي السابق ===== */
@@ -1013,7 +1027,7 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <h3>السورة والآيات</h3>
       <div class="searchBox">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="text" id="ayahSearch" placeholder="ابحث عن الآية …" autocomplete="off" enterkeyhint="search">
+        <input type="text" id="ayahSearch" placeholder="ابحث عن الآية …" autocomplete="off" enterkeyhint="search" readonly inputmode="none">
         <button id="searchClear" aria-label="مسح" style="display:none">✕</button>
       </div>
       <div id="searchResults" class="results" style="display:none"></div>
@@ -1035,9 +1049,9 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
 
       <div id="reciterBox">
         <label class="f">القارئ</label>
-        <input type="text" inputmode="search" id="recSearch" placeholder="ابحث باسم القارئ أو الرواية…" autocomplete="off" style="margin-bottom:8px">
-        <div class="segRow" id="recFilter" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="fav">★ المفضّلة</button><button data-f="timed">متصلة</button><button data-f="ayah">آية بآية</button><button data-f="warsh">ورش</button><button data-f="muj">مجوّد</button></div>
-        <div class="hint" id="recCount" style="margin:0 0 6px"></div>
+        <input type="text" inputmode="search" id="recSearch" placeholder="ابحث باسم القارئ أو الرواية…" autocomplete="off" style="display:none">
+        <div class="segRow" id="recFilter" style="display:none"><button data-f="all" class="on">الكل</button><button data-f="fav">★ المفضّلة</button><button data-f="timed">متصلة</button><button data-f="ayah">آية بآية</button><button data-f="warsh">ورش</button><button data-f="muj">مجوّد</button></div>
+        <div class="hint" id="recCount" style="display:none"></div>
         <div style="display:flex;gap:8px;align-items:center">
           <select id="reciter" style="flex:1;min-width:0"></select>
           <button class="btn small" id="recFav" aria-label="إضافة القارئ إلى المفضّلين" style="flex:none;width:46px;padding:0;height:46px;font-size:20px">☆</button>
@@ -4477,45 +4491,61 @@ function pickRange(surah, from, to){
 }
 function escHtml(t){ return t.replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 let searchSeq = 0;
-async function runSearch(){
-  const raw = $("ayahSearch").value.trim(); const box = $("searchResults"); const seq = ++searchSeq;
-  $("searchClear").style.display = raw ? "" : "none";
-  if (raw.length < 2 && !/\d/.test(toEn(raw))){ box.style.display="none"; box.innerHTML=""; return; }
-  box.style.display = "";
+/* البحث في الآيات: يُفتح في صفحة البحث (مثل «تبيان القرآن»)، السورة المطابقة للاسم أولاً ثم الآيات التي فيها الكلمة */
+async function paintAyahSearch(raw, list){
+  raw = String(raw||"").trim(); const seq = ++searchSeq;
+  const note = t => { list.innerHTML = ""; const d = document.createElement("div"); d.className = "pkNone"; d.textContent = t; list.appendChild(d); };
+  const grp = (t, into) => { const g = document.createElement("div"); g.className = "pkGrp"; g.textContent = t; into.appendChild(g); };
+  const done = (surah, from, to) => { closePicker(); pickRange(surah, from, to); };
+  const suRow = (i, into) => { const b = document.createElement("button"); b.type = "button"; b.className = "pkRow pkSu";
+    b.innerHTML = '<span class="no">'+toAr(i+1)+'</span><span class="t">سورة '+escHtml(SURAH_NAMES[i])+'<small>'+toAr(AYAH_COUNTS[i])+' آية</small></span><span class="go">اختر الآيات ‹</span>';
+    b.onclick = ()=>{ closePicker(); mStage = 0; openMushafAt(i+1, 0); }; into.appendChild(b); };
+  if (raw.length < 2 && !/\d/.test(toEn(raw))){
+    // قبل الكتابة: السور كلها للتصفح
+    list.innerHTML = ""; const f = document.createDocumentFragment(); grp("السور", f); for (let i=0;i<114;i++) suRow(i, f); list.appendChild(f); return;
+  }
   let data;
-  try { if (!searchData) box.innerHTML = '<div class="resNote">جاري التحميل…</div>'; data = await loadSearch(); }
-  catch(e){ box.innerHTML = '<div class="resNote">تعذّر تحميل البحث، تأكد من الاتصال.</div>'; return; }
+  try { if (!searchData) note("جاري التحميل…"); data = await loadSearch(); }
+  catch(e){ note("تعذّر تحميل البحث، تأكد من الاتصال."); return; }
   if (seq !== searchSeq) return;
-  const frag = document.createDocumentFragment(); let count = 0;
-  const add = (surah, ayah, html, meta, openMushaf)=>{
-    const b = document.createElement("button"); b.className = "res";
-    b.innerHTML = '<div class="t">'+html+'</div><div class="m">'+meta+'</div>';
-    b.onclick = ()=>{ if (openMushaf) openMushafAt(surah, 0); else { pickRange(surah, ayah, ayah); box.style.display="none"; } };
-    frag.appendChild(b);
-  };
+  const frag = document.createDocumentFragment(); let count = 0, any = 0;
+  const ayRow = (surah, ayah, html) => { const b = document.createElement("button"); b.type = "button"; b.className = "pkRow pkAy";
+    b.innerHTML = '<span class="t">'+html+'</span><small>سورة '+escHtml(SURAH_NAMES[surah-1])+' · آية '+toAr(ayah)+'</small>';
+    b.onclick = ()=> done(surah, ayah, ayah); frag.appendChild(b); any++; };
   // رقم السورة والآية مثل 2:255
   const m = toEn(raw).match(/^(\d{1,3})\s*[:\-\s]\s*(\d{1,3})$/);
-  if (m){ const su=+m[1], ay=+m[2]; if (su>=1&&su<=114&&ay>=1&&ay<=AYAH_COUNTS[su-1]) add(su, ay, escHtml(data[su-1][ay-1].t), "سورة "+SURAH_NAMES[su-1]+" · آية "+toAr(ay)); }
+  if (m){ const su=+m[1], ay=+m[2]; if (su>=1&&su<=114&&ay>=1&&ay<=AYAH_COUNTS[su-1]){ grp("الآية", frag); ayRow(su, ay, escHtml(data[su-1][ay-1].t)); } }
+  const one = toEn(raw).match(/^\d{1,3}$/);
+  if (one && +one[0]>=1 && +one[0]<=114){ grp("السورة", frag); suRow(+one[0]-1, frag); any++; }
   const q = normAr(raw.replace(/^سوره\s+|^سورة\s+/,""));
   if (q.length >= 2){
-    SURAH_NAMES.forEach((nm,i)=>{ if (normAr(nm).includes(q)) add(i+1, 1, "سورة "+nm, toAr(AYAH_COUNTS[i])+" آية · فتح في المصحف", true); });
-    const q2 = normAr(raw);
+    // ١) السور التي يطابق اسمها: المطابقة التامة أولاً
+    const hits = []; SURAH_NAMES.forEach((nm,i)=>{ const n = normAr(nm); if (n.includes(q)) hits.push([n===q ? 0 : n.startsWith(q) ? 1 : 2, i]); });
+    hits.sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
+    if (hits.length){ grp(hits.length>1 ? "السور" : "السورة", frag); hits.forEach(h=>suRow(h[1], frag)); any += hits.length; }
+    // ٢) الآيات التي فيها الكلمة
+    const q2 = normAr(raw), rows = [];
     outer: for (let su=0; su<114; su++) for (let ay=0; ay<data[su].length; ay++){
-      const v = data[su][ay]; const at = v.n.indexOf(q2); if (at<0) continue;
-      // إبراز الكلمات المطابقة
-      const qw = q2.split(" "); const html = v.t.split(" ").map(w=> qw.some(x=>x && normAr(w).includes(x)) ? "<mark>"+escHtml(w)+"</mark>" : escHtml(w)).join(" ");
-      add(su+1, ay+1, html, "سورة "+SURAH_NAMES[su]+" · آية "+toAr(ay+1));
-      if (++count >= 80) break outer;
+      const v = data[su][ay]; if (v.n.indexOf(q2)<0) continue;
+      rows.push([su, ay, v]); if (++count >= 80) break outer;
     }
+    if (rows.length){ grp("الآيات التي فيها «"+raw+"»"+(count>=80 ? "" : " · "+toAr(rows.length)), frag);
+      const qw = q2.split(" ");
+      for (const [su, ay, v] of rows) ayRow(su+1, ay+1, v.t.split(" ").map(w=> qw.some(x=>x && normAr(w).includes(x)) ? "<mark>"+escHtml(w)+"</mark>" : escHtml(w)).join(" ")); }
   }
-  box.innerHTML = "";
-  if (!frag.childNodes.length) box.innerHTML = '<div class="resNote">لا توجد نتائج. جرّب كلمة أخرى.</div>';
-  else { box.appendChild(frag); if (count >= 80){ const n=document.createElement("div"); n.className="resNote"; n.textContent="تظهر أول ٨٠ نتيجة، أضف كلمة أخرى لتضييق البحث."; box.appendChild(n); } }
+  if (!any){ note("لا توجد نتائج. جرّب كلمة أخرى."); return; }
+  list.innerHTML = ""; list.appendChild(frag);
+  if (count >= 80){ const n=document.createElement("div"); n.className="pkNone"; n.style.padding="16px 0"; n.textContent="تظهر أول 80 آية، أضف كلمة أخرى لتضييق البحث."; list.appendChild(n); }
+  list.scrollTop = 0;
 }
-let searchTimer = 0;
-$("ayahSearch").addEventListener("input", ()=>{ clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 220); });
-$("ayahSearch").addEventListener("focus", ()=>{ loadSearch().catch(()=>{}); });
-$("searchClear").addEventListener("click", ()=>{ $("ayahSearch").value=""; runSearch(); $("ayahSearch").focus(); });
+function openAyahSearch(){
+  loadSearch().catch(()=>{});
+  openPickerCustom({title:"البحث في الآيات", hold:"اسم السورة، أو كلمة من الآية، أو 2:255", q:"", paint:paintAyahSearch});
+}
+(function(){ const inp = $("ayahSearch"); const go = e=>{ e.preventDefault(); inp.blur(); openAyahSearch(); };
+  inp.addEventListener("click", go); inp.addEventListener("focus", ()=>{ inp.blur(); });
+  inp.closest(".searchBox").addEventListener("click", e=>{ if (e.target!==inp) go(e); });
+  $("searchClear").style.display = "none"; })();
 
 /* ---------------- المصحف الخفيف ---------------- */
 let mSel = {surah:1, a:0, b:0};
@@ -4723,7 +4753,7 @@ window.qcAction = function(a){
     if (a==="publish"){ showTab("p-publish"); return; }
     if (a==="reels"){ showTab("p-reels"); return; }
     showTab("p-ayat");
-    if (a==="search"){ setTimeout(()=>{ ED.open("ayat"); setTimeout(()=>{ const i = $("ayahSearch"); if (i){ i.focus(); i.scrollIntoView({block:"center"}); } }, 250); }, 120); }
+    if (a==="search"){ setTimeout(()=>{ ED.open("ayat"); setTimeout(openAyahSearch, 250); }, 120); }
     if (a==="verses"){ setTimeout(()=>{ try{ RG.open(); }catch(e){} }, 150); }
   }catch(e){}
 };
@@ -6691,7 +6721,13 @@ document.addEventListener("DOMContentLoaded", function(){
   const nz = t => (t||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u0660-\u0669]/g, d=>d.charCodeAt(0)-0x660).toLowerCase();
   // أسماء اللغات بالعربية ليُبحث بها («تركي»، «فرنسي»…)
   const LANG_AR = {en:"الإنجليزية انجليزي", fr:"الفرنسية فرنسي", ur:"الأردية اردو", id:"الإندونيسية اندونيسي", tr:"التركية تركي", ru:"الروسية روسي", ms:"الملايوية ماليزي ملايو", de:"الألمانية الماني", es:"الإسبانية اسباني", bn:"البنغالية بنغالي", hi:"الهندية هندي", pt:"البرتغالية برتغالي", it:"الإيطالية ايطالي", sw:"السواحلية سواحلي", ha:"الهوسا", so:"الصومالية صومالي", az:"الأذرية اذربيجاني", uz:"الأوزبكية اوزبكي", tg:"الطاجيكية طاجيكي", ku:"الكردية كردي", sq:"الألبانية الباني", ta:"التاميلية تاميلي", ml:"المالايالامية مليالم", ko:"الكورية كوري", nl:"الهولندية هولندي", sv:"السويدية سويدي", no:"النرويجية نرويجي", pl:"البولندية بولندي", ro:"الرومانية روماني", cs:"التشيكية تشيكي", dv:"المالديفية ديفهي", sd:"السندية سندي", ug:"الأويغورية اويغوري", tt:"التترية تتري", si:"السنهالية سنهالي"};
-  let cur = null;
+  let cur = null, custom = null;
+  const chips = $("pkChips"), isRec = ()=> !!cur && (cur.id==="reciter");
+  function paintChips(){
+    if (!isRec()){ chips.hidden = true; chips.innerHTML = ""; return; }
+    chips.hidden = false; chips.innerHTML = "";
+    for (const o of $("recFilter").children){ const b = document.createElement("button"); b.type = "button"; b.textContent = o.textContent; b.className = o.classList.contains("on") ? "on" : ""; b.onclick = ()=>{ o.click(); paintChips(); paint(); list.scrollTop = 0; }; chips.appendChild(b); }
+  }
   function rows(){
     const out = []; if (!cur) return out;
     for (const ch of cur.children){
@@ -6700,7 +6736,8 @@ document.addEventListener("DOMContentLoaded", function(){
     return out;
   }
   function paint(){
-    const q = nz(find.value.trim()); list.innerHTML = ""; let n = 0, pendG = null;
+    if (custom){ custom.paint(find.value, list); return; }
+    const q = nz(find.value.trim()); list.innerHTML = ""; let n = 0, pendG = null; const rec = isRec(), favs = rec ? loadRecFavs() : [];
     for (const o of rows()){
       if (o.g!==undefined){ pendG = o.g; continue; }
       if (o.disabled || o.hidden || o.style.display==="none") continue;
@@ -6711,6 +6748,9 @@ document.addEventListener("DOMContentLoaded", function(){
       const parts = txt.split(" — "), b = document.createElement("button"); b.type = "button"; b.className = "pkRow" + (o.value===cur.value ? " on" : "");
       b.innerHTML = '<span class="t"></span>' + (wtk ? '<span class="bd">⏱ توقيت '+wtk+(wtk==="أصلي" ? '<i class="bdO" aria-hidden="true"></i>' : '')+'</span>' : '') + (cur.dataset.preview==="marker" ? '<canvas class="mkPv"></canvas>' : '') + '<span class="ck">'+(o.value===cur.value ? "✓" : "")+'</span>';
       if (cur.dataset.preview==="marker"){ const cvx = b.querySelector(".mkPv"), v = o.value; setTimeout(()=>{ try{ drawMarkPreview(cvx, v); }catch(e){} }, 0); }
+      if (rec){ const st = document.createElement("span"); st.className = "st" + (favs.includes(o.value) ? " on" : ""); st.setAttribute("role","button"); st.setAttribute("aria-label","المفضّلة"); st.textContent = favs.includes(o.value) ? "★" : "☆";
+        st.onclick = e=>{ e.stopPropagation(); const f = loadRecFavs(), i = f.indexOf(o.value); if (i>=0) f.splice(i,1); else f.unshift(o.value); try{ localStorage.setItem("qc_recfav", JSON.stringify(f)); }catch(x){} const y = list.scrollTop; fillReciters(); paint(); list.scrollTop = y; try{ hap("select"); }catch(x){} };
+        b.insertBefore(st, b.querySelector(".ck")); }
       const t = b.querySelector(".t"), isFont = /^f(Verse|Tafsir|Trans)$/.test(cur.id);
       if (isFont){
         // كل خط في صف بالارتفاع نفسه: اسمه، وتحته عيّنة مكتوبة بالخط نفسه
@@ -6731,20 +6771,39 @@ document.addEventListener("DOMContentLoaded", function(){
     if (!n){ const d = document.createElement("div"); d.className = "pkNone"; d.textContent = "لا توجد نتيجة بهذا الاسم"; list.appendChild(d); }
   }
   function open(sel){
-    cur = sel; $("pkTitle").textContent = NAMES[sel.id] || "اختر"; find.value = ""; find.placeholder = HOLD[sel.id] || "ابحث…";
-    paint();
+    custom = null; cur = sel; $("pkTitle").textContent = NAMES[sel.id] || "اختر"; find.value = ""; find.placeholder = HOLD[sel.id] || "ابحث…";
+    paintChips(); paint(); place();
     // في المحرر على الهاتف: تفتح القائمة تحت المعاينة (مكان لوحة الأدوات)، فتبقى المعاينة ظاهرة
-    const cw = document.querySelector(".canvasWrap"), inEd = document.body.classList.contains("ed") && innerWidth < 900 && cw && cw.getBoundingClientRect().bottom > 0;
-    pick.classList.toggle("low", !!inEd); scrim.classList.toggle("low", !!inEd);
-    if (inEd) pick.style.height = Math.max(300, innerHeight - cw.getBoundingClientRect().bottom - 10) + "px"; else pick.style.height = "";
     pick.classList.add("show"); scrim.classList.add("show");
     const on = list.querySelector(".pkRow.on"); if (on) on.scrollIntoView({block:"center"});
     if (matchMedia("(hover:hover) and (pointer:fine)").matches) setTimeout(()=>find.focus(), 250);
   }
-  function close(){ pick.classList.remove("show"); scrim.classList.remove("show"); find.blur(); cur = null; }
+  /* مكان الصفحة ومقاسها: في المحرر تحت المعاينة (مقاس لوحات الأدوات)، وإذا ظهرت لوحة المفاتيح ترتفع فوقها وتأخذ ما بقي من الشاشة */
+  let baseH = "";
+  function place(){
+    const cw = document.querySelector(".canvasWrap"), inEd = document.body.classList.contains("ed") && innerWidth < 900 && cw && cw.getBoundingClientRect().bottom > 0;
+    pick.classList.toggle("low", !!inEd); scrim.classList.toggle("low", !!inEd);
+    baseH = inEd ? Math.max(300, innerHeight - cw.getBoundingClientRect().bottom - 10) + "px" : "";
+    fit();
+  }
+  function fit(){
+    const vv = window.visualViewport, kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+    if (kb > 80 && innerWidth < 900){ pick.classList.add("kb"); pick.style.bottom = kb + "px"; pick.style.height = Math.max(220, vv.height - 14) + "px"; }
+    else { pick.style.bottom = ""; pick.style.height = baseH; setTimeout(()=>pick.classList.remove("kb"), 60); }
+  }
+  if (window.visualViewport){ visualViewport.addEventListener("resize", ()=>{ if (pick.classList.contains("show")) fit(); }); visualViewport.addEventListener("scroll", ()=>{ if (pick.classList.contains("show")) fit(); }); }
+  function openCustom(o){
+    cur = null; custom = o; $("pkTitle").textContent = o.title || "ابحث"; find.value = o.q || ""; find.placeholder = o.hold || "ابحث…";
+    chips.hidden = true; chips.innerHTML = ""; paint(); place(); list.scrollTop = 0;
+    pick.classList.add("show"); scrim.classList.add("show");
+    if (o.focus !== false) try{ find.focus({preventScroll:true}); }catch(e){ find.focus(); }
+  }
+  function close(){ pick.classList.remove("show"); scrim.classList.remove("show"); find.blur(); cur = null; const c = custom; custom = null; pick.style.bottom = ""; if (c && c.onClose) try{ c.onClose(find.value); }catch(e){} }
+  window.closePicker = close; window.openPickerCustom = openCustom; window.repaintPicker = ()=>{ if (pick.classList.contains("show")) paint(); };
   find.addEventListener("input", paint);
+  find.addEventListener("keydown", e=>{ if (e.key==="Enter") find.blur(); });
   scrim.addEventListener("click", close); $("pkClose").addEventListener("click", close);
-  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && cur) close(); });
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && (cur || custom)) close(); });
   // السحب للأسفل من المقبض يغلق الصفحة
   let y0 = null; const head = pick.querySelector(".grab");
   /* السحب باليد صار عامًا لكل اللوحات (SHDRAG في qc2.js) */
@@ -6752,7 +6811,7 @@ document.addEventListener("DOMContentLoaded", function(){
   const stop = e=>{ const el = e.target; if (!want(el)) return; e.preventDefault(); el.blur(); if (e.type!=="touchstart") open(el); };
   document.addEventListener("mousedown", stop, true);
   document.addEventListener("touchstart", e=>{ if (want(e.target)) e.preventDefault(); }, {capture:true, passive:false});
-  document.addEventListener("touchend", e=>{ const el = e.target; if (want(el)){ e.preventDefault(); if (!cur) open(el); } }, {capture:true, passive:false});
+  document.addEventListener("touchend", e=>{ const el = e.target; if (want(el)){ e.preventDefault(); if (!cur && !custom) open(el); } }, {capture:true, passive:false});
   document.addEventListener("keydown", e=>{ const el = e.target; if (want(el) && (e.key==="Enter" || e.key===" " || e.key==="ArrowDown")){ e.preventDefault(); open(el); } }, true);
   window.openPicker = open;
 });
@@ -6937,7 +6996,7 @@ const RG = (function(){
   q("rgOk").onclick = ()=>{ close(); setRange(f, t); };
   q("rgSur").onclick = ()=>{ close(); ED.open("ayat"); };
   q("rgMushaf").onclick = ()=>{ close(); mStage = 0; openMushafAt(S.surah, 0); };
-  q("rgSearch").onclick = ()=>{ close(); ED.open("ayat"); setTimeout(()=>{ const i = $("ayahSearch"); if (i) i.focus(); }, 350); };
+  q("rgSearch").onclick = ()=>{ close(); ED.open("ayat"); setTimeout(openAyahSearch, 350); };
   return {open, close};
 })();
 
@@ -7314,8 +7373,9 @@ try{
 <div id="pickScrim"></div>
 <div id="pick" role="dialog" aria-modal="true">
   <div class="grab"></div>
-  <div class="pkHead"><b id="pkTitle"></b><button type="button" id="pkClose" aria-label="إغلاق">✕</button></div>
+  <div class="pkHead"><b id="pkTitle"></b><button type="button" id="pkClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <label class="setSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><input id="pkFind" type="search" placeholder="ابحث…" autocomplete="off"></label>
+  <div class="pkChips" id="pkChips" hidden></div>
   <div class="pkList" id="pkList"></div>
 </body>
 </html>
