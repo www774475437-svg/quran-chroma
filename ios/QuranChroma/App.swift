@@ -1,5 +1,5 @@
 // القرآن كروما — نسخة الآيفون. تطوير: أبو عبد الرحمن أحمد الأثري
-// يعرض التطبيق داخل WKWebView، ويضيف حفظ الفيديو في «الصور» ومشاركته.
+// صفحات التطبيق كلها داخله (مجلد web)، فيفتح ويعمل بلا إنترنت. تُعرض في WKWebView، ومعها حفظ الفيديو في «الصور» ومشاركته.
 import UIKit
 import WebKit
 import Photos
@@ -7,8 +7,7 @@ import AVFoundation
 import AuthenticationServices
 import StoreKit
 
-private let startURL = URL(string: "https://chromaquran.com/")!
-private let appHost = "chromaquran.com"
+private let siteURL = URL(string: "https://chromaquran.com/")!   // للروابط الخارجية ولنقل إعدادات النسخ القديمة فقط
 private let bg = UIColor(red: 0.071, green: 0.067, blue: 0.055, alpha: 1)
 
 @main
@@ -37,7 +36,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-/// يقدّم ملفات التطبيق المضمّنة داخله (مجلد web) عند تعذّر الوصول إلى الموقع، فيعمل التطبيق بلا إنترنت من أول مرة.
+/// يقدّم ملفات التطبيق المضمّنة داخله (مجلد web)، فيعمل التطبيق بلا إنترنت من أول مرة.
 final class LocalFiles: NSObject, WKURLSchemeHandler {
     static let scheme = "qclocal"
     static let start = URL(string: "qclocal://app/index.html")!
@@ -46,7 +45,8 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
         "json": "application/json; charset=utf-8", "webmanifest": "application/manifest+json", "txt": "text/plain; charset=utf-8",
         "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "svg": "image/svg+xml", "webp": "image/webp",
         "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "otf": "font/otf",
-        "mp4": "video/mp4", "mp3": "audio/mpeg",
+        "mp4": "video/mp4", "mov": "video/quicktime", "mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav",
+        "wasm": "application/wasm", "gif": "image/gif", "ico": "image/x-icon", "xml": "application/xml",
     ]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -61,9 +61,26 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
             task.didReceive(r); task.didReceive(Data()); task.didFinish(); return
         }
         let type = LocalFiles.types[file.pathExtension.lowercased()] ?? "application/octet-stream"
-        let r = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
-            "Content-Type": type, "Content-Length": String(data.count), "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache",
-        ])!
+        var head = ["Content-Type": type, "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache", "Accept-Ranges": "bytes"]
+        // طلب جزء من الملف (bytes=a-b): يطلبه مشغّل الفيديو والصوت
+        if let range = task.request.value(forHTTPHeaderField: "Range"), range.hasPrefix("bytes="), data.count > 0 {
+            let parts = range.dropFirst(6).split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
+            let total = data.count
+            var from = 0, to = total - 1
+            if parts.count == 2 {
+                if parts[0].isEmpty, let n = Int(parts[1]) { from = max(0, total - n) }          // آخر n بايت
+                else if let a = Int(parts[0]) { from = a; if let b = Int(parts[1]) { to = min(b, total - 1) } }
+            }
+            if from <= to && from < total {
+                let piece = data.subdata(in: from..<(to + 1))
+                head["Content-Range"] = "bytes \(from)-\(to)/\(total)"
+                head["Content-Length"] = String(piece.count)
+                let r = HTTPURLResponse(url: url, statusCode: 206, httpVersion: "HTTP/1.1", headerFields: head)!
+                task.didReceive(r); task.didReceive(piece); task.didFinish(); return
+            }
+        }
+        head["Content-Length"] = String(data.count)
+        let r = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: head)!
         task.didReceive(r); task.didReceive(data); task.didFinish()
     }
 
@@ -73,7 +90,7 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
 final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     private var appleReply: ((Any?, String?) -> Void)?
     private var web: WKWebView!
-    private var usingLocal = false
+    private var mover: OldDataMover?
     private let errorBox = UIStackView()
     private var saveHandle: FileHandle?
     private var saveURL: URL?
@@ -84,7 +101,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         super.viewDidLoad()
         view.backgroundColor = bg
 
-        installWeb(local: false)
+        installWeb()
 
         // الصوت: بعد مكالمة أو سيري أو صوت تطبيق آخر، أو عند الرجوع للتطبيق، يُعاد تفعيل جلسة الصوت وتُوقَظ الصفحة
         // (بدونه قد يعلق صوت الصفحة فيتجمّد التشغيل)
@@ -100,7 +117,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
         // صفحة «لا يوجد اتصال»
         let label = UILabel()
-        label.text = "تعذّر فتح التطبيق. تأكد من اتصالك بالإنترنت ثم أعد المحاولة."
+        label.text = "تعذّر فتح التطبيق. أعد المحاولة."
         label.textColor = .white
         label.textAlignment = .center
         label.numberOfLines = 0
@@ -124,21 +141,39 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         ])
 
         reload()
+
+        // مرة واحدة بعد التحديث: ما حفظه المستخدم حين كان التطبيق يفتح من الموقع (إعداداته وتسجيل دخوله) يُنقل إلى هنا
+        if !UserDefaults.standard.bool(forKey: OldDataMover.doneKey) {
+            let m = OldDataMover()
+            mover = m
+            m.start { [weak self] json in self?.oldData = json; self?.applyOldData() }
+        }
     }
 
-    /// ينشئ نافذة العرض: من الموقع (الأصل)، أو من الملفات المضمّنة داخل التطبيق (عند تعذّر الاتصال)
-    private func installWeb(local: Bool) {
+    private var oldData: String?
+    private func applyOldData() {
+        guard pageReady, let json = oldData else { return }
+        oldData = nil
+        web.callAsyncJavaScript("return (window.qcImportOld ? await window.qcImportOld(JSON.parse(d)) : 'nofn')", arguments: ["d": json], in: nil, in: .page) { [weak self] res in
+            if case .success = res { UserDefaults.standard.set(true, forKey: OldDataMover.doneKey) }
+            self?.mover = nil
+        }
+    }
+
+    /// ينشئ نافذة العرض، وصفحاتها من الملفات المضمّنة داخل التطبيق
+    private func installWeb() {
         if web != nil {
             web.configuration.userContentController.removeScriptMessageHandler(forName: "qc", contentWorld: .page)
             web.removeFromSuperview()
         }
-        usingLocal = local
         let cfg = WKWebViewConfiguration()
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
-        if local { cfg.setURLSchemeHandler(LocalFiles(), forURLScheme: LocalFiles.scheme) }
-        else { cfg.limitsNavigationsToAppBoundDomains = true }   // يلزم لعمل التخزين بلا إنترنت (Service Worker)
+        cfg.setURLSchemeHandler(LocalFiles(), forURLScheme: LocalFiles.scheme)
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "qc")
+        #if targetEnvironment(simulator)
+        SelfTest.prepare(cfg)
+        #endif
 
         web = WKWebView(frame: .zero, configuration: cfg)
         web.navigationDelegate = self
@@ -170,6 +205,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
+        applyOldData()
+        #if targetEnvironment(simulator)
+        SelfTest.run(webView)
+        #endif
         if let a = pendingAction {
             pendingAction = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
@@ -181,9 +220,8 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     @objc private func reload() {
         pageReady = false
         errorBox.isHidden = true
-        if usingLocal { installWeb(local: false) }
         web.isHidden = false
-        web.load(URLRequest(url: startURL))
+        web.load(URLRequest(url: LocalFiles.start))
     }
 
     private func showError() {
@@ -197,10 +235,16 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
         let scheme = url.scheme ?? ""
-        if scheme == "about" || scheme == "blob" || scheme == "data" || scheme == LocalFiles.scheme { decisionHandler(.allow); return }
-        let inApp = (scheme == "https" && (url.host == appHost || url.host == "www." + appHost))
+        if scheme == "about" || scheme == "blob" || scheme == "data" { decisionHandler(.allow); return }
+        if scheme == LocalFiles.scheme {
+            // صفحة داخلية غير الصفحة الرئيسية (كسياسة الخصوصية) تُعرض في نافذة فوق التطبيق، فلا يغادر المستخدم عمله
+            if navigationAction.targetFrame?.isMainFrame == true, navigationAction.navigationType == .linkActivated,
+               !url.path.hasSuffix("/index.html"), url.path != "/", !url.path.isEmpty {
+                showLocalPage(url); decisionHandler(.cancel); return
+            }
+            decisionHandler(.allow); return
+        }
         if navigationAction.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
-        if inApp && navigationAction.targetFrame != nil { decisionHandler(.allow); return }
         // أي رابط خارجي يُفتح في المتصفح أو تطبيقه
         UIApplication.shared.open(url)
         decisionHandler(.cancel)
@@ -208,16 +252,21 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url { UIApplication.shared.open(url) }
+        if let url = navigationAction.request.url {
+            if url.scheme == LocalFiles.scheme { showLocalPage(url) } else { UIApplication.shared.open(url) }
+        }
         return nil
+    }
+
+    private func showLocalPage(_ url: URL) {
+        let nav = UINavigationController(rootViewController: LocalPageVC(url: url))
+        nav.overrideUserInterfaceStyle = .dark
+        present(nav, animated: true)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code == NSURLErrorCancelled { return }
-        if usingLocal { showError(); return }
-        // تعذّر الوصول إلى الموقع: يُفتح التطبيق من ملفاته المضمّنة
-        installWeb(local: true)
-        web.load(URLRequest(url: LocalFiles.start))
+        showError()
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reload() }
@@ -250,7 +299,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
         let origin = message.frameInfo.securityOrigin
-        let trusted = origin.host.hasSuffix(appHost) || (origin.protocol == LocalFiles.scheme && origin.host == "app")
+        let trusted = origin.protocol == LocalFiles.scheme && origin.host == "app"
         guard message.frameInfo.isMainFrame, trusted,
               let body = message.body as? [String: Any], let op = body["op"] as? String else {
             replyHandler(false, nil); return
@@ -343,4 +392,83 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         try? saveHandle?.close()
         saveHandle = nil
     }
+}
+
+
+/// صفحة داخلية بسيطة (سياسة الخصوصية) تُعرض فوق التطبيق مع زر إغلاق
+final class LocalPageVC: UIViewController, WKNavigationDelegate {
+    private let url: URL
+    init(url: URL) { self.url = url; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = bg
+        let cfg = WKWebViewConfiguration()
+        cfg.setURLSchemeHandler(LocalFiles(), forURLScheme: LocalFiles.scheme)
+        let w = WKWebView(frame: view.bounds, configuration: cfg)
+        w.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        w.isOpaque = false
+        w.backgroundColor = bg
+        w.navigationDelegate = self
+        view.addSubview(w)
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "إغلاق", style: .done, target: self, action: #selector(close))
+        w.load(URLRequest(url: url))
+    }
+
+    @objc private func close() { dismiss(animated: true) }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let u = navigationAction.request.url else { decisionHandler(.cancel); return }
+        if u.scheme == LocalFiles.scheme || u.scheme == "about" { decisionHandler(.allow); return }
+        UIApplication.shared.open(u)
+        decisionHandler(.cancel)
+    }
+}
+
+/// كان التطبيق قبل هذه النسخة يفتح صفحاته من الموقع، فحُفظت إعدادات المستخدم وتسجيل دخوله تحت عنوان الموقع.
+/// هذا يقرؤها من هناك مرة واحدة (يحتاج الإنترنت تلك المرة) ويسلّمها للصفحة الداخلية. لا يُرسل شيئاً إلى أي مكان.
+final class OldDataMover: NSObject, WKNavigationDelegate {
+    static let doneKey = "qcOldMoved1"
+    private var web: WKWebView?
+    private var done: ((String) -> Void)?
+
+    func start(_ done: @escaping (String) -> Void) {
+        self.done = done
+        let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        w.navigationDelegate = self
+        web = w
+        var req = URLRequest(url: siteURL.appendingPathComponent("privacy.html"))
+        req.timeoutInterval = 20
+        w.load(req)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        var js = """
+        const out = {ls:{}, auth:null};
+        try{ for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); out.ls[k] = localStorage.getItem(k); } }catch(e){}
+        try{
+          out.auth = await new Promise(res => {
+            const r = indexedDB.open("firebaseLocalStorageDb");
+            r.onerror = () => res(null);
+            r.onupgradeneeded = () => { try{ r.transaction.abort(); }catch(e){} res(null); };
+            r.onsuccess = () => { try{ const g = r.result.transaction("firebaseLocalStorage").objectStore("firebaseLocalStorage").getAll(); g.onsuccess = () => res(g.result); g.onerror = () => res(null); }catch(e){ res(null); } };
+            setTimeout(() => res(null), 5000);
+          });
+        }catch(e){}
+        return JSON.stringify(out);
+        """
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["QC_SEED"] != nil { js = "try{ localStorage.setItem('qc_seedtest', 'from-site'); }catch(e){}\n" + js }
+        #endif
+        webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { [weak self] res in
+            if case .success(let v) = res, let s = v as? String { self?.done?(s) }
+            self?.done = nil
+            self?.web = nil
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { web = nil; done = nil }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { web = nil; done = nil }
 }

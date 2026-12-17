@@ -26,11 +26,55 @@
 <meta name="apple-mobile-web-app-title" content="القرآن كروما">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&family=Lateef:wght@400;700&family=Tajawal:wght@400;700;800&family=Cairo:wght@400;700;800&family=Noto+Kufi+Arabic:wght@400;700&family=Poppins:wght@400;500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&family=Lateef:wght@400;700&family=Tajawal:wght@400;700;800&family=Cairo:wght@400;700;800&family=Noto+Kufi+Arabic:wght@400;700&family=Poppins:wght@400;500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>/* الجسر إلى التطبيق الحاضن: تطبيق كروما للآيفون والماك، أو صفحة المحرر داخل «تبيان القرآن» */
 window.QC_NATIVE=(function(){try{if(window.TibyanHost){var n=0,p={};window.__tbR=function(id,v){var f=p[id];delete p[id];if(f)f(v)};
 return {tb:true,postMessage:function(o){return new Promise(function(res){var id=++n;p[id]=res;o=Object.assign({id:id},o);try{TibyanHost.postMessage(JSON.stringify(o))}catch(e){delete p[id];res(false)}})}}}
 return (window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.qc)||null}catch(e){return null}})();</script>
+<script>/* عنوان الموقع العام: للروابط التي تُشارَك، فالتطبيق يفتح صفحاته من داخله لا من الموقع */
+window.QC_SITE = (/^https?:$/.test(location.protocol) && !/appassets\.androidplatform\.net|localhost|127\.0\.0\.1/.test(location.host)) ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://chromaquran.com/";
+/* تخزين الملفات المنزّلة: إن لم يتوفر Cache Storage (يحدث لصفحات داخل التطبيق في بعض إصدارات iOS) يُستعمل IndexedDB بالواجهة نفسها */
+(function(){
+  var ok = false; try{ ok = !!(window.caches && caches.open); }catch(e){}
+  if (ok || !window.indexedDB) return;
+  var dbp = null;
+  function db(){ return dbp || (dbp = new Promise(function(res, rej){ var r = indexedDB.open("qc-cache-poly", 1); r.onupgradeneeded = function(){ r.result.createObjectStore("f"); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; })); }
+  function tx(mode, fn){ return db().then(function(d){ return new Promise(function(res, rej){ var t = d.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = function(){ res(q && q.result); }; t.onerror = t.onabort = function(){ rej(t.error); }; }); }); }
+  function U(u){ var x = typeof u === "string" ? u : (u && u.url) || String(u); try{ return new URL(x, location.href).href; }catch(e){ return x; } }
+  function range(n){ return IDBKeyRange.bound(n + "\n", n + "\n\uffff"); }
+  function cache(n){ return {
+    match: function(u){ return tx("readonly", function(s){ return s.get(n + "\n" + U(u)); }).then(function(v){ return v ? new Response(v.b, {status:200, headers:{"Content-Type": v.t || "application/octet-stream"}}) : undefined; }); },
+    put: function(u, r){ var t = (r.headers && r.headers.get("Content-Type")) || ""; return r.arrayBuffer().then(function(b){ return tx("readwrite", function(s){ return s.put({b:b, t:t}, n + "\n" + U(u)); }); }).then(function(){}); },
+    delete: function(u){ return tx("readwrite", function(s){ return s.delete(n + "\n" + U(u)); }).then(function(){ return true; }); },
+    keys: function(){ return tx("readonly", function(s){ return s.getAllKeys(range(n)); }).then(function(k){ return (k || []).map(function(x){ return {url:String(x).slice(n.length + 1)}; }); }); },
+    add: function(u){ var me = this; return fetch(u).then(function(r){ if (!r.ok) throw new TypeError("bad response"); return me.put(u, r); }); },
+    addAll: function(a){ var me = this; return a.reduce(function(p, u){ return p.then(function(){ return me.add(u); }); }, Promise.resolve()); }
+  }; }
+  window.__qcCachePoly = true;
+  window.caches = {
+    open: function(n){ return Promise.resolve(cache(n)); }, has: function(){ return Promise.resolve(true); }, keys: function(){ return Promise.resolve([]); }, match: function(){ return Promise.resolve(undefined); },
+    delete: function(n){ return tx("readonly", function(s){ return s.getAllKeys(range(n)); }).then(function(k){ return tx("readwrite", function(s){ (k || []).forEach(function(x){ s.delete(x); }); }); }).then(function(){ return true; }); }
+  };
+})();
+/* مرة واحدة بعد التحديث إلى نسخة «الصفحات داخل التطبيق»: يستلم من التطبيق ما كان محفوظاً تحت عنوان الموقع (الإعدادات وتسجيل الدخول) ويضعه هنا */
+window.qcImportOld = async function(d){
+  try{
+    if (localStorage.getItem("qc_mig1")) return "done-before";
+    var ls = (d && d.ls) || {}, n = 0, a = 0, k;
+    for (k in ls){ if (k === "qc_mig1") continue; try{ localStorage.setItem(k, ls[k]); n++; }catch(e){} }
+    if (d && Array.isArray(d.auth) && d.auth.length){
+      await new Promise(function(res){
+        var r = indexedDB.open("firebaseLocalStorageDb", 1);
+        r.onupgradeneeded = function(){ try{ r.result.createObjectStore("firebaseLocalStorage", {keyPath:"fbase_key"}); }catch(e){} };
+        r.onsuccess = function(){ try{ var t = r.result.transaction("firebaseLocalStorage", "readwrite"), s = t.objectStore("firebaseLocalStorage"); d.auth.forEach(function(x){ if (x && x.fbase_key){ s.put(x); a++; } }); t.oncomplete = t.onerror = t.onabort = function(){ res(); }; }catch(e){ res(); } };
+        r.onerror = function(){ res(); }; setTimeout(res, 4000);
+      });
+    }
+    localStorage.setItem("qc_mig1", "1");
+    if (n || a){ setTimeout(function(){ location.reload(); }, 60); return "moved " + n + " keys, sign-in " + a; }
+    return "nothing";
+  }catch(e){ return "err " + e; }
+};</script>
 <script>try{(function(){var d=document.documentElement,P=new URLSearchParams(location.search),L=localStorage;
 /* مظهر «تبيان القرآن» حين يُفتح المحرر من داخله: ألوانه وأزراره، ويمكن الرجوع إلى المظهر الأصلي من الإعدادات */
 if(P.get("app")==="tibyan"){L.setItem("qc_host","tibyan");if(!L.getItem("qc_look"))L.setItem("qc_look","tibyan");var ac=P.get("ac");if(/^[0-9a-fA-F]{6}$/.test(ac||""))L.setItem("qc_look_ac","#"+ac);if(P.get("dark"))L.setItem("qc_look_dark",P.get("dark"));}
@@ -1808,6 +1852,12 @@ async function demuxAac(file){
 /* ---------------- جلب النصوص ---------------- */
 const textCache = new Map();
 function cleanText(t){ return String(t||"").replace(/﻿/g,"").replace(/\s+/g," ").trim(); }
+const bundledTextCache = new Map();
+async function bundledText(surah){
+  if (bundledTextCache.has(surah)) return bundledTextCache.get(surah);
+  let j = null; try{ j = await fetchWithRetry("texts/"+surah+".json", "json", 1); if (!j || typeof j!=="object") j = null; }catch(e){ j = null; }
+  bundledTextCache.set(surah, j); return j;
+}
 async function loadSurahText(surah){
   const eds = [];
   eds.push(S.tafsir);
@@ -1821,13 +1871,35 @@ async function loadSurahText(surah){
     if (!Array.isArray(quran) || !quran.length) throw new Error("no quran text");
     textCache.set("q|"+surah, quran);
   }
-  // التفسير والترجمة من الإنترنت
+  // التفسير الميسر والترجمة الإنجليزية محفوظان داخل التطبيق (texts/)، فيعملان بلا إنترنت. غيرهما يُجلب من الإنترنت ثم يُحفظ
   let json = null;
   try { const c = localStorage.getItem("qc_t2_"+key); if (c) json = JSON.parse(c); } catch(e){}
+  let g0 = 0;
   if (!json){
-    json = await fetchWithRetry("https://api.alquran.cloud/v1/surah/"+surah+"/editions/"+eds.join(","), "json");
-    if (!json || json.code!==200 || !Array.isArray(json.data)) throw new Error("bad data");
-    try { localStorage.setItem("qc_t2_"+key, JSON.stringify(json)); } catch(e){ try{ for (const k of Object.keys(localStorage)) if (k.startsWith("qc_t")) localStorage.removeItem(k); }catch(_){} }
+    const data = [];
+    const bund = await bundledText(surah);
+    if (bund){ g0 = +bund.g || 0; for (const e of eds) if (Array.isArray(bund[e]) && !data.some(d=>d.edition.identifier===e)) data.push({edition:{identifier:e}, ayahs:bund[e].map((t,i)=>({numberInSurah:i+1, number:g0+i, text:t}))}); }
+    const miss = eds.filter((e,i)=> e && eds.indexOf(e)===i && !data.some(d=>d.edition.identifier===e));
+    if (miss.length){
+      const mk = "qc_t3_"+surah+"|"+miss.join(",");
+      let got = null;
+      try { const c = localStorage.getItem(mk); if (c) got = JSON.parse(c); } catch(e){}
+      if (!got){
+        try{
+          const j = await fetchWithRetry("https://api.alquran.cloud/v1/surah/"+surah+"/editions/"+miss.join(","), "json", navigator.onLine===false ? 1 : 3);
+          if (!j || j.code!==200 || !Array.isArray(j.data)) throw new Error("bad data");
+          got = j.data.map(d=>({edition:{identifier:d.edition.identifier}, ayahs:d.ayahs.map(a=>({numberInSurah:a.numberInSurah, number:a.number, text:a.text}))}));
+          try { localStorage.setItem(mk, JSON.stringify(got)); } catch(e){ try{ for (const k of Object.keys(localStorage)) if (k.startsWith("qc_t")) localStorage.removeItem(k); }catch(_){} }
+        }catch(e){
+          // بلا إنترنت ولم يُنزَّل هذا التفسير أو هذه الترجمة من قبل: تبقى الآيات وما توفّر، ولا يتعطل التطبيق
+          if (!bund) throw e;
+          window.__textMiss = miss.slice();
+          try{ setStatus("هذا التفسير أو هذه الترجمة يحتاج الإنترنت أول مرة. تظهر الآيات الآن بدونه.", ""); }catch(_){}
+        }
+      }
+      if (got) for (const d of got) data.push(d);
+    }
+    json = {code:200, data};
   }
   const byEd = {};
   for (const d of json.data) byEd[d.edition.identifier] = d.ayahs;
@@ -1836,7 +1908,7 @@ async function loadSurahText(surah){
   const ayahs = quran.map((t,i)=>{
     const tf = tfAll ? tfAll[i] : "";
     const tr = byEd[S.trans] ? cleanText(byEd[S.trans][i] && byEd[S.trans][i].text) : "";
-    return {num:i+1, global: ref[i] ? ref[i].number : 0, verse:String(t).trim(), tafsir:tf, trans:tr};
+    return {num:i+1, global: ref[i] ? ref[i].number : (g0 ? g0+i : 0), verse:String(t).trim(), tafsir:tf, trans:tr};
   });
   const out = {ayahs, basmala:BASMALA};
   textCache.set(key, out);
@@ -5227,7 +5299,7 @@ function reelEl(v){
   a.querySelector(".cap").textContent = where + (v.reciter ? " · "+String(v.reciter).split(" — ")[0] : "");
   const lb = a.querySelector(".likeBtn"); lb.dataset.id = id;
   lb.onclick = ()=>{ LIKES[id] = !LIKES[id]; try{ localStorage.setItem("qc_likes", JSON.stringify(LIKES)); }catch(e){} paintLikes(); };
-  a.querySelector(".shareBtn").onclick = async ()=>{ const link = url || (location.origin + location.pathname);
+  a.querySelector(".shareBtn").onclick = async ()=>{ const link = url || window.QC_SITE;
     try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); setStatus("تم نسخ الرابط ✓", "ok"); } }catch(e){} };
   a.querySelector(".reportBtn").onclick = async ()=>{
     if (!confirm("الإبلاغ عن هذا المقطع؟ يراجعه المطوّر، ويُخفى إن كان مخالفاً.")) return;
@@ -5566,7 +5638,9 @@ async function offRunJobs(urls, label){
 }
 const offList = () => $("offSurah").value === "all" ? Array.from({length:114}, (_,i)=> i+1) : [+$("offSurah").value];
 const offFolder = () => (RECITERS[+$("offReciter").value] || RECITERS[0]).folder;
-const textUrls = list => list.map(s => "https://api.alquran.cloud/v1/surah/" + s + "/editions/" + [S.tafsir, S.trans].join(","));
+const BUNDLED_EDS = ["ar.muyassar", "en.sahih"];   // محفوظان داخل التطبيق في texts/
+function textApiUrl(s){ const miss = [S.tafsir, S.trans].filter((e,i,a)=> e && a.indexOf(e)===i && !BUNDLED_EDS.includes(e)); return miss.length ? "https://api.alquran.cloud/v1/surah/" + s + "/editions/" + miss.join(",") : null; }
+const textUrls = list => list.flatMap(s => ["texts/" + s + ".json"].concat(textApiUrl(s) || []));
 const quranUrls = list => list.map(s => "quran/" + s + ".json");
 function audioUrls(list, folder){
   const out = [];
@@ -5597,7 +5671,7 @@ const DL = (function(){
   const views = new Set();
   function has(s){ return !!map()[keyOf(s || S.surah)]; }
   async function urls(s){
-    const out = new Set(["quran/"+s+".json", "https://api.alquran.cloud/v1/surah/"+s+"/editions/"+[S.tafsir, S.trans].join(","), "align/"+s+".json"]);
+    const out = new Set(["quran/"+s+".json", "texts/"+s+".json", "align/"+s+".json"]); { const tu = textApiUrl(s); if (tu) out.add(tu); }
     for (const ed of [S.tafsir, S.trans]){ out.add("align-ai/"+ed+"/"+s+".json"); out.add(ALIGN_CLOUD+"/align-ai/"+ed+"/"+s+".json"); }
     const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim(), folder = custom || rec.folder;
     const useTimed = !!S.timedId && !custom, precise = preciseOn();

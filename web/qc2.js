@@ -1899,7 +1899,7 @@ qcTry("announce", ()=>{
     const m = await F.appMeta();
     if (m && m.minVer && cmpV(QC2.VERSION, m.minVer) < 0 && !q2("q2Force")){
       const d = document.createElement("div"); d.id = "q2Force"; d.className = "q2Force"; d.innerHTML = '<div><img alt="" src="icon-192.png"><b>تحديث جديد</b><p></p><a class="btn primary" target="_blank" rel="noopener">حدّث الآن</a></div>';
-      d.querySelector("p").textContent = m.msg || "نزلت نسخة جديدة من «القرآن كروما». حدّث التطبيق لتكمل."; const l = d.querySelector("a"); l.href = m.url || (location.origin + location.pathname + "?r=" + Date.now()); document.body.appendChild(d);
+      d.querySelector("p").textContent = m.msg || "نزلت نسخة جديدة من «القرآن كروما». حدّث التطبيق لتكمل."; const l = d.querySelector("a"); l.href = m.url || ((window.QC_SITE || (location.origin + location.pathname)) + "?r=" + Date.now()); document.body.appendChild(d);
     }
   }
   window.addEventListener("qc2fb", ()=>setTimeout(run, 800));

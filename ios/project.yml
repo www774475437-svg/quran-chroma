@@ -43,7 +43,6 @@ targets:
           - UIApplicationShortcutItemType: com.abualathari.quranChroma.reels
             UIApplicationShortcutItemTitle: المقاطع
             UIApplicationShortcutItemIconSymbolName: play.rectangle
-        WKAppBoundDomains: [chromaquran.com, www.chromaquran.com]
     entitlements:
       path: QuranChroma/QuranChroma.entitlements
       properties:

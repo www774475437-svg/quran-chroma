@@ -1,0 +1,58 @@
+name: iPhone simulator check
+
+# يبني نسخة الآيفون ويشغّلها على محاكي iOS، ثم يقرأ نتيجة الفحص الذاتي ولقطة الشاشة.
+# للتحقق فقط: لا يوقّع ولا يرفع شيئاً إلى Apple.
+on:
+  workflow_dispatch:
+    inputs:
+      make:
+        description: 'صناعة مقطع فعلي أثناء الفحص (1)'
+        default: '1'
+
+jobs:
+  sim:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the simulator
+        run: |
+          brew install xcodegen >/dev/null
+          cd ios && xcodegen generate
+          set -o pipefail
+          xcodebuild -project QuranChroma.xcodeproj -scheme QuranChroma -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" build \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tail -15
+          ls "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator"
+      - name: Run on a simulator
+        env:
+          MAKE: ${{ inputs.make }}
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/QuranChroma.app"
+          BID=com.abualathari.quranChroma
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]( Pro)? \(" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl list devices available | grep "$DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b | tail -1
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl privacy "$DEV" grant photos-add "$BID" || true
+          xcrun simctl privacy "$DEV" grant photos "$BID" || true
+          mkdir -p out
+          export SIMCTL_CHILD_QC_SELFTEST=1 SIMCTL_CHILD_QC_SEED=1
+          if [ "$MAKE" = "1" ]; then export SIMCTL_CHILD_QC_MAKE=1; fi
+          xcrun simctl launch "$DEV" "$BID"
+          sleep 9;  xcrun simctl io "$DEV" screenshot out/shot-1-open.png || true
+          DATA=$(xcrun simctl get_app_container "$DEV" "$BID" data)
+          for i in $(seq 1 70); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 4; done
+          xcrun simctl io "$DEV" screenshot out/shot-2-after.png || true
+          if [ -f "$DATA/Documents/selftest.json" ]; then cp "$DATA/Documents/selftest.json" out/; echo "== SELFTEST"; python3 -m json.tool --no-ensure-ascii out/selftest.json; else echo "== NO SELFTEST FILE"; fi
+          # فتح ثانٍ: هل بقي ما حُفظ؟ ولقطة لصفحة الإعدادات
+          xcrun simctl terminate "$DEV" "$BID" || true
+          unset SIMCTL_CHILD_QC_SELFTEST SIMCTL_CHILD_QC_SEED SIMCTL_CHILD_QC_MAKE
+          xcrun simctl launch "$DEV" "$BID"; sleep 8
+          xcrun simctl io "$DEV" screenshot out/shot-3-reopen.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim
+          path: out

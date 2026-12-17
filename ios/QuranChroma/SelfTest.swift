@@ -1,0 +1,82 @@
+// فحص ذاتي يعمل على محاكي الآيفون فقط (لا يدخل نسخة المتجر): يتأكد أن الصفحات المضمّنة تعمل داخل التطبيق
+// كما تعمل من الموقع — التخزين، الجسر، الخطوط، الفيديو، وصناعة مقطع فعلي — ويكتب النتيجة في ملف يُقرأ من خارج المحاكي.
+#if targetEnvironment(simulator)
+import Foundation
+import WebKit
+
+enum SelfTest {
+    private static var started = false
+    static var on: Bool { ProcessInfo.processInfo.environment["QC_SELFTEST"] != nil }
+
+    static func prepare(_ cfg: WKWebViewConfiguration) {
+        guard on else { return }
+        let js = """
+        window.__qcErrs = [];
+        window.addEventListener('error', e => { try{ __qcErrs.push(String(e.message || e.type) + ' @' + String(e.filename || (e.target && (e.target.src || e.target.href)) || '').split('/').pop() + ':' + (e.lineno || '')); }catch(x){} }, true);
+        window.addEventListener('unhandledrejection', e => { try{ __qcErrs.push('rej ' + String(e.reason && (e.reason.message || e.reason))); }catch(x){} });
+        try{ localStorage.setItem('qc_welcome','1'); localStorage.setItem('qc_tour1','1'); localStorage.setItem('qc_intro1','1'); }catch(e){}
+        """
+        cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    static func run(_ web: WKWebView) {
+        guard on, !started else { return }
+        // الصفحة تُعاد مرة بعد نقل البيانات القديمة؛ ننتظر حتى تستقر ثم نفحص
+        DispatchQueue.main.asyncAfter(deadline: .now() + 14) {
+            guard !started else { return }
+            started = true
+            let make = ProcessInfo.processInfo.environment["QC_MAKE"] != nil
+            web.callAsyncJavaScript(script, arguments: ["make": make], in: nil, in: .page) { res in
+                var out = "{\"fatal\":\"no result\"}"
+                switch res {
+                case .success(let v): if let s = v as? String { out = s }
+                case .failure(let e): out = "{\"fatal\":\"\(String(describing: e).replacingOccurrences(of: "\"", with: "'"))\"}"
+                }
+                let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                try? out.write(to: dir.appendingPathComponent("selftest.json"), atomically: true, encoding: .utf8)
+                NSLog("QCSELFTEST %@", out)
+            }
+        }
+    }
+
+    private static let script = """
+    const R = {};
+    const T = async (n, f) => { try{ R[n] = await Promise.race([f(), new Promise(r => setTimeout(() => r('timeout'), 25000))]); }catch(e){ R[n] = 'ERR ' + (e && e.message || e); } };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    R.href = location.href; R.secure = window.isSecureContext; R.online = navigator.onLine; R.ua = navigator.userAgent;
+    R.ver = window.QC2 && QC2.VERSION;
+    R.native = !!window.QC_NATIVE; R.bridge = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc);
+    await T('haptic', () => webkit.messageHandlers.qc.postMessage({op:'haptic', kind:'tap'}));
+    await T('ls', () => { localStorage.setItem('st', '1'); return localStorage.getItem('st'); });
+    R.cachesKind = window.__qcCachePoly ? 'idb-polyfill' : (window.caches ? 'native' : 'none');
+    await T('caches', async () => { const c = await caches.open('st'); await c.put('https://x.test/a', new Response(new Uint8Array([1,2,3]).buffer)); const m = await c.match('https://x.test/a'); const n = m ? (await m.arrayBuffer()).byteLength : -1; const k = (await c.keys()).length; await c.delete('https://x.test/a'); return n + ' bytes, keys ' + k; });
+    await T('idb', () => new Promise((res, rej) => { const r = indexedDB.open('st', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { const tx = r.result.transaction('s', 'readwrite'); tx.objectStore('s').put(new Blob(['x']), 'k'); tx.oncomplete = () => res('ok'); tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); }));
+    R.subtle = !!(window.crypto && crypto.subtle);
+    R.api = {VideoEncoder: typeof VideoEncoder, AudioEncoder: typeof AudioEncoder, MediaRecorder: typeof MediaRecorder, AudioContext: typeof (window.AudioContext || window.webkitAudioContext), share: typeof navigator.share, sw: 'serviceWorker' in navigator};
+    await T('quran', async () => (await (await fetch('quran/1.json')).json()).length);
+    await T('texts', async () => { const j = await (await fetch('texts/2.json')).json(); return Object.keys(j).join(',') + ' ' + (j['ar.muyassar'] || []).length; });
+    await T('pages', async () => (await (await fetch('quran/pages.json')).json()).length);
+    await T('audioNet', async () => { const r = await fetch('https://everyayah.com/data/Alafasy_128kbps/001001.mp3'); return r.status + ' ' + (await r.arrayBuffer()).byteLength; });
+    await T('textNet', async () => (await (await fetch('https://api.alquran.cloud/v1/surah/1/editions/ar.jalalayn')).json()).code);
+    await T('worker', async () => (await fetch('https://quran-align.www774475437.workers.dev/')).status);
+    await T('fonts', async () => { await document.fonts.ready; const s = new Set(); document.fonts.forEach(f => { if (f.status === 'loaded') s.add(f.family.replace(/"/g, '')); }); return [...s].join(' | '); });
+    await T('video', () => new Promise(res => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onloadeddata = () => res('ok ' + v.videoWidth + 'x' + v.videoHeight + ' ' + (v.duration || 0).toFixed(1) + 's'); v.onerror = () => res('ERR code ' + (v.error && v.error.code)); v.src = 'samples/sample-1.mp4'; v.load(); }));
+    await T('firebase', async () => { for (let i = 0; i < 50; i++){ if (window.QCFB) return 'QCFB ' + Object.keys(QCFB).length + ' fns, user ' + (QCFB.user ? 'in' : 'out'); await sleep(500); } return 'no QCFB'; });
+    await T('feed', async () => { const F = window.QCFB; if (!F) return 'skip'; const fn = F.feed || F.latest || F.videos || F.list; if (!fn) return 'no fn: ' + Object.keys(F).slice(0, 40).join(','); const v = await fn.call(F); return Array.isArray(v) ? v.length + ' clips' : (v && v.length !== undefined ? v.length + ' items' : typeof v); });
+    R.mig = localStorage.getItem('qc_mig1'); R.seed = localStorage.getItem('qc_seedtest');
+    R.ui = {title: document.title, nav: document.querySelectorAll('nav button, .nav button, #nav button').length, status: (document.getElementById('status') || {}).textContent || ''};
+    if (make) await T('make', async () => {
+      pickRange(112, 1, 2); await sleep(4000);
+      document.getElementById('exportBtn').click();
+      const t0 = Date.now(); let saved = null;
+      window.addEventListener('qcsaved', e => { saved = e.detail; });
+      for (;;){ await sleep(1000); const it = window.__lastLib; if (it || saved || Date.now() - t0 > 150000) break; }
+      await sleep(1500);
+      const it = window.__lastLib, mk = document.getElementById('mkOv');
+      return {secs: Math.round((Date.now() - t0) / 1000), item: it ? {w: it.w, h: it.h, dur: it.dur, size: it.blob ? it.blob.size : (it.size || 0), type: it.type || (it.blob && it.blob.type) || ''} : null, saved, mk: mk ? mk.className : '', title: (document.getElementById('mkTitle') || {}).textContent || '', status: (document.getElementById('status') || {}).textContent || ''};
+    });
+    R.errs = (window.__qcErrs || []).slice(0, 12);
+    return JSON.stringify(R);
+    """
+}
+#endif
