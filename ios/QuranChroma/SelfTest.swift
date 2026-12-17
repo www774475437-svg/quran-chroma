@@ -12,7 +12,7 @@ enum SelfTest {
         guard on else { return }
         let js = """
         window.__qcErrs = [];
-        window.addEventListener('error', e => { try{ __qcErrs.push(String(e.message || e.type) + ' @' + String(e.filename || (e.target && (e.target.src || e.target.href)) || '').split('/').pop() + ':' + (e.lineno || '')); }catch(x){} }, true);
+        window.addEventListener('error', e => { try{ var t = e.target, tag = t && t.tagName ? '<' + t.tagName + ' ' + String(t.src || t.href || '').slice(-60) + '>' : ''; __qcErrs.push(Math.round(performance.now()) + 'ms ' + String(e.message || e.type) + ' ' + tag + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ' ' + String(e.error && e.error.stack || '').slice(0, 160)); }catch(x){} }, true);
         window.addEventListener('unhandledrejection', e => { try{ __qcErrs.push('rej ' + String(e.reason && (e.reason.message || e.reason))); }catch(x){} });
         try{ localStorage.setItem('qc_welcome','1'); localStorage.setItem('qc_tour1','1'); localStorage.setItem('qc_intro1','1'); }catch(e){}
         """
@@ -41,7 +41,7 @@ enum SelfTest {
 
     private static let script = """
     const R = {};
-    const T = async (n, f) => { try{ R[n] = await Promise.race([f(), new Promise(r => setTimeout(() => r('timeout'), 25000))]); }catch(e){ R[n] = 'ERR ' + (e && e.message || e); } };
+    const T = async (n, f, ms) => { const t0 = Date.now(); try{ R[n] = await Promise.race([f(), new Promise(r => setTimeout(() => r('timeout'), ms || 25000))]); }catch(e){ R[n] = 'ERR ' + (e && e.message || e); } R.ms = R.ms || {}; R.ms[n] = Date.now() - t0; };
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     R.href = location.href; R.secure = window.isSecureContext; R.online = navigator.onLine; R.ua = navigator.userAgent;
     R.ver = window.QC2 && QC2.VERSION;
@@ -61,8 +61,10 @@ enum SelfTest {
     await T('worker', async () => (await fetch('https://quran-align.www774475437.workers.dev/')).status);
     await T('fonts', async () => { await document.fonts.ready; const s = new Set(); document.fonts.forEach(f => { if (f.status === 'loaded') s.add(f.family.replace(/"/g, '')); }); return [...s].join(' | '); });
     await T('video', () => new Promise(res => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onloadeddata = () => res('ok ' + v.videoWidth + 'x' + v.videoHeight + ' ' + (v.duration || 0).toFixed(1) + 's'); v.onerror = () => res('ERR code ' + (v.error && v.error.code)); v.src = 'samples/sample-1.mp4'; v.load(); }));
-    await T('firebase', async () => { for (let i = 0; i < 50; i++){ if (window.QCFB) return 'QCFB ' + Object.keys(QCFB).length + ' fns, user ' + (QCFB.user ? 'in' : 'out'); await sleep(500); } return 'no QCFB'; });
+    await T('firebase', async () => { for (let i = 0; i < 40; i++){ if (window.QCFB && QCFB.authKnown) break; await sleep(500); } return window.QCFB ? 'QCFB ' + Object.keys(QCFB).length + ' fns, authKnown ' + !!QCFB.authKnown + ', user ' + (QCFB.user ? 'in' : 'out') : 'no QCFB'; });
     await T('feed', async () => { const F = window.QCFB; if (!F) return 'skip'; const fn = F.feed || F.latest || F.videos || F.list; if (!fn) return 'no fn: ' + Object.keys(F).slice(0, 40).join(','); const v = await fn.call(F); return Array.isArray(v) ? v.length + ' clips' : (v && v.length !== undefined ? v.length + ' items' : typeof v); });
+    await T('mqReads', async () => { const l = await loadTimedReads(); return l.length + ' reads'; }, 70000);
+    await T('mqRange', async () => { const l = await loadTimedReads(); const m = l.find(x => x.name.indexOf('المعيقلي') >= 0) || l[0]; const r = await fetch(m.base + '112.mp3', {headers:{Range:'bytes=0-4999'}}); return m.base + ' ' + r.status + ' ' + (await r.arrayBuffer()).byteLength; }, 40000);
     R.mig = localStorage.getItem('qc_mig1'); R.seed = localStorage.getItem('qc_seedtest');
     R.ui = {title: document.title, nav: document.querySelectorAll('nav button, .nav button, #nav button').length, status: (document.getElementById('status') || {}).textContent || ''};
     if (make) await T('make', async () => {
@@ -70,11 +72,11 @@ enum SelfTest {
       document.getElementById('exportBtn').click();
       const t0 = Date.now(); let saved = null;
       window.addEventListener('qcsaved', e => { saved = e.detail; });
-      for (;;){ await sleep(1000); const it = window.__lastLib; if (it || saved || Date.now() - t0 > 150000) break; }
+      const seen = []; for (;;){ await sleep(1000); const st = (document.getElementById('mkSub') || {}).textContent || ''; if (seen[seen.length - 1] !== st) seen.push(st); const it = window.__lastLib; if (it || saved || Date.now() - t0 > 170000) break; }
       await sleep(1500);
       const it = window.__lastLib, mk = document.getElementById('mkOv');
-      return {secs: Math.round((Date.now() - t0) / 1000), item: it ? {w: it.w, h: it.h, dur: it.dur, size: it.blob ? it.blob.size : (it.size || 0), type: it.type || (it.blob && it.blob.type) || ''} : null, saved, mk: mk ? mk.className : '', title: (document.getElementById('mkTitle') || {}).textContent || '', status: (document.getElementById('status') || {}).textContent || ''};
-    });
+      return {secs: Math.round((Date.now() - t0) / 1000), item: it ? {w: it.w, h: it.h, dur: it.dur, size: it.blob ? it.blob.size : (it.size || 0), type: it.type || (it.blob && it.blob.type) || ''} : null, saved, mk: mk ? mk.className : '', seen: seen.slice(-8), title: (document.getElementById('mkTitle') || {}).textContent || '', status: (document.getElementById('status') || {}).textContent || ''};
+    }, 200000);
     R.errs = (window.__qcErrs || []).slice(0, 12);
     return JSON.stringify(R);
     """

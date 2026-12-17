@@ -7324,7 +7324,7 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=21"></script>
+<script src="qc2.js?v=22"></script>
 <script src="qc3.js?v=3"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -7334,10 +7334,15 @@ const VID_WORKER = "https://quran-align.www774475437.workers.dev"; // مقاطع
 try{
   const V = "10.14.1", B = "https://www.gstatic.com/firebasejs/"+V+"/";
   const [A, AU, FS] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js"), import(B+"firebase-firestore.js")]);
-  const app = A.initializeApp(CFG), auth = AU.getAuth(app), db = FS.getFirestore(app);
+  const app = A.initializeApp(CFG);
+  /* داخل التطبيق (صفحات مضمّنة، عنوانها ليس http): نافذة الدخول المنبثقة غير مستعملة أصلاً، وتهيئتها تعلّق الحساب وقراءة المقاطع؛
+     فيُهيَّأ الحساب بحفظ الدخول على الجهاز فقط. في الموقع يبقى كما هو (الدخول بحساب Google من نافذة) */
+  const IN_BUNDLE = !/^https?:$/.test(location.protocol);
+  let auth; try{ auth = IN_BUNDLE ? AU.initializeAuth(app, {persistence:[AU.indexedDBLocalPersistence, AU.browserLocalPersistence]}) : AU.getAuth(app); }catch(e){ auth = AU.getAuth(app); }
+  const db = FS.getFirestore(app);
   const F = { user:null, ready:true };
   const fire = ()=> window.dispatchEvent(new Event("qcfb"));
-  AU.onAuthStateChanged(auth, u=>{ F.user = u; fire(); });
+  AU.onAuthStateChanged(auth, u=>{ F.user = u; F.authKnown = true; fire(); });
   F.signUp = async (em, pw, name)=>{ const c = await AU.createUserWithEmailAndPassword(auth, em, pw); await AU.updateProfile(c.user, {displayName:name}); await FS.setDoc(FS.doc(db,"users",c.user.uid), {name, at:Date.now()}); F.user = auth.currentUser; fire(); };
   F.signIn = (em, pw)=> AU.signInWithEmailAndPassword(auth, em, pw);
   const afterProv = async (u, fallback)=>{ if (!u.displayName && fallback){ await AU.updateProfile(u, {displayName:fallback}); } const nm = auth.currentUser.displayName || fallback || "مستخدم"; await FS.setDoc(FS.doc(db,"users",u.uid), {name:nm, at:Date.now()}, {merge:true}); F.user = auth.currentUser; fire(); };
