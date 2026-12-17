@@ -946,7 +946,8 @@ const REEL2 = (function(){
   async function reportFlow(v){
     const F = FB2(); const why = await ACT.choose("سبب الإبلاغ", ["خطأ في الآية أو التلاوة", "خطأ في التفسير أو الترجمة", "محتوى غير لائق", "مكرر أو مزعج", "سبب آخر"]);
     if (!why) return;
-    try{ if (F.report2) await F.report2(v, why); else await F.report(v, why); tipToast("وصل البلاغ، جزاك الله خيراً ✓"); }catch(e){ tipToast("تعذّر إرسال البلاغ"); }
+    try{ if (F.report2) await F.report2(v, why); else await F.report(v, why); tipToast("وصل البلاغ، جزاك الله خيراً ✓"); }catch(e){ tipToast("تعذّر إرسال البلاغ"); return; }
+    try{ if (F.reportCount && F.user) await F.reportCount(v); }catch(e){} // يُحسب بلاغ الحساب مرة واحدة، وعند حدّ المطوّر يُخفى المقطع حتى يُراجَع
   }
   const SEEN = new Set();
   /* تشغيل الظاهر فقط، وتجهيز التالي مسبقاً حتى لا تظهر شاشة سوداء */
@@ -1333,7 +1334,7 @@ const MOD = (function(){
     PAGE2.open(A ? "خانة المطوّر" : "خانة المشرف", r=>{
       r.body.innerHTML = (A ? '<div class="killSw"><div><b>زر الطوارئ</b><small>يوقف صلاحيات كل المشرفين فوراً، أو يعيدها.</small></div><button type="button" class="killBtn">أوقف الجميع</button></div>' : '')
         + (A ? sec("القوالب والصفحة الرئيسية", "#8a5e24", [["addTpl","tpl","gold","أضف التصميم الحالي قالباً","يظهر للجميع، تسمّيه وتختار مكانه بين القوالب", false], ["tpls","apps","orange","القوالب: ترتيب وتسمية وإخفاء وحذف","وتحديد القالب الرئيسي لمن يفتح التطبيق أول مرة", false], ["sug","star","gold","اقتراح اليوم","آيات تقترحها على الجميع في الصفحة الرئيسية", false], ["alfix","cut","blue","مراجعة تقسيم الآيات للجميع","ما تصحّحه يعتمده الجميع بدل تقسيم النظام، وما لم تصحّحه يبقى كما هو", false]]) : "")
-        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["held","timer","orange","قيد المراجعة","مقاطع بصوت أصحابها لم يتعرّف التطبيق أنها قرآن", !can("hide")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
+        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["repn","flag","orange","حدّ البلاغات","بعد كم بلاغ يُخفى المقطع وحده حتى تراجعه", !A], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["held","timer","orange","قيد المراجعة","مقاطع بصوت أصحابها لم يتعرّف التطبيق أنها قرآن", !can("hide")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
         + sec("المشرفون", "#2e8b57", [["staff","shield","green","المشرفون وصلاحياتهم","إضافة مشرف، وقوالب الصلاحيات", !A], ["modlog","timer","teal","سجلّ المشرفين","كل ما فعله كل مشرف، مع البحث", !can("modlog")], ["modchat","chat","blue","رسائل المشرفين","حديث المطوّر والمشرفين فيما بينهم", false]])
         + sec("المحتوى والتوقيت", "#2d6fd6", [["chal","trophy","orange","التحدّي","آية يصمّم لها الجميع، والأكثر إعجاباً أولاً، بمدة تحدّدها", !can("chal")], ["timing","timer","blue","ضبط توقيت القرّاء","اضبط قارئاً كلمة كلمة وانشره للجميع", !f.isContrib()], ["contrib","hands","purple","طلبات المساهمين","من طلب المساهمة في توقيت القرّاء", !can("contrib")], ["badges","star","gold","الشارات وأصحابها","التوثيق والأوسمة", !can("badges")]])
         + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
@@ -1411,6 +1412,7 @@ const MOD = (function(){
     if (k==="msgs") return inbox();
     if (k==="pics") return pics();
     if (k==="held") return HELD.open();
+    if (k==="repn") return REP3.open();
     if (k==="reports") return reports();
     if (k==="hidden") return list("المخفيات", async ()=> (await f.hiddenVideos()).map(v=>({t:"#"+toAr(v.num)+" · "+(v.author||""), s:(v.cap||"")+" · "+ago2(v.at), v, acts:[["إظهار", async ()=>{ await f.setHidden(v.id, false); }], ["فتح", ()=>VIEW1.open(Object.assign({}, v, {hidden:false}))]]})));
     if (k==="bans") return list("المحظورون والموقوفون", async ()=> (await f.bans()).map(b=>({t:b.name||b.id, s:(b.scope==="app" ? "من التطبيق" : "من النشر")+(b.dev ? " · الجهاز كله" : " · الحساب")+" · "+(b.until ? "حتى "+new Date(b.until).toLocaleDateString("ar") : "دائم")+(b.why ? " · "+b.why : "")+(b.vnum ? " · المقطع #"+b.vnum : "")+(b.noMsg ? " · بلا مراسلة" : ""), acts:[["رفع الحظر", async ()=>{ await f.ban(b.id, null); }], ["صفحته", ()=>PUB.open(b.id, b.name)]]})));
@@ -1492,7 +1494,8 @@ const MOD = (function(){
         if (!rows.length) L.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">لا بلاغات هنا.</div>';
         for (const x of rows){
           const c = document.createElement("div"); c.className = "hubCard rp";
-          c.innerHTML = '<div class="hcTop"><span class="hcTag red">مقطع رقم '+toAr(x.num||0)+'</span><small>'+ago2(x.at)+'</small></div><div class="hcSub"></div><div class="hcActs"></div>';
+          const nRep = all.filter(y=>y.v===x.v).length; // كم بلاغاً على هذا المقطع نفسه
+          c.innerHTML = '<div class="hcTop"><span class="hcTag red">'+(x.kind==="pic" ? "صورة حساب" : "مقطع رقم "+toAr(x.num||0))+(nRep > 1 ? " · "+toAr(nRep)+" بلاغات" : "")+'</span><small>'+ago2(x.at)+'</small></div><div class="hcSub"></div><div class="hcActs"></div>';
           c.querySelector(".hcSub").textContent = "السبب: "+(x.why||"—");
           const A = [["فتح المقطع", async ()=>{ const v = await f.videoById(x.v); if (v) VIEW1.open(Object.assign({}, v, {hidden:false})); else tipToast("حُذف المقطع"); }],
             ["احذف المقطع (إخفاء)", async ()=>{ await f.setHidden(x.v, true); await f.reportSet(x.id, {state:"done", res:"hidden", by2:f.uid()}); }],
@@ -1590,6 +1593,7 @@ const MOD = (function(){
       r.body.innerHTML = '<div class="hint" style="text-align:center;padding:20px 0">جاري الحساب…</div>';
       let s; try{ s = await f.stats(); }catch(e){ r.body.innerHTML = '<div class="hint">تعذّر</div>'; return; }
       // 5.3: اليوم والكل — صمّموا، حفظوا في هواتفهم، بصوتهم، نشروا (تُقرأ مرة واحدة عند فتح الصفحة)
+      setTimeout(()=>{ try{ STATX3.fill(r.body); }catch(e){} }, 80);
       setTimeout(async ()=>{ try{ const bx = r.body.querySelector("#st3Box"); if (!bx) return; const dk = dayKey(new Date()), g = k=>getCount(k), t0 = new Date(); t0.setHours(0,0,0,0);
         const [m1, m0, o1, o0, s1, s0, p1, v0, p0] = await Promise.all([g("made-"+dk), g("made"), g("own-"+dk), g("own"), g("saves3-"+dk), g("saves3"), f.pubsSince ? f.pubsSince(t0.getTime()) : null, g("videos"), g("pubs")]);
         const nn = x=> x==null ? "—" : toAr(x), row = (a, b, c)=>'<div class="stR"><span>'+a+'</span><b><span style="color:#d9541e">'+nn(b)+'</span> <small style="font-weight:600;opacity:.6">اليوم ·</small> '+nn(c)+'</b></div>';
@@ -1600,6 +1604,8 @@ const MOD = (function(){
         + box("أصحاب الحسابات", [["كل من سجّل", n(s.users)], ["دخلوا اليوم", n(s.d1), "#2e8b57"], ["دخلوا هذا الأسبوع", n(s.d7)], ["دخلوا آخر ٣٠ يوماً", n(s.d30)]])
         + box("سجّلوا حديثاً", [["اليوم", n(s.j1), "#d9541e"], ["هذا الأسبوع", n(s.j7)], ["آخر ٣٠ يوماً", n(s.j30)]])
         + '<div class="stBox" id="st3Box"><b class="stT2">التصميم والنشر</b><div class="stR"><span>جاري الحساب…</span><b></b></div></div>'
+        + '<div class="stBox" id="st3Seen"><b class="stT2">دخلوا اليوم</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
+        + '<div class="stBox" id="st3Top"><b class="stT2">أكثر الناشرين</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + box("المحتوى", [["المقاطع المنشورة", n(s.vids)], ["المشرفون", n(s.staff)], ["المساهمون في التوقيت", n(s.contrib)]])
         + '<div class="stBox"><b class="stT2">أحدث المسجّلين</b>'+(s.newest||[]).map(u=>'<div class="stU"><span class="ibAv">'+esc2(REEL2.ini(u.name))+'</span><span class="tx"><b>'+esc2(u.name||"—")+(u.num ? " · "+esc2(u.num) : "")+'</b><small style="color:#d9541e">سجّل: '+(u.at ? ago2(u.at) : "—")+'</small><small style="color:#2e8b57">آخر اتصال: '+(u.seen ? ago2(u.seen) : "—")+'</small></span></div>').join("")+'</div>';
     });
@@ -1633,7 +1639,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.4.1";
+QC2.VERSION = "5.5.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

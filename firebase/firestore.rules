@@ -47,6 +47,14 @@ service cloud.firestore {
         // تصحيح مقطع منشور: يُستبدل ملفه فقط، ويبقى ناشره ورقمه وإعجاباته
         || (can('fix') && onlyKeys(['url','size','w','h','dur','tpl','th','fixedBy','fixedAt']))
         || (signed() && resource.data.uid == request.auth.uid && request.resource.data.hidden == resource.data.hidden && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes']))
+        // البلاغات: بلاغ واحد لكل حساب على المقطع، وإذا بلغ العدد حدَّ المطوّر (meta/config.repHide، والأصل 3) جاز إخفاؤه حتى يُراجَع
+        || (signed() && onlyKeys(['reps']) && request.resource.data.reps == resource.data.get('reps', 0) + 1
+            && existsAfter(/databases/$(database)/documents/repmark/$(v + '_' + request.auth.uid)) && !exists(/databases/$(database)/documents/repmark/$(v + '_' + request.auth.uid)))
+        || (signed() && onlyKeys(['reps','hidden','hold']) && request.resource.data.reps == resource.data.get('reps', 0) + 1
+            && existsAfter(/databases/$(database)/documents/repmark/$(v + '_' + request.auth.uid)) && !exists(/databases/$(database)/documents/repmark/$(v + '_' + request.auth.uid))
+            && request.resource.data.hidden == true && request.resource.data.hold == 'reports'
+            && get(/databases/$(database)/documents/meta/config).data.get('repHide', 3) > 0
+            && request.resource.data.reps >= get(/databases/$(database)/documents/meta/config).data.get('repHide', 3))
         // المشاهدات والمشاركات: تزيد واحداً فقط
         || (onlyKeys(['views']) && request.resource.data.views == resource.data.get('views', 0) + 1)
         || (onlyKeys(['shares']) && request.resource.data.shares == resource.data.get('shares', 0) + 1)
@@ -60,6 +68,11 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signed() && request.resource.data.u == request.auth.uid && id == request.resource.data.v + '_' + request.auth.uid;
       allow delete: if signed() && resource.data.u == request.auth.uid;
+    }
+    match /repmark/{id} {
+      allow read: if can('reports');
+      allow create: if signed() && request.resource.data.u == request.auth.uid && id == request.resource.data.v + '_' + request.auth.uid;
+      allow delete: if can('reports');
     }
     match /reports/{r} {
       allow create: if request.resource.data.why is string && request.resource.data.why.size() <= 200

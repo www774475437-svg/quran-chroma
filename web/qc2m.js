@@ -252,6 +252,23 @@ try{
     return JSON.parse(r.responseText);
   };
   F.fixVideo = async (v, o)=>{ const d = {url:o.url, size:o.size||0, w:o.w||0, h:o.h||0, dur:Math.round(o.dur||0), fixedBy:uid(), fixedAt:now()}; if (o.tpl) d.tpl = o.tpl; if (o.th) d.th = o.th; await FS.updateDoc(D("videos", v.id), d); log("تعديل مقطع", "#"+(v.num||"")+" "+(v.author||"")); };
+  /* البلاغات: كل حساب يُحسب بلاغه مرة واحدة على المقطع، وإذا بلغ العدد الحدَّ الذي يضعه المطوّر أُخفي المقطع وحده حتى يُراجَع */
+  let _cfg = null, _cfgAt = 0;
+  F.repHide = async ()=>{ if (!_cfg || now() - _cfgAt > 600000){ try{ const s = await FS.getDoc(D("meta","config")); _cfg = s.exists() ? s.data() : {}; _cfgAt = now(); }catch(e){ _cfg = _cfg || {}; } } const n = _cfg.repHide; return n==null ? 3 : +n; };
+  F.setRepHide = async n=>{ await FS.setDoc(D("meta","config"), {repHide:+n||0}, {merge:true}); _cfg = null; log("حدّ البلاغات", String(n)); };
+  F.reportCount = async v=>{
+    const u = uid(); if (!u || !v || !v.id || String(v.id).indexOf("pic:")===0) return;
+    const N = await F.repHide(), vr = D("videos", v.id), sn = await FS.getDoc(vr); if (!sn.exists()) return;
+    const cur = sn.data(), b = FS.writeBatch(db);
+    b.set(D("repmark", v.id+"_"+u), {u, v:v.id, at:now()});
+    if (N > 0 && (cur.reps||0) + 1 >= N && !cur.hidden) b.update(vr, {reps:FS.increment(1), hidden:true, hold:"reports"}); else b.update(vr, {reps:FS.increment(1)});
+    await b.commit();
+  };
+  /* إحصائيات: من دخلوا اليوم بأسمائهم وأرقامهم، وأكثر الناشرين (من آخر ٣٠٠ مقطع) */
+  F.seenSince = async t=>{ const s = await FS.getDocs(FS.query(C("users"), FS.where("seen",">=",t), FS.orderBy("seen","desc"), FS.limit(60))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.topPublishers = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.orderBy("num","desc"), FS.limit(300))); const m = new Map(); s.docs.forEach(d=>{ const x = d.data(); if (!x.uid) return; const o = m.get(x.uid) || {id:x.uid, name:x.author||"", n:0, likes:0}; o.n++; o.likes += x.likes||0; if (!o.name && x.author) o.name = x.author; m.set(x.uid, o); }); return {total:s.size, list:[...m.values()].sort((a,b)=>b.n-a.n).slice(0, 15)}; };
+  // أرقام الحساب نفسه (كم صمّم، كم حفظ، كم بصوته، كم نشر): تُكتب كلها في كتابة واحدة مع دفعة الإحصائيات
+  F.statUser = async o=>{ const u = uid(); if (!u) return; const inc = {}; for (const k of ["made","own","saves","pubs"]) if (+o[k]) inc[k] = FS.increment(+o[k]); if (Object.keys(inc).length) await FS.setDoc(D("users", u), inc, {merge:true}); };
   F.pubsSince = async t=>{ try{ return (await FS.getCountFromServer(FS.query(C("videos"), FS.where("at",">=",t)))).data().count; }catch(e){ return null; } };
 
   window.QCFB = Object.assign(F, {});

@@ -368,6 +368,7 @@ qcTry("likeBatch", ()=>{
     const F = FB2(); if (!F || !F.user || !F.likeMany) return; const q = load(), uidk = F.user.uid, mine = q[uidk]; if (!mine || !Object.keys(mine).length) return;
     delete q[uidk]; save(q);
     try{ await F.likeMany(mine); }catch(e){ const q2 = load(); q2[uidk] = Object.assign(mine, q2[uidk]||{}); save(q2); }
+    try{ STAT3.flush(); }catch(e){} // الإحصائيات تسافر مع دفعة الإعجابات
   }
   function patch(){
     const F = FB2(); if (!F || !F.like || !F.likeMany || patched) return; patched = true;
@@ -383,16 +384,95 @@ qcTry("likeBatch", ()=>{
   Q3.flushLikes = flush;
 });
 
-/* ================== الإحصائيات: عدّادات اليوم والكل للتصميم والحفظ والنشر والصوت الخاص ================== */
+/* ================== الإحصائيات: تتجمّع في الجهاز وتُرسل دفعة واحدة — مع دفعة الإعجابات، أو عند نشر مقطع، وإلا فكل ساعة ==================
+   العدّادات العامة (اليوم والكل): صمّموا made، بصوتهم own، حفظوا saves3، نشروا pubs. وأرقام الحساب نفسه تُكتب في كتابة واحدة. */
 const STAT3 = (function(){
-  const day = ()=> dayKey(new Date());
-  function hit(k){ try{ track(k); track(k+"-"+day()); }catch(e){} }
-  return {hit, day};
+  const K = "qc_statq", day = ()=> dayKey(new Date());
+  const load = ()=>{ try{ return JSON.parse(localStorage.getItem(K)||"{}")||{}; }catch(e){ return {}; } }, save = o=>{ try{ localStorage.setItem(K, JSON.stringify(o)); }catch(e){} };
+  let busy = false;
+  function hit(k){ const q = load(), d = day(); q[k] = (q[k]||0) + 1; q[k+"-"+d] = (q[k+"-"+d]||0) + 1; if (!q._t) q._t = Date.now(); save(q); }
+  async function flush(){
+    if (busy || navigator.onLine===false) return; const q = load(); const keys = Object.keys(q).filter(k=>k!=="_t" && q[k] > 0); if (!keys.length) return;
+    busy = true; save({});
+    try{
+      for (const k of keys) track(k, q[k]);
+      const f = FB2(); if (f && f.user && f.statUser) await f.statUser({made:q.made||0, own:q.own||0, saves:q.saves3||0, pubs:q.pubs||0}).catch(()=>{});
+    }catch(e){} busy = false;
+  }
+  setInterval(()=>{ const q = load(); if (q._t && Date.now() - q._t >= 3600000) flush(); }, 5*60000);
+  setTimeout(()=>{ const q = load(); if (q._t && Date.now() - q._t >= 3600000) flush(); }, 20000);
+  return {hit, flush, day};
 })();
 qcTry("stat3", ()=>{
   // «صمّموا» و«بصوتهم»: عند حفظ كل مقطع جديد في «مقاطعي»
   const _la = libAdd; libAdd = async function(){ const r = await _la.apply(this, arguments); try{ STAT3.hit("made"); const it = window.__lastLib; if (it && it.own) STAT3.hit("own"); }catch(e){} return r; };
+  // تُرسل مع دفعة الإعجابات، ومع نشر مقطع
+  window.addEventListener("qcpub", e=>{ const d = e.detail || {}; if (d.st==="done" || d.st==="review") STAT3.flush(); });
 });
+/* صفحة الإحصائيات: من دخلوا اليوم (الاسم والرقم وآخر اتصال وكم صمّم ونشر)، وأكثر الناشرين — والضغط يفتح صفحة صاحبها */
+const STATX3 = {async fill(body){
+  const f = FB2(); if (!f) return;
+  const row = (u, sub, right)=>{ const d = document.createElement("button"); d.type = "button"; d.className = "stU"; d.style.cssText = "width:100%;border:none;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer";
+    d.innerHTML = '<span class="ibAv">'+q3esc(REEL2.ini(u.name))+'</span><span class="tx"><b>'+q3esc(u.name||"—")+(u.num ? " · "+q3esc(u.num) : "")+'</b><small>'+sub+'</small></span>'+(right ? '<b style="margin-inline-start:auto;color:var(--accent)">'+right+'</b>' : '');
+    d.onclick = ()=>PUB.open(u.id, u.name); return d; };
+  const sb = body.querySelector("#st3Seen");
+  if (sb && f.seenSince){ try{ const t0 = new Date(); t0.setHours(0,0,0,0); const L = await f.seenSince(t0.getTime());
+    sb.innerHTML = '<b class="stT2">دخلوا اليوم · '+toAr(L.length)+(L.length>=60 ? "+" : "")+'</b>'; if (!L.length) sb.insertAdjacentHTML("beforeend", '<div class="hint" style="padding:8px 2px">لا أحد بعد.</div>');
+    for (const u of L) sb.appendChild(row(u, 'آخر اتصال: '+ago2(u.seen)+' · صمّم '+toAr(u.made||0)+' · نشر '+toAr(u.pubs||0)+((u.own||0) ? ' · بصوته '+toAr(u.own) : ''), "")); }catch(e){ sb.innerHTML = '<b class="stT2">دخلوا اليوم</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; } }
+  const tb = body.querySelector("#st3Top");
+  if (tb && f.topPublishers){ try{
+    let c = null; try{ c = JSON.parse(localStorage.getItem("qc_top3")||"null"); }catch(e){}
+    if (!c || Date.now() - c.at > 3600000){ c = Object.assign({at:Date.now()}, await f.topPublishers()); try{ localStorage.setItem("qc_top3", JSON.stringify(c)); }catch(e){} }
+    tb.innerHTML = '<b class="stT2">أكثر الناشرين <small style="font-weight:600;opacity:.6">(من آخر '+toAr(c.total||0)+' مقطع)</small></b>';
+    for (const u of c.list) tb.appendChild(row(u, 'مجموع الإعجابات: '+toAr(u.likes||0), toAr(u.n)+' مقطع')); }catch(e){ tb.innerHTML = '<b class="stT2">أكثر الناشرين</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; } }
+}};
+/* حدّ البلاغات: بعد كم بلاغ يُخفى المقطع وحده حتى يراجعه المطوّر */
+const REP3 = {async open(){
+  const f = FB2(); if (!f || !f.repHide) return; let cur = 3; try{ cur = await f.repHide(); }catch(e){}
+  const O = [["2","بلاغان"],["3","3 بلاغات"],["5","5 بلاغات"],["10","10 بلاغات"],["20","20 بلاغاً"],["0","لا يُخفى وحده أبداً"]];
+  const c = await ACT.choose("بعد كم بلاغ يُخفى المقطع وحده؟ (يُحسب لكل حساب بلاغ واحد، والمخفي يبقى في «المخفيات» حتى تراجعه)", O.map(o=>o[1]), null, (O.find(o=>+o[0]===cur)||[])[1]);
+  if (!c) return; const n = +O.find(o=>o[1]===c)[0];
+  try{ await f.setRepHide(n); tipToast(n ? "الحدّ الآن: "+c+" ✓" : "أُوقف الإخفاء التلقائي ✓"); }catch(e){ tipToast("تعذّر الحفظ"); }
+}};
+
+/* ================== كشف الموسيقى تحت التلاوة (للصوت الذي يرفعه المستخدم) ==================
+   لا يرفض شيئاً وحده: إن اشتبه أُرسل المقطع إلى «قيد المراجعة». نموذج YAMNet الصغير (4 م.ب) يعمل على الجهاز ولا يُرسل الصوت إلى أي مكان.
+   القياس (docs/music-check.md): 76 تلاوة لعشرين قارئاً لم يُشتبه في أيٍّ منها؛ والموسيقى الواضحة تحت التلاوة تُكشف غالباً، والخافتة جداً قد تمرّ. */
+window.MUSIC3 = (function(){
+  const VER = "0.10.14", CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@"+VER;
+  const MODEL = "https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/asr/yamnet.tflite";
+  const MUSIC = 132, T_MEAN = 0.40, T_FRAC = 0.33; // رقم صنف «Music» في YAMNet، والحدّان من القياس
+  const R = new WeakMap(); let clsP = null;
+  async function modelBytes(){
+    const url = window.__qcMusicModel || MODEL; let c = null;
+    try{ c = await caches.open("qc-asr-v1"); const h = await c.match(url); if (h) return new Uint8Array(await h.arrayBuffer()); }catch(e){}
+    const r = await fetch(url); if (!r.ok) throw new Error("model "+r.status); const u = new Uint8Array(await r.arrayBuffer());
+    if (c) try{ await c.put(url, new Response(u.slice().buffer)); }catch(e){}
+    return u;
+  }
+  function classifier(){
+    if (!clsP) clsP = (async ()=>{ const m = await import(CDN+"/audio_bundle.mjs"); const fs = await m.FilesetResolver.forAudioTasks(CDN+"/wasm");
+      return m.AudioClassifier.createFromOptions(fs, {baseOptions:{modelAssetBuffer: await modelBytes()}, maxResults:-1}); })().catch(e=>{ clsP = null; throw e; });
+    return clsP;
+  }
+  /* يُرجع {mean, frac, n, flag} */
+  async function analyze(buf){
+    const ac = await classifier(), sr = buf.sampleRate, n = Math.min(buf.length, Math.floor(sr*180)), a = buf.getChannelData(0).subarray(0, n);
+    const step = Math.floor(sr*10); let sum = 0, hot = 0, cnt = 0; // عشر ثوانٍ في كل مرة حتى لا تتوقف الصفحة
+    for (let o=0; o<n; o+=step){
+      const part = a.subarray(o, Math.min(n, o+step)); if (part.length < sr*0.5) break;
+      const res = ac.classify(part, sr);
+      for (const r of res){ const cats = r.classifications && r.classifications[0] && r.classifications[0].categories || []; let m = 0; for (const c of cats) if (c.index===MUSIC){ m = c.score; break; } sum += m; if (m > 0.5) hot++; cnt++; }
+      await new Promise(r=>setTimeout(r, 0));
+    }
+    const mean = cnt ? sum/cnt : 0, frac = cnt ? hot/cnt : 0;
+    return {mean, frac, n:cnt, flag: cnt >= 3 && (mean >= T_MEAN || frac >= T_FRAC)};
+  }
+  function check(buf){ if (!buf || R.has(buf)) return; R.set(buf, {state:"run"}); analyze(buf).then(x=>R.set(buf, Object.assign({state:"done"}, x))).catch(e=>{ console.warn("music:", e); R.set(buf, {state:"err"}); }); }
+  /* 1 = يُشتبه بموسيقى، 0 = نظيف، null = لم يكتمل الفحص */
+  function result(buf){ const x = buf && R.get(buf); return x && x.state==="done" ? (x.flag ? 1 : 0) : null; }
+  return {check, result, analyze};
+})();
 
 /* ================== خانة المطوّر: لا تختفي من حساب المطوّر، وصفحات المراجعة والحظر الجديدة ================== */
 const HELD = {open(){
@@ -407,7 +487,7 @@ const HELD = {open(){
         const c = document.createElement("div"); c.className = "heldCard";
         c.innerHTML = '<video controls playsinline preload="metadata"></video><div class="hT"><span></span><span>#'+toAr(v.num||0)+'</span></div><div class="hS"></div><div class="hB"><button type="button" class="ok">قبول ونشر</button><button type="button" class="no">رفض</button><button type="button" class="who">الناشر</button></div>';
         c.querySelector("video").src = f.videoUrl(v); if (v.th) c.querySelector("video").poster = v.th;
-        c.querySelector(".hT span").textContent = v.author || "—"; c.querySelector(".hS").textContent = (v.cap||"")+" · "+ago2(v.at);
+        c.querySelector(".hT span").textContent = v.author || "—"; c.querySelector(".hS").textContent = (v.hr==="music" ? "يُشتبه أن تحت التلاوة موسيقى" : "لم يتعرّف التطبيق أنه قرآن")+" · "+(v.cap||"")+" · "+ago2(v.at);
         c.querySelector(".ok").onclick = async ()=>{ try{ await f.holdDecide(v, true); c.remove(); tipToast("قُبل ونُشر ✓"); }catch(e){ tipToast("تعذّر"); } };
         c.querySelector(".no").onclick = async ()=>{ const why = await ACT.choose("سبب الرفض", ["فيه موسيقى أو غناء", "كلام غير القرآن", "محتوى مخالف", "الصوت غير واضح", "سبب آخر"]); if (!why) return;
           try{ await f.holdDecide(v, false, why); c.remove(); tipToast("رُفض — يبقى محفوظاً ولا يظهر للناس"); }catch(e){ tipToast("تعذّر"); return; }

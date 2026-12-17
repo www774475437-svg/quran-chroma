@@ -3326,6 +3326,7 @@ async function libAdd(blob, type, name, pr, W, H){
     tpl: pr.chromaName ? null : tpl, bg: bgMedia && bgMedia.tag || "", bgName: bgMedia && bgMedia.tagName || ""};
   // صوت من عند المستخدم (ملف رفعه، أو فيديو كروما جاهز): هل عرف التطبيق أنه قرآن؟
   item.own = !!pr.chromaName || S.audioMode==="upload"; item.asr = item.own && !pr.chromaName && upAuto() ? 1 : 0;
+  try{ item.mus = item.own && !pr.chromaName && window.MUSIC3 ? MUSIC3.result(uploadBuf) : null; }catch(e){ item.mus = null; }
   item.hasBg = !!bgMedia; item.bgCol = S.cBg || "#000000";
   try{ const f = window.__qcFrom; if (f && !pr.chromaName && f.surah===S.surah) item.from = {r:f.r, n:f.n, u:f.u, a:f.a}; }catch(e){}
   try { const tw = 144, th = Math.round(tw*H/W), c = document.createElement("canvas"); c.width = tw; c.height = th;
@@ -3503,6 +3504,7 @@ async function recognizeUpload(){
   const nm = SURAH_NAMES[r.surah-1]+" "+(r.from===r.to ? toAr(r.from) : toAr(r.from)+" - "+toAr(r.to));
   setStatus("✓ عرف التطبيق الآيات: "+nm+(r.conf < .75 || r.cov < .7 ? ". الصوت غير واضح في مواضع، فراجعها" : ""), "ok");
   try{ hap("success"); }catch(e){}
+  try{ window.MUSIC3 && MUSIC3.check(uploadBuf); }catch(e){} // فحص هادئ في الخلفية: هل تحت التلاوة موسيقى؟
 }
 /* مقاطع عرفها التطبيق ووقّت كلماتها: تُعامل كقارئ مقيس (تلوين وتقسيم ذكي) */
 const upAuto = ()=> S.audioMode==="upload" && segments.length > 0 && segments.every(s=>s.wt && s.pn===1);
@@ -7248,8 +7250,8 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=20"></script>
-<script src="qc3.js?v=2"></script>
+<script src="qc2.js?v=21"></script>
+<script src="qc3.js?v=3"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7341,8 +7343,9 @@ try{
     if (it.from && it.from.r) doc.from = {r:+it.from.r||0, n:+it.from.n||0, u:String(it.from.u||""), a:String(it.from.a||"").slice(0,60)};
     if (it.th) doc.th = it.th; // صورة صغيرة تظهر فوراً قبل تحميل المقطع
     // صوت من عند الناشر: إن عرف التطبيق أنه قرآن نُشر، وإلا حُجز للمراجعة (لا يُحذف)
-    const hold = !!(it.own && !it.asr);
+    const hold = !!(it.own && (!it.asr || it.mus===1));
     if (it.own) doc.own = true;
+    if (hold) doc.hr = it.asr ? "music" : "unknown"; // سبب الحجز: يُشتبه بموسيقى، أو لم يُعرف أنه قرآن
     const commit = async d=>{ const b = FS.writeBatch(db); b.set(qref, {d:today(), n}); b.set(FS.doc(FS.collection(db,"videos")), d); await b.commit(); };
     if (hold){
       try{ await commit(Object.assign({}, doc, {hidden:true, hold:"review"})); return {num, tg, hold:true}; }
@@ -7365,7 +7368,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=8"></script>
+<script type="module" src="qc2m.js?v=9"></script>
 </div>
 
 <div id="pickScrim"></div>
