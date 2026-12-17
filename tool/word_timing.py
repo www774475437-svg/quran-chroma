@@ -195,6 +195,8 @@ def check(x,W,o):
         H=[cut(a+u,b-v) for u,v in ((0,0),(.12,.05),(.05,.2))]; H=[h for h in H if len(set(h))>=4]
         # a long vowel makes the model guess, differently each time; real speech is heard the same
         real=[h for n,h in enumerate(H) if any(like(h,k)>=.6 for m,k in enumerate(H) if m!=n)]
+        # in the echo after a verse the model writes stock phrases; a real repeat is made of the verse's own words
+        tx=''.join(norm(w) for w in W); real=[h for h in real if max((like(h,tx[i:i+len(h)]) for i in range(max(1,len(tx)-len(h)+1))),default=0)>=.65]
         if real: why.append(f'كلام زائد عند {a:.1f}: {real[0][:30]}')
     return why
 def from_surah(Y,W,s,e):

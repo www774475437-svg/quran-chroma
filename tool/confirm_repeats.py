@@ -4,6 +4,9 @@
 import difflib, sys
 from multiprocessing import Pool
 from word_timing import *
+def base(R):
+    if R in READS: return READS[R][1]
+    return next(r['folder_url'] for r in json.load(open(get('https://mp3quran.net/api/v3/ayat_timing/reads',CACHE+'/reads.json'))) if 'mq%d'%r['id']==R)
 def groups(r):
     G=[]
     for q in r:
@@ -41,7 +44,7 @@ def one(t):
             else: del d['r'][k]
         z=d.get('x',{}).get(k)
         if z and any(len(g)<3 for g in groups(z[1])):
-            if Y is None: Y=load(get(f'{READS[R][1]}{s:03d}.mp3',f'{CACHE}/rep/{R}/{s:03d}.mp3'))
+            if Y is None: Y=load(get(f'{base(R)}{s:03d}.mp3',f'{CACHE}/rep/{R}/{s:03d}.mp3'))
             z[1]=fix(Y,W,z[0],z[1])
     if 'r' in d and not d['r']: del d['r']
     json.dump(d,open(p,'w',encoding='utf8'),separators=(',',':')); return n,log

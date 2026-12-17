@@ -3722,7 +3722,8 @@ const WT_FOLDERS = new Set(["Alafasy_128kbps","Abdurrahmaan_As-Sudais_192kbps","
 const WT_MEAS = [ // بترتيب ظهورهم في القائمة؛ ay: قيست ملفاته آيةً بآية أيضاً
   {read:102, file:"mq102", rec:"Maher_AlMuaiqly_64kbps"},
   {read:92, file:"Yasser_Ad-Dussary_128kbps", rec:"Yasser_Ad-Dussary_128kbps", ay:1},
-  {read:81, file:"mq81", rec:"Fares_Abbad_64kbps"}
+  {read:81, file:"mq81", rec:"Fares_Abbad_64kbps"},
+  {read:137, file:"mq137"}
 ];
 const WT_READ = new Map(WT_MEAS.map(m=>[m.read, m])), WT_REC = new Map(WT_MEAS.filter(m=>m.rec).map(m=>[m.rec, m])), WT_FILE = new Set(WT_MEAS.map(m=>m.file));
 /* ملف توقيت القارئ المختار إن كان مقيساً، سواء اختير من «التلاوة المتصلة» أو من «آية بآية» */
@@ -7202,7 +7203,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=16"></script>
+<script src="qc2.js?v=17"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
