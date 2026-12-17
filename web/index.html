@@ -1032,7 +1032,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=14">
+<link rel="stylesheet" href="qc2.css?v=15">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -1852,6 +1852,10 @@ async function demuxAac(file){
 /* ---------------- جلب النصوص ---------------- */
 const textCache = new Map();
 function cleanText(t){ return String(t||"").replace(/﻿/g,"").replace(/\s+/g," ").trim(); }
+/* المقطع المنشور: رقم أول آية فيه، وأصل قالبه إن صُنع من مقطع آخر.
+   (في نسخ 5.3–5.5 كُتب الأصل في الحقل from نفسه فغطّى رقم الآية؛ الآن يُكتب في src، وهذان يقرآن الشكلين) */
+function vFrom(v){ return v && typeof v.from==="number" ? v.from : 0; }
+function vSrc(v){ return v ? (v.src && v.src.r ? v.src : (v.from && typeof v.from==="object" && v.from.r ? v.from : null)) : null; }
 const bundledTextCache = new Map();
 async function bundledText(surah){
   if (bundledTextCache.has(surah)) return bundledTextCache.get(surah);
@@ -5288,7 +5292,7 @@ const reelIO = new IntersectionObserver(es=>es.forEach(e=>{
 function reelEl(v){
   const F = window.QCFB, url = F ? F.videoUrl(v) : "", id = "p"+v.num;
   const a = document.createElement("article"); a.className = "reel"; a.dataset.f = feedKind(v);
-  const where = v.surah ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? toAr(v.from)+"–"+toAr(v.to) : toAr(v.from)) : (v.cap||"");
+  const where = (v.surah && vFrom(v)) ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? toAr(v.from)+"–"+toAr(v.to) : toAr(v.from)) : (v.cap||"");
   a.innerHTML = '<video muted loop playsinline preload="none"></video>'
     + '<div class="reelSide"><button class="likeBtn" aria-label="أعجبني">♥</button><button class="shareBtn" aria-label="مشاركة">↗</button><button class="reportBtn" aria-label="إبلاغ">⚑</button>'
     + (F && F.isAdmin() ? '<button class="hideBtn" aria-label="إخفاء">🚫</button>' : '') + '</div>'
@@ -7325,7 +7329,7 @@ async function loadAlFix(s){
 </script>
 <script src="mushaf.js?v=1"></script>
 <script src="qc2.js?v=22"></script>
-<script src="qc3.js?v=3"></script>
+<script src="qc3.js?v=4"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7419,7 +7423,7 @@ try{
     if (it.bg){ doc.bg = it.bg; if (it.bgName) doc.bgName = it.bgName; }
     try{ const c = F.activeChallenge ? await F.activeChallenge() : null; if (c && m && m.surah===c.surah && m.from<=c.to && m.to>=c.from) doc.ch = c.id; }catch(e){}
     // صُنع من مقطع آخر بزر «اصنع مقطعك»: يُحفظ أصله ليظهر تحته «قالب فلان»
-    if (it.from && it.from.r) doc.from = {r:+it.from.r||0, n:+it.from.n||0, u:String(it.from.u||""), a:String(it.from.a||"").slice(0,60)};
+    if (it.from && it.from.r) doc.src = {r:+it.from.r||0, n:+it.from.n||0, u:String(it.from.u||""), a:String(it.from.a||"").slice(0,60)};
     if (it.th) doc.th = it.th; // صورة صغيرة تظهر فوراً قبل تحميل المقطع
     // صوت من عند الناشر: إن عرف التطبيق أنه قرآن نُشر، وإلا حُجز للمراجعة (لا يُحذف)
     const hold = !!(it.own && (!it.asr || it.mus===1));

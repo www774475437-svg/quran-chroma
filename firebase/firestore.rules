@@ -58,6 +58,8 @@ service cloud.firestore {
         // المشاهدات والمشاركات: تزيد واحداً فقط
         || (onlyKeys(['views']) && request.resource.data.views == resource.data.get('views', 0) + 1)
         || (onlyKeys(['shares']) && request.resource.data.shares == resource.data.get('shares', 0) + 1)
+        // كم استُعمل قالب المقطع: يزيد واحداً فقط
+        || (onlyKeys(['tplUses']) && request.resource.data.tplUses == resource.data.get('tplUses', 0) + 1)
         // عدد الإعجابات: يزيد واحداً مع إنشاء إعجاب صاحبه، وينقص واحداً مع حذفه
         || (signed() && onlyKeys(['likes'])
             && ((request.resource.data.likes == resource.data.get('likes', 0) + 1 && existsAfter(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)) && !exists(/databases/$(database)/documents/likes/$(v + '_' + request.auth.uid)))

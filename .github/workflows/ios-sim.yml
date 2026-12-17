@@ -13,6 +13,10 @@ jobs:
   sim:
     runs-on: macos-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [app, site]   # app: الصفحات من داخل التطبيق. site: من الموقع، للمقارنة فقط
     steps:
       - uses: actions/checkout@v4
       - name: Build for the simulator
@@ -40,19 +44,20 @@ jobs:
           mkdir -p out
           export SIMCTL_CHILD_QC_SELFTEST=1 SIMCTL_CHILD_QC_SEED=1
           if [ "$MAKE" = "1" ]; then export SIMCTL_CHILD_QC_MAKE=1; fi
+          if [ "${{ matrix.mode }}" = "site" ]; then export SIMCTL_CHILD_QC_SITE=1; fi
           xcrun simctl launch "$DEV" "$BID"
           sleep 9;  xcrun simctl io "$DEV" screenshot out/shot-1-open.png || true
           DATA=$(xcrun simctl get_app_container "$DEV" "$BID" data)
-          for i in $(seq 1 70); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 4; done
+          for i in $(seq 1 115); do [ -f "$DATA/Documents/selftest.json" ] && break; sleep 4; done
           xcrun simctl io "$DEV" screenshot out/shot-2-after.png || true
           if [ -f "$DATA/Documents/selftest.json" ]; then cp "$DATA/Documents/selftest.json" out/; echo "== SELFTEST"; python3 -m json.tool --no-ensure-ascii out/selftest.json; else echo "== NO SELFTEST FILE"; fi
           # فتح ثانٍ: هل بقي ما حُفظ؟ ولقطة لصفحة الإعدادات
           xcrun simctl terminate "$DEV" "$BID" || true
-          unset SIMCTL_CHILD_QC_SELFTEST SIMCTL_CHILD_QC_SEED SIMCTL_CHILD_QC_MAKE
+          unset SIMCTL_CHILD_QC_SELFTEST SIMCTL_CHILD_QC_SEED SIMCTL_CHILD_QC_MAKE SIMCTL_CHILD_QC_SITE
           xcrun simctl launch "$DEV" "$BID"; sleep 8
           xcrun simctl io "$DEV" screenshot out/shot-3-reopen.png || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sim
+          name: sim-${{ matrix.mode }}
           path: out

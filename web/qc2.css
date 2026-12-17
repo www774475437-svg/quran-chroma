@@ -1298,3 +1298,54 @@ body.fs .fsSk svg{position:absolute !important;right:auto !important;bottom:auto
 body.fs .fsSk b{position:relative;z-index:1;font-size:11px}
 /* إصلاح: المقطع الطولي (٩:١٦) كان يظهر مضغوطاً في ملء الشاشة بسبب حدّ ارتفاع المحرّر */
 body.fs.ed[data-tab] #preview,body.fs #preview{max-height:none !important;max-width:none !important;aspect-ratio:auto !important}
+
+/* الزر الجانبي «اصنع مقطعك» بسطرين، وورقة «استعمل هذا القالب» بخيارها الثالث */
+.reel2 .rBtn.rUse small{line-height:1.15;text-align:center}
+.tuHint{position:relative;margin:2px 14px 8px;padding:12px 14px 10px;border-radius:16px;background:color-mix(in srgb,var(--gold,#b8894a) 12%,transparent);border:1px solid color-mix(in srgb,var(--gold,#b8894a) 28%,transparent);font-size:13px;line-height:1.75;color:var(--text)}
+.tuHint b{display:block;font-size:13.5px;margin-bottom:2px;padding-inline-end:26px}
+.tuHint p{margin:0}
+.tuHint i{font-style:normal;font-weight:800}
+.tuHint button{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border:none;border-radius:50%;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.tu3{padding:12px 14px 6px;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent)}
+.tu3T{display:flex;align-items:center;gap:12px;font-size:15.5px;font-weight:700;color:var(--text)}
+.tu3C{display:flex;gap:8px;margin:10px 0 12px;padding-inline-start:42px;flex-wrap:wrap}
+.tu3k{display:inline-flex;align-items:center;gap:6px;border:1.5px solid color-mix(in srgb,var(--text) 16%,transparent);background:none;color:var(--text);font:inherit;font-size:13.5px;font-weight:800;border-radius:999px;padding:7px 13px 7px 12px;cursor:pointer;transition:background .18s,border-color .18s,transform .18s cubic-bezier(.3,1.4,.5,1)}
+.tu3k .ck{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--text) 30%,transparent)}
+.tu3k .ck svg{width:12px;height:12px;opacity:0}
+.tu3k.on{border-color:var(--gold,#b8894a);background:color-mix(in srgb,var(--gold,#b8894a) 14%,transparent)}
+.tu3k.on .ck{background:var(--gold,#b8894a);border-color:var(--gold,#b8894a);color:#fff}
+.tu3k.on .ck svg{opacity:1}
+.tu3k:active{transform:scale(.95)}
+.tu3k:disabled{opacity:.38;cursor:default}
+.tu3 .tu3Go{width:100%}
+.tu3 .tu3Go:disabled{opacity:.45}
+.reel2 .rChip .tplN{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-inline-start:3px;border-radius:999px;background:rgba(214,168,90,.9);color:#1c1408;font-size:11.5px;font-weight:800}
+
+/* ===== [5.6] صفحة المقاطع: الشريط والأزرار بلون واحد ثابت — بلا بلورية ولا لمعة مائلة — فتنفصل بوضوح عن الفيديو الأسود ===== */
+:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs,
+:root:root:root body.reels2 #p-reels .rTabsMid,
+:root:root:root body.reels2 #p-reels .rIco,
+:root:root:root body.reels2 #p-reels #reelsPublish{
+  background:#1e1e21 !important;border:1px solid #34343a !important;color:#f1ece0 !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:0 6px 16px rgba(0,0,0,.45) !important}
+:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens,
+:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens.mv,
+:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens:not(.mv){background:#313136 !important;box-shadow:none !important}
+:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs button{color:#ede7d8 !important;opacity:1 !important}
+:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs button.on{color:#d9b877 !important}
+:root:root:root body.reels2 #p-reels .rTabsMid button{color:rgba(241,236,224,.72) !important}
+:root:root:root body.reels2 #p-reels .rTabsMid button.on{color:#fff !important;background:#3a3a40 !important}
+/* الوضع الفاتح مع مقطع عرضي (الصفحة فاتحة): أبيض ثابت بحدّ خفيف */
+html.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs,
+html.light:root:root:root body.reels2.reelLand #p-reels .rTabsMid,
+html.light:root:root:root body.reels2.reelLand #p-reels .rIco,
+html.light:root:root:root body.reels2.reelLand #p-reels #reelsPublish{
+  background:#ffffff !important;border:1px solid #dedad1 !important;color:#1f1b14 !important;box-shadow:0 4px 14px rgba(0,0,0,.08) !important}
+html.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens,
+html.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens.mv,
+html.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs .lens:not(.mv){background:#eeebe4 !important}
+html.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs button{color:#1f1b14 !important}
+html.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs button.on{color:#8a5e24 !important}
+html.light:root:root:root body.reels2.reelLand #p-reels #reelsPublish{color:#8a5e24 !important}
+html.light:root:root:root body.reels2.reelLand #p-reels .rTabsMid button{color:rgba(31,27,20,.62) !important}
+html.light:root:root:root body.reels2.reelLand #p-reels .rTabsMid button.on{color:#1f1b14 !important;background:#eeebe4 !important}

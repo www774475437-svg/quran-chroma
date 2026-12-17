@@ -7,6 +7,8 @@ import WebKit
 enum SelfTest {
     private static var started = false
     static var on: Bool { ProcessInfo.processInfo.environment["QC_SELFTEST"] != nil }
+    /// للمقارنة: يفتح الموقع بدل الصفحات المضمّنة، ليُعرف هل الفرق من المحاكي أم من فتح الصفحات من داخل التطبيق
+    static var fromSite: Bool { ProcessInfo.processInfo.environment["QC_SITE"] != nil }
 
     static func prepare(_ cfg: WKWebViewConfiguration) {
         guard on else { return }

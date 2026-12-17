@@ -85,12 +85,13 @@ const MAKE = {
     if (!v || !v.surah){ if (v && v.tpl) return TPLUSE.open(v); tipToast("هذا المقطع قديم، ليس معه آياته"); return; }
     try{ REELPLAY.pauseAll(); }catch(e){}
     // أصل القالب: صاحب التصميم الأول، ولو مرّ عبر مقاطع أخرى
-    window.__qcFrom = {r:(v.from && v.from.r) || v.num || 0, n:v.num||0, u:v.uid||"", a:(v.from && v.from.a) || v.author || "", surah:v.surah};
+    const og = vSrc(v);
+    window.__qcFrom = {r:(og && og.r) || v.num || 0, n:v.num||0, u:v.uid||"", a:(og && og.a) || v.author || "", surah:v.surah};
     try{
       const sel = document.getElementById("reciter"), nm = String(v.reciter||"").split(" — ")[0].trim();
       if (sel && nm){ const o = [...sel.options].find(o=>o.textContent.replace(/^★\s*/, "").trim().indexOf(nm)===0);
         if (o && sel.value!==o.value){ S.audioMode = "reciter"; sel.value = o.value; sel.dispatchEvent(new Event("change", {bubbles:true})); } }
-      pickRange(v.surah, v.from || 1, v.to || v.from || 1);
+      pickRange(v.surah, vFrom(v) || 1, v.to || vFrom(v) || 1);
       if (v.tpl) await TPLUSE.apply(v, false);
     }catch(e){ console.warn("make:", e); }
     showTab("p-publish"); try{ hap("success"); }catch(e){}
@@ -333,7 +334,8 @@ qcTry("hints", ()=>{
       ["#hdrMake", "إنشاء", "حين تنتهي اضغط «إنشاء»، ثم «انشره في القرآن كروما» أو شاركه."]]],
     "p-reels": ["reels", [
       [null, "المقاطع", "مقاطع الناس. اسحب للأعلى للمقطع التالي، واضغط مرتين للإعجاب، واضغط مطوّلاً لخيارات أكثر."],
-      ["#feed .rChip.make", "اصنع مقطعك", "أعجبك مقطع؟ اضغط هنا فيُفتح بآياته وتصميمه، وتضيف صورتك أو فيديوك."],
+      ["#feed .rUse", "اصنع مقطعك", "أعجبك مقطع؟ اضغط هنا فيُفتح بآياته وتصميمه في صفحة النشر، وتضيف صورتك أو فيديوك."],
+      ["#feed .rChip.tplUse", "استعمل هذا القالب", "خذ تصميم المقطع فقط، أو احفظه في قوالبك، أو انسخ منه ما تختار."],
       ["#feed .rRec", "القارئ", "اضغط اسم القارئ لترى كل المقاطع المنشورة بصوته."],
       ["#reelsPublish", "انشر مقطعك", "لكل شخص عشرة مقاطع في اليوم."]]],
     "p-settings": ["set", [[null, "الإعدادات", "هنا المظهر، وحفظ الفيديو في الصور تلقائياً، وتنزيل القرّاء للعمل بلا إنترنت، ومراسلتنا."]]]

@@ -88,6 +88,11 @@ try{
   F.picUnblock = async id=>{ await FS.setDoc(D("pics", id), {blocked:false, rej:0, state:"ok"}, {merge:true}); log("أعاد الصور لـ", id); };
 
   /* ---------- المشاهدات والمشاركات: عدد يزيد واحداً ---------- */
+  /* استُعمل قالب هذا المقطع: يزيد عدّاده، وعدّاد المقطع الأصلي إن كان مصنوعاً من قالب غيره */
+  F.tplUsed = async v=>{ if (!v || !v.id) return;
+    try{ await FS.updateDoc(D("videos", v.id), {tplUses: FS.increment(1)}); }catch(e){}
+    try{ const og = v.src && v.src.r ? v.src : (v.from && typeof v.from==="object" ? v.from : null);
+      if (og && og.r && +og.r!==+v.num){ const s = await FS.getDocs(FS.query(C("videos"), FS.where("num","==",+og.r), FS.limit(1))); const d = s.docs[0]; if (d && d.id!==v.id) await FS.updateDoc(D("videos", d.id), {tplUses: FS.increment(1)}); } }catch(e){} };
   F.bump = async (vid, key)=>{ if (key!=="views" && key!=="shares") return; try{ await FS.updateDoc(D("videos", vid), {[key]: FS.increment(1)}); }catch(e){} };
   /* ---------- مقاطع بحسب القارئ أو الخلفية أو التحدّي ---------- */
   const vids = snap=> snap.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden && (v.url || v.tg));
@@ -208,7 +213,8 @@ try{
   /* ---------- 5.3: «اصنع مقطعك»، الحجز للمراجعة، حظر الجهاز، ودفعة الإعجابات ---------- */
   // كل ما صُنع من قالب مقطع (مع الأصل نفسه)
   F.videosFrom = async r=>{ r = +r||0; if (!r) return []; const out = new Map();
-    try{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("from.r","==",r), FS.limit(120))); vids(s).forEach(v=>out.set(v.id, v)); }catch(e){}
+    try{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("src.r","==",r), FS.limit(120))); vids(s).forEach(v=>out.set(v.id, v)); }catch(e){}
+    try{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("from.r","==",r), FS.limit(40))); vids(s).forEach(v=>out.set(v.id, v)); }catch(e){} // مقاطع 5.3–5.5
     try{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("num","==",r), FS.limit(1))); vids(s).forEach(v=>out.set(v.id, v)); }catch(e){}
     return [...out.values()].sort((a,b)=>a.num-b.num); };
   // المحجوز للمراجعة: مقاطع بصوت من عند أصحابها لم يتعرف التطبيق أنها قرآن

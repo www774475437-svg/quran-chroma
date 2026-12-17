@@ -221,6 +221,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         pageReady = false
         errorBox.isHidden = true
         web.isHidden = false
+        #if targetEnvironment(simulator)
+        if SelfTest.fromSite { web.load(URLRequest(url: siteURL)); return }   // للمقارنة في الفحص فقط
+        #endif
         web.load(URLRequest(url: LocalFiles.start))
     }
 
@@ -245,6 +248,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             decisionHandler(.allow); return
         }
         if navigationAction.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
+        #if targetEnvironment(simulator)
+        if SelfTest.fromSite, url.host == siteURL.host { decisionHandler(.allow); return }
+        #endif
         // أي رابط خارجي يُفتح في المتصفح أو تطبيقه
         UIApplication.shared.open(url)
         decisionHandler(.cancel)

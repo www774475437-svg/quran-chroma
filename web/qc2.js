@@ -861,12 +861,12 @@ const REEL2 = (function(){
   function build(v){
     const F = FB2(), url = F ? F.videoUrl(v) : "", vid = v.id;
     const a = document.createElement("article"); a.className = "reel reel2"; a.dataset.f = feedKind(v); a.dataset.vid = vid;
-    const where = v.surah ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? "الآيات "+toAr(v.from)+"–"+toAr(v.to) : "الآية "+toAr(v.from)) : (v.cap||"");
+    const where = (v.surah && vFrom(v)) ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? "الآيات "+toAr(v.from)+"–"+toAr(v.to) : "الآية "+toAr(v.from)) : (v.cap||"");
     a.innerHTML = '<video muted loop playsinline preload="none"></video><div class="rTap"></div><div class="rHeart"><span class="rHG">'+THUMB+'</span></div><div class="rMuteH">'+MUTE_I+'<span>المس لتسمع الصوت</span></div><div class="rPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg></div>'
       + '<div class="rSide"><button type="button" class="rAv" aria-label="صفحة الناشر"><span>'+esc2(ini(v.author))+'</span></button>'
       + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+THUMB+'<small>'+((v.likes||0) > 0 ? fmtN(v.likes) : "أعجبني")+'</small></button>'
       + '<button type="button" class="rBtn rSave" aria-label="حفظ">'+SAVE+'<small>حفظ</small></button>'
-      + '<button type="button" class="rBtn rUse" aria-label="استعمل هذا المقطع">'+svgF("tpl")+'<small>استعمله</small></button>'
+      + '<button type="button" class="rBtn rUse" aria-label="اصنع مقطعك من هذا المقطع">'+svgF("tpl")+'<small>اصنع<br>مقطعك</small></button>'
       + '<button type="button" class="rBtn rShare" aria-label="مشاركة">'+SHARE+'<small>مشاركة</small></button>'
       + '<button type="button" class="rBtn rMore" aria-label="المزيد">'+MORE+'</button></div>'
       + '<div class="rInfo"><button type="button" class="rWho"><b></b><span class="rNum"></span></button><div class="rCap"></div><div class="rRec"></div></div><div class="rBar"><i></i></div>';
@@ -895,7 +895,7 @@ const REEL2 = (function(){
     }
     likeB.onclick = ()=>toggleLike();
     const sv = a.querySelector(".rSave"); const paintSave = ()=> sv.classList.toggle("on", saved.has(vid)); paintSave();
-    const ub = a.querySelector(".rUse"); if (ub) ub.onclick = e=>{ e.stopPropagation(); try{ USECLIP.open(v); }catch(x){} };
+    const ub = a.querySelector(".rUse"); if (ub) ub.onclick = e=>{ e.stopPropagation(); try{ hap("tap"); }catch(x){} try{ (typeof MAKE!=="undefined" ? MAKE : USECLIP).open(v); }catch(x){} };
     sv.onclick = ()=>{ if (saved.has(vid)) saved.delete(vid); else saved.add(vid); LS2.set("qc2_saved", [...saved]); paintSave(); vib2(5); tipToast(saved.has(vid) ? "حُفظ في «المحفوظة» بصفحتك ✓" : "أُزيل من المحفوظة"); };
     a.querySelector(".rShare").onclick = ()=>share(v, url, where);
     a.querySelector(".rMore").onclick = ()=>menu(v, a, url, where);
@@ -2188,11 +2188,12 @@ const REEL3 = (function(){
     const ch = document.createElement("div"); ch.className = "rChips";
     if (v.ch) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip gold" data-x="ch">'+svgL("trophy")+'تحدّي</button>');
     if (v.bg) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="bg">'+svgL("image")+esc2(v.bgName || "الخلفية")+'</button>');
-    if (v.from && v.from.r) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="from">'+svgL("apps")+'قالب '+esc2(v.from.a || ("#"+toAr(v.from.r)))+'</button>');
-    if (v.tpl || v.surah) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip make" data-x="make">'+svgL("plus")+'اصنع مقطعك</button>');
+    const og = vSrc(v);
+    if (og) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="from">'+svgL("apps")+'قالب '+esc2(og.a || ("#"+toAr(og.r)))+'</button>');
+    if (v.tpl || v.surah) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip tplUse" data-x="tpl">'+svgL("magic")+'استعمل هذا القالب'+(v.tplUses > 0 ? '<b class="tplN" title="عدد من استعملوا هذا القالب">'+toAr(v.tplUses)+'</b>' : '')+'</button>');
     if (!ch.children.length) return;
     ch.onclick = e=>{ const b = e.target.closest("[data-x]"); if (!b) return; e.stopPropagation(); hap("tap"); const x = b.dataset.x;
-      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else if (x==="from") TPLV.open(v.from.r, v.from.a); else MAKE.open(v); };
+      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else if (x==="from") TPLV.open(og.r, og.a); else TPLUSE.open(v); };
     info.appendChild(ch);
   }
   function enhance(a, v){ try{ blur(a, v); swipe(a, v); extras(a, v); followPlus(a, v); }catch(e){ console.warn("reel3", e); } return a; }
@@ -2227,7 +2228,7 @@ const REELCTX = (function(){
       ["link", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(REEL2.appLink(v)); const f = FB2(); f && f.bump && f.bump(v.id, "shares"); tipToast("تم نسخ الرابط ✓"); }catch(e){} }]
     ];
     if (v.tpl || v.surah) rows.push(["plus", "اصنع مقطعك", ()=>MAKE.open(v)]);
-    if (v.tpl) rows.push(["magic", "خذ القالب فقط (الخط والألوان)", ()=>TPLUSE.open(v)]);
+    if (v.tpl || v.surah) rows.push(["magic", "استعمل هذا القالب", ()=>TPLUSE.open(v)]);
     rows.push(["person", "صفحة الناشر", ()=>PUB.open(v.uid, v.author)], ["apps", "المزيد…", ()=>REEL2.menu(v, a, url, where)]);
     for (const [ic, t, fn] of rows){ const b = document.createElement("button"); b.type = "button"; b.className = "ctxRow"; b.innerHTML = '<span>'+esc2(t)+'</span>'+svgL(ic); b.onclick = e=>{ e.stopPropagation(); close(); hap("tap"); setTimeout(fn, 120); }; L.appendChild(b); }
     ov.addEventListener("click", e=>{ if (e.target===ov || e.target.classList.contains("ctxBox")) close(); });
@@ -2288,8 +2289,19 @@ const TPLUSE = (function(){
     try{ await Promise.race([Promise.all(miss.map(f=>document.fonts.load('40px "'+f+'"', "بسم الله Abc"))), sleep(5000)]); }catch(e){}
     tipToast("نُزّل الخط ✓"); return true;
   }
+  /* عدّاد «كم استعمل هذا القالب»: يزيد مرة واحدة لكل جهاز لكل قالب، ويُحسب لصاحب القالب الأصلي أيضاً */
+  function countUse(v){
+    try{
+      if (!v || !v.id || !v.tpl) return; const f = FB2(); if (!f || !f.tplUsed) return;
+      if (f.user && f.user.uid===v.uid) return;                         // صاحب المقطع لا يُحسب لنفسه
+      const og = vSrc(v), key = String((og && og.r) || v.num || v.id), seen = LS2.get("qc_tplUsed", []);
+      if (seen.includes(key)) return; seen.push(key); LS2.set("qc_tplUsed", seen.slice(-300));
+      f.tplUsed(v); v.tplUses = (v.tplUses||0) + 1;
+    }catch(e){}
+  }
   async function apply(v, keep){
     const t = v.tpl || {}; if (!(await ensureFontsOf(t))) return;
+    countUse(v);
     const before = Object.assign({}, S);
     for (const k of TPL_KEYS) if (k in t && k in DEFAULTS && typeof t[k]===typeof DEFAULTS[k] && !["tafsir","trans"].includes(k)) S[k] = t[k];
     if (keep){ const id = TPL2.addUser("قالب #"+toAr(v.num||0)+(v.author ? " — "+v.author : ""), (()=>{ const o = {}; for (const k of TPL_KEYS) o[k] = S[k]; return o; })()); S.template = id; }
@@ -2298,11 +2310,46 @@ const TPLUSE = (function(){
     showTab("p-ayat"); hap("success");
     tipToast(keep ? "حُفظ في قوالبك واستُعمل ✓ — غيّر الآيات كما تحب" : "استُعمل القالب ✓ — غيّر الآيات كما تحب");
   }
-  function open(v){
-    if (!v.tpl){ tipToast("هذا المقطع قديم، ليس معه قالبه"); return; }
-    ACT.open([["magic", "استعمله في تصميمي الآن", ()=>apply(v, false)], ["bookmark", "احفظه في قوالبي واستعمله", ()=>apply(v, true)]], "قالب المقطع #"+toAr(v.num||0)+" — الخط والألوان والأحجام والترتيب");
+  /* الخيار الثالث: ينسخ من المقطع ما تختاره ثم ينتقل إلى صفحة التصميم */
+  async function copy(v, w){
+    try{ REELPLAY.pauseAll(); }catch(e){}
+    if (w.rec && v.reciter){
+      const sel = document.getElementById("reciter"), nm = String(v.reciter||"").split(" — ")[0].trim();
+      if (sel && nm){ const o = [...sel.options].find(o=>o.textContent.replace(/^★\s*/, "").trim().indexOf(nm)===0);
+        if (o && sel.value!==o.value){ S.audioMode = "reciter"; sel.value = o.value; sel.dispatchEvent(new Event("change", {bubbles:true})); } }
+    }
+    if (w.ay && v.surah) pickRange(v.surah, vFrom(v) || 1, v.to || vFrom(v) || 1);
+    if (w.tpl && v.tpl) await apply(v, false); else { showTab("p-ayat"); hap("success"); }
+    const got = [w.rec && v.reciter ? "القارئ" : "", w.ay && v.surah ? "الآيات" : "", w.tpl && v.tpl ? "القالب" : ""].filter(Boolean);
+    tipToast("نُسخ: " + got.join("، ") + " ✓ — عدّل ما تحب ثم «إنشاء»");
   }
-  return {open, apply};
+  function open(v){
+    if (!v || (!v.tpl && !v.surah)){ tipToast("هذا المقطع قديم، ليس معه قالبه ولا آياته"); return; }
+    const items = v.tpl ? [["magic", "استعمله في تصميمي الآن", ()=>apply(v, false)], ["bookmark", "احفظه في قوالبي واستعمله", ()=>apply(v, true)]] : [];
+    ACT.open(items, "قالب المقطع #"+toAr(v.num||0)+" — الخط والألوان والأحجام والترتيب");
+    const sh = document.querySelector(".q2Sheet.actSheet"); if (!sh) return;
+    const list = sh.querySelector(".actList"), has = {rec:!!v.reciter, ay:!!v.surah, tpl:!!v.tpl}, on = {rec:has.rec, ay:has.ay, tpl:has.tpl};
+    // تعليمات أول مرة: تبقى حتى يغلقها المستخدم
+    if (!LS2.get("qc_tuHint")){
+      const h = document.createElement("div"); h.className = "tuHint";
+      h.innerHTML = '<button type="button" aria-label="إغلاق">✕</button><b>ثلاث طرق لاستعمال هذا المقطع</b>'
+        + '<p><i>استعمله في تصميمي:</i> يأخذ الخط والألوان والترتيب فقط، وتبقى آياتك وقارئك كما هي.</p>'
+        + '<p><i>احفظه في قوالبي:</i> يبقى عندك في القوالب لتستعمله متى شئت.</p>'
+        + '<p><i>انسخ المقطع:</i> ضع ✓ على ما تريد أخذه منه — القارئ والآيات والقالب — ثم ينتقل بك إلى صفحة التصميم.</p>';
+      h.querySelector("button").onclick = ()=>{ LS2.set("qc_tuHint", "1"); h.remove(); };
+      list.parentNode.insertBefore(h, list);
+    }
+    const box = document.createElement("div"); box.className = "tu3";
+    const names = {rec:"القارئ", ay:"الآيات", tpl:"القالب"};
+    box.innerHTML = '<div class="tu3T">'+tile2("copy", "gray")+'<span>انسخ المقطع إلى صفحة التصميم</span></div><div class="tu3C">'
+      + ["rec","ay","tpl"].map(k=>'<button type="button" class="tu3k'+(on[k] ? " on" : "")+'" data-k="'+k+'"'+(has[k] ? "" : " disabled")+'><span class="ck">'+svgL("check")+'</span>'+names[k]+'</button>').join("")
+      + '</div><button type="button" class="btn primary tu3Go">انسخ وانتقل</button>';
+    const go = box.querySelector(".tu3Go");
+    box.querySelector(".tu3C").onclick = e=>{ const b = e.target.closest(".tu3k"); if (!b || b.disabled) return; const k = b.dataset.k; on[k] = !on[k]; b.classList.toggle("on", on[k]); try{ hap("select"); }catch(x){} go.disabled = !(on.rec || on.ay || on.tpl); };
+    go.onclick = ()=>{ const w = Object.assign({}, on); ACT.close(); setTimeout(()=>copy(v, w), 180); };
+    list.appendChild(box);
+  }
+  return {open, apply, copy};
 })();
 /* تنزيل المقطع داخل التطبيق: دائرة تقدّم زجاجية، ثم يُحفظ في الصور أو يُشارَك — لا يُفتح متصفح ولا يظهر أي رابط */
 const DLREEL = (function(){
@@ -2348,7 +2395,7 @@ const USECLIP = {
     if (sel && nm){ const o = [...sel.options].find(o=>o.textContent.replace(/^★\s*/, "").trim().indexOf(nm)===0);
       if (o && sel.value!==o.value){ S.audioMode = "reciter"; sel.value = o.value; sel.dispatchEvent(new Event("change", {bubbles:true})); } }
     if (v.bg && String(v.bg).indexOf("p:")===0){ try{ const p = BG_PRESETS.find(x=>x.id===String(v.bg).slice(2)); if (p) bgPresetUse(p); }catch(e){} }
-    pickRange(v.surah, v.from || 1, v.to || v.from || 1);
+    pickRange(v.surah, vFrom(v) || 1, v.to || vFrom(v) || 1);
     if (v.tpl) await TPLUSE.apply(v, false); else showTab("p-ayat");
     hap("success"); tipToast("فُتح المقطع في المحرّر ✓ — أضف صوراً وعدّل ما تحب، ثم «إنشاء» لتنزّله إلى هاتفك");
   }
