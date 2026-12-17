@@ -470,7 +470,7 @@ async function vUpload(req, env, url) {
   await putJSON(env, qk, { d: day, n: used + 1 });
   // تليجرام للنشر فقط: نسخة المقطع تدخل طابوراً يُرسَل منه 15 مقطعاً في الدقيقة على الأكثر (لا يُجلب من تليجرام شيء)
   let tgq = false;
-  if (env.TG_BOT_TOKEN && env.TG_CHAT_ID && buf.byteLength <= 49 * 1048576) {
+  if (env.TG_BOT_TOKEN && env.TG_CHAT_ID && buf.byteLength <= 49 * 1048576 && url.searchParams.get('notg') !== '1') { // notg: نسخة مصحَّحة من مقطع منشور، لا تُرسل إلى تليجرام ثانية
     const cap = (url.searchParams.get('cap') || '').slice(0, 1000);
     await putJSON(env, `tgq/${String(Date.now()).padStart(14, '0')}-${num}.json`, { key, num, cap, tries: 0 });
     tgq = true;

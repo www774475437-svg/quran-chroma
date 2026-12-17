@@ -16,7 +16,7 @@ try{
   const G = {ready:true, staff:null, perms:{}, staffOff:false};
 
   /* ---------- الصلاحيات: المطوّر يملك كل شيء، والمشرف ما أُعطي فقط، وزر «أوقف الجميع» يوقف المشرفين ---------- */
-  const PERMS = [["chal","التحدّي"],["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"]];
+  const PERMS = [["chal","التحدّي"],["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"],["fix","تعديل المقاطع المنشورة وتصحيح تقسيمها"]];
   const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"], "مراجع الصور":["pics"]};
   async function loadMe(){
     G.staff = null; G.perms = {}; G.staffOff = false;
@@ -240,6 +240,18 @@ try{
       catch(e){ for (const vid of ids.slice(i, i+200)){ try{ await F.like(vid, map[vid]); }catch(x){} } } // إن رُفضت الدفعة (إعجاب مكرر مثلاً) يُكتب كلٌّ وحده
     }
   };
+  // تصحيح مقطع منشور (المطوّر أو مشرف له صلاحية «تعديل المقاطع»): يُرفع الملف المصحَّح ويُستبدل به ملف المقطع، ويبقى رقمه وناشره وإعجاباته
+  F.fixUpload = async (blob, num, onP)=>{
+    const u = auth.currentUser; if (!u) throw new Error("login");
+    const tok = await u.getIdToken(), key = (+num||0)*100000 + (Math.floor(now()/1000) % 100000);
+    const r = await new Promise((res, rej)=>{ const x = new XMLHttpRequest(); x.open("POST", "https://quran-align.www774475437.workers.dev/v/up?num="+key+"&notg=1"); x.setRequestHeader("authorization", "Bearer "+tok); x.setRequestHeader("content-type", "video/mp4");
+      x.upload.onprogress = e=>{ if (e.lengthComputable && onP) onP(e.loaded/e.total); }; x.onload = ()=>res(x); x.onerror = ()=>rej(new Error("انقطع الاتصال أثناء الرفع")); x.send(blob); });
+    if (r.status===429) throw new Error("وصلت حدّ الرفع اليومي في الخادم — جرّب غداً");
+    if (r.status===413) throw new Error("المقطع أكبر من ٤٠ ميغابايت");
+    if (r.status<200 || r.status>=300) throw new Error("رفع المقطع: "+r.status);
+    return JSON.parse(r.responseText);
+  };
+  F.fixVideo = async (v, o)=>{ const d = {url:o.url, size:o.size||0, w:o.w||0, h:o.h||0, dur:Math.round(o.dur||0), fixedBy:uid(), fixedAt:now()}; if (o.tpl) d.tpl = o.tpl; if (o.th) d.th = o.th; await FS.updateDoc(D("videos", v.id), d); log("تعديل مقطع", "#"+(v.num||"")+" "+(v.author||"")); };
   F.pubsSince = async t=>{ try{ return (await FS.getCountFromServer(FS.query(C("videos"), FS.where("at",">=",t)))).data().count; }catch(e){ return null; } };
 
   window.QCFB = Object.assign(F, {});

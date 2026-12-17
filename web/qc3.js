@@ -523,3 +523,47 @@ qcTry("picReport", ()=>{
       const who = pg && pg.dataset.uid || ""; try{ await f.report2({id:"pic:"+who, num:0, uid:who}, "صورة الحساب: "+why, "pic"); tipToast("وصل بلاغك ✓ شكراً لك"); }catch(x){ tipToast("تعذّر إرسال البلاغ"); } }, "red"]], "صورة الحساب");
   });
 });
+
+/* ================== تعديل مقطع منشور (المطوّر، أو مشرف له صلاحية «تعديل المقاطع») ==================
+   يُفتح المقطع في المحرر بآياته وقارئه وقالبه، يُصحَّح تقسيمه، ثم «إنشاء»، ثم «استبدل المقطع المنشور»:
+   يُرفع الملف المصحَّح ويحلّ محل القديم، ويبقى رقم المقطع وناشره وإعجاباته كما هي. */
+const FIX3 = (function(){
+  let cur = null;
+  const can = v => !!v.surah && !!v.reciter && !(v.bg && String(v.bg).indexOf("p:")!==0) && !v.own;
+  async function start(v){
+    const f = FB2(); if (!f || !f.can || !f.can("fix")){ tipToast("هذه للمطوّر والمشرفين"); return; }
+    if (!can(v)){ ACT.open([["eyeoff", "إخفاؤه عن الجميع", async ()=>{ try{ await f.setHidden(v.id, true); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر"); } }, "orange"]], "هذا المقطع بصوت أو خلفية من عند صاحبه، فلا يُعاد صنعه من هنا. يمكنك إخفاؤه ومراسلة صاحبه."); return; }
+    cur = {id:v.id, num:v.num, author:v.author||"", surah:v.surah, from:v.from, to:v.to, w:v.w, h:v.h};
+    window.__qcFrom = null;
+    try{ PAGE2.closeAll(); }catch(e){}
+    try{ if (+v.w && +v.h){ const asp = v.w > v.h*1.2 ? "16:9" : v.h > v.w*1.2 ? "9:16" : "1:1"; const b = document.querySelector('#aspect button[data-v="'+asp+'"], [data-asp="'+asp+'"]'); if (b && !b.classList.contains("on")) b.click(); } }catch(e){}
+    await USECLIP.open(v);
+    setTimeout(()=>{ try{ ED.open("cut"); }catch(e){} tipToast("صحّح التقسيم، ثم «إنشاء»، وبعدها «استبدل المقطع المنشور #"+toAr(v.num||0)+"»"); }, 500);
+    paintBtn();
+  }
+  function match(it){ return !!(cur && it && it.meta && it.meta.surah===cur.surah && it.meta.from===cur.from && it.meta.to===cur.to); }
+  function paintBtn(){
+    const ov = document.getElementById("mkOv"); if (!ov) return; let b = document.getElementById("mkFix");
+    if (!b){ b = document.createElement("button"); b.id = "mkFix"; b.type = "button"; b.className = "btn primary onDone"; const acts = ov.querySelector(".acts"); acts.insertBefore(b, acts.firstChild); b.onclick = replace; }
+    const it = window.__lastLib, on = match(it);
+    b.style.display = on ? "" : "none"; if (on) b.textContent = "استبدل المقطع المنشور #"+toAr(cur.num||0);
+    const pb = document.getElementById("mkPub"); if (pb) pb.classList.toggle("primary", !on);
+  }
+  async function replace(){
+    const f = FB2(), it = window.__lastLib, b = document.getElementById("mkFix"); if (!f || !match(it) || !b || b.disabled) return;
+    const c = await ACT.choose("استبدال المقطع المنشور #"+toAr(cur.num||0)+" («"+cur.author+"») بهذا المقطع المصحَّح؟ يبقى رقمه وناشره وإعجاباته.", ["نعم، استبدله"]); if (!c) return;
+    b.disabled = true; const t0 = b.textContent;
+    try{
+      const blob = await MP4.fix(it.blob);
+      if (blob.size > 40*1048576) throw new Error("المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720");
+      const up = await f.fixUpload(blob, cur.num, p=>{ b.textContent = "جاري الرفع… "+Math.round(p*100)+"%"; });
+      b.textContent = "جاري الحفظ…";
+      await f.fixVideo({id:cur.id, num:cur.num, author:cur.author}, {url:up.url, size:up.size, w:it.w, h:it.h, dur:it.dur, tpl:it.tpl, th:it.th});
+      tipToast("استُبدل المقطع #"+toAr(cur.num||0)+" ✓ يراه الجميع مصحَّحاً"); try{ hap("success"); }catch(e){}
+      cur = null; b.style.display = "none"; try{ MK.hide(); }catch(e){} try{ localStorage.removeItem("qc_feed1"); loadFeed(false); }catch(e){}
+    }catch(e){ tipToast("تعذّر الاستبدال: "+String(e && e.message || e).slice(0, 90)); b.textContent = t0; }
+    b.disabled = false;
+  }
+  qcTry("fix3", ()=>{ const ov = document.getElementById("mkOv"); if (ov) new MutationObserver(()=>{ if (ov.classList.contains("done")) setTimeout(paintBtn, 300); }).observe(ov, {attributes:true, attributeFilter:["class"]}); });
+  return {start, get cur(){ return cur; }};
+})();

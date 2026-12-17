@@ -44,6 +44,8 @@ service cloud.firestore {
         && getAfter(qpath()).data.d == today() && getAfter(qpath()).data.n == usedBefore() + 1 && getAfter(qpath()).data.n <= 10;
       allow update: if admin()
         || (can('hide') && onlyKeys(['hidden','hold','holdWhy','holdAt']))
+        // تصحيح مقطع منشور: يُستبدل ملفه فقط، ويبقى ناشره ورقمه وإعجاباته
+        || (can('fix') && onlyKeys(['url','size','w','h','dur','tpl','th','fixedBy','fixedAt']))
         || (signed() && resource.data.uid == request.auth.uid && request.resource.data.hidden == resource.data.hidden && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes']))
         // المشاهدات والمشاركات: تزيد واحداً فقط
         || (onlyKeys(['views']) && request.resource.data.views == resource.data.get('views', 0) + 1)

@@ -938,6 +938,7 @@ const REEL2 = (function(){
       ["eyeoff", "لا يهمّني — أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
     ];
     if (canHide) items.push(["eyeoff", "إخفاؤه عن الجميع (إشراف)", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
+    if (F && F.can && F.can("fix")) items.push(["cut", "تعديل المقطع وتصحيح تقسيمه (إشراف)", ()=>FIX3.start(v), "blue"]);
     if (canBan && !mine) items.push(["flag", "حظر الناشر عن النشر (إشراف)", ()=>MOD.banFlow(v.uid, v.author), "red"]);
     if (mine) items.push(["trash", "حذف مقطعي", async ()=>{ if (!confirm("حذف مقطعك من المقاطع؟")) return; try{ await F.deletePost(v); a.remove(); }catch(e){ tipToast("تعذّر الحذف"); } }, "red"]);
     ACT.open(items, where);
