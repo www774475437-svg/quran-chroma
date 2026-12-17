@@ -29,6 +29,22 @@ for s in range(1,115):
                 A=[q for q in o if q[0]<k1]; B=[[q[0]-k1]+q[1:] for q in o if q[0]>=k1]; old=X[str(a-1)],X[str(a)]
                 X[str(a-1)],X[str(a)]=list(pack(W1,A)),list(pack(W2,B)); done=X[str(a)][0][1]>=E(X[str(a-1)])-30
                 if not done: X[str(a-1)],X[str(a)]=old
+        for lo,hi in ((a-2,a),(a-1,a+1),(a-2,a+1),(a-3,a+2)):   # مجموعة أوسع من الآيات المتجاورة
+            if done: break
+            G=[v for v in range(max(1,lo),min(len(V),hi)+1) if v in T]; WW=[]; at=[]
+            for v in G:
+                for k,w in enumerate(words(V[v-1])): WW.append(w); at.append((v,k))
+            t=max(0,T[G[0]][0]-.1); z=Y[int(t*16000):int((T[G[-1]][1]+.1)*16000)]
+            if len(z)>240*16000: continue
+            o,_=align2(z,WW)
+            if {q[0] for q in o}!={k for k,w in enumerate(WW) if norm(w)} or np.mean([q[3] for q in o])<.6: continue
+            old={v:X.get(str(v)) for v in G}
+            for v in G:
+                mine=[[at[q[0]][1],q[1]+t,q[2]+t]+q[3:] for q in o if at[q[0]][0]==v]; X[str(v)]=list(pack(words(V[v-1]),mine))
+            ok=all(X[str(v)][0][1]>=E(X[str(v-1)])-30 for v in range(G[0],G[-1]+2) if str(v) in X and str(v-1) in X)
+            if ok: done=True
+            else:
+                for v in G: X[str(v)]=old[v]
         n+=done
         if not done: left.append((s,a,round((E(X[str(a-1)])-X[str(a)][0][1])/100,2)))
     json.dump(d,open(p,'w',encoding='utf8'),separators=(',',':')); shutil.rmtree(f'{CACHE}/{R}/fix',ignore_errors=True)

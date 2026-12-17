@@ -2511,6 +2511,15 @@ function drawChroma(ctx, W, H, el){
   try { ctx.drawImage(el, (W-dw)/2, (H-dh)/2, dw, dh); } catch(e){}
   ctx.restore();
 }
+/* الآية مقسّمة على شاشات والقارئ أعاد كلاماً من شاشة غير الظاهرة: أي شاشة فيها هذه الكلمة، ومن متى إلى متى؟ */
+function rereadAt(items, i, t){
+  const it = items[i]; if (!it || !it.wtr || !it.wtr.length || it.w1==null) return null;
+  const at = w => { if (w >= (it.w0||0) && w < it.w1) return i; for (let k=0;k<items.length;k++){ const o = items[k]; if (o.kind==="ayah" && o.an===it.an && o.num===it.num && o.w1!=null && w >= (o.w0||0) && w < o.w1) return k; } return i; };
+  const R = it.wtr; let n = -1; for (let k=0;k<R.length;k++) if (t >= R[k][1] - 0.02 && t < R[k][2] + 0.05) n = k;
+  if (n < 0) return null; const j = at(R[n][0]); if (j===i) return null;
+  let a = n, b = n; while (a > 0 && at(R[a-1][0])===j && R[a][1] - R[a-1][2] < 1) a--; while (b < R.length-1 && at(R[b+1][0])===j && R[b+1][1] - R[b][2] < 1) b++;
+  return {j, w:R[n][0], from:R[a][1] - 0.02, to:R[b][2] + 0.05};
+}
 function drawFrame(ctx, W, H, t, items, total){
   ctx.save();
   ctx.globalAlpha = 1;
@@ -2520,9 +2529,10 @@ function drawFrame(ctx, W, H, t, items, total){
   let i = -1;
   for (let k=0;k<items.length;k++){ if (t >= items[k].start - 0.001) i=k; else break; }
   if (i<0) i = 0;
+  const back = rereadAt(items, i, t); if (back) i = back.j; // رجع القارئ إلى كلام في شاشة سابقة: ترجع معه
   const it = items[i];
-  const showFrom = i===0 ? 0 : it.start;
-  const showTo = i+1<items.length ? items[i+1].start : total;
+  const showFrom = back ? back.from : i===0 ? 0 : it.start;
+  const showTo = back ? back.to : i+1<items.length ? items[i+1].start : total;
   let alpha = 1;
   if (S.fade){
     const fd = 0.28;
@@ -2538,7 +2548,7 @@ function drawFrame(ctx, W, H, t, items, total){
   }
   const L = getLayout(ctx, it, W, H);
   const span = Math.max(0.01, showTo - it.start);
-  const frac = clamp((t - it.start)/span, 0, 0.9999);
+  const frac = back ? clamp((back.w - (it.w0||0) + .5)/Math.max(1, (it.w1||1) - (it.w0||0)), 0, 0.9999) : clamp((t - it.start)/span, 0, 0.9999);
   const vLines = pageAt(L.verse, frac) || [];
   const isLastVersePage = L.verse ? (L.verse.pages.indexOf(vLines) === L.verse.pages.length-1) : true;
   const tLines = pageAt(L.tafsir, frac) || [];
