@@ -3981,7 +3981,9 @@ function chunkCuts(it, W, n, buf, cuts){
   }
   // عبارة أعادها القارئ لا تُقطع: ينتقل القصّ إلى ما قبلها أو ما بعدها، فتبقى على الشاشة في المرتين
   if (it.wtr && it.wtr.length){
-    const gs = []; for (const [k] of it.wtr){ const g = gs[gs.length-1]; if (g && k===g[1]+1) g[1] = k; else gs.push([k, k]); }
+    const gs = []; let pe = 0; for (const [k, t0, t1] of it.wtr){ const g = gs[gs.length-1]; if (g && k===g[1]+1 && t0 - pe < 1.5) g[1] = k; else gs.push([k, k]); pe = t1; }
+    gs.sort((x,y)=>x[0]-y[0]); // عبارتان متداخلتان أُعيدتا: تُعدّان عبارة واحدة
+    for (let k=1;k<gs.length;) if (gs[k][0] <= gs[k-1][1]){ gs[k-1][1] = Math.max(gs[k-1][1], gs[k][1]); gs.splice(k, 1); } else k++;
     for (const [a, b] of gs) if (b - a < 10) for (const c of all) if (c.i >= a && c.i < b){ c.i = (a > 1 && c.i-(a-1) <= b-c.i) || b >= n-1 ? a-1 : b; c.t = cutTime(it, W, n, c.i, buf); }
   }
   all.sort((a,b)=>a.i-b.i);
@@ -7137,7 +7139,7 @@ async function loadAlFix(s){
   q("rvPrev").onclick = ()=>{ if (cur>1) load(cur-1); }; q("rvNext").onclick = ()=>{ if (cur<114) load(cur+1); };
 })();
 </script>
-<script src="qc2.js?v=12"></script>
+<script src="qc2.js?v=13"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
