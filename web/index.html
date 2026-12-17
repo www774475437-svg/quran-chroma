@@ -988,7 +988,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=13">
+<link rel="stylesheet" href="qc2.css?v=14">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -1325,6 +1325,16 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <div class="rangeRow"><input type="range" id="bgDim" min="0" max="85" value="35"><span id="bgDimV">35%</span></div>
       <button class="btn small" id="bgCenter" style="margin-top:10px">توسيط الخلفية</button>
       <div class="hint">تقدر تحرّك الخلفية بسحبها على المعاينة، وتقرّبها بإصبعين أو بعجلة الماوس.</div>
+    </div>
+    <div class="card" id="trimCard">
+      <h3>قصّ الفيديو</h3>
+      <div class="hint" id="trimNone">أضف فيديو للخلفية أولاً من «الخلفية»، ثم قصّه هنا من أوله أو آخره أو من الطرفين.</div>
+      <div id="trimBox" style="display:none">
+        <div class="trimBar" id="trimBar"><canvas id="trimCv" width="600" height="64"></canvas><i class="trimDimA"></i><i class="trimDimB"></i><i class="trimSel"></i><b class="trimH a" data-h="a"></b><b class="trimH b" data-h="b"></b></div>
+        <div class="trimT"><span id="trimA">0:00</span><span id="trimD"></span><span id="trimB">0:00</span></div>
+        <div class="hint" style="margin:6px 0 8px">اسحب الطرف الأيسر لقصّ البداية، والأيمن لقصّ النهاية. يُعاد الجزء المختار حتى تنتهي التلاوة.</div>
+        <button class="btn small" id="trimReset" type="button">إلغاء القص</button>
+      </div>
     </div>
     <div class="card">
       <h3>٣. المقاس</h3>
@@ -2935,10 +2945,10 @@ async function finishExport(blob, type, pr, W, H, publish){
     a.textContent = NB ? (window.QC_MAC ? "💾 حفظ في التنزيلات" : "💾 حفظ في الصور") : "💾 حفظ في المعرض";
     let saved = false;
     const saveIt = async ()=>{
-      if (saved) return true;
+      if (saved){ try{ window.dispatchEvent(new CustomEvent("qcsaved", {detail:{ok:true, again:true}})); }catch(x){} return true; }
       if (a.dataset.busy) return false; a.dataset.busy="1";
-      try{ const where = await saveViaBridge(blob, name, type); saved = true; track("saves"); setStatus("تم حفظ الفيديو ✓ "+where, "ok"); return true; }
-      catch(e){ console.error(e); setStatus("⚠️ تعذّر حفظ الفيديو، حاول مرة أخرى.", "err"); return false; }
+      try{ const where = await saveViaBridge(blob, name, type); saved = true; track("saves"); setStatus("تم حفظ الفيديو ✓ "+where, "ok"); try{ window.dispatchEvent(new CustomEvent("qcsaved", {detail:{ok:true}})); }catch(x){} return true; }
+      catch(e){ console.error(e); setStatus("⚠️ تعذّر حفظ الفيديو، حاول مرة أخرى.", "err"); try{ window.dispatchEvent(new CustomEvent("qcsaved", {detail:{ok:false}})); }catch(x){} return false; }
       finally{ delete a.dataset.busy; }
     };
     a.onclick = ev=>{ ev.preventDefault(); saveIt(); };
@@ -3304,6 +3314,13 @@ async function libAdd(blob, type, name, pr, W, H){
   const tpl = {}; for (const k of TPL_KEYS) tpl[k] = S[k];
   const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" && rec ? rec.name : "", meta: pr.chromaName ? null : {surah:S.surah, from:S.from, to:S.to},
     tpl: pr.chromaName ? null : tpl, bg: bgMedia && bgMedia.tag || "", bgName: bgMedia && bgMedia.tagName || ""};
+  // صوت من عند المستخدم (ملف رفعه، أو فيديو كروما جاهز): هل عرف التطبيق أنه قرآن؟
+  item.own = !!pr.chromaName || S.audioMode==="upload"; item.asr = item.own && !pr.chromaName && upAuto() ? 1 : 0;
+  item.hasBg = !!bgMedia; item.bgCol = S.cBg || "#000000";
+  try{ const f = window.__qcFrom; if (f && !pr.chromaName && f.surah===S.surah) item.from = {r:f.r, n:f.n, u:f.u, a:f.a}; }catch(e){}
+  try { const tw = 144, th = Math.round(tw*H/W), c = document.createElement("canvas"); c.width = tw; c.height = th;
+    drawFrame(c.getContext("2d"), tw, th, Math.min(pr.total*0.2, 3), pr.items, pr.total); item.th = c.toDataURL("image/jpeg", 0.55); } catch(e){}
+  window.__lastLib = item;
   await libDb("readwrite", st=>st.put(item));
   libCache = null;
   const all = await libList();
@@ -3319,7 +3336,7 @@ function libOpen(it){
   w.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;color:#fff"><b id="lvCap"></b><button class="btn small" id="lvClose" style="width:auto">إغلاق ✕</button></div>'
     + '<video id="lvVideo" controls playsinline style="flex:1;min-height:0;width:100%;background:#000;border-radius:16px"></video>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn primary" id="lvSave">💾 حفظ</button><button class="btn" id="lvShare">↗ مشاركة</button>'
-    + '<button class="btn" id="lvPublish">نشر للعامة</button><button class="btn" id="lvDel" style="color:var(--danger);border-color:var(--danger)">حذف</button></div>'
+    + '<button class="btn" id="lvPublish">انشره في القرآن كروما</button><button class="btn" id="lvDel" style="color:var(--danger);border-color:var(--danger)">حذف</button></div>'
     + '<div class="hint" id="lvMsg" style="text-align:center;color:#ddd">النشر يُظهر المقطع للعامة في «المقاطع» وفي قناة تيليجرام برقم تسلسلي. لكل شخص مقطعان في اليوم.</div>';
   document.body.appendChild(w);
   $("lvCap").textContent = it.cap; $("lvVideo").src = url;
@@ -3344,9 +3361,8 @@ function libOpen(it){
     if (!F){ msg("خدمة النشر غير متاحة الآن، تحقق من الإنترنت."); return; }
     if (!F.user){ close(); WELC.open("لتنشر مقاطعك للمجتمع سجّل الدخول مرة واحدة، فتظهر المقاطع باسمك ورقمك في صفحتك وفي القناة."); return; }
     const left = await F.left();
-    if (left <= 0){ msg("وصلت حدّ اليوم: لكل شخص مقطعان في اليوم. تستطيع النشر غداً إن شاء الله."); return; }
-    it.pubState = "pending"; it.pubErr = ""; await libDb("readwrite", st=>st.put(it)); libCache = null;
-    close(); pubToast("يُنشر الآن للعامة في الخلفية ✓ "+(left-1 ? "وبقي لك اليوم مقطع واحد" : "وهذا آخر مقطع لك اليوم")); PUBQ.run(); paintProfile();
+    if (left <= 0){ msg("وصلت حدّ اليوم: لكل شخص عشرة مقاطع في اليوم. تستطيع النشر غداً إن شاء الله."); return; }
+    close(); PUBFLOW.start(it);
   };
   if (it.pubState==="pending" && !it.pubNum){ pubBtn.disabled = true; pubBtn.style.opacity = ".6"; pubBtn.textContent = "يُنشر الآن…"; msg("المقطع يُرفع في الخلفية، ويظهر في «المقاطع» حين يكتمل."); }
   let armed = false;
@@ -3366,14 +3382,17 @@ const PUBQ = {busy:false, async run(){
       const all = await libList(); const it = all.find(x=>x.pubState==="pending" && !x.pubNum); if (!it) break;
       pubToast("⬆ جاري نشر مقطع «"+it.cap+"»…", true);
       try{
-        const r = await F.publish(it, t=>pubToast("⬆ "+t, true));
-        it.pubNum = r.num; it.pubState = "done"; await libDb("readwrite", st=>st.put(it)); libCache = null;
-        pubToast("نُشر ✓ رقم "+toAr(r.num)+" — يظهر الآن في «المقاطع»"); paintProfile(); hap("publish");
+        const ev = d=>{ try{ window.dispatchEvent(new CustomEvent("qcpub", {detail:Object.assign({id:it.id}, d)})); }catch(x){} };
+        ev({st:"up", p:0});
+        const r = await F.publish(it, (t, p)=>{ pubToast("⬆ "+t, true); ev({st:"up", p:p==null ? null : p, t}); });
+        it.pubNum = r.num; it.pubState = r.hold ? "review" : "done"; await libDb("readwrite", st=>st.put(it)); libCache = null;
+        pubToast(r.hold ? "وصل مقطعك للمراجعة — يظهر للناس بعد قبوله" : "نُشر ✓ رقم "+toAr(r.num)+" — يظهر الآن في «المقاطع»"); paintProfile(); hap("publish"); ev({st:r.hold ? "review" : "done", num:r.num});
       }catch(e){
         console.error(e); it.pubTries = (it.pubTries||0)+1; it.pubErr = String(e && e.message || e).slice(0,120);
         if (/أكبر من|سجّل|حدّ اليوم/.test(it.pubErr) || it.pubTries>=5) it.pubState = "failed";
         await libDb("readwrite", st=>st.put(it)); libCache = null;
         hap("warning"); pubToast("⚠️ تعذّر نشر المقطع: "+it.pubErr+(it.pubState==="pending" ? " — سيُعاد تلقائياً" : "")); paintProfile();
+        try{ window.dispatchEvent(new CustomEvent("qcpub", {detail:{id:it.id, st:it.pubState==="pending" ? "retry" : "fail", err:it.pubErr}})); }catch(x){}
         if (it.pubState==="pending"){ setTimeout(()=>PUBQ.run(), 60000); break; }
       }
     }
@@ -3451,7 +3470,7 @@ function rcgOverlay(){
   return ov;
 }
 function rcgPaint(stage, p){
-  const ov = rcgOverlay(), T = {model:["تجهيز التعرّف التلقائي","يُنزَّل مرة واحدة فقط (نحو 30 ميجا) ثم يعمل بلا تنزيل"], listen:["يستمع إلى التلاوة…","يعرف السورة والآيات، ويوقّت كل كلمة"], align:["يضبط وقت كل كلمة…","لحظات ويظهر"]}[stage];
+  const ov = rcgOverlay(), T = {model:["فحص لأول مرة…","يُجهَّز مرة واحدة فقط ثم يعمل فوراً — لا تخرج من الصفحة حتى ينتهي"], listen:["يستمع إلى التلاوة…","يعرف السورة والآيات، ويوقّت كل كلمة"], align:["يضبط وقت كل كلمة…","لحظات ويظهر"]}[stage];
   const q = Math.round((stage==="align" ? 1 : p)*100); ov.querySelector(".fg").style.strokeDashoffset = 414.7*(1-q/100); ov.querySelector(".pc").textContent = q+"%"; ov.querySelector(".ttl").textContent = T[0]; ov.querySelector(".sub").textContent = T[1];
 }
 async function recognizeUpload(){
@@ -4544,20 +4563,23 @@ $("openMushaf").addEventListener("click", ()=>{ window.MUSHAF.open(S.surah, S.fr
 let chromaClip = null, chromaFileKey = "";
 function activeVideos(){
   const v = [];
-  if (bgMedia && bgMedia.type==="video") v.push({el:bgMedia.el, loop:true});
+  if (bgMedia && bgMedia.type==="video") v.push({el:bgMedia.el, loop:true, a:+bgMedia.t0||0, b:+bgMedia.t1||0});
   if (S.pubSource==="chroma" && chromaClip) v.push({el:chromaClip.el, loop:false});
   return v;
 }
+/* الجزء المقصوص من فيديو الخلفية: من a إلى b (ثوانٍ)، ويُعاد حتى تنتهي التلاوة */
+function mediaWin(d, a, b){ const A = Math.max(0, Math.min(a||0, d-0.2)), B = b && b > A+0.2 ? Math.min(b, d) : d; return [A, Math.max(0.2, B-A), A > 0.01 || B < d-0.01]; }
 function mediaPlay(from){
-  for (const {el, loop} of activeVideos()){
-    try{ const d = el.duration||0; el.currentTime = loop && d ? from % d : Math.min(from, Math.max(0,d-0.05)); el.play().catch(()=>{}); }catch(e){}
+  for (const {el, loop, a, b} of activeVideos()){
+    try{ const d = el.duration||0; if (loop && d){ const [A, L] = mediaWin(d, a, b); el.currentTime = A + (from % L); } else el.currentTime = Math.min(from, Math.max(0,d-0.05)); el.play().catch(()=>{}); }catch(e){}
   }
 }
 function mediaSync(t){
-  for (const {el, loop} of activeVideos()){
+  for (const {el, loop, a, b} of activeVideos()){
     const d = el.duration||0; if (!d) continue;
-    const want = loop ? t % d : Math.min(t, d);
-    if (Math.abs(el.currentTime - want) > 0.3 && !(loop && Math.abs(el.currentTime - want) > d-0.4)) { try{ el.currentTime = want; }catch(e){} }
+    const [A, L, cut] = loop ? mediaWin(d, a, b) : [0, d, false];
+    const want = loop ? A + (t % L) : Math.min(t, d);
+    if (Math.abs(el.currentTime - want) > 0.3 && !(loop && !cut && Math.abs(el.currentTime - want) > d-0.4)) { try{ el.currentTime = want; }catch(e){} }
     if (el.paused && (loop || t < d)) el.play().catch(()=>{});
   }
 }
@@ -5237,7 +5259,7 @@ async function loadFeed(more, tries){
       const fresh = got.filter(v=>!v.hidden && v.url), same = fresh.map(v=>v.num).join(",") === FEED.items.map(v=>v.num).join(",");
       if (!same) feedRender(got);
       else { FEED.items.forEach((v, i)=>Object.assign(v, fresh[i])); try{ paintLikes(); }catch(e){} }
-      try{ localStorage.setItem(FEED_CK, JSON.stringify(fresh.slice(0, 15).map(v=>({num:v.num, id:v.id, url:v.url, uid:v.uid, author:v.author, surah:v.surah, from:v.from, to:v.to, reciter:v.reciter, likes:v.likes||0, w:v.w, h:v.h, kind:v.kind, tpl:v.tpl, bg:v.bg, bgName:v.bgName, ch:v.ch, at:v.at})))); }catch(e){}
+      try{ localStorage.setItem(FEED_CK, JSON.stringify(fresh.slice(0, 15).map(v=>({num:v.num, id:v.id, url:v.url, uid:v.uid, author:v.author, surah:v.surah, from:v.from, to:v.to, reciter:v.reciter, likes:v.likes||0, w:v.w, h:v.h, kind:v.kind, tpl:v.tpl, bg:v.bg, bgName:v.bgName, ch:v.ch, at:v.at, th:v.th, from:v.from})))); }catch(e){}
     } else {
       for (const v of got){ if (v.hidden || !v.url) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
       try{ paintLikes(); filterReels(FEED.filter); }catch(e){}
@@ -5257,7 +5279,7 @@ $("feed").addEventListener("scroll", ()=>{ const f = $("feed"); if (f.scrollTop 
 window.addEventListener("qcfb", ()=>{ if (document.body.dataset.tab==="p-reels" && !FEED.loaded) loadFeed(false); });
 $("reelsPublish").addEventListener("click", async ()=>{
   const F = window.QCFB;
-  if (F && F.user){ const left = await F.left(); tipToast(left ? "اختر مقطعاً من «مقاطعي» واضغط «نشر للعامة» — بقي لك اليوم "+(left===2 ? "مقطعان" : "مقطع واحد") : "وصلت حدّ اليوم: مقطعان في اليوم"); }
+  if (F && F.user){ const left = await F.left(); tipToast(left ? "اختر مقطعاً من «مقاطعي» واضغط «انشره في القرآن كروما» — بقي لك اليوم "+toAr(left) : "وصلت حدّ اليوم: عشرة مقاطع في اليوم"); }
   openProfile("mine");
 });
 /* الحساب والصفحة الشخصية: اسم ورقم محليان، وإحصاءات حقيقية من الإعجابات */
@@ -5320,7 +5342,7 @@ async function renderPfGrid(){
       const t = document.createElement("button"); t.className = "pfTile"; t.type = "button";
       if (it.thumb){ const im = document.createElement("img"); im.src = it.thumb; im.alt = ""; im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block"; t.appendChild(im); }
       const c = document.createElement("span"); c.className = "cnt"; c.textContent = it.cap+" · "+fmt(it.dur); t.appendChild(c);
-      if (it.pubNum || it.pubState){ const b = document.createElement("span"); b.className = "pend"; b.textContent = it.pubNum ? "نُشر · رقم "+toAr(it.pubNum) : it.pubState==="pending" ? "⬆ يُنشر الآن…" : "⚠️ لم يُنشر"; t.appendChild(b); }
+      if (it.pubNum || it.pubState){ const b = document.createElement("span"); b.className = "pend"; b.textContent = it.pubState==="review" ? "⏳ قيد المراجعة" : it.pubState==="rejected" ? "⚠️ لم يُقبل" : it.pubNum ? "نُشر · رقم "+toAr(it.pubNum) : it.pubState==="pending" ? "⬆ يُنشر الآن…" : "⚠️ لم يُنشر"; t.appendChild(b); }
       t.addEventListener("click", ()=> libOpen(it));
       g.appendChild(t);
     }
@@ -5938,6 +5960,7 @@ const ED = makeEditor({tab:"p-ayat", tools:[
 ]});
 const EDP = makeEditor({tab:"p-publish", tools:[
   {id:"src", name:"المقطع", cards:["١. المقطع"]}, {id:"bg", name:"الخلفية", cards:["٢. الخلفية"]},
+  {id:"cut", name:"القص", title:"قصّ الفيديو", sel:"#trimCard", onOpen:()=>{ try{ TRIM.paint(); }catch(e){} }},
   {id:"size", name:"المقاس", cards:["٣. المقاس"]}, {id:"make", name:"التصدير", title:"صناعة الفيديو", cards:["صناعة الفيديو"]}
 ]});
 EDP.home.innerHTML = '<div class="edSum" id="edSumP"></div><div class="hint" style="margin:4px 2px 0">اختر المقطع والخلفية من الأدوات، ثم اضغط «إنشاء» في الأعلى.</div>';
@@ -7214,7 +7237,8 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=18"></script>
+<script src="qc2.js?v=19"></script>
+<script src="qc3.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7247,8 +7271,8 @@ try{
   F.setAlFix = (sur, d) => FS.setDoc(FS.doc(db,"alignfix",String(sur)), d);
   F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); };
   const ar = n=> String(n);
-  /* حدّ النشر: مقطعان في اليوم لكل شخص (يتجدد عند منتصف الليل بتوقيت أمريكا الشرقي)، وقواعد Firestore تمنع تجاوزه */
-  const DAILY = 2, today = ()=> Math.floor((Date.now() - 5*3600000)/86400000);
+  /* حدّ النشر: عشرة مقاطع في اليوم لكل شخص (يتجدد عند منتصف الليل بتوقيت أمريكا الشرقي)، وقواعد Firestore تمنع تجاوزه */
+  const DAILY = 10, today = ()=> Math.floor((Date.now() - 5*3600000)/86400000);
   F.DAILY = DAILY;
   F.isAdmin = ()=> !!(auth.currentUser && auth.currentUser.email==="www774475437@gmail.com");
   F.left = async ()=>{ const u = auth.currentUser; if (!u) return DAILY; try{ const q = await FS.getDoc(FS.doc(db,"quota",u.uid)); const d = q.exists() ? q.data() : null; return d && d.d===today() ? Math.max(0, DAILY - d.n) : DAILY; }catch(e){ return DAILY; } };
@@ -7261,7 +7285,7 @@ try{
   F.hide = async (v, on)=>{ await FS.updateDoc(FS.doc(db,"videos",v.id), {hidden:!!on}); };
   F.publish = async (it, say)=>{
     const u = auth.currentUser; if (!u) throw new Error("سجّل الدخول أولاً");
-    if ((await F.left()) <= 0) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
+    if ((await F.left()) <= 0) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
     say && say("جاري أخذ رقم الفيديو…");
     const ref = FS.doc(db,"meta","counter");
     const num = await FS.runTransaction(db, async t=>{ const s = await t.get(ref); const n = s.exists() ? s.data().n+1 : 1; t.set(ref, {n}); return n; });
@@ -7276,8 +7300,11 @@ try{
       + "\n\n"+[m ? tag("سورة "+SURAH_NAMES[m.surah-1]) : "", recN ? tag(recN) : "", name!=="—" ? tag(name) : "", myNum && myNum!=="—" ? "#رقم_"+myNum : ""].filter(Boolean).join(" ");
     // ١) الحفظ في Cloudflare R2 (المكان الأساسي للمقطع)
     say && say("جاري رفع المقطع…");
-    const up = await fetch(VID_WORKER+"/v/up?num="+num+"&cap="+encodeURIComponent(caption), {method:"POST", headers:{authorization:"Bearer "+await u.getIdToken(), "content-type":"video/mp4"}, body:it.blob});
-    if (up.status===429) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
+    const upTok = await u.getIdToken();
+    const up = await new Promise((res, rej)=>{ const x = new XMLHttpRequest(); x.open("POST", VID_WORKER+"/v/up?num="+num+"&cap="+encodeURIComponent(caption)); x.setRequestHeader("authorization", "Bearer "+upTok); x.setRequestHeader("content-type", "video/mp4");
+      x.upload.onprogress = e=>{ if (e.lengthComputable && say) say("جاري رفع المقطع… "+Math.round(e.loaded/e.total*100)+"%", e.loaded/e.total); };
+      x.onload = ()=>res({status:x.status, ok:x.status>=200 && x.status<300, json:async ()=>JSON.parse(x.responseText)}); x.onerror = ()=>rej(new Error("انقطع الاتصال أثناء الرفع")); x.ontimeout = x.onerror; x.send(it.blob); });
+    if (up.status===429) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
     if (up.status===413) throw new Error("المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
     if (!up.ok) throw new Error("رفع المقطع: "+up.status);
     const R2 = await up.json();
@@ -7293,16 +7320,24 @@ try{
     }
     const qref = FS.doc(db,"quota",u.uid), qs = await FS.getDoc(qref), qd = qs.exists() ? qs.data() : null;
     const n = qd && qd.d===today() ? qd.n + 1 : 1;
-    if (n > DAILY) throw new Error("وصلت حدّ اليوم: مقطعان في اليوم، وتستطيع النشر غداً");
-    const b = FS.writeBatch(db);
-    b.set(qref, {d:today(), n});
+    if (n > DAILY) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
     const doc = {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, w:it.w||0, h:it.h||0, url:R2.url, size:R2.size||0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now(), hidden:false};
     // التصميم نفسه («استعمل هذا القالب»)، وبصمة الخلفية، والتحدّي إن كانت آياته من التحدّي القائم
     if (it.tpl) doc.tpl = it.tpl;
     if (it.bg){ doc.bg = it.bg; if (it.bgName) doc.bgName = it.bgName; }
     try{ const c = F.activeChallenge ? await F.activeChallenge() : null; if (c && m && m.surah===c.surah && m.from<=c.to && m.to>=c.from) doc.ch = c.id; }catch(e){}
-    b.set(FS.doc(FS.collection(db,"videos")), doc);
-    await b.commit();
+    // صُنع من مقطع آخر بزر «اصنع مقطعك»: يُحفظ أصله ليظهر تحته «قالب فلان»
+    if (it.from && it.from.r) doc.from = {r:+it.from.r||0, n:+it.from.n||0, u:String(it.from.u||""), a:String(it.from.a||"").slice(0,60)};
+    if (it.th) doc.th = it.th; // صورة صغيرة تظهر فوراً قبل تحميل المقطع
+    // صوت من عند الناشر: إن عرف التطبيق أنه قرآن نُشر، وإلا حُجز للمراجعة (لا يُحذف)
+    const hold = !!(it.own && !it.asr);
+    if (it.own) doc.own = true;
+    const commit = async d=>{ const b = FS.writeBatch(db); b.set(qref, {d:today(), n}); b.set(FS.doc(FS.collection(db,"videos")), d); await b.commit(); };
+    if (hold){
+      try{ await commit(Object.assign({}, doc, {hidden:true, hold:"review"})); return {num, tg, hold:true}; }
+      catch(e){ if (!/permission|insufficient/i.test(String(e && (e.code||e.message)))) throw e; } // قواعد الخادم القديمة لا تعرف الحجز بعد: يُنشر كما كان
+    }
+    await commit(doc);
     return {num, tg};
   };
   F.myPosts = async ()=>{ const q = FS.query(FS.collection(db,"videos"), FS.where("uid","==",auth.currentUser.uid)); const s = await FS.getDocs(q); return s.docs.map(d=>d.data()).sort((a,b)=>b.num-a.num); };
@@ -7319,7 +7354,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=6"></script>
+<script type="module" src="qc2m.js?v=7"></script>
 </div>
 
 <div id="pickScrim"></div>

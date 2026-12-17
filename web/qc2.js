@@ -855,7 +855,7 @@ const REEL2 = (function(){
   function ini(n){ const m = String(n||"").match(/\p{L}/u); return m ? m[0] : "ح"; }
   const realName = n => (n && /\p{L}/u.test(String(n))) ? String(n) : ""; // «—» ليس اسماً
   // اسم الناشر إن لم يُحفظ مع المقطع: يُؤخذ من حسابه مرة واحدة
-  const AUTH = new Map();
+  const AUTH = new Map(), PHO = new Map();
   function authorOf(u){ if (!AUTH.has(u)){ const F = FB2(); AUTH.set(u, (F && F.userDoc ? F.userDoc(u) : Promise.resolve(null)).then(d=>d && d.name ? d.name : "").catch(()=>"")); } return AUTH.get(u); }
   /* بطاقة مقطع جديدة: الفيديو يملأ الشاشة، والأزرار عمود على الجانب، والناشر والوصف أسفل */
   function build(v){
@@ -870,13 +870,16 @@ const REEL2 = (function(){
       + '<button type="button" class="rBtn rShare" aria-label="مشاركة">'+SHARE+'<small>مشاركة</small></button>'
       + '<button type="button" class="rBtn rMore" aria-label="المزيد">'+MORE+'</button></div>'
       + '<div class="rInfo"><button type="button" class="rWho"><b></b><span class="rNum"></span></button><div class="rCap"></div><div class="rRec"></div></div><div class="rBar"><i></i></div>';
-    const vEl = a.querySelector("video"); vEl.dataset.src = url;
+    const vEl = a.querySelector("video"); vEl.dataset.src = url; if (v.th) vEl.poster = v.th; // صورة تظهر فوراً قبل تحميل المقطع
     if (!realName(v.author)) v.author = "";
     a.querySelector(".rWho b").textContent = v.author || "…";
     if (!v.author && v.uid) authorOf(v.uid).then(n=>{ if (!n) return; v.author = n; a.querySelector(".rWho b").textContent = n; const sp = a.querySelector(".rAv span"); if (sp) sp.textContent = ini(n); });
+    // صورة الناشر المقبولة تظهر في الدائرة (تُقرأ مرة واحدة لكل ناشر)
+    if (v.uid && F && F.userDoc){ if (!PHO.has(v.uid)) PHO.set(v.uid, F.userDoc(v.uid).then(d=>(d && d.photo) || "").catch(()=>""));
+      PHO.get(v.uid).then(ph=>{ if (!ph) return; const av = a.querySelector(".rAv"); if (!av || av.querySelector("img")) return; const im = document.createElement("img"); im.alt = ""; im.src = ph; im.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%"; av.insertBefore(im, av.firstChild); }); }
     a.querySelector(".rNum").textContent = "#"+toAr(v.num||0);
     a.querySelector(".rCap").textContent = where;
-    a.querySelector(".rRec").textContent = v.reciter ? "🎙 "+String(v.reciter).split(" — ")[0] : "";
+    { const rr = a.querySelector(".rRec"); if (v.reciter){ rr.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-inline-end:5px"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a.7.7 0 0 0-.7.6A4.7 4.7 0 0 1 12 15.7a4.7 4.7 0 0 1-4.6-4.1.7.7 0 0 0-1.4.2A6.1 6.1 0 0 0 11.3 17v2.3a.7.7 0 0 0 1.4 0V17a6.1 6.1 0 0 0 5.3-5.2.7.7 0 0 0-.7-.8z"/></svg>'; rr.appendChild(document.createTextNode(String(v.reciter).split(" — ")[0])); } else rr.textContent = ""; }
     const likeB = a.querySelector(".rLike"), cnt = likeB.querySelector("small");
     let count = v.likes||0;
     const paintLike = ()=>{ likeB.classList.toggle("on", liked.has(vid)); cnt.textContent = count > 0 ? fmtN(count) : "أعجبني"; };
@@ -1094,6 +1097,7 @@ const PUB = (function(){
         + '<div class="pfStats2 pubStats"><div><b class="pv">–</b><span>مقاطع</span></div><div><b class="pf">–</b><span>متابِعون</span></div><div><b class="pl">–</b><span>إعجابات</span></div><div><b class="pw">–</b><span>مشاهدات</span></div></div>'
         + '<div class="pfGrid2"></div></div>';
       r.body.querySelector(".pubShare").onclick = async ()=>{ const link = "https://chromaquran.com/?u="+encodeURIComponent(uid); try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:"صفحة «"+(name||"")+"» في القرآن كروما", url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ رابط الصفحة ✓"); } }catch(e){} };
+      try{ r.pg.dataset.uid = uid; }catch(e){}
       // متابعة المصمّم
       (async ()=>{ const f = FB2(); if (!f || !f.followers) return; const fb = r.body.querySelector(".pubFol"), pf = r.body.querySelector(".pf"); let n = await f.followers("u", uid).catch(()=>0); pf.textContent = toAr(n);
         if (f.user && f.user.uid===uid) return; let on = false; try{ on = f.user ? await f.isFollowing("u", uid) : false; }catch(e){}
@@ -1328,7 +1332,7 @@ const MOD = (function(){
     PAGE2.open(A ? "خانة المطوّر" : "خانة المشرف", r=>{
       r.body.innerHTML = (A ? '<div class="killSw"><div><b>زر الطوارئ</b><small>يوقف صلاحيات كل المشرفين فوراً، أو يعيدها.</small></div><button type="button" class="killBtn">أوقف الجميع</button></div>' : '')
         + (A ? sec("القوالب والصفحة الرئيسية", "#8a5e24", [["addTpl","tpl","gold","أضف التصميم الحالي قالباً","يظهر للجميع، تسمّيه وتختار مكانه بين القوالب", false], ["tpls","apps","orange","القوالب: ترتيب وتسمية وإخفاء وحذف","وتحديد القالب الرئيسي لمن يفتح التطبيق أول مرة", false], ["sug","star","gold","اقتراح اليوم","آيات تقترحها على الجميع في الصفحة الرئيسية", false], ["alfix","cut","blue","مراجعة تقسيم الآيات للجميع","ما تصحّحه يعتمده الجميع بدل تقسيم النظام، وما لم تصحّحه يبقى كما هو", false]]) : "")
-        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
+        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["held","timer","orange","قيد المراجعة","مقاطع بصوت أصحابها لم يتعرّف التطبيق أنها قرآن", !can("hide")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
         + sec("المشرفون", "#2e8b57", [["staff","shield","green","المشرفون وصلاحياتهم","إضافة مشرف، وقوالب الصلاحيات", !A], ["modlog","timer","teal","سجلّ المشرفين","كل ما فعله كل مشرف، مع البحث", !can("modlog")], ["modchat","chat","blue","رسائل المشرفين","حديث المطوّر والمشرفين فيما بينهم", false]])
         + sec("المحتوى والتوقيت", "#2d6fd6", [["chal","trophy","orange","التحدّي","آية يصمّم لها الجميع، والأكثر إعجاباً أولاً، بمدة تحدّدها", !can("chal")], ["timing","timer","blue","ضبط توقيت القرّاء","اضبط قارئاً كلمة كلمة وانشره للجميع", !f.isContrib()], ["contrib","hands","purple","طلبات المساهمين","من طلب المساهمة في توقيت القرّاء", !can("contrib")], ["badges","star","gold","الشارات وأصحابها","التوثيق والأوسمة", !can("badges")]])
         + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
@@ -1336,6 +1340,7 @@ const MOD = (function(){
       const kb = r.body.querySelector(".killBtn");
       if (kb){ const paint = on=>{ kb.textContent = on ? "أعِد المشرفين" : "أوقف الجميع"; kb.classList.toggle("on", on); }; f.staffAllState().then(paint); kb.onclick = async ()=>{ const on = !kb.classList.contains("on"); if (on && !confirm("إيقاف صلاحيات كل المشرفين الآن؟")) return; try{ await f.staffAllOff(on); paint(on); tipToast(on ? "أُوقف كل المشرفين" : "رجعت صلاحيات المشرفين"); }catch(e){ tipToast("تعذّر"); } }; }
       // أرقام صغيرة: ما ينتظر الردّ، والبلاغات الجديدة
+      if (can("hide") && f.heldVideos) f.heldVideos().then(l=>{ const el = r.body.querySelector('[data-n="held"]'); if (el && l.length) el.textContent = toAr(l.length); }).catch(()=>{});
       if (can("pics") && f.picsQueue) f.picsQueue().then(l=>{ const el = r.body.querySelector('[data-n="pics"]'); if (el && l.length) el.textContent = toAr(l.length); }).catch(()=>{});
       if (can("msgs")) f.inbox().then(l=>{ const n = l.filter(t=>t.wait).length; const el = r.body.querySelector('[data-n="msgs"]'); if (el && n) el.textContent = toAr(n); }).catch(()=>{});
       if (can("reports")) f.reports().then(l=>{ const n = l.filter(x=>!x.state || x.state==="new").length; const el = r.body.querySelector('[data-n="reports"]'); if (el && n) el.textContent = toAr(n); }).catch(()=>{});
@@ -1404,9 +1409,10 @@ const MOD = (function(){
     if (k==="chal") return chal();
     if (k==="msgs") return inbox();
     if (k==="pics") return pics();
+    if (k==="held") return HELD.open();
     if (k==="reports") return reports();
     if (k==="hidden") return list("المخفيات", async ()=> (await f.hiddenVideos()).map(v=>({t:"#"+toAr(v.num)+" · "+(v.author||""), s:(v.cap||"")+" · "+ago2(v.at), v, acts:[["إظهار", async ()=>{ await f.setHidden(v.id, false); }], ["فتح", ()=>VIEW1.open(Object.assign({}, v, {hidden:false}))]]})));
-    if (k==="bans") return list("المحظورون والموقوفون", async ()=> (await f.bans()).map(b=>({t:b.name||b.id, s:(b.until ? "موقوف حتى "+new Date(b.until).toLocaleDateString("ar") : "محظور")+(b.why ? " · "+b.why : "")+(b.noMsg ? " · بلا مراسلة" : ""), acts:[["رفع الحظر", async ()=>{ await f.ban(b.id, null); }], ["صفحته", ()=>PUB.open(b.id, b.name)]]})));
+    if (k==="bans") return list("المحظورون والموقوفون", async ()=> (await f.bans()).map(b=>({t:b.name||b.id, s:(b.scope==="app" ? "من التطبيق" : "من النشر")+(b.dev ? " · الجهاز كله" : " · الحساب")+" · "+(b.until ? "حتى "+new Date(b.until).toLocaleDateString("ar") : "دائم")+(b.why ? " · "+b.why : "")+(b.vnum ? " · المقطع #"+b.vnum : "")+(b.noMsg ? " · بلا مراسلة" : ""), acts:[["رفع الحظر", async ()=>{ await f.ban(b.id, null); }], ["صفحته", ()=>PUB.open(b.id, b.name)]]})));
     if (k==="staff") return staff();
     if (k==="modlog") return modlog();
     if (k==="modchat") return modchat();
@@ -1502,6 +1508,7 @@ const MOD = (function(){
     });
   }
   async function banFlow(tu, name){
+    if (typeof BAN3!=="undefined") return BAN3.flow(tu, name); // 5.3: تحذير، وأنواع الحظر الأربعة (الحساب أو الجهاز × النشر أو التطبيق)
     const f = F(); if (!tu) return;
     const c = await ACT.choose("حظر «"+(name||"المستخدم")+"»", ["إيقاف يوم واحد", "إيقاف أسبوع", "إيقاف شهر", "حظر دائم عن النشر", "إيقاف مراسلته للمطوّر"]);
     if (!c) return;
@@ -1581,11 +1588,17 @@ const MOD = (function(){
     PAGE2.open("الإحصائيات", async r=>{
       r.body.innerHTML = '<div class="hint" style="text-align:center;padding:20px 0">جاري الحساب…</div>';
       let s; try{ s = await f.stats(); }catch(e){ r.body.innerHTML = '<div class="hint">تعذّر</div>'; return; }
+      // 5.3: اليوم والكل — صمّموا، حفظوا في هواتفهم، بصوتهم، نشروا (تُقرأ مرة واحدة عند فتح الصفحة)
+      setTimeout(async ()=>{ try{ const bx = r.body.querySelector("#st3Box"); if (!bx) return; const dk = dayKey(new Date()), g = k=>getCount(k), t0 = new Date(); t0.setHours(0,0,0,0);
+        const [m1, m0, o1, o0, s1, s0, p1, v0, p0] = await Promise.all([g("made-"+dk), g("made"), g("own-"+dk), g("own"), g("saves3-"+dk), g("saves3"), f.pubsSince ? f.pubsSince(t0.getTime()) : null, g("videos"), g("pubs")]);
+        const nn = x=> x==null ? "—" : toAr(x), row = (a, b, c)=>'<div class="stR"><span>'+a+'</span><b><span style="color:#d9541e">'+nn(b)+'</span> <small style="font-weight:600;opacity:.6">اليوم ·</small> '+nn(c)+'</b></div>';
+        bx.innerHTML = '<b class="stT2">التصميم والنشر</b>'+row("صمّموا مقطعاً", m1, Math.max(m0||0, v0||0))+row("حفظوا في هواتفهم", s1, s0)+row("صمّموا بصوت من عندهم", o1, o0)+row("نشروا للعامة", p1, s.vids)+'<div class="hint" style="margin:6px 2px 0">العدّ الجديد يبدأ من النسخة 5.3. الرقم الأول لليوم والثاني للكل.</div>'; }catch(e){} }, 50);
       const n = x=> x==null ? "—" : toAr(x);
       const box = (t, rows)=>'<div class="stBox"><b class="stT2">'+t+'</b>'+rows.map(([a, b, c])=>'<div class="stR"><span>'+a+'</span><b'+(c ? ' style="color:'+c+'"' : '')+'>'+b+'</b></div>').join("")+'</div>';
       r.body.innerHTML = '<div class="stBig"><small>كل التحميلات (أندرويد)</small><b>'+n(s.apk)+'</b></div>'
         + box("أصحاب الحسابات", [["كل من سجّل", n(s.users)], ["دخلوا اليوم", n(s.d1), "#2e8b57"], ["دخلوا هذا الأسبوع", n(s.d7)], ["دخلوا آخر ٣٠ يوماً", n(s.d30)]])
         + box("سجّلوا حديثاً", [["اليوم", n(s.j1), "#d9541e"], ["هذا الأسبوع", n(s.j7)], ["آخر ٣٠ يوماً", n(s.j30)]])
+        + '<div class="stBox" id="st3Box"><b class="stT2">التصميم والنشر</b><div class="stR"><span>جاري الحساب…</span><b></b></div></div>'
         + box("المحتوى", [["المقاطع المنشورة", n(s.vids)], ["المشرفون", n(s.staff)], ["المساهمون في التوقيت", n(s.contrib)]])
         + '<div class="stBox"><b class="stT2">أحدث المسجّلين</b>'+(s.newest||[]).map(u=>'<div class="stU"><span class="ibAv">'+esc2(REEL2.ini(u.name))+'</span><span class="tx"><b>'+esc2(u.name||"—")+(u.num ? " · "+esc2(u.num) : "")+'</b><small style="color:#d9541e">سجّل: '+(u.at ? ago2(u.at) : "—")+'</small><small style="color:#2e8b57">آخر اتصال: '+(u.seen ? ago2(u.seen) : "—")+'</small></span></div>').join("")+'</div>';
     });
@@ -1619,7 +1632,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.3.0";
+QC2.VERSION = "5.4.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -1938,7 +1951,7 @@ const PIC = (function(){
       r.body.innerHTML = '<div class="picRules"><div class="prIc">'+svgL(kind==="cover" ? "image" : "camera")+'</div><h3>شروط الصورة</h3>'
         + '<ol><li>بلا ذوات الأرواح (إنسان أو حيوان أو طير، حقيقية أو مرسومة). تصلح المناظر والسماء والبحر والزخارف والخطوط والمصاحف.</li>'
         + '<li>لا عري ولا ما يخالف الأدب والشرع، ولا رموز دينية مخالفة كالصليب.</li>'
-        + '<li>'+(staff ? 'تظهر صورتك فوراً لأنك من المشرفين.' : 'كل صورة تُراجَع قبل أن تظهر للناس. لك تغييران في اليوم (بقي لك '+toAr(left)+')، ومن رُفضت صوره ثلاث مرات متتالية أُوقف عن الصور.')+'</li></ol>'
+        + '<li>'+(staff ? 'تظهر صورتك فوراً لأنك من المشرفين.' : 'كل صورة تُراجَع قبل أن تظهر للناس (من خمس ساعات إلى يوم). لك تغييران في اليوم (بقي لك '+toAr(left)+')، ومن رُفضت صوره ثلاث مرات متتالية أُوقف عن الصور.')+'</li></ol>'
         + '<label class="prOk"><input type="checkbox"><span>قرأت الشروط وألتزم بها</span></label>'
         + '<button type="button" class="btn primary prPick" disabled>اختر '+(kind==="cover" ? "الخلفية" : "الصورة")+'</button><input type="file" accept="image/*" hidden></div>';
       const cb = r.body.querySelector(".prOk input"), pk = r.body.querySelector(".prPick"), fi = r.body.querySelector('input[type=file]');
@@ -1957,7 +1970,7 @@ const PIC = (function(){
           try{
             const res = await F.picSubmit(kind, img);
             if (res==="live"){ PROF[kind] = img; saveProf(); LS2.set(K, null); tipToast("تم ✓"); }
-            else { LS2.set(K, {kind, img, at:Date.now()}); tipToast("أُرسلت للمراجعة، وتظهر للناس بعد قبولها"); }
+            else { LS2.set(K, {kind, img, at:Date.now()}); tipToast("أُرسلت للمراجعة — قد تأخذ من خمس ساعات إلى يوم، وتظهر للناس بعد قبولها"); }
             r.close(); vib2(8); paintProfile();
           }catch(e){ const m = String(e && e.message || e); tipToast(m==="limit" ? "استعملت تغييريك اليوم" : m==="blocked" ? "أُوقف تغيير الصور في حسابك" : "تعذّر الرفع، تحقق من الإنترنت"); pk.disabled = false; pk.textContent = "اختر مرة أخرى"; }
         };
@@ -2168,10 +2181,11 @@ const REEL3 = (function(){
     const ch = document.createElement("div"); ch.className = "rChips";
     if (v.ch) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip gold" data-x="ch">'+svgL("trophy")+'تحدّي</button>');
     if (v.bg) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="bg">'+svgL("image")+esc2(v.bgName || "الخلفية")+'</button>');
-    if (v.tpl) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="tpl">'+svgL("magic")+'استعمل هذا القالب</button>');
+    if (v.from && v.from.r) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="from">'+svgL("apps")+'قالب '+esc2(v.from.a || ("#"+toAr(v.from.r)))+'</button>');
+    if (v.tpl || v.surah) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip make" data-x="make">'+svgL("plus")+'اصنع مقطعك</button>');
     if (!ch.children.length) return;
     ch.onclick = e=>{ const b = e.target.closest("[data-x]"); if (!b) return; e.stopPropagation(); hap("tap"); const x = b.dataset.x;
-      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else TPLUSE.open(v); };
+      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else if (x==="from") TPLV.open(v.from.r, v.from.a); else MAKE.open(v); };
     info.appendChild(ch);
   }
   function enhance(a, v){ try{ blur(a, v); swipe(a, v); extras(a, v); followPlus(a, v); }catch(e){ console.warn("reel3", e); } return a; }
@@ -2205,7 +2219,8 @@ const REELCTX = (function(){
       ["share", "مشاركة", ()=>REEL2.share(v, url, where)],
       ["link", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(REEL2.appLink(v)); const f = FB2(); f && f.bump && f.bump(v.id, "shares"); tipToast("تم نسخ الرابط ✓"); }catch(e){} }]
     ];
-    if (v.tpl) rows.push(["magic", "استعمل هذا القالب", ()=>TPLUSE.open(v)]);
+    if (v.tpl || v.surah) rows.push(["plus", "اصنع مقطعك", ()=>MAKE.open(v)]);
+    if (v.tpl) rows.push(["magic", "خذ القالب فقط (الخط والألوان)", ()=>TPLUSE.open(v)]);
     rows.push(["person", "صفحة الناشر", ()=>PUB.open(v.uid, v.author)], ["apps", "المزيد…", ()=>REEL2.menu(v, a, url, where)]);
     for (const [ic, t, fn] of rows){ const b = document.createElement("button"); b.type = "button"; b.className = "ctxRow"; b.innerHTML = '<span>'+esc2(t)+'</span>'+svgL(ic); b.onclick = e=>{ e.stopPropagation(); close(); hap("tap"); setTimeout(fn, 120); }; L.appendChild(b); }
     ov.addEventListener("click", e=>{ if (e.target===ov || e.target.classList.contains("ctxBox")) close(); });

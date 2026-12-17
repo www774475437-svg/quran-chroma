@@ -426,9 +426,9 @@ async function runLane(env, L) {
   return L.name + ': ' + msg;
 }
 
-// ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، مقطعان في اليوم لكل شخص =====
+// ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، عشرة مقاطع في اليوم لكل شخص =====
 const FB_PROJECT = 'quran-chroma';
-const V_DAILY = 2, V_MAX = 40 * 1048576;
+const V_DAILY = 10, V_MAX = 40 * 1048576;
 let JWKS = null, JWKS_AT = 0;
 const b64uStr = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
 const b64uBytes = (s) => Uint8Array.from(b64uStr(s), (c) => c.charCodeAt(0));

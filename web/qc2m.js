@@ -205,6 +205,43 @@ try{
   F.contribs = async ()=>{ const s = await FS.getDocs(FS.query(C("contrib"), FS.orderBy("at","desc"), FS.limit(200))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
   F.contribSet = async (tu, state)=>{ await FS.setDoc(D("contrib", tu), {state, dec:now(), decBy:uid()}, {merge:true}); log(state==="ok" ? "قبول مساهم" : "رفض مساهم", tu); };
 
+  /* ---------- 5.3: «اصنع مقطعك»، الحجز للمراجعة، حظر الجهاز، ودفعة الإعجابات ---------- */
+  // كل ما صُنع من قالب مقطع (مع الأصل نفسه)
+  F.videosFrom = async r=>{ r = +r||0; if (!r) return []; const out = new Map();
+    try{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("from.r","==",r), FS.limit(120))); vids(s).forEach(v=>out.set(v.id, v)); }catch(e){}
+    try{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("num","==",r), FS.limit(1))); vids(s).forEach(v=>out.set(v.id, v)); }catch(e){}
+    return [...out.values()].sort((a,b)=>a.num-b.num); };
+  // المحجوز للمراجعة: مقاطع بصوت من عند أصحابها لم يتعرف التطبيق أنها قرآن
+  F.heldVideos = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("hold","==","review"))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>a.num-b.num); };
+  F.holdDecide = async (v, ok, why)=>{ await FS.updateDoc(D("videos", v.id), ok ? {hidden:false, hold:"ok"} : {hidden:true, hold:"no", holdWhy:String(why||"").slice(0,120), holdAt:now()}); log(ok ? "قبل مقطعاً محجوزاً" : "رفض مقطعاً محجوزاً", "#"+(v.num||"")+" "+(v.author||"")); };
+  F.myVideoStates = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",u))); return s.docs.map(d=>{ const x = d.data(); return {num:x.num, hidden:!!x.hidden, hold:x.hold||"", why:x.holdWhy||""}; }); };
+  // معرّف الجهاز: رقم عشوائي يُحفظ في الجهاز، ويُسجَّل مع الحساب ليتمكن المطوّر من حظر الجهاز كله
+  F.devId = ()=>{ let d = ""; try{ d = localStorage.getItem("qc_dev")||""; if (!d){ d = "d"+Date.now().toString(36)+Math.random().toString(36).slice(2, 12); localStorage.setItem("qc_dev", d); } }catch(e){} return d; };
+  F.devBanOf = async dev=>{ try{ const s = await FS.getDoc(D("dbans", dev || F.devId())); return s.exists() ? s.data() : null; }catch(e){ return null; } };
+  F.devBanSet = async (dev, o)=>{ if (!dev) return; if (o) await FS.setDoc(D("dbans", dev), Object.assign({at:now(), by:uid()}, o)); else await FS.deleteDoc(D("dbans", dev)); };
+  F.devBans = async ()=>{ const s = await FS.getDocs(C("dbans")); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  // حظر الحساب مع جهازه: جهازه المسجّل يُحظر الآن، وإن لم يُعرف بعدُ سجّله تطبيقه عند أول فتح
+  const _ban = F.ban;
+  F.ban = async (tu, o)=>{
+    await _ban(tu, o);
+    try{
+      if (o && o.dev){ const ud = await F.userDoc(tu); if (ud && ud.dev) await F.devBanSet(ud.dev, {u:tu, name:o.name||"", why:o.why||"", scope:o.scope||"pub", until:o.until||0}); }
+      if (!o){ const s = await FS.getDocs(FS.query(C("dbans"), FS.where("u","==",tu))); for (const d of s.docs) await FS.deleteDoc(d.ref); }
+    }catch(e){}
+  };
+  F.selfDevBan = async ()=>{ const u = uid(), b = G.ban; if (!u || !b || !b.dev) return; try{ await FS.setDoc(D("dbans", F.devId()), {u, name:b.name||"", why:b.why||"", scope:b.scope||"pub", until:b.until||0, at:now(), self:true}); }catch(e){} };
+  AU.onAuthStateChanged(auth, async usr=>{ if (!usr) return; try{ const k = "qc_dev_saved_"+usr.uid, d = F.devId(); if (d && localStorage.getItem(k)!==d){ await FS.setDoc(D("users", usr.uid), {dev:d}, {merge:true}); localStorage.setItem(k, d); } }catch(e){} });
+  // دفعة إعجابات: كل ما تجمّع يُكتب في طلب واحد
+  F.likeMany = async map=>{
+    const u = uid(); if (!u) throw new Error("login"); const ids = Object.keys(map||{}); if (!ids.length) return;
+    for (let i=0; i<ids.length; i+=200){ const b = FS.writeBatch(db);
+      for (const vid of ids.slice(i, i+200)){ const lr = D("likes", vid+"_"+u), vr = D("videos", vid); if (map[vid]){ b.set(lr, {u, v:vid, at:now()}); b.update(vr, {likes:FS.increment(1)}); } else { b.delete(lr); b.update(vr, {likes:FS.increment(-1)}); } }
+      try{ await b.commit(); }
+      catch(e){ for (const vid of ids.slice(i, i+200)){ try{ await F.like(vid, map[vid]); }catch(x){} } } // إن رُفضت الدفعة (إعجاب مكرر مثلاً) يُكتب كلٌّ وحده
+    }
+  };
+  F.pubsSince = async t=>{ try{ return (await FS.getCountFromServer(FS.query(C("videos"), FS.where("at",">=",t)))).data().count; }catch(e){ return null; } };
+
   window.QCFB = Object.assign(F, {});
   window.QC2FB = G;
   loadMe();

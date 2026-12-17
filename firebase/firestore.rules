@@ -28,21 +28,22 @@ service cloud.firestore {
                     || (can('pics') && onlyKeys(['photo','cover']));
       allow delete: if signed() && request.auth.uid == u;
     }
-    // مقطعان في اليوم لكل شخص: كل مقطع جديد يُكتب مع زيادة عدّاد اليوم في الدفعة نفسها
+    // عشرة مقاطع في اليوم لكل شخص: كل مقطع جديد يُكتب مع زيادة عدّاد اليوم في الدفعة نفسها
     match /quota/{u} {
       allow read: if signed() && request.auth.uid == u;
       allow create, update: if signed() && request.auth.uid == u
-        && request.resource.data.d == today() && request.resource.data.n == usedBefore() + 1 && request.resource.data.n <= 2;
+        && request.resource.data.d == today() && request.resource.data.n == usedBefore() + 1 && request.resource.data.n <= 10;
     }
     match /videos/{v} {
       allow read: if true;
       allow create: if signed() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.hidden == false
+        // يُنشر ظاهراً، أو محجوزاً للمراجعة (صوت من عند الناشر لم يتعرف التطبيق أنه قرآن)
+        && (request.resource.data.hidden == false || (request.resource.data.hidden == true && request.resource.data.hold == 'review'))
         && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))
         && (!request.resource.data.keys().hasAny(['ch']) || exists(/databases/$(database)/documents/chal/$(request.resource.data.ch)))
-        && getAfter(qpath()).data.d == today() && getAfter(qpath()).data.n == usedBefore() + 1 && getAfter(qpath()).data.n <= 2;
+        && getAfter(qpath()).data.d == today() && getAfter(qpath()).data.n == usedBefore() + 1 && getAfter(qpath()).data.n <= 10;
       allow update: if admin()
-        || (can('hide') && onlyKeys(['hidden']))
+        || (can('hide') && onlyKeys(['hidden','hold','holdWhy','holdAt']))
         || (signed() && resource.data.uid == request.auth.uid && request.resource.data.hidden == resource.data.hidden && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['likes']))
         // المشاهدات والمشاركات: تزيد واحداً فقط
         || (onlyKeys(['views']) && request.resource.data.views == resource.data.get('views', 0) + 1)
@@ -66,7 +67,8 @@ service cloud.firestore {
     // راسل المطوّر: لكل مستخدم محادثة، يقرؤها هو ومن له صلاحية «الرسائل»
     match /msgs/{u} {
       allow read: if (signed() && request.auth.uid == u) || can('msgs');
-      allow create, update: if (signed() && request.auth.uid == u && !exists(/databases/$(database)/documents/bans/$(request.auth.uid))) || can('msgs');
+      // المحظور يراسل ليعرض مشكلته، إلا من أُوقفت مراسلته
+      allow create, update: if (signed() && request.auth.uid == u && !(exists(/databases/$(database)/documents/bans/$(request.auth.uid)) && get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.get('noMsg', false) == true)) || can('msgs');
       allow delete: if can('msgs');
       match /m/{id} {
         allow read: if (signed() && request.auth.uid == u) || can('msgs');
@@ -100,6 +102,13 @@ service cloud.firestore {
     match /modlog/{id} { allow read: if can('modlog'); allow create: if staff() && request.resource.data.by == request.auth.uid; allow delete: if admin(); }
     match /modchat/{id} { allow read: if staff(); allow create: if staff() && request.resource.data.by == request.auth.uid; allow delete: if admin(); }
     match /bans/{u} { allow read: if (signed() && request.auth.uid == u) || can('ban'); allow write: if can('ban'); }
+    // حظر الجهاز: يقرؤه كل جهاز عن نفسه، ويكتبه من له صلاحية الحظر، أو تطبيق المحظور نفسه إن كان حظره يشمل جهازه
+    match /dbans/{d} {
+      allow get: if true;
+      allow list, update, delete: if can('ban');
+      allow create: if can('ban') || (signed() && request.resource.data.u == request.auth.uid
+        && exists(/databases/$(database)/documents/bans/$(request.auth.uid)) && get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.get('dev', false) == true);
+    }
     // توقيت القرّاء المنشور: يقرؤه الجميع، ويكتبه المطوّر والمشرف المخوَّل والمساهم المقبول
     match /wtime/{k} { allow read: if true; allow create, update: if contributor(); allow delete: if admin(); }
     match /contrib/{u} {
