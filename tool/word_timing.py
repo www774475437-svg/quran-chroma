@@ -63,6 +63,7 @@ def words(v):
 SH=4
 def grid(x):
     """log-probs on a 10ms grid: four passes, each shifted 10ms"""
+    if len(x)<6400: x=np.concatenate([x,np.zeros(6400-len(x),np.float32)])   # the model needs a little length
     L=[]
     for k in range(SH):
         y=np.concatenate([np.zeros(160*k,np.float32),x]); lp,_=logp(y); L.append(lp)
