@@ -41,7 +41,7 @@ const FORUM = (function(){
   const N = v => typeof v==="number" ? v : 0;
   const who = ()=>{ const w = String(state.who || "dev"); return (w!=="dev" && N(state.openUntil) <= NOW()) ? "dev" : w; };
   const open = ()=> who()!=="dev";
-  const visible = ()=> isMod() || state.hidden!==true;
+  const visible = ()=> isMod() || (!!state.who && state.hidden!==true);   // لا يظهر لأحد حتى يفتحه المطوّر أول مرة ثم يُظهره
   const DEF_RULES = "١. الكلام بأدب واحترام، فلا سبّ ولا سخرية من أحد.\n٢. موضوع المنتدى القرآن وتلاوته وتصميم مقاطعه وما يخص التطبيق.\n٣. لا يُتكلَّم في تفسير آية أو حكم شرعي بغير علم، ومن نقل فلينسب إلى مصدره.\n٤. لا يُنشر ما يخالف الشرع، ولا موسيقى ولا صور ذوات الأرواح.\n٥. من نشر رابطاً خارجياً أو رقم هاتفه حُظر.\n٦. لا إعلانات، ولا يُطلب مال ولا تبرعات.\n٧. لا جدال ولا خصومات، ومن اختلف مع أخيه فبالحسنى.\n٨. لا تكرّر الرسالة الواحدة.\n٩. لا تُنشر معلومات شخصية، لا لك ولا لغيرك.\n١٠. من رأى مخالفة فليضغط «بلاغ» ولا يردّ عليها بنفسه.\n١١. قرار المشرف يُحترم، ومن عنده اعتراض فليراسل المطوّر.\n١٢. من خالف نُبّه، فإن عاد أُوقف، فإن عاد حُظر.";
   const rules = ()=> String(state.rules || DEF_RULES);
 
@@ -71,7 +71,7 @@ const FORUM = (function(){
       put(rc && rc.msgs); loaded = true;
       if (me()) notes = await x.fNotes(me());
       if (isMod()){ try{ staffDoc = (await x.fGet("staff")) || {}; }catch(e){} tidy(rc); }
-      if (isDev() && !st) await x.fSet("state", {who:"dev", openUntil:0, auto:true, gap:30, dayLimit:0, rulesV:1}).catch(()=>{});
+      if (isDev() && !st) await x.fSet("state", {who:"dev", openUntil:0, auto:true, gap:30, dayLimit:0, rulesV:1, hidden:true}).catch(()=>{});
       if (isDev()) for (const id of ["pending", "sus", "log", "staff"]) x.fGet(id).then(d=>{ if (!d) x.fSet(id, id==="staff" ? {flag:{}} : {msgs:[]}); }).catch(()=>{});
     }catch(e){ blocked = true; }
     const l = all(); oldest = l.length ? Math.min(today(), dayOf(l[0])) : today();
