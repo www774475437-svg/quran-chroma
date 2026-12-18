@@ -82,12 +82,12 @@ enum SelfTest {
     await T('reels', async () => {
       const out = {};
       const snap = () => { const f = document.getElementById('feed'); const arts = [...f.querySelectorAll('.reel2')]; return {n: arts.length, top: f.scrollTop, fh: f.clientHeight, active: arts.indexOf(REELPLAY.active), v: arts.slice(0, 3).map(a => { const v = a.querySelector('video'), r = a.getBoundingClientRect(); return {src: !!v.getAttribute('src'), ds: !!v.dataset.src, rs: v.readyState, ns: v.networkState, p: v.paused, t: +v.currentTime.toFixed(1), err: v.error ? v.error.code : 0, cls: a.className, y: Math.round(r.top), h: Math.round(r.height), disp: getComputedStyle(a).display}; })}; };
-      showTab('p-reels'); await sleep(2500); out.s2 = snap(); await sleep(5000); out.s7 = snap(); await sleep(7000); out.s14 = snap();
+      showTab('p-reels'); await sleep(2500); out.s2 = snap(); await sleep(5000); out.s7 = snap(); await sleep(3000); out.s10 = snap(); FEED.loading = false; try{ await loadFeed(false); }catch(e){ out.reErr = String(e); } await sleep(300); out.re0 = snap(); await sleep(5000); out.re5 = snap();
       const f = document.getElementById('feed'); f.scrollTo(0, f.clientHeight); await sleep(6000); out.next = snap();
       try{ VIEW1.open(FEED.items[0]); await sleep(7000); const v = document.querySelector('.q2Page.show .reel2.solo video') || [...document.querySelectorAll('.reel2.solo video')].pop(); out.solo = v ? {src: !!v.getAttribute('src'), rs: v.readyState, p: v.paused, t: +v.currentTime.toFixed(1), err: v.error ? v.error.code : 0} : 'no solo'; }catch(e){ out.solo = 'ERR ' + e.message; }
       out.url = (FEED.items[0] || {}).url;
       return out;
-    }, 60000);
+    }, 70000);
     R.errs = (window.__qcErrs || []).slice(0, 12);
     return JSON.stringify(R);
     """
