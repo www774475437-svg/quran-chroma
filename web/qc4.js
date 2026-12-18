@@ -223,7 +223,7 @@ const FORUM = (function(){
     for (const m of L){
       const d = dayOf(m); if (d!==last){ last = d; h += '<div class="fDay"><span>'+esc(dayName(d))+'</span></div>'; }
       const mine = m.uid===me();
-      h += '<div class="fMsg'+(mine ? " mine" : "")+'" data-id="'+esc(m.id)+'"><span class="fAv">'+esc((String(m.name||"ق").match(/\p{L}/u) || ["ق"])[0])+'</span><div class="fBub">'
+      h += '<div class="fMsg'+(mine ? " mine" : "")+'" data-id="'+esc(m.id)+'"><div class="fBub">'
         + '<div class="fHd"><b>'+esc(m.name || "قارئ")+'</b>'+(m.role==="dev" ? '<i class="rk dev">المطوّر</i>' : m.role==="mod" ? '<i class="rk mod">مشرف</i>' : '')+(isMod() && flags[m.uid] ? '<i class="rk bad">مخالف</i>' : '')+'<small>'+tm(m.at)+'</small></div>'
         + (m.re ? '<button type="button" class="fQ" data-re="'+esc(m.re.id)+'"><b>'+esc(m.re.name)+'</b>'+esc(m.re.text)+'</button>' : '')
         + (m.pic ? '<div class="fImg" data-pic="'+esc(m.pic)+'"><span>'+I(IC.img)+' صورة</span></div>' : '')
