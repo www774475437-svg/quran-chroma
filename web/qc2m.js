@@ -16,7 +16,7 @@ try{
   const G = {ready:true, staff:null, perms:{}, staffOff:false};
 
   /* ---------- الصلاحيات: المطوّر يملك كل شيء، والمشرف ما أُعطي فقط، وزر «أوقف الجميع» يوقف المشرفين ---------- */
-  const PERMS = [["chal","التحدّي"],["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"],["fix","تعديل المقاطع المنشورة وتصحيح تقسيمها"]];
+  const PERMS = [["chal","التحدّي"],["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"],["fix","تعديل المقاطع المنشورة وتصحيح تقسيمها"],["forum","المنتدى: إدارته وحذف رسائله وتنبيه أعضائه"],["fmedia","إرسال الصور في المنتدى"]];
   const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"], "مراجع الصور":["pics"]};
   async function loadMe(){
     G.staff = null; G.perms = {}; G.staffOff = false;
@@ -89,7 +89,7 @@ try{
 
   /* ---------- المشاهدات والمشاركات: عدد يزيد واحداً ---------- */
   /* استُعمل قالب هذا المقطع: يزيد عدّاده، وعدّاد المقطع الأصلي إن كان مصنوعاً من قالب غيره */
-  F.tplUsed = async v=>{ if (!v || !v.id) return;
+  F.tplUsed = async v=>{ if (!v || !v.id) return; try{ if (v.uid) F.notify(v.uid, "tpl", {vid:v.id, num:v.num||0}); }catch(e){}
     try{ await FS.updateDoc(D("videos", v.id), {tplUses: FS.increment(1)}); }catch(e){}
     try{ const og = v.src && v.src.r ? v.src : (v.from && typeof v.from==="object" ? v.from : null);
       if (og && og.r && +og.r!==+v.num){ const s = await FS.getDocs(FS.query(C("videos"), FS.where("num","==",+og.r), FS.limit(1))); const d = s.docs[0]; if (d && d.id!==v.id) await FS.updateDoc(D("videos", d.id), {tplUses: FS.increment(1)}); } }catch(e){} };
@@ -274,6 +274,21 @@ try{
   F.seenSince = async t=>{ const s = await FS.getDocs(FS.query(C("users"), FS.where("seen",">=",t), FS.orderBy("seen","desc"), FS.limit(60))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
   F.topPublishers = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.orderBy("num","desc"), FS.limit(300))); const m = new Map(); s.docs.forEach(d=>{ const x = d.data(); if (!x.uid) return; const o = m.get(x.uid) || {id:x.uid, name:x.author||"", n:0, likes:0}; o.n++; o.likes += x.likes||0; if (!o.name && x.author) o.name = x.author; m.set(x.uid, o); }); return {total:s.size, list:[...m.values()].sort((a,b)=>b.n-a.n).slice(0, 15)}; };
   // أرقام الحساب نفسه (كم صمّم، كم حفظ، كم بصوته، كم نشر): تُكتب كلها في كتابة واحدة مع دفعة الإحصائيات
+  /* ===== المنتدى (كما في «منتقيات الشعر»): رسائل كل يوم في سجل واحد، وآخر الرسائل في سجل يُقرأ مرة عند الفتح ===== */
+  const FD = id => D("forum", id);
+  F.fGet = async id=>{ const s = await FS.getDoc(FD(id)); return s.exists() ? s.data() : null; };
+  F.fSet = (id, data)=> FS.setDoc(FD(id), data, {merge:true});
+  F.fPush = (id, m)=> FS.setDoc(FD(id), {msgs:FS.arrayUnion(m)}, {merge:true});
+  F.fPushU = (id, m)=> FS.updateDoc(FD(id), {msgs:FS.arrayUnion(m)});
+  F.fPull = (id, m)=> FS.updateDoc(FD(id), {msgs:FS.arrayRemove(m)});
+  F.fDel = id=> FS.deleteDoc(FD(id));
+  F.fWatch = (id, cb)=>{ try{ return FS.onSnapshot(FD(id), s=>cb(s.exists() ? s.data() : null), ()=>{}); }catch(e){ return ()=>{}; } };
+  F.fNotes = async u=>{ try{ const s = await FS.getDoc(D("forum_notes", u)); return s.exists() ? s.data() : {}; }catch(e){ return {}; } };
+  F.fNotesSet = (u, data)=> FS.setDoc(D("forum_notes", u), data, {merge:true});
+  F.fPicPut = async (data, kind)=>{ const r = await FS.addDoc(C("fpics"), {uid:uid(), data, kind:kind||"pic", at:now()}); return r.id; };
+  F.fPicGet = async id=>{ const s = await FS.getDoc(D("fpics", id)); return s.exists() ? s.data() : null; };
+  F.unreadCount = async ()=>{ const u = uid(); if (!u) return 0; try{ return (await FS.getCountFromServer(FS.query(C("notifs"), FS.where("to","==",u), FS.where("read","==",false)))).data().count; }catch(e){ return 0; } };
+  F.usersCount = async (field, since)=>{ try{ return (await FS.getCountFromServer(FS.query(C("users"), FS.where(field,">=",since)))).data().count; }catch(e){ return null; } };
   F.topMakers = async ()=>{ const s = await FS.getDocs(FS.query(C("users"), FS.orderBy("made","desc"), FS.limit(20))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
   F.statUser = async o=>{ const u = uid(); if (!u) return; const inc = {}; for (const k of ["made","own","saves","pubs","mins"]) if (+o[k]) inc[k] = FS.increment(+o[k]); if (Object.keys(inc).length) await FS.setDoc(D("users", u), inc, {merge:true}); };
   F.pubsSince = async t=>{ try{ return (await FS.getCountFromServer(FS.query(C("videos"), FS.where("at",">=",t)))).data().count; }catch(e){ return null; } };

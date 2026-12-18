@@ -296,6 +296,16 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         present(a, animated: true)
     }
 
+    /// خانة كتابة تطلبها الصفحة (prompt): اسم قالب، رقم شخص، سبب…
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let a = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+        a.addTextField { t in t.text = defaultText; t.textAlignment = .right }
+        a.addAction(UIAlertAction(title: "إلغاء", style: .cancel) { _ in completionHandler(nil) })
+        a.addAction(UIAlertAction(title: "موافق", style: .default) { _ in completionHandler(a.textFields?.first?.text ?? "") })
+        present(a, animated: true)
+    }
+
     private func wakeAudio() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)

@@ -1647,7 +1647,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.7.0";
+QC2.VERSION = "5.8.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2414,7 +2414,10 @@ const NTF = (function(){
   let unread = 0;
   const badges = new Set();
   function paintBadges(){ for (const b of badges){ if (!b.isConnected){ badges.delete(b); continue; } b.textContent = unread > 9 ? "٩+" : toAr(unread); b.hidden = !unread; } }
-  async function poll(){ const f = F2(); if (!f || !f.user || !f.myNotifs) { unread = 0; paintBadges(); return; } try{ const l = await f.myNotifs(); unread = l.filter(x=>!x.read).length; paintBadges(); }catch(e){} }
+  /* عدد الجديد: قراءة واحدة (عدّ)، مرة كل ثلاث ساعات على الأكثر أو عند الطلب — كما في «منتقيات الشعر» */
+  async function poll(force){ const f = F2(); if (!f || !f.user) { unread = 0; paintBadges(); return; }
+    try{ const k = "qc_ntf_"+f.user.uid, c = LS2.get(k, null); if (!force && c && Date.now() - c.at < 3*3600000){ unread = c.n; paintBadges(); return; }
+      unread = f.unreadCount ? await f.unreadCount() : (await f.myNotifs()).filter(x=>!x.read).length; LS2.set(k, {at:Date.now(), n:unread}); paintBadges(); }catch(e){} }
   function bucket(t){ const d = new Date(t), n = new Date(), day = 86400000, start = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(); if (t >= start) return "اليوم"; if (t >= start - day) return "أمس"; if (t >= start - 6*day) return "هذا الأسبوع"; return "أقدم"; }
   function open(){
     const f = F2();
@@ -2428,13 +2431,13 @@ const NTF = (function(){
       for (const x of list){
         const b = bucket(x.at); if (b!==last){ last = b; r.body.insertAdjacentHTML("beforeend", '<div class="setTitle">'+b+'</div>'); grp = document.createElement("div"); grp.className = "setGroup ntfGroup"; r.body.appendChild(grp); }
         const row = document.createElement("button"); row.type = "button"; row.className = "ntfRow"+(x.read ? "" : " new");
-        const txt = x.kind==="like" ? "أعجبه مقطعك"+(x.num ? " رقم "+toAr(x.num) : "") : "بدأ يتابعك";
+        const txt = x.kind==="like" ? "أعجبه مقطعك"+(x.num ? " رقم "+toAr(x.num) : "") : x.kind==="tpl" ? "استعمل قالب مقطعك"+(x.num ? " رقم "+toAr(x.num) : "") : "بدأ يتابعك";
         row.innerHTML = '<span class="ntfAv">'+esc2(REEL2.ini(x.fromName))+'<i class="'+(x.kind==="like" ? "lk" : "fl")+'">'+(x.kind==="like" ? svg2("heart") : svgL("plus"))+'</i></span><span class="ntfTx"><b></b> '+txt+'<small>'+new Date(x.at).toLocaleTimeString("ar", {hour:"numeric", minute:"2-digit"})+'</small></span>';
         row.querySelector("b").textContent = x.fromName || "مستخدم";
-        row.onclick = async ()=>{ hap("tap"); if (x.kind==="like" && x.vid){ try{ const v = await f.videoById(x.vid); if (v) VIEW1.open(v); }catch(e){} } else PUB.open(x.from, x.fromName); };
+        row.onclick = async ()=>{ hap("tap"); if ((x.kind==="like" || x.kind==="tpl") && x.vid){ try{ const v = await f.videoById(x.vid); if (v) VIEW1.open(v); }catch(e){} } else PUB.open(x.from, x.fromName); };
         grp.appendChild(row);
       }
-      try{ await f.notifsRead(list); unread = 0; paintBadges(); }catch(e){}
+      try{ await f.notifsRead(list); unread = 0; paintBadges(); LS2.set("qc_ntf_"+f.user.uid, {at:Date.now(), n:0}); }catch(e){}
     });
   }
   function badge(el){ const s = document.createElement("span"); s.className = "ntfBadge"; s.hidden = true; el.appendChild(s); badges.add(s); paintBadges(); }

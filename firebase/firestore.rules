@@ -117,6 +117,42 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /modlog/{id} { allow read: if can('modlog'); allow create: if staff() && request.resource.data.by == request.auth.uid; allow delete: if admin(); }
+    // المنتدى (كما في «منتقيات الشعر»): رسائل كل يوم في سجلّ واحد. يكتب فيه من يُسمح له الآن، ومشرفو «forum» يديرونه.
+    function fState() { return get(/databases/$(database)/documents/forum/state).data; }
+    function fMod() { return can('forum'); }
+    function fMaySend() {
+      return signed() && request.time.toMillis() < fState().get('openUntil', 0)
+        && !(request.auth.uid in fState().get('banned', [])) && fState().get('who', 'dev') == 'all';
+    }
+    function fDay(id) { return id.matches('d[0-9]+_[0-9]+'); }
+    match /forum/{id} {
+      allow read: if id == 'state' || id == 'recent' || fDay(id) || fMod();
+      // الإعدادات التي للمطوّر وحده لا يغيّرها المشرف.
+      allow write: if admin() || (fMod() && (id != 'state' || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['who', 'openUntil', 'auto', 'gap', 'dayLimit', 'limits', 'newbieDays', 'roOn', 'roFrom', 'roTo', 'maint', 'hidden'])));
+      allow create: if (fDay(id) || id == 'recent') && fMaySend() && request.resource.data.msgs.size() == 1;
+      allow update: if ((fDay(id) || id == 'recent') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs'])
+          && ((fMaySend() && request.resource.data.msgs.size() == resource.data.msgs.size() + 1)
+              || (signed() && request.resource.data.msgs.size() == resource.data.msgs.size() - 1)))
+        // قوائم الانتظار والمشكوك فيها والسجلّ: يضيف إليها العضو سطراً، ولا يقرؤها.
+        || (id in ['pending', 'sus', 'log'] && signed()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs'])
+          && request.resource.data.msgs.size() == resource.data.msgs.size() + 1);
+    }
+    // ما يخص عضواً واحداً في المنتدى: الإنذارات والتجميد والرسائل الخاصة من الإشراف.
+    match /forum_notes/{u} {
+      allow read: if (signed() && request.auth.uid == u) || fMod();
+      allow write: if fMod();
+      allow create: if signed() && request.auth.uid == u && !request.resource.data.keys().hasAny(['review']);
+      allow update: if signed() && request.auth.uid == u
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['strikes', 'frozenUntil', 'notes', 'seen', 'name'])
+        && request.resource.data.get('frozenUntil', 0) >= resource.data.get('frozenUntil', 0);
+    }
+    // صور المنتدى: يرسلها المطوّر ومن أُعطي الصلاحية، ويراها الجميع.
+    match /fpics/{id} {
+      allow get: if true;
+      allow create: if (admin() || can('fmedia') || can('forum')) && request.resource.data.uid == request.auth.uid && request.resource.data.size() < 6;
+      allow delete: if admin() || can('forum');
+    }
     match /modchat/{id} { allow read: if staff(); allow create: if staff() && request.resource.data.by == request.auth.uid; allow delete: if admin(); }
     match /bans/{u} { allow read: if (signed() && request.auth.uid == u) || can('ban'); allow write: if can('ban'); }
     // حظر الجهاز: يقرؤه كل جهاز عن نفسه، ويكتبه من له صلاحية الحظر، أو تطبيق المحظور نفسه إن كان حظره يشمل جهازه
@@ -153,7 +189,7 @@ service cloud.firestore {
     match /notifs/{id} {
       allow read: if signed() && resource.data.to == request.auth.uid;
       allow create: if signed() && request.resource.data.from == request.auth.uid && request.resource.data.to != request.auth.uid
-        && request.resource.data.kind in ['like', 'follow'] && request.resource.data.read == false;
+        && request.resource.data.kind in ['like', 'follow', 'tpl'] && request.resource.data.read == false;
       allow update: if signed() && resource.data.to == request.auth.uid && onlyKeys(['read']);
       allow delete: if signed() && resource.data.to == request.auth.uid;
     }
