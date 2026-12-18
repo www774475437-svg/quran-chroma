@@ -537,3 +537,31 @@ qcTry("netReels", ()=>{
   setTimeout(apply, 7200); apply();
   try{ if (sessionStorage.getItem("qc_goTab")){ const g = sessionStorage.getItem("qc_goTab"); sessionStorage.removeItem("qc_goTab"); setTimeout(()=>{ try{ showTab(g); }catch(e){} }, 300); } }catch(e){}
 });
+
+/* ===== 5.12.1: خط تقدّم المقطع أسمك ويُسحب: اضغط أي موضع فيه أو اسحبه فينتقل المقطع إليه، ويظهر الوقت فوق الإصبع ===== */
+qcTry("reelSeek", ()=>{
+  const fmtT = t=>{ t = Math.max(0, Math.floor(t||0)); return Math.floor(t/60)+":"+String(t%60).padStart(2, "0"); };
+  let st = null;
+  const fracAt = (bar, x)=>{ const r = bar.getBoundingClientRect(), rtl = getComputedStyle(bar).direction === "rtl"; return Math.max(0, Math.min(1, (rtl ? r.right - x : x - r.left) / Math.max(1, r.width))); };
+  function paint(f){
+    const {bar, v} = st, d = v.duration || 0; bar.querySelector("i").style.width = (f*100)+"%";
+    let l = bar.querySelector(".rSeekT"); if (!l){ l = document.createElement("span"); l.className = "rSeekT"; bar.appendChild(l); }
+    l.textContent = fmtT(f*d)+" / "+fmtT(d); { const rtl = getComputedStyle(bar).direction === "rtl", pos = "clamp(48px, "+(f*100)+"%, calc(100% - 48px))"; l.style.right = rtl ? pos : "auto"; l.style.left = rtl ? "auto" : pos; l.style.transform = "translateX("+(rtl ? "50%" : "-50%")+")"; }
+  }
+  document.addEventListener("pointerdown", e=>{
+    const bar = e.target.closest && e.target.closest(".reel2 .rBar"); if (!bar) return;
+    const a = bar.closest(".reel2"), v = a && a.querySelector("video"); if (!v || !(v.duration > 0)) return;
+    e.preventDefault(); e.stopPropagation();
+    st = {bar, v, was:!v.paused, f:fracAt(bar, e.clientX), last:0}; bar.classList.add("rSeeking"); try{ bar.setPointerCapture(e.pointerId); }catch(x){}
+    paint(st.f); try{ if (typeof hap==="function") hap("select"); }catch(x){}
+  }, true);
+  document.addEventListener("pointermove", e=>{
+    if (!st) return; e.preventDefault(); st.f = fracAt(st.bar, e.clientX); paint(st.f);
+    const now = Date.now(); if (now - st.last > 140){ st.last = now; try{ st.v.currentTime = st.f * st.v.duration; }catch(x){} }   // الصورة تتبع الإصبع
+  }, true);
+  const end = ()=>{ if (!st) return; const s = st; st = null;
+    try{ s.v.currentTime = Math.min(s.v.duration - 0.05, s.f * s.v.duration); }catch(x){}
+    s.bar.classList.remove("rSeeking"); const l = s.bar.querySelector(".rSeekT"); if (l) l.remove();
+    if (s.was && s.v.paused) s.v.play().catch(()=>{}); };
+  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+});

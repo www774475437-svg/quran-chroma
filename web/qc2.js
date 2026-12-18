@@ -918,7 +918,7 @@ const REEL2 = (function(){
       }, 280);
     });
     tap.addEventListener("pointercancel", ()=>clearTimeout(lpT));
-    vEl.addEventListener("timeupdate", ()=>{ const d = vEl.duration||0; if (d) a.querySelector(".rBar i").style.width = (100*vEl.currentTime/d)+"%"; });
+    vEl.addEventListener("timeupdate", ()=>{ const d = vEl.duration||0; if (d && !a.querySelector(".rBar").classList.contains("rSeeking")) a.querySelector(".rBar i").style.width = (100*vEl.currentTime/d)+"%"; });
     vEl.addEventListener("play", ()=>REELPLAY.guard(a, vEl)); // مقطع بدأ بعد أن تركته: يتوقف فوراً، فلا يبقى صوته
     vEl.addEventListener("waiting", ()=>a.classList.add("buf")); vEl.addEventListener("playing", ()=>a.classList.remove("buf", "paused"));
     io.observe(a);
@@ -1651,7 +1651,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.12.0";
+QC2.VERSION = "5.12.1";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

@@ -1493,3 +1493,16 @@ body.ed.pvNoTl[data-tab="p-ayat"] #cxTl,body.ed.pvNoTl[data-tab="p-ayat"] #cxHin
 body.reels2 #p-reels #reelsEmpty h3{color:#fff !important}
 body.reels2 #p-reels #reelsEmpty .hint{color:rgba(255,255,255,.72) !important}
 body.reels2 #p-reels #reelsEmpty .reIc{color:#fff}
+
+/* ===== 5.12.1: خط تقدّم المقطع أسمك ويُسحب ===== */
+.reel2 .rBar{height:30px !important;bottom:calc(74px + env(safe-area-inset-bottom)) !important;background:none !important;overflow:visible !important;border-radius:0 !important;touch-action:none;cursor:pointer;z-index:6 !important}
+.reel2 .rBar::before{content:"";position:absolute;left:0;right:0;top:12px;height:5px;border-radius:3px;background:rgba(255,255,255,.24);transition:height .15s ease,top .15s ease}
+.reel2 .rBar i{position:absolute;inset-inline-start:0;top:12px;height:5px !important;border-radius:3px;transition:width .25s linear,height .15s ease,top .15s ease}
+.reel2 .rBar i::after{content:"";position:absolute;inset-inline-end:-8px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:inherit;box-shadow:0 1px 6px rgba(0,0,0,.4);opacity:0;transform:scale(.5);transition:opacity .15s ease,transform .15s ease}
+.reel2 .rBar.rSeeking::before,.reel2 .rBar.rSeeking i{height:8px !important;top:11px}
+.reel2 .rBar.rSeeking i{transition:none}
+.reel2 .rBar.rSeeking i::after{opacity:1;transform:none}
+.reel2 .rSeekT{position:absolute;bottom:36px;padding:6px 14px;border-radius:999px;background:#fff;color:#111;box-shadow:0 4px 16px rgba(0,0,0,.45);font-size:14px;font-weight:800;white-space:nowrap;direction:ltr;pointer-events:none}
+html.light .reel2.land .rBar{background:none !important}
+html.light .reel2.land .rBar::before{background:rgba(0,0,0,.12)}
+html.light .reel2.land .rSeekT{background:#1c1a17;color:#fff}
