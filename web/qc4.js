@@ -33,7 +33,7 @@ const IC = {
 /* ================================ المنتدى ================================ */
 const FORUM = (function(){
   const KEEP = 30, PER = 150, RECENT = 100;
-  let state = {}, notes = {}, staffDoc = {}, msgs = new Map(), partOf = new Map(), oldest = today(), loaded = false, blocked = false, unwatch = null, page = null, reply = null, search = "";
+  let state = {}, notes = {}, staffDoc = {}, msgs = new Map(), partOf = new Map(), oldest = today(), loaded = false, blocked = false, unwatch = null, page = null, reply = null, search = "", unread = 0;
   const f = ()=> FB(), me = ()=>{ const x = f(); return x && x.user ? x.user.uid : ""; };
   const isDev = ()=>{ const x = f(); return !!(x && x.isAdmin && x.isAdmin()); };
   const isMod = ()=>{ const x = f(); return !!(x && x.can && x.can("forum")); };
@@ -49,11 +49,21 @@ const FORUM = (function(){
   async function peek(force){
     const x = f(); if (!x || !x.fGet) return;
     const c = jl("qc_fstate", null);
-    if (!force && c && NOW() - c.at < 3*3600000){ state = c.s || {}; paintChip(); return; }
-    try{ state = (await x.fGet("state")) || {}; blocked = false; js("qc_fstate", {at:NOW(), s:state}); }catch(e){ blocked = true; }
+    if (!force && c && NOW() - c.at < 3*3600000){ state = c.s || {}; unread = page ? 0 : newSince(c.r); paintChip(); return; }
+    let rc = [];
+    try{ state = (await x.fGet("state")) || {}; blocked = false; }catch(e){ blocked = true; }
+    // عدد الرسائل الجديدة على الزر: قراءة واحدة لسجل «آخر الرسائل» مع الحالة (كل ثلاث ساعات على الأكثر)، وتُحفظ أوقاتها وحدها
+    if (!blocked && visible() && badgeOn()){ try{ const d = await x.fGet("recent"); rc = ((d && d.msgs) || []).filter(m=>m && m.uid!==me()).map(m=>[N(m.at), m.uid]); }catch(e){} }
+    if (!blocked) js("qc_fstate", {at:NOW(), s:state, r:rc});
+    unread = page ? 0 : newSince(rc);
     paintChip();
   }
-  function paintChip(){ document.querySelectorAll(".fChip").forEach(b=>{ b.hidden = !visible() || blocked; b.classList.toggle("on", open()); }); }
+  const badgeOn = ()=> jl("qc_fbadge", 1)!==0;
+  function newSince(r){ if (!badgeOn() || !Array.isArray(r)) return 0; const seen = jl("qc_fseen", 0) || 0, bl = new Set(blockedBy().map(z=>z.uid)); if (!seen) return 0; return r.filter(z=>z[0] > seen && !bl.has(z[1])).length; }
+  function seenNow(){ js("qc_fseen", NOW()); unread = 0; paintChip(); }
+  function paintChip(){ document.querySelectorAll(".fChip").forEach(b=>{ b.hidden = !visible() || blocked; b.classList.toggle("on", open());
+    let n = b.querySelector(".fN"); if (!n){ n = document.createElement("i"); n.className = "fN"; b.appendChild(n); }
+    n.hidden = !(unread > 0); n.textContent = unread > 99 ? "+"+ar(99) : ar(unread); b.setAttribute("aria-label", unread > 0 ? "المنتدى، "+ar(unread)+" رسالة جديدة" : "المنتدى"); }); }
 
   function put(list, part){ for (const m of list || []){ if (!m || !m.id) continue; if (N(m.at) < NOW() - KEEP*DAY) continue; msgs.set(m.id, m); if (part!=null) partOf.set(m.id, part); } }
   const dayOf = m => Math.floor(N(m.at)/DAY);
@@ -176,7 +186,7 @@ const FORUM = (function(){
   function openPage(){
     const x = f(); if (!x || !x.fGet){ toast("المنتدى يحتاج الإنترنت"); return; }
     PAGE2.open("المنتدى", r=>{
-      page = r; r.pg.classList.add("fPage");
+      page = r; r.pg.classList.add("fPage"); seenNow();
       r.act.innerHTML = '<button type="button" class="fMenuB" aria-label="المزيد">'+I(IC.more)+'</button>'; r.act.firstChild.onclick = menu;
       r.body.innerHTML = '<div class="fTop"></div><div class="fList"><div class="hint" style="text-align:center;padding:30px 0">يحمّل…</div></div>'
         + '<div class="fBar"><div class="fRe" hidden></div><div class="fIn"><button type="button" class="fPic" aria-label="أرسل صورة" hidden>'+I(IC.img)+'</button><textarea rows="1" maxlength="500" placeholder="اكتب رسالتك"></textarea><button type="button" class="fSend" aria-label="إرسال">'+I(IC.send)+'</button></div><div class="fWhy" hidden></div></div>';
@@ -185,7 +195,7 @@ const FORUM = (function(){
       $q(".fSend", r.body).onclick = async ()=>{ const t = ta.value; if (!rulesOk()) return; const b = $q(".fSend", r.body); b.disabled = true; const res = await send(t); b.disabled = false; if (res){ toast(res); if (/تنتظر موافقة/.test(res)){ ta.value = ""; js("qc_fdraft", ""); } } else { ta.value = ""; ta.style.height = "auto"; js("qc_fdraft", ""); tap("success"); } paintBar(); };
       $q(".fPic", r.body).onclick = sendPic;
       load().then(()=>{ paint(true); showNotes(); });
-    }, {onClose:()=>{ page = null; if (unwatch){ try{ unwatch(); }catch(e){} unwatch = null; } }});
+    }, {onClose:()=>{ page = null; seenNow(); if (unwatch){ try{ unwatch(); }catch(e){} unwatch = null; } }});
   }
   function rulesOk(){
     if (isMod()) return true; const v = N(state.rulesV) || 1; if (jl("qc_frules", 0)===v) return true;
@@ -291,7 +301,8 @@ const FORUM = (function(){
   function menu(){
     const items = [["", "ابحث في الرسائل", ()=>{ const q = prompt("كلمة من رسالة، أو اسم كاتبها (اتركها فارغة لإلغاء البحث):", search); if (q===null) return; search = q.trim(); paint(false); }],
       ["", "قواعد المنتدى", ()=>showRules(false)],
-      ["", "من حجبتهم", blockedPage]];
+      ["", "من حجبتهم", blockedPage],
+      ["", badgeOn() ? "أخفِ عدد الرسائل الجديدة عن زر المنتدى" : "أظهر عدد الرسائل الجديدة على زر المنتدى", ()=>{ js("qc_fbadge", badgeOn() ? 0 : 1); if (badgeOn()) peek(true); else { unread = 0; paintChip(); } toast(badgeOn() ? "سيظهر العدد على الزر" : "أُخفي العدد") }]];
     if (isMod()) items.push(["", "الإشراف", ()=>setTimeout(staffPage, 250), "blue"]);
     ACT.open(items, "المنتدى");
   }

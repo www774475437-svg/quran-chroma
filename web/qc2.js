@@ -1557,7 +1557,7 @@ const MOD = (function(){
       let cur = {}; try{ const L = await f.staffList(); const s = L.find(x=>x.id===tu); cur = (s && s.perms) || {}; }catch(e){}
       r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">اختر قالباً جاهزاً أو شغّل الصلاحيات واحدة واحدة.</div><div class="tplCats stT">'+Object.keys(f.PERM_TPL).map(k=>'<button type="button" data-t="'+esc2(k)+'">'+esc2(k)+'</button>').join("")+'</div><div class="setGroup stG"></div><button type="button" class="btn primary stSave" style="margin-top:14px">حفظ الصلاحيات</button>';
       const G = r.body.querySelector(".stG");
-      const paint = ()=>{ G.innerHTML = f.PERMS.map(([k, n])=>'<div class="setRow sw"><span class="tx"><b>'+n+'</b></span><input type="checkbox" data-k="'+k+'"'+(cur[k] ? " checked" : "")+'></div>').join(""); G.querySelectorAll("input").forEach(i=>i.onchange = ()=>{ cur[i.dataset.k] = i.checked; }); };
+      const paint = ()=>{ G.innerHTML = f.PERMS.map(([k, n])=>'<div class="setRow sw"><span class="tx"><b>'+n+'</b>'+((f.PERM_HELP||{})[k] ? '<small>'+f.PERM_HELP[k]+'</small>' : '')+'</span><input type="checkbox" data-k="'+k+'"'+(cur[k] ? " checked" : "")+'></div>').join(""); G.querySelectorAll("input").forEach(i=>i.onchange = ()=>{ cur[i.dataset.k] = i.checked; }); };
       paint();
       r.body.querySelectorAll(".stT button").forEach(b=>b.onclick = ()=>{ cur = {}; for (const k of f.PERM_TPL[b.dataset.t]) cur[k] = true; paint(); });
       r.body.querySelector(".stSave").onclick = async ()=>{ try{ await f.staffSet(tu, {perms:cur, name:name||"", off:false}); tipToast("حُفظت الصلاحيات ✓"); r.close(); }catch(e){ tipToast("تعذّر الحفظ"); } };
@@ -1651,7 +1651,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.12.2";
+QC2.VERSION = "5.12.3";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

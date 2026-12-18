@@ -17,6 +17,8 @@ try{
 
   /* ---------- الصلاحيات: المطوّر يملك كل شيء، والمشرف ما أُعطي فقط، وزر «أوقف الجميع» يوقف المشرفين ---------- */
   const PERMS = [["chal","التحدّي"],["msgs","الرسائل"],["reports","البلاغات"],["hide","إخفاء المقاطع وإظهارها"],["ban","الحظر والإيقاف"],["timing","ضبط توقيت القرّاء ونشره"],["contrib","طلبات المساهمين"],["badges","التوثيق والأوسمة"],["announce","الإعلان للجميع"],["stats","الإحصائيات"],["modlog","سجلّ المشرفين"],["pics","مراجعة الصور والخلفيات"],["fix","تعديل المقاطع المنشورة وتصحيح تقسيمها"],["forum","المنتدى: إدارته وحذف رسائله وتنبيه أعضائه"],["fmedia","إرسال الصور في المنتدى"]];
+  // سطر تحت كل صلاحية يشرح ما تسمح به (كما في «منتقيات الشعر»)
+  const PERM_HELP = {chal:"يبدأ تحدّياً جديداً بآية ومدة، ويُنهيه.", msgs:"يقرأ رسائل المستخدمين في «راسلنا» ويردّ عليها.", reports:"يرى البلاغات على المقاطع ويقرّر فيها.", hide:"يُخفي المقطع المخالف عن الجميع ويُعيد إظهاره، ويراجع المقاطع المحجوزة.", ban:"يحظر الحساب أو يوقفه أياماً، ويرفع الحظر.", timing:"يضبط توقيت كلمات القرّاء وينشره للجميع.", contrib:"يقبل طلبات المساهمين في التوقيت أو يرفضها.", badges:"يوثّق الحساب ويمنح الأوسمة وينزعها.", announce:"يكتب الإعلان الذي يظهر لكل المستخدمين.", stats:"يرى أرقام التحميلات والحسابات والدخول.", modlog:"يرى سجلّ ما فعله كل مشرف.", pics:"يراجع الصور والخلفيات المرفوعة فيقبلها أو يرفضها.", fix:"يفتح أي مقطع منشور في المحرر ويصحّح تقسيمه ثم يستبدل ملفه.", forum:"يحذف رسائل المنتدى بسبب، وينبّه العضو ويجمّده ويراقبه ويحظره منه، ولا يغيّر إعدادات المطوّر.", fmedia:"يرسل الصور في المنتدى (غيره يكتب نصاً فقط)."};
   const TEMPLATES = {"مشرف كامل":PERMS.map(p=>p[0]).filter(p=>p!=="modlog"), "مراقب المقاطع":["reports","hide","ban"], "ضابط التوقيت":["timing","contrib"], "خدمة المستخدمين":["msgs","reports"], "مراجع الصور":["pics"]};
   async function loadMe(){
     G.staff = null; G.perms = {}; G.staffOff = false;
@@ -34,7 +36,7 @@ try{
   F.isContrib = ()=> F.can("timing") || !!(G.contrib && G.contrib.state==="ok");
   F.contribState = ()=> G.contrib ? G.contrib.state : "";
   F.banState = ()=> G.ban;
-  F.PERMS = PERMS; F.PERM_TPL = TEMPLATES; F.isAdmin = isAdmin; F.uid = uid;
+  F.PERMS = PERMS; F.PERM_HELP = PERM_HELP; F.PERM_TPL = TEMPLATES; F.isAdmin = isAdmin; F.uid = uid;
   F.me = ()=> auth.currentUser;
   AU.onAuthStateChanged(auth, ()=>{ loadMe(); });
   async function log(act, target, extra){ try{ if (!F.isStaff()) return; await FS.addDoc(C("modlog"), Object.assign({by:uid(), name:(auth.currentUser.displayName||"—"), act:String(act).slice(0,80), target:String(target||"").slice(0,120), at:now()}, extra||{})); }catch(e){} }

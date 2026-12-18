@@ -1384,6 +1384,11 @@ html.light:root:root .reel2.land .rBtn{color:#1f1b14 !important}
 .hBell .ntfBadge{background:#b3261e}
 .fChip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;flex:none}
 .fChip[hidden]{display:none}
+.fChip{position:relative}
+.fChip .fN{position:absolute;top:-5px;inset-inline-start:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#b3261e;color:#fff;font-size:10.5px;font-weight:900;font-style:normal;display:grid;place-items:center;line-height:1;box-shadow:0 0 0 2px var(--bg,#fff)}
+.fChip .fN[hidden]{display:none}
+.fChip.on .fN{background:#fff;color:#b3261e}
+.stG .setRow .tx small{display:block;margin-top:3px;font-size:12px;line-height:1.6;opacity:.72;font-weight:500}
 .fChip svg{width:18px;height:18px}
 .fChip.on{background:#b3261e;border-color:#b3261e;color:#fff}
 .fChip.onReels{height:44px;margin-inline-start:8px}
