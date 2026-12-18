@@ -234,7 +234,7 @@ const FORUM = (function(){
       const d = dayOf(m); if (d!==last){ last = d; h += '<div class="fDay"><span>'+esc(dayName(d))+'</span></div>'; }
       const mine = m.uid===me();
       h += '<div class="fMsg'+(mine ? " mine" : "")+'" data-id="'+esc(m.id)+'"><div class="fBub">'
-        + '<div class="fHd"><b>'+esc(m.name || "قارئ")+'</b>'+(m.role==="dev" ? '<i class="rk dev">المطوّر</i>' : m.role==="mod" ? '<i class="rk mod">مشرف</i>' : '')+(isMod() && flags[m.uid] ? '<i class="rk bad">مخالف</i>' : '')+'<small>'+tm(m.at)+'</small></div>'
+        + '<div class="fHd">'+(window.AVA ? AVA.html(m.uid, m.name, "fAva") : "")+'<b>'+esc(m.name || "قارئ")+'</b>'+(m.role==="dev" ? '<i class="rk dev">المطوّر</i>' : m.role==="mod" ? '<i class="rk mod">مشرف</i>' : '')+(isMod() && flags[m.uid] ? '<i class="rk bad">مخالف</i>' : '')+'<small>'+tm(m.at)+'</small></div>'
         + (m.re ? '<button type="button" class="fQ" data-re="'+esc(m.re.id)+'"><b>'+esc(m.re.name)+'</b>'+esc(m.re.text)+'</button>' : '')
         + (m.pic ? '<div class="fImg" data-pic="'+esc(m.pic)+'"><span>'+I(IC.img)+' صورة</span></div>' : '')
         + (m.text ? '<div class="fTx" dir="auto">'+esc(m.text)+'</div>' : '') + '</div></div>';
@@ -588,3 +588,41 @@ qcTry("reelSeek", ()=>{
     if (s.was && s.v.paused) s.v.play().catch(()=>{}); };
   document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
 });
+
+
+/* ================== [v5.13] السحب بين أيقونات الشريط السفلي ==================
+   من اليمين إلى اليسار: الأيقونة التالية بترتيب الشريط (القرآن ← للنشر ← المقاطع ← الإعدادات ← ثم من الأول)،
+   ومن اليسار إلى اليمين: السابقة. لا يعمل فوق ما يُسحب أفقياً (الخط الزمني، المعاينة، الشرائط، خانات الكتابة)
+   ولا والصفحات الفرعية أو البطاقات مفتوحة. بطاقة المقطع لها سحبها الخاص (qc2.js) فتُترك له. */
+(function tabSwipe(){
+  let st = null;
+  const skip = el => {
+    const pn = el.closest && el.closest(".panel.active"); if (!pn) return true;
+    if (document.body.classList.contains("fs")) return true;
+    if (el.closest("input,textarea,select,canvas,video,[contenteditable],.reel2,.rBar,.seek,.tlWrap,.tl,.cxTl,.pvGrip,.edSheet,.sheet,.q2Sheet,[role=dialog],[data-noswipe]")) return true;
+    for (let n = el; n && n !== pn; n = n.parentElement){
+      const cs = getComputedStyle(n);
+      if (cs.touchAction === "none") return true;
+      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && n.scrollWidth > n.clientWidth + 6) return true;
+    }
+    return false;
+  };
+  document.addEventListener("touchstart", e=>{
+    st = null; if (e.touches.length !== 1) return; const t = e.touches[0];
+    if (t.clientX < 14 || t.clientX > innerWidth - 14) return;   // حافة الشاشة لإيماءات النظام
+    try{ if (skip(e.target)) return; }catch(x){ return; }
+    st = {x:t.clientX, y:t.clientY, t:Date.now()};
+  }, {passive:true});
+  document.addEventListener("touchmove", e=>{ if (!st) return; if (e.touches.length !== 1){ st = null; return; } const t = e.touches[0]; if (Math.abs(t.clientY - st.y) > 46) st = null; }, {passive:true});
+  document.addEventListener("touchcancel", ()=>{ st = null; }, {passive:true});
+  document.addEventListener("touchend", e=>{
+    if (!st) return; const s0 = st; st = null; const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+    if (Math.abs(dx) < 64 || Math.abs(dy) > 46 || Math.abs(dx) < Math.abs(dy)*2.2 || Date.now() - s0.t > 650) return;
+    const tabs = [...document.querySelectorAll("#tabs button[data-p]")].filter(b=>b.offsetParent !== null); if (tabs.length < 2) return;
+    const i = tabs.findIndex(b=>b.dataset.p === document.body.dataset.tab); if (i < 0) return;
+    const nx = tabs[(i + (dx < 0 ? 1 : -1) + tabs.length) % tabs.length];
+    window.__swDir = dx < 0 ? "pgR" : "pgL";   // الصفحة تدخل من جهة حركة الإصبع
+    try{ tap("select"); }catch(x){}
+    try{ showTab(nx.dataset.p); }catch(x){}
+  }, {passive:true});
+})();

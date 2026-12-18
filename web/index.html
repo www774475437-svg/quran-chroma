@@ -224,7 +224,7 @@ header a{color:var(--copper);border-color:var(--line);background:var(--panel);pa
 .playBtn{width:52px;height:52px;background:var(--accent);color:var(--onaccent);box-shadow:0 6px 18px -6px rgba(179,139,63,.7)}
 .status.ok{color:var(--accent2)}
 main{padding:12px 14px}
-.panel.active{animation:panelFade .24s ease}
+/* (5.13) لا حركة ظهور ثانية على .panel.active: كانت تُعاد بعد انتهاء الانزلاق فتومض الصفحة */
 @keyframes panelFade{from{opacity:0}to{opacity:1}}
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card{border-radius:26px;padding:18px;margin-bottom:14px}
@@ -1047,7 +1047,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=21">
+<link rel="stylesheet" href="qc2.css?v=22">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -5199,7 +5199,7 @@ function showTab(id){
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active", p.id===id));
   if (tabPrev && tabPrev !== id && from >= 0 && to >= 0){
     // الواجهة من اليمين لليسار: القسم التالي يأتي من اليسار، والسابق من اليمين
-    const pn = $(id); if (pn){ pn.classList.remove("pgR","pgL"); void pn.offsetWidth; pn.classList.add(to > from ? "pgL" : "pgR"); setTimeout(()=>pn.classList.remove("pgR","pgL"), 420); }
+    const pn = $(id); if (pn){ pn.classList.remove("pgR","pgL"); void pn.offsetWidth; const dir = window.__swDir || (to > from ? "pgL" : "pgR"); window.__swDir = null; pn.classList.add(dir); clearTimeout(pn._pgT); pn._pgT = setTimeout(()=>pn.classList.remove("pgR","pgL"), 420); }
   }
   tabPrev = id;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.p===id));
@@ -7450,9 +7450,9 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=37"></script>
-<script src="qc3.js?v=10"></script>
-<script src="qc4.js?v=7"></script>
+<script src="qc2.js?v=38"></script>
+<script src="qc3.js?v=11"></script>
+<script src="qc4.js?v=8"></script>
 <script src="qc5.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -7592,7 +7592,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=11"></script>
+<script type="module" src="qc2m.js?v=12"></script>
 </div>
 
 <div id="pickScrim"></div>

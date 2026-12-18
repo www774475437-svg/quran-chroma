@@ -418,7 +418,7 @@ qcTry("stat3", ()=>{
 const STATX3 = {async fill(body){
   const f = FB2(); if (!f) return;
   const row = (u, sub, right)=>{ const d = document.createElement("button"); d.type = "button"; d.className = "stU"; d.style.cssText = "width:100%;border:none;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer";
-    d.innerHTML = '<span class="ibAv">'+q3esc(REEL2.ini(u.name))+'</span><span class="tx"><b>'+q3esc(u.name||"—")+(u.num ? " · "+q3esc(u.num) : "")+'</b><small>'+sub+'</small></span>'+(right ? '<b style="margin-inline-start:auto;color:var(--accent)">'+right+'</b>' : '');
+    try{ if ("photo" in u) AVA.know(u.id || u.uid, u); }catch(e){} d.innerHTML = '<span class="ibAv" data-ava="'+q3esc(u.id || u.uid || "")+'">'+q3esc(REEL2.ini(u.name))+'</span><span class="tx"><b>'+q3esc(u.name||"—")+(u.num ? " · "+q3esc(u.num) : "")+'</b><small>'+sub+'</small></span>'+(right ? '<b style="margin-inline-start:auto;color:var(--accent)">'+right+'</b>' : '');
     d.onclick = ()=>PUB.open(u.id, u.name); return d; };
   const sb = body.querySelector("#st3Seen");
   if (sb && f.seenSince){ try{ const t0 = new Date(); t0.setHours(0,0,0,0); const L = await f.seenSince(t0.getTime());
@@ -681,7 +681,10 @@ window.ABOUT3 = (function(){
   const ver = ()=>{ try{ return QC2.VERSION || ""; }catch(e){ return ""; } };
 
   /* ما أضيف في آخر تحديث: يُحدَّث مع كل نسخة */
-  const NEWS = {v:"5.12", items:[
+  const NEWS = {v:"5.13", items:[
+    ["السحب بين الصفحات","اسحب بإصبعك من اليمين إلى اليسار لتنتقل إلى الأيقونة التالية في الشريط السفلي، وبالعكس للسابقة."],
+    ["صورة كل شخص في مكانها","صورة الناشر تظهر على مقطعه وفي المنتدى والرسائل والإحصائيات، وتُحفظ في هاتفك فلا تُحمَّل كل مرة."],
+    ["الدخول بجوجل بضغطة واحدة","تضغط «ادخل بحساب جوجل» فتظهر صفحة اختيار الحساب مباشرة."],
     ["محفوظاتي في المنتدى","اضغط على رسالة ثم «حفظ»، وتجدها في قائمة المنتدى ← «محفوظاتي». تبقى في هاتفك وحده."],
     ["عدد الرسائل الجديدة على زر المنتدى","رقم صغير على الزر بعدد ما كُتب منذ آخر مرة فتحت المنتدى، ويمكن إيقافه من قائمة المنتدى."],
     ["خط المقطع يُسحب", "صار أسمك: اضغط أي موضع فيه أو اسحبه فينتقل المقطع إليه، ويظهر الوقت فوق إصبعك."],
@@ -923,7 +926,7 @@ qcTry("mkStats", ()=>{
     try{ if (f && f.topMakers){ const L = (await f.topMakers()).filter(u=>(u.made||0) > 0);
       b2.innerHTML = '<b class="stT2">الأكثر تصميماً</b>' + (L.length ? "" : '<div class="hint" style="padding:8px 2px">لا أحد بعد. العدّ لكل شخص بدأ من النسخة 5.5.</div>');
       for (const u of L){ const d = document.createElement("button"); d.type = "button"; d.className = "stU"; d.style.cssText = "width:100%;border:none;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer";
-        d.innerHTML = '<span class="ibAv">'+q3esc(REEL2.ini(u.name))+'</span><span class="tx"><b>'+q3esc(u.name||"—")+(u.num ? " · "+q3esc(u.num) : "")+'</b><small>'+(u.mins ? hrs(u.mins)+' · ' : '')+'نشر '+toAr(u.pubs||0)+((u.own||0) ? ' · بصوته '+toAr(u.own) : '')+'</small></span><b style="margin-inline-start:auto;color:var(--accent)">'+toAr(u.made)+' مقطع</b>';
+        try{ if ("photo" in u) AVA.know(u.id || u.uid, u); }catch(e){} d.innerHTML = '<span class="ibAv" data-ava="'+q3esc(u.id || u.uid || "")+'">'+q3esc(REEL2.ini(u.name))+'</span><span class="tx"><b>'+q3esc(u.name||"—")+(u.num ? " · "+q3esc(u.num) : "")+'</b><small>'+(u.mins ? hrs(u.mins)+' · ' : '')+'نشر '+toAr(u.pubs||0)+((u.own||0) ? ' · بصوته '+toAr(u.own) : '')+'</small></span><b style="margin-inline-start:auto;color:var(--accent)">'+toAr(u.made)+' مقطع</b>';
         d.onclick = ()=>PUB.open(u.id, u.name); b2.appendChild(d); } } }catch(e){ b2.innerHTML = '<b class="stT2">الأكثر تصميماً</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; }
     try{ let c = null; try{ c = JSON.parse(localStorage.getItem("qc_rectop") || "null"); }catch(e){}
       if (!c || Date.now() - c.at > 3600000){

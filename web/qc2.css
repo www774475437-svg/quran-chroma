@@ -1511,3 +1511,9 @@ body.reels2 #p-reels #reelsEmpty .reIc{color:#fff}
 html.light .reel2.land .rBar{background:none !important}
 html.light .reel2.land .rBar::before{background:rgba(0,0,0,.12)}
 html.light .reel2.land .rSeekT{background:#1c1a17;color:#fff}
+
+/* ===== [v5.13] صورة الشخص مكان دائرة الحرف في كل موضع ===== */
+.ava{position:relative}
+.ava>img.avaI{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.fAva{flex:none;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(145deg,#d6a85a,#7a5320);color:#fff;font-weight:900;font-size:12px;line-height:1}
+.fAva .avaL{line-height:1}

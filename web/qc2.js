@@ -839,6 +839,44 @@ const REELPLAY = (function(){
   document.addEventListener("pointerdown", e=>{ if (!on && e.target.closest && e.target.closest("#p-reels") && !e.target.closest(".rTap")){ /* لمسة المقطع نفسه تعالجها tap */ soundOn(); const v = active && active.querySelector("video"); if (v){ v.muted = false; active.classList.remove("muted"); } } }, true);
   return {activate, guard, left, pauseAll, soundOn, mode, get active(){ return active; }};
 })();
+/* ================== [v5.13] صورة الشخص في كل موضع يظهر فيه ==================
+   تُقرأ وثيقة الشخص مرة واحدة ثم تُحفظ صورته مصغّرة (96) مع اسمه في الهاتف ثلاثة أيام،
+   فالمقاطع والمنتدى والرسائل والإحصائيات كلها تأخذ من الحفظ نفسه بلا قراءة جديدة. */
+const AVA = (function(){
+  const K = "qc_ava", TTL = 3*86400000, TTL0 = 86400000, MAX = 60, wait = new Map();
+  let store = null;
+  const load = ()=>{ if (!store){ try{ store = JSON.parse(localStorage.getItem(K) || "{}") || {}; }catch(e){ store = {}; } } return store; };
+  const old = s => Object.keys(s).sort((a, b)=>(s[a].at||0) - (s[b].at||0));
+  function save(){ const s = load(); let ks = old(s); if (ks.length > MAX) ks.slice(0, ks.length - MAX).forEach(k=>delete s[k]);
+    for (let i = 0; i < 4; i++){ try{ localStorage.setItem(K, JSON.stringify(s)); return; }catch(e){ ks = old(s); ks.slice(0, Math.max(1, Math.ceil(ks.length/2))).forEach(k=>delete s[k]); } } }
+  const thumb = src => new Promise(res=>{ if (!src || !/^data:image\//.test(src)) return res("");
+    const im = new Image(); im.onload = ()=>{ try{ const c = document.createElement("canvas"), S = 96; c.width = c.height = S; const g = c.getContext("2d"), m = Math.min(im.width, im.height); g.drawImage(im, (im.width - m)/2, (im.height - m)/2, m, m, 0, 0, S, S); res(c.toDataURL("image/jpeg", .74)); }catch(e){ res(""); } }; im.onerror = ()=>res(""); im.src = src; });
+  const whenFB = ()=> new Promise(res=>{ const f = FB2(); if (f && f.userDoc) return res(f); let n = 0; const t = setInterval(()=>{ const x = FB2(); if ((x && x.userDoc) || ++n > 60){ clearInterval(t); res(x && x.userDoc ? x : null); } }, 500); });
+  const me = ()=>{ const f = FB2(); return (f && f.user && f.user.uid) || ""; };
+  const good = n => (typeof nmGood==="function" ? nmGood(n) : !!n) ? String(n) : "";
+  async function put(uid, d){ if (!uid) return {p:"", n:""}; const e = {p:await thumb(d && d.photo), n:good(d && d.name), at:Date.now()}; load()[uid] = e; save(); return e; }
+  function peek(uid){ if (!uid) return null; if (uid===me() && typeof PROF!=="undefined") return {p:PROF.photo || "", n:good(PROF.name), at:Date.now()}; return load()[uid] || null; }
+  function get(uid){
+    if (!uid) return Promise.resolve({p:"", n:""});
+    const s = peek(uid), fresh = s && Date.now() - (s.at||0) < (s.p ? TTL : TTL0);
+    if (fresh) return Promise.resolve(s);
+    if (!wait.has(uid)) wait.set(uid, whenFB().then(f=> f ? f.userDoc(uid) : Promise.reject(0)).then(d=>put(uid, d)).catch(()=> s || {p:"", n:""}).finally(()=>wait.delete(uid)));
+    return s ? Promise.resolve(s) : wait.get(uid);   // القديم يظهر فوراً ويتجدد في الخلف
+  }
+  const letter = n => { const m = String(n||"").match(/\p{L}/u); return m ? m[0] : "ح"; };
+  function fill(el, uid, name){ if (!el) return; el.classList.add("ava"); if (!el.querySelector(".avaL") && !el.firstElementChild && !el.textContent.trim()) el.innerHTML = '<span class="avaL">'+esc2(letter(name))+'</span>';
+    get(uid).then(e=>{ if (!e || !e.p || !el.isConnected && !el.parentNode) return; let im = el.querySelector("img.avaI"); if (!im){ im = document.createElement("img"); im.className = "avaI"; im.alt = ""; im.decoding = "async"; el.insertBefore(im, el.firstChild); } if (im.getAttribute("src")!==e.p) im.src = e.p; }); }
+  const html = (uid, name, cls)=> '<span class="ava '+(cls||"")+'" data-ava="'+esc2(uid||"")+'"><span class="avaL">'+esc2(letter(name))+'</span></span>';
+  function scan(root){ (root || document).querySelectorAll("[data-ava]").forEach(el=>{ const u = el.dataset.ava; el.removeAttribute("data-ava"); if (u) fill(el, u); }); }
+  function forget(uid){ if (uid){ delete load()[uid]; save(); } }
+  // وثيقة شخص قُرئت لسبب آخر (الإحصائيات، صفحة الناشر): تُحفظ منها الصورة والاسم بلا قراءة ثانية
+  function know(uid, d){ if (!uid || !d || uid===me()) return; const s = load()[uid]; if (s && Date.now() - (s.at||0) < TTL0) return; if (!wait.has(uid)) wait.set(uid, put(uid, d).catch(()=>({p:"", n:""})).finally(()=>wait.delete(uid))); }
+  // كل عنصر عليه data-ava يُملأ بصورة صاحبه أينما رُسم
+  try{ let st = 0; new MutationObserver(()=>{ if (st) return; st = setTimeout(()=>{ st = 0; try{ scan(document); }catch(e){} }, 140); }).observe(document.documentElement, {childList:true, subtree:true}); }catch(e){}
+  return {get, put, peek, fill, html, scan, letter, forget, know};
+})();
+window.AVA = AVA;
+
 const REEL2 = (function(){
   const K_CACHE = "qc2_feedcache";
   const liked = new Set(LS2.get("qc2_liked", []));
@@ -857,7 +895,7 @@ const REEL2 = (function(){
   const realName = n => (n && /\p{L}/u.test(String(n))) ? String(n) : ""; // «—» ليس اسماً
   // اسم الناشر إن لم يُحفظ مع المقطع: يُؤخذ من حسابه مرة واحدة
   const AUTH = new Map(), PHO = new Map();
-  function authorOf(u){ if (!AUTH.has(u)){ const F = FB2(); AUTH.set(u, (F && F.userDoc ? F.userDoc(u) : Promise.resolve(null)).then(d=>d && d.name ? d.name : "").catch(()=>"")); } return AUTH.get(u); }
+  function authorOf(u){ if (!AUTH.has(u)) AUTH.set(u, AVA.get(u).then(e=>(e && e.n) || "").catch(()=>"")); return AUTH.get(u); }
   /* بطاقة مقطع جديدة: الفيديو يملأ الشاشة، والأزرار عمود على الجانب، والناشر والوصف أسفل */
   function build(v){
     /* عنوان المقطع من المقطع نفسه لا من خدمة الحساب: البطاقات المرسومة من القائمة المحفوظة تُبنى عند فتح التطبيق قبل أن تجهز
@@ -877,9 +915,9 @@ const REEL2 = (function(){
     if (!realName(v.author)) v.author = "";
     a.querySelector(".rWho b").textContent = v.author || "…";
     if (!v.author && v.uid) authorOf(v.uid).then(n=>{ if (!n) return; v.author = n; a.querySelector(".rWho b").textContent = n; const sp = a.querySelector(".rAv span"); if (sp) sp.textContent = ini(n); });
-    // صورة الناشر المقبولة تظهر في الدائرة (تُقرأ مرة واحدة لكل ناشر)
-    if (v.uid && F && F.userDoc){ if (!PHO.has(v.uid)) PHO.set(v.uid, F.userDoc(v.uid).then(d=>(d && d.photo) || "").catch(()=>""));
-      PHO.get(v.uid).then(ph=>{ if (!ph) return; const av = a.querySelector(".rAv"); if (!av || av.querySelector("img")) return; const im = document.createElement("img"); im.alt = ""; im.src = ph; im.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%"; av.insertBefore(im, av.firstChild); }); }
+    // صورة الناشر المقبولة واسمه الحالي: من حفظ الهاتف، وتُقرأ وثيقته مرة كل ثلاثة أيام على الأكثر (وتنتظر Firebase إن لم يجهز بعد)
+    if (v.uid){ const av = a.querySelector(".rAv"); AVA.fill(av, v.uid, v.author);
+      AVA.get(v.uid).then(e=>{ if (!e || !e.n || e.n===v.author) return; v.author = e.n; const b = a.querySelector(".rWho b"); if (b) b.textContent = e.n; const sp = a.querySelector(".rAv > span:not(.rPlus)"); if (sp && !sp.querySelector("svg")) sp.textContent = ini(e.n); }); }
     a.querySelector(".rNum").textContent = "#"+toAr(v.num||0);
     a.querySelector(".rCap").textContent = where;
     { const rr = a.querySelector(".rRec"); if (v.reciter){ rr.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-inline-end:5px"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a.7.7 0 0 0-.7.6A4.7 4.7 0 0 1 12 15.7a4.7 4.7 0 0 1-4.6-4.1.7.7 0 0 0-1.4.2A6.1 6.1 0 0 0 11.3 17v2.3a.7.7 0 0 0 1.4 0V17a6.1 6.1 0 0 0 5.3-5.2.7.7 0 0 0-.7-.8z"/></svg>'; rr.appendChild(document.createTextNode(String(v.reciter).split(" — ")[0])); } else rr.textContent = ""; }
@@ -1124,7 +1162,7 @@ const PUB = (function(){
       if (F && F.can && (F.can("ban") || F.can("badges") || F.can("msgs"))){ r.act.innerHTML = '<button type="button" aria-label="إشراف">'+svg2("shield")+'</button>'; r.act.firstChild.onclick = ()=>MOD.userMenu(uid, name); }
       if (!F) return;
       const [u, vids] = await Promise.all([F.userDoc ? F.userDoc(uid) : null, F.userVideos ? F.userVideos(uid) : []]);
-      if (u){ if (u.photo){ r.body.querySelector(".pubAv").innerHTML = '<img alt="" src="'+esc2(u.photo)+'">'; }
+      if (u){ try{ AVA.know(uid, u); }catch(e){} if (u.photo){ r.body.querySelector(".pubAv").innerHTML = '<img alt="" src="'+esc2(u.photo)+'">'; }
         const cov = u.cover || u.coverUrl; if (cov){ const c = r.body.querySelector(".pf3Cover"); c.classList.add("hasImg"); c.style.backgroundImage = 'url("'+String(cov).replace(/"/g, "")+'")'; }
         if (u.name && !/\p{L}/u.test(r.body.querySelector(".pubN").textContent)) r.body.querySelector(".pubN").textContent = u.name; r.body.querySelector(".pubSub").textContent = (u.num ? "#"+u.num+" · " : "") + (u.at ? "عضو منذ "+new Date(u.at).toLocaleDateString("ar", {month:"long", year:"numeric"}) : ""); if (u.badge) r.body.querySelector(".pubN").insertAdjacentHTML("beforeend", ' <span class="vBadge" title="'+esc2(u.badge)+'">✓</span>'); if (u.fav) favCard(r.body.querySelector(".pubFav"), u.fav, false); }
       r.body.querySelector(".pv").textContent = toAr(vids.length); r.body.querySelector(".pl").textContent = REEL2.fmtN(vids.reduce((s, v)=>s + (v.likes||0), 0));
@@ -1479,7 +1517,7 @@ const MOD = (function(){
         for (const t of rows){
           const late = t.wait && Date.now() - (t.at||0) > 86400000;
           const c = document.createElement("button"); c.type = "button"; c.className = "ibRow";
-          c.innerHTML = '<span class="ibAv">'+esc2(REEL2.ini(t.name))+'</span><span class="ibTx"><span class="ibTop"><b></b><small>'+ago2(t.at)+'</small></span><span class="ibLast"></span><small class="ibMeta">'+(t.num ? "رقمه: "+esc2(t.num)+" · " : "")+toAr(t.n||1)+' رسالة</small>'+(late ? '<small class="ibLate">ينتظر منذ أكثر من يوم</small>' : '')+(t.pv ? '<small class="ibPv">شخصية: لك وحدك</small>' : '')+(t.fw ? '<small class="ibFw">حوّلها مشرف إليك</small>' : '')+'</span>'+(t.wait ? '<span class="ibWait">ينتظر ردّك</span>' : '');
+          c.innerHTML = '<span class="ibAv" data-ava="'+esc2(t.id||"")+'">'+esc2(REEL2.ini(t.name))+'</span><span class="ibTx"><span class="ibTop"><b></b><small>'+ago2(t.at)+'</small></span><span class="ibLast"></span><small class="ibMeta">'+(t.num ? "رقمه: "+esc2(t.num)+" · " : "")+toAr(t.n||1)+' رسالة</small>'+(late ? '<small class="ibLate">ينتظر منذ أكثر من يوم</small>' : '')+(t.pv ? '<small class="ibPv">شخصية: لك وحدك</small>' : '')+(t.fw ? '<small class="ibFw">حوّلها مشرف إليك</small>' : '')+'</span>'+(t.wait ? '<span class="ibWait">ينتظر ردّك</span>' : '');
           c.querySelector(".ibTop b").textContent = t.name || "مستخدم"; c.querySelector(".ibLast").textContent = t.last || "";
           c.onclick = ()=>chatPage(t.id, t.name||"مستخدم", true);
           L.appendChild(c);
@@ -1619,7 +1657,7 @@ const MOD = (function(){
         + '<div class="stBox" id="st3Seen"><b class="stT2">دخلوا اليوم</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + '<div class="stBox" id="st3Top"><b class="stT2">أكثر الناشرين</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + box("المحتوى", [["المقاطع المنشورة", n(s.vids)], ["المشرفون", n(s.staff)], ["المساهمون في التوقيت", n(s.contrib)]])
-        + '<div class="stBox"><b class="stT2">أحدث المسجّلين</b>'+(s.newest||[]).map(u=>'<div class="stU"><span class="ibAv">'+esc2(REEL2.ini(u.name))+'</span><span class="tx"><b>'+esc2(u.name||"—")+(u.num ? " · "+esc2(u.num) : "")+'</b><small style="color:#d9541e">سجّل: '+(u.at ? ago2(u.at) : "—")+'</small><small style="color:#2e8b57">آخر اتصال: '+(u.seen ? ago2(u.seen) : "—")+'</small></span></div>').join("")+'</div>';
+        + '<div class="stBox"><b class="stT2">أحدث المسجّلين</b>'+(s.newest||[]).map(u=>{ AVA.know(u.id, u); return '<div class="stU"><span class="ibAv" data-ava="'+esc2(u.id||"")+'">'+esc2(REEL2.ini(u.name))+'</span><span class="tx"><b>'+esc2(u.name||"—")+(u.num ? " · "+esc2(u.num) : "")+'</b><small style="color:#d9541e">سجّل: '+(u.at ? ago2(u.at) : "—")+'</small><small style="color:#2e8b57">آخر اتصال: '+(u.seen ? ago2(u.seen) : "—")+'</small></span></div>'; }).join("")+'</div>';
     });
   }
   function announce(){
@@ -1651,7 +1689,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.12.5";
+QC2.VERSION = "5.13.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2173,7 +2211,7 @@ const REEL3 = (function(){
         // من اليسار إلى اليمين: صفحة ناشر المقطع (مثل تيك توك). من اليمين إلى اليسار: الصفحة المجاورة من الشريط السفلي، بالترتيب ثم من الأول
         if (dx > 0) PUB.open(v.uid, v.author);
         else { const tabs = [...document.querySelectorAll("#tabs button[data-p]")].filter(b=>b.offsetParent!==null), i = tabs.findIndex(b=>b.dataset.p==="p-reels"), nx = tabs[(i + 1) % tabs.length];
-          if (nx){ try{ window.qcNavLens && navLive && navLive(nx); }catch(x){} showTab(nx.dataset.p); } }
+          if (nx){ try{ window.qcNavLens && navLive && navLive(nx); }catch(x){} window.__swDir = "pgR"; showTab(nx.dataset.p); } }
       }
     }, true);
   }
@@ -2455,7 +2493,7 @@ const NTF = (function(){
         const b = bucket(x.at); if (b!==last){ last = b; r.body.insertAdjacentHTML("beforeend", '<div class="setTitle">'+b+'</div>'); grp = document.createElement("div"); grp.className = "setGroup ntfGroup"; r.body.appendChild(grp); }
         const row = document.createElement("button"); row.type = "button"; row.className = "ntfRow"+(x.read ? "" : " new");
         const txt = x.kind==="like" ? "أعجبه مقطعك"+(x.num ? " رقم "+toAr(x.num) : "") : x.kind==="tpl" ? "استعمل قالب مقطعك"+(x.num ? " رقم "+toAr(x.num) : "") : "بدأ يتابعك";
-        row.innerHTML = '<span class="ntfAv">'+esc2(REEL2.ini(x.fromName))+'<i class="'+(x.kind==="like" ? "lk" : "fl")+'">'+(x.kind==="like" ? svg2("heart") : svgL("plus"))+'</i></span><span class="ntfTx"><b></b> '+txt+'<small>'+new Date(x.at).toLocaleTimeString("ar", {hour:"numeric", minute:"2-digit"})+'</small></span>';
+        row.innerHTML = '<span class="ntfAv" data-ava="'+esc2(x.from||"")+'">'+esc2(REEL2.ini(x.fromName))+'<i class="'+(x.kind==="like" ? "lk" : "fl")+'">'+(x.kind==="like" ? svg2("heart") : svgL("plus"))+'</i></span><span class="ntfTx"><b></b> '+txt+'<small>'+new Date(x.at).toLocaleTimeString("ar", {hour:"numeric", minute:"2-digit"})+'</small></span>';
         row.querySelector("b").textContent = x.fromName || "مستخدم";
         row.onclick = async ()=>{ hap("tap"); if ((x.kind==="like" || x.kind==="tpl") && x.vid){ try{ const v = await f.videoById(x.vid); if (v) VIEW1.open(v); }catch(e){} } else PUB.open(x.from, x.fromName); };
         grp.appendChild(row);

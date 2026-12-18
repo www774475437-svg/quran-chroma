@@ -18,35 +18,65 @@ button:disabled{opacity:.5}
 </style>
 </head>
 <body>
-<div class="box">
+<div class="box" id="box" style="visibility:hidden">
   <h1>القرآن كروما</h1>
   <p id="tx">اضغط الزر لتختار حسابك في جوجل، ثم تعود إلى التطبيق تلقائياً. لا نطلب كلمة مرور ولا نرى كلمة مرورك.</p>
   <button id="go" type="button">ادخل بحساب جوجل</button>
   <a class="go" id="back" style="display:none">العودة إلى التطبيق</a>
   <div id="msg"></div>
 </div>
+<script>
+// صفحة مساعدة لتطبيق «القرآن كروما»: تأخذ رمز الهوية من جوجل وتعيده إلى التطبيق عبر qcauth:// ولا تحفظ شيئاً.
+// (5.13) بخطوة واحدة: تفتح صفحة اختيار الحساب في جوجل فور فتحها، بلا زر ثانٍ. الزر يبقى احتياطاً إن تعذّر ذلك.
+(function(){
+  var CID = "1006300635597-4co2825i5gi45c6i3n201jboqc892iv0.apps.googleusercontent.com", HOME = "https://chromaquran.com/gauth.html";
+  var $ = function(id){ return document.getElementById(id); }, SS = null; try{ SS = window.sessionStorage; SS.getItem("x"); }catch(e){ SS = null; }
+  var show = function(t, bad){ $("box").style.visibility = ""; if (t != null){ $("msg").textContent = t; $("msg").style.color = bad ? "#c0392b" : ""; } };
+  var rnd = function(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function(b){ return ("0"+b.toString(16)).slice(-2); }).join(""); };
+  window.qcDone = function(t){
+    var u = "qcauth://g#" + t;
+    $("go").style.display = "none"; $("back").href = u; $("back").style.display = ""; $("tx").textContent = "تم. إن لم تعد إلى التطبيق تلقائياً فاضغط الزر."; show("");
+    location.href = u;
+  };
+  var h = new URLSearchParams(location.hash.replace(/^#/, "")), tok = h.get("id_token"), err = h.get("error");
+  if (tok || err){ try{ history.replaceState(null, "", location.pathname); }catch(e){} }
+  if (tok){
+    var ok = /^[\w.-]{20,}$/.test(tok) && SS && h.get("state") && h.get("state") === SS.getItem("qc_gs");
+    try{ SS && SS.removeItem("qc_gs"); SS && SS.removeItem("qc_gtry"); }catch(e){}
+    if (ok){ window.qcDone(tok); return; }
+    show("تعذّر إتمام الدخول. اضغط الزر وحاول مرة أخرى.", true); return;
+  }
+  if (err){ show(err === "access_denied" ? "" : "تعذّر الدخول ("+err+")", err !== "access_denied"); return; }
+  // أول فتح على الموقع نفسه: إلى جوجل مباشرة. وإن رجع المستخدم إلى الصفحة (زر الرجوع) يظهر الزر الاحتياطي.
+  if (location.href.split(/[?#]/)[0] === HOME && SS && !(Date.now() - (+SS.getItem("qc_gtry") || 0) < 15000) && !/[?&]m=b\b/.test(location.search) && window.crypto && crypto.getRandomValues){
+    var st = rnd(); SS.setItem("qc_gs", st); SS.setItem("qc_gtry", String(Date.now()));
+    window.addEventListener("pageshow", function(e){ if (e.persisted) show(null); });
+    location.replace("https://accounts.google.com/o/oauth2/v2/auth?client_id=" + encodeURIComponent(CID) + "&redirect_uri=" + encodeURIComponent(HOME)
+      + "&response_type=id_token&scope=" + encodeURIComponent("openid email profile") + "&nonce=" + rnd() + "&state=" + st + "&prompt=select_account");
+    return;
+  }
+  show(null);
+})();
+</script>
 <script type="module">
-// صفحة مساعدة لتطبيق «القرآن كروما»: تأخذ رمز الهوية من جوجل وتعيده إلى التطبيق عبر qcauth:// ولا تحفظ شيئاً
+// الطريق الاحتياطي (الزر): نافذة جوجل عبر Firebase كما كان
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
 const $ = id => document.getElementById(id), msg = (t, bad)=>{ $("msg").textContent = t || ""; $("msg").style.color = bad ? "#c0392b" : ""; };
 const B = "https://www.gstatic.com/firebasejs/10.14.1/";
-let AU, auth;
-try{
-  const [A, a] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js")]);
-  AU = a; auth = AU.initializeAuth(A.initializeApp(CFG), {persistence: AU.inMemoryPersistence, popupRedirectResolver: AU.browserPopupRedirectResolver});
-}catch(e){ msg("لا يوجد اتصال بالإنترنت.", true); }
+let AU, auth, loading = null;
+const boot = ()=> loading || (loading = (async ()=>{ const [A, a] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js")]);
+  AU = a; auth = AU.initializeAuth(A.initializeApp(CFG), {persistence: AU.inMemoryPersistence, popupRedirectResolver: AU.browserPopupRedirectResolver}); })());
+if ($("box").style.visibility !== "hidden") boot().catch(()=>{ loading = null; });
 $("go").onclick = async ()=>{
-  if (!AU) return;
   $("go").disabled = true; msg("لحظة…");
   try{
+    try{ await boot(); }catch(e){ loading = null; throw {code:"network"}; }
     const p = new AU.GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"});
     const r = await AU.signInWithPopup(auth, p);
     const c = AU.GoogleAuthProvider.credentialFromResult(r), t = c && c.idToken;
     if (!t || !/^[\w.-]{20,}$/.test(t)) throw {code:"no-token"};
     try{ await AU.signOut(auth); }catch(e){}
-    const u = "qcauth://g#" + t;
-    $("go").style.display = "none"; $("back").href = u; $("back").style.display = ""; $("tx").textContent = "تم. إن لم تعد إلى التطبيق تلقائياً فاضغط الزر."; msg("");
-    location.href = u;
+    window.qcDone(t);
   }catch(e){
     const c = (e && e.code) || "";
     $("go").disabled = false;
