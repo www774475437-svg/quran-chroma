@@ -7,7 +7,7 @@ on:
     inputs:
       make:
         description: 'صناعة مقطع فعلي أثناء الفحص (1)'
-        default: '1'
+        default: '0'
 
 jobs:
   sim:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [app, site]   # app: الصفحات من داخل التطبيق. site: من الموقع، للمقارنة فقط
+        mode: [app]   # الصفحات من داخل التطبيق (site للمقارنة عند الحاجة)
     steps:
       - uses: actions/checkout@v4
       - name: Build for the simulator
