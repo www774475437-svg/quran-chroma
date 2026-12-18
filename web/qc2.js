@@ -766,7 +766,7 @@ qcTry("settings2", ()=>{
       {k:"hands", c:"teal", t:"الاهتزاز الخفيف", s:()=>hapOn() ? "مفعّل — عند الضغط والحفظ والنشر" : "متوقف", kw:"اهتزاز هزة لمس", fn:()=>{ try{ localStorage.setItem("qc_hap", hapOn() ? "0" : "1"); }catch(e){} hap("success"); paint(); tipToast(hapOn() ? "الاهتزاز الخفيف مفعّل ✓" : "أُوقف الاهتزاز"); }}
     ]},
     {t:"المحتوى", rows:[
-      {k:"download", c:"blue", t:"التنزيل بلا إنترنت", s:"السورة والقارئ والتفسير على جهازك", kw:"تنزيل انترنت حفظ سورة قارئ", fn:()=>PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
+      {k:"download", c:"blue", t:"التنزيلات", s:"القرّاء والسور على جهازك، ونزّل أي قارئ", kw:"تنزيل تحميل انترنت حفظ سورة قارئ قراء اصوات مساحة حذف", fn:()=>window.QCDL ? QCDL.open() : PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
       {k:"star", c:"gold", t:"المفضلة", s:"اختياراتك المحفوظة", kw:"مفضلة حفظ", fn:()=>PAGE2.open("المفضلة", r=>{ const d = grpOf("المفضلة"); if (d) [...d.querySelector(".grpBody").children].forEach(r.move); })}
     ]},
     {t:"التطبيق", rows:[
@@ -1646,7 +1646,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.9.0";
+QC2.VERSION = "5.10.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
