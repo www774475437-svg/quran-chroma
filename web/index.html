@@ -2159,6 +2159,25 @@ async function loadSpan(url, t0, t1){
   catch(e){ throw new Error("تعذّر فكّ التلاوة المتصلة ("+(e && e.message || e)+")"); }
   return {buffer, origin: mp3TimeAt(info, b0 + fs)};
 }
+/* حارس بداية السورة: يفحص الصوت نفسه. إن وقعت بداية الآية الأولى في وسط كلام (التوقيت متأخر، فيُسمع «لام ميم» بدل «ألف لام ميم»)
+   يرجع إلى أول الكلام بعد السكتة التي تسبقه، بحد أقصى 1.3 ثانية. وإن لم توجد سكتة واضحة (القارئ وصل البسملة بالآية) لا يغيّر شيئاً.
+   samples: Float32Array، rate: عدد العينات في الثانية، tAt: موضع البداية بالثواني داخل العينات. يرجع الموضع الجديد أو null */
+function speechOnsetBefore(samples, rate, tAt){
+  const H = Math.max(1, Math.round(rate/100)), N = Math.floor(samples.length/H), a = Math.round(tAt*100);
+  if (a < 20 || a >= N - 10) return null;
+  const lo = Math.max(0, a - 140), hi = Math.min(N, a + 50), e = new Float32Array(hi - lo);
+  for (let f=lo; f<hi; f++){ let q = 0; const o = f*H; for (let i=0;i<H;i++){ const v = samples[o+i]; q += v*v; } e[f-lo] = Math.sqrt(q/H); }
+  let peak = 0; for (let f=a; f<hi; f++) peak = Math.max(peak, e[f-lo]);
+  const thr = Math.max(0.008, peak*0.12);
+  let loud = false; for (let f=a-6; f<a; f++) if (e[f-lo] > thr*1.2){ loud = true; break; }
+  if (!loud) return null;                       // البداية في سكون: التوقيت سليم
+  let quiet = 0;
+  for (let f=a-1; f>=lo; f--){
+    if (e[f-lo] <= thr){ quiet++; if (quiet >= 15){ const on = f + quiet; return on >= a - 8 ? null : Math.max(0, (on - 4)/100); } }
+    else quiet = 0;
+  }
+  return null;
+}
 /* يبني خطة الصوت والعناصر من التلاوة المتصلة؛ يرمي خطأً إن لم تتوفر، فيُرجع إلى «آية بآية» */
 async function buildContinuous(rec, txt, list, readId){
   const reads = await loadTimedReads();
@@ -2195,8 +2214,16 @@ async function buildContinuous(rec, txt, list, readId){
     if (lo!=null && t < lo) t = x || lo - t < 1 ? lo : t; if (hi!=null && t > hi) t = hi; return Math.max(0, t); };
   if (mw.size){ for (const it of list){ const x = byA.get(it.num); byA.set(it.num, Object.assign({}, x, {s0:x.s, s1:edge(it.num)*1000})); }
     const e1 = edge(last.a+1)*1000; for (const it of list){ const x = byA.get(it.num); x.s = x.s1; } byA.get(last.a).e = Math.max(e1, byA.get(last.a).s + 300); }
-  const F1 = byA.get(first.a), L1 = byA.get(last.a);
-  const c0 = (joined ? basSeg.s : F1.s)/1000, c1 = L1.e/1000;
+  let F1 = byA.get(first.a); const L1 = byA.get(last.a);
+  let onsetFix = false;
+  if (list[0].num===1){   // بداية السورة: لا يُقطع أول الآية أبداً، لأي قارئ
+    try{
+      const t1 = F1.s/1000, g = await loadSpan(url, Math.max(0, t1 - 1.6), t1 + 0.6);
+      const ns = speechOnsetBefore(g.buffer.getChannelData(0), g.buffer.sampleRate, t1 - g.origin);
+      if (ns!=null){ const nt = g.origin + ns; if (nt < t1 - 0.08 && nt > t1 - 1.4 && (!basSeg || joined || nt*1000 >= basSeg.e - 50)){ F1 = Object.assign({}, F1, {s:Math.round(nt*1000)}); byA.set(first.a, F1); onsetFix = true; } }
+    }catch(e){ console.warn("onset:", e); }
+  }
+  const c0 = (joined ? basSeg.s : F1.s)/1000, c1 = (list.length===1 ? Math.max(F1.s + 300, L1.e) : L1.e)/1000;
   const sp = await loadSpan(url, c0, c1);
   const off = Math.max(0, c0 - sp.origin), d = Math.min(c1-c0, sp.buffer.duration-off);
   if (d < (c1-c0)*0.9) throw new Error("الملف المجلوب أقصر من المطلوب");
@@ -2206,7 +2233,7 @@ async function buildContinuous(rec, txt, list, readId){
   list.forEach((it,i)=>{ const x = byA.get(it.num); const nx = i+1<list.length ? byA.get(list[i+1].num) : null;
     items.push({kind:it.kind, num:it.num, verse:it.verse, tafsir:it.tafsir, trans:it.trans, start:rel(x.s), end:rel(nx ? nx.s : x.e)});
     const q = mw.get(it.num), o = items[items.length-1];
-    if (q){ const at = v=>clamp(rel(v*1000), o.start, o.end); o.wt = q.w.map(v=>[at(v[0]), at(v[1])]); if (q.r.length) o.wtr = q.r.map(v=>[v[0], at(v[1]), at(v[2])]); o.wtM = true; o.b0 = rel(x.s0); } });
+    if (q){ const at = v=>clamp(rel(v*1000), o.start, o.end); o.wt = q.w.map(v=>[at(v[0]), at(v[1])]); if (q.r.length) o.wtr = q.r.map(v=>[v[0], at(v[1]), at(v[2])]); o.wtM = true; o.b0 = rel(x.s0); if (i===0 && onsetFix && o.wt.length) o.wt[0][0] = o.start; } });
   return {items, plan, total: t + d + 0.7, readName: read.name};
 }
 async function loadAyahAudio(surah, ayah){
@@ -7422,7 +7449,7 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=32"></script>
+<script src="qc2.js?v=33"></script>
 <script src="qc3.js?v=10"></script>
 <script src="qc4.js?v=4"></script>
 <script src="qc5.js?v=1"></script>
