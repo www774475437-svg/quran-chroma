@@ -1047,7 +1047,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=22">
+<link rel="stylesheet" href="qc2.css?v=23">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -2071,7 +2071,13 @@ async function fetchRange(url, from, to){
         const b = await r.arrayBuffer(); clearTimeout(tm);
         return {buf: b.slice(from, to+1), at: from};
       }
-      const b = await r.arrayBuffer(); clearTimeout(tm);
+      let b;
+      if (r.body && r.body.getReader && window.PREPRING){
+        const total = Math.max(1, to - from + 1), rd = r.body.getReader(), parts = []; let got = 0;
+        for (;;){ const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; try{ PREPRING.bytes(got, total); }catch(e){} }
+        const u = new Uint8Array(got); let o = 0; for (const x of parts){ u.set(x, o); o += x.length; } b = u.buffer;
+      } else b = await r.arrayBuffer();
+      clearTimeout(tm);
       return {buf:b, at:from};
     }catch(e){ clearTimeout(tm); lastErr = e; await sleep(500); }
   }
@@ -6357,7 +6363,7 @@ function cxDraw(){
   const pr = project, c = W/2;
   if (!pr){
     g.fillStyle = C.mut; g.font = "600 13px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl";
-    g.fillText("جاري تجهيز التلاوة…", c, H/2); return;
+    if (!(window.PREPRING && PREPRING.on)) g.fillText("جاري تجهيز التلاوة…", c, H/2); return;
   }
   const total = pr.total, L = cxLanes(H, pr), pps = CX.pps;
   const tMin = cxT(W, c), tMax = cxT(0, c);
@@ -7454,8 +7460,8 @@ async function loadAlFix(s){
 </script>
 <script src="mushaf.js?v=1"></script>
 <script src="qc2.js?v=41"></script>
-<script src="qc3.js?v=11"></script>
-<script src="qc4.js?v=8"></script>
+<script src="qc3.js?v=12"></script>
+<script src="qc4.js?v=9"></script>
 <script src="qc5.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */

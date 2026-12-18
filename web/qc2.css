@@ -1517,3 +1517,28 @@ html.light .reel2.land .rSeekT{background:#1c1a17;color:#fff}
 .ava>img.avaI{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .fAva{flex:none;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(145deg,#d6a85a,#7a5320);color:#fff;font-weight:900;font-size:12px;line-height:1}
 .fAva .avaL{line-height:1}
+
+/* ===== [5.14] زر ☰ فوق المعاينة، ودائرة تجهيز التلاوة ===== */
+.pvMenu{position:absolute;left:8px;top:8px;width:34px;height:34px;border-radius:10px;border:none;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;z-index:4;-webkit-tap-highlight-color:transparent}
+.pvMenu svg{width:18px;height:18px}
+.pvMenu:active{transform:scale(.94)}
+body.fs .pvMenu{display:none !important}
+#cxTl{position:relative}
+.prepRing{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;opacity:0;transition:opacity .25s ease;z-index:3;background:var(--panel);border-radius:inherit}
+body.prepOn #cxHint{visibility:hidden}
+.prepRing.show{opacity:1}
+.prepRing svg{width:54px;height:54px;flex:none}
+.prepRing circle{fill:none;stroke-width:4}
+.prepRing .bg{stroke:rgba(127,127,127,.25)}
+.prepRing .fg{stroke:var(--accent,#c9a24b);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.prepRing .prT{display:flex;flex-direction:column;gap:2px;text-align:start}
+.prepRing .prN{font-size:15px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.prepRing .prT span{font-size:13px;font-weight:700;color:var(--text)}
+.prepRing .prT small{font-size:11px;color:var(--muted)}
+.prepRing.onPv{inset:auto 0 10px 0;justify-content:center;background:none}
+.prepRing.onPv .prT span,.prepRing.onPv .prN{color:#fff}
+.prepRing.onPv .prT small{color:rgba(255,255,255,.7)}
+/* أزرار المعاينة في الأعلى (☰ يساراً، ملء الشاشة ونقاط الحالة يميناً) حتى تبقى زاوية أسفل اليمين للعلامة فتُرى كما ستخرج */
+.canvasWrap .fsBtn{top:8px !important;bottom:auto !important}
+.canvasWrap .alDot{top:8px !important;bottom:auto !important}
+.setRow.sw.switch select{flex:none}

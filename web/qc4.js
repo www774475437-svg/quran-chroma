@@ -448,18 +448,30 @@ const DEVCARD = (function(){
 })();
 window.DEVCARD = DEVCARD;
 
-/* ================== اسم التطبيق صغيراً جداً في أسفل المقطع، مع زر لإخفائه في الإعدادات ================== */
+/* ================== [5.14] علامة «القرآن كروما» في زاوية المقطع (بدل الاسم المكتوب) ==================
+   شعار التطبيق نفسه (الزخرفة وفيها علامة التشغيل) أبيض واضح في أسفل يمين المقطع، صغير غير مزعج.
+   مفعّلة من الأصل، وتُخفى من نافذة «إنشاء الفيديو» أو من الإعدادات أو من زر ☰ فوق المعاينة. */
 (function(){
   try{
     const on = ()=> localStorage.getItem("qc_wm")!=="0";
+    let mark = null;   // الشعار أبيض بحجم ثابت كبير، يُصغَّر عند الرسم
+    const im = new Image(); im.decoding = "async";
+    im.onload = ()=>{ try{ const S0 = 256, c = document.createElement("canvas"); c.width = c.height = S0; const g = c.getContext("2d");
+      g.drawImage(im, 0, 0, S0, S0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#ffffff"; g.fillRect(0, 0, S0, S0); mark = c;
+      try{ if (typeof renderStill==="function" && !(typeof playing!=="undefined" && playing)) renderStill(); }catch(e){} }catch(e){} };
+    im.src = "icons/nav-quran.png";
     const _df = drawFrame;
     drawFrame = function(ctx, W, H){
       _df.apply(this, arguments);
-      if (!on()) return;
-      try{ ctx.save(); const fs = Math.max(11, Math.round(Math.min(W, H)*0.02)); ctx.font = "700 "+fs+"px Tajawal, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.direction = "rtl"; ctx.globalAlpha = 0.42; ctx.fillStyle = "#ffffff"; ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = fs*0.35; ctx.fillText("القرآن كروما", W/2, H - Math.round(fs*0.75)); ctx.restore(); }catch(e){}
+      if (!on() || !mark) return;
+      try{ const m = Math.min(W, H), sz = Math.max(26, Math.round(m * 0.078)), pad = Math.round(Math.max(10, m * 0.034));
+        ctx.save(); ctx.globalAlpha = 0.86; ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = Math.max(3, sz * 0.14); ctx.shadowOffsetY = Math.max(1, sz * 0.03);
+        ctx.drawImage(mark, W - pad - sz, H - pad - sz, sz, sz); ctx.restore(); }catch(e){}
     };
+    const LAB = 'علامة «القرآن كروما» في زاوية المقطع';
+    window.QCWM = {on, set(v){ try{ localStorage.setItem("qc_wm", v ? "1" : "0"); }catch(e){} document.querySelectorAll("#wmOn,#wmOn2").forEach(c=>c.checked = !!v); try{ if (typeof renderPreview==="function") renderPreview(); else if (typeof renderStill==="function") renderStill(); }catch(e){} }, LAB};
     const as = document.getElementById("autoSave"), sw = as && as.closest(".switch");
-    if (sw && !document.getElementById("wmOn")){ const d = document.createElement("div"); d.className = "switch"; d.innerHTML = '<span>اسم «القرآن كروما» صغيراً في أسفل المقطع</span><input type="checkbox" id="wmOn">'; sw.after(d); const c = d.querySelector("input"); c.checked = on(); c.onchange = ()=>{ try{ localStorage.setItem("qc_wm", c.checked ? "1" : "0"); }catch(e){} try{ if (typeof renderPreview==="function") renderPreview(); }catch(e){} }; }
+    if (sw && !document.getElementById("wmOn")){ const d = document.createElement("div"); d.className = "switch"; d.innerHTML = '<span>'+LAB+'</span><input type="checkbox" id="wmOn">'; sw.after(d); const c = d.querySelector("input"); c.checked = on(); c.onchange = ()=> QCWM.set(c.checked); }
   }catch(e){ console.warn("wm", e); }
 })();
 })();
@@ -500,17 +512,75 @@ qcTry("pvGrip", ()=>{
   window.addEventListener("resize", ()=>apply(false));
   apply(false);
 });
+/* ===== [5.14] مدة التقديم والرجوع والعلامة: في الإعدادات (لا في نافذة «إنشاء الفيديو»)، ومعهما زر ☰ فوق المعاينة ===== */
 qcTry("skipSetting", ()=>{
   if (typeof QCSKIP==="undefined") return;
-  const add = ()=>{
-    if (document.getElementById("skipSel")) return true;
-    const wm = document.getElementById("wmOn"), host = wm && wm.closest(".switch"); if (!host) return false;
-    const d = document.createElement("div"); d.className = "switch";
-    d.innerHTML = '<span>مدة زرّي التقديم والرجوع</span><select id="skipSel" style="width:auto;min-width:110px">' + QCSKIP.OPTS.map(v=>'<option value="'+v+'">'+QCSKIP.lab(v)+'</option>').join("") + '</select>';
-    host.after(d); const s = d.querySelector("select"); s.value = String(QCSKIP.n()); s.onchange = ()=> QCSKIP.set(+s.value); return true;
-  };
-  if (!add()){ let n = 0; const t = setInterval(()=>{ if (add() || ++n > 20) clearInterval(t); }, 700); }
+  const st = document.querySelector('#setGroups'); if (!st || document.getElementById("skipSel")) return;
+  const T = document.createElement("div"); T.className = "setTitle"; T.textContent = "المقطع والمعاينة";
+  const G = document.createElement("div"); G.className = "setGroup"; G.id = "setClip";
+  G.innerHTML = '<div class="setRow sw switch"><span class="tx"><b>'+(window.QCWM ? QCWM.LAB : "علامة «القرآن كروما»")+'</b><small>شعار التطبيق صغيراً أبيض في أسفل يمين الفيديو</small></span><input type="checkbox" id="wmOn2"></div>'
+    + '<div class="setRow sw switch"><span class="tx"><b>مدة زرّي التقديم والرجوع</b><small>في المعاينة الكاملة وصفحة المقاطع. ويُغيَّر أيضاً بالضغط المطوّل على الزر</small></span><select id="skipSel" style="width:auto;min-width:104px">' + QCSKIP.OPTS.map(v=>'<option value="'+v+'">'+QCSKIP.lab(v)+'</option>').join("") + '</select></div>';
+  st.before(T, G);
+  const c = G.querySelector("#wmOn2"); c.checked = window.QCWM ? QCWM.on() : true; c.onchange = ()=> window.QCWM && QCWM.set(c.checked);
+  const s = G.querySelector("#skipSel"); s.value = String(QCSKIP.n()); s.onchange = ()=> QCSKIP.set(+s.value);
 });
+qcTry("pvMenu", ()=>{
+  const wrap = document.querySelector(".canvasWrap"); if (!wrap || document.getElementById("pvMenu")) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "pvMenu"; b.id = "pvMenu"; b.setAttribute("aria-label", "إعدادات المقطع");
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
+  wrap.appendChild(b);
+  const open = ()=>{
+    try{ tap("select"); }catch(e){}
+    const wm = window.QCWM ? QCWM.on() : true, as = document.getElementById("autoSave"), save = as ? as.checked : true;
+    ACT.open([
+      ["", "مدة التقديم والرجوع: "+QCSKIP.lab(QCSKIP.n()), ()=>QCSKIP.ask()],
+      ["", (wm ? "إخفاء" : "إظهار")+" علامة «القرآن كروما» في زاوية المقطع", ()=>{ window.QCWM && QCWM.set(!wm); toast2(wm ? "أُخفيت العلامة" : "ستظهر العلامة في المقطع"); }],
+      ["", (save ? "إيقاف" : "تشغيل")+" حفظ الفيديو في الصور تلقائياً", ()=>{ if (!as) return; as.checked = !save; as.dispatchEvent(new Event("change")); toast2(save ? "لن يُحفظ تلقائياً" : "سيُحفظ في الصور تلقائياً"); }],
+      ["", "كل الإعدادات", ()=>{ try{ showTab("p-settings"); setTimeout(()=>{ const g = document.getElementById("setClip"); g && g.scrollIntoView({behavior:"smooth", block:"center"}); }, 350); }catch(e){} }]
+    ], "إعدادات المقطع");
+  };
+  const toast2 = m => { try{ (window.tipToast || window.toast)(m); }catch(e){} };
+  b.addEventListener("click", e=>{ e.stopPropagation(); open(); });
+});
+
+/* ===== [5.14] تجهيز التلاوة: دائرة ونسبة (مثل دائرة الرفع والفحص) في مكان «جاري تجهيز التلاوة»، بلا حجب =====
+   تبقى الأزرار كلها تعمل أثناء التجهيز (الخط، الألوان، القالب…)، وتحت الدائرة تنبيه صغير ألا يخرج من الصفحة.
+   النسبة حقيقية حيث تُعرف (عدد الآيات المحمّلة، أو حجم ما وصل من التلاوة المتصلة)، وتتقدم ببطء بين ذلك حتى لا تقف. */
+const PREPRING = (function(){
+  let el = null, host = null, p = 0, floor = 0, cap = 12, t0 = 0, shown = false, fin = 0, bytes = null;
+  const ar = n => (typeof toAr==="function" ? toAr(n) : String(n));
+  function build(){ if (el) return el; el = document.createElement("div"); el.className = "prepRing"; el.setAttribute("aria-live", "polite");
+    el.innerHTML = '<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" class="bg"/><circle cx="27" cy="27" r="23" class="fg" stroke-dasharray="144.5" stroke-dashoffset="144.5" transform="rotate(-90 27 27)"/></svg>'
+      + '<div class="prT"><b class="prN"></b><span>جاري تجهيز التلاوة</span><small>لا تخرج من هذه الصفحة حتى يكتمل</small></div>'; return el; }
+  function where(){ const tl = document.getElementById("cxTl"); if (tl && tl.offsetParent && tl.clientHeight > 70) return tl; return document.querySelector(".canvasWrap"); }
+  function paint(){ const e = build(), h = where(); if (!h) return; if (host !== h || e.parentNode !== h){ host = h; h.appendChild(e); e.classList.toggle("onPv", h.classList.contains("canvasWrap")); }
+    const v = Math.max(0, Math.min(100, Math.round(p))); e.querySelector(".fg").style.strokeDashoffset = String(144.5 * (1 - v/100)); e.querySelector(".prN").textContent = ar(v)+" / "+ar(100); }
+  function show(){ if (!shown){ shown = true; build().classList.add("show"); document.body.classList.add("prepOn"); } paint(); }
+  function hide(){ shown = false; document.body.classList.remove("prepOn"); if (el){ el.classList.remove("show"); } try{ if (typeof cxDraw==="function") cxDraw(); }catch(e){} }
+  function fromStatus(t){
+    t = String(t || "");
+    let m;
+    if (/جاري جلب الآيات/.test(t)){ floor = Math.max(floor, 4); cap = Math.max(cap, 14); }
+    else if ((m = t.match(/جاري تحميل التلاوة…\s*(\d+)\s*\/\s*(\d+)/))){ const a = +m[1], b = Math.max(1, +m[2]); floor = Math.max(floor, 15 + 72*a/b); cap = Math.max(cap, Math.min(90, 15 + 72*(a+1)/b)); }
+    else if (/جاري تحميل التلاوة المتصلة/.test(t)){ floor = Math.max(floor, 15); cap = Math.max(cap, 86); }
+  }
+  function tick(){
+    const busy = typeof preparing!=="undefined" && preparing && !(typeof project!=="undefined" && project && project.key===preparing.key);
+    if (busy){
+      if (!t0){ t0 = Date.now(); p = 0; floor = 0; cap = 12; bytes = null; fin = 0; }
+      if (bytes && bytes.total > 0) floor = Math.max(floor, 15 + 70 * Math.min(1, bytes.got / bytes.total));
+      p = Math.max(p, floor); p += Math.max(0, (cap - p)) * 0.035; p = Math.min(p, 97);
+      if (Date.now() - t0 > 350) show();   // التجهيز السريع (من الحفظ) لا يُظهر دائرة تومض
+      return;
+    }
+    if (t0){ t0 = 0;
+      if (shown){ const ok = typeof project!=="undefined" && project && project.items; if (ok){ p = 100; paint(); fin = setTimeout(hide, 650); } else hide(); } }
+  }
+  setInterval(tick, 120);
+  try{ const _ss = setStatus; setStatus = function(msg){ try{ fromStatus(msg); }catch(e){} return _ss.apply(this, arguments); }; }catch(e){}
+  return {bytes(got, total){ bytes = {got, total}; }, get on(){ return shown; }};
+})();
+window.PREPRING = PREPRING;
 
 /* ===== 5.12: بلا إنترنت كما في «تبيان القرآن» =====
    حيثما احتاج التطبيق الشبكة ولم يجدها: علامة شبكة مشطوبة في لوح وسط الصفحة وتحتها «تأكد من اتصال الشبكة»، تختفي بعد ثوانٍ.
