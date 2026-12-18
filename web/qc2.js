@@ -746,7 +746,8 @@ qcTry("settings2", ()=>{
   const box = document.createElement("div"); box.id = "set2";
   me.after(box);
   // كل ما كان ممدوداً في الصفحة يُخبّأ، ويظهر داخل زرّه حين يُفتح
-  const hide = [...P.children].filter(el=>el!==box && !el.matches(".bigTitle,.setSearch,#setNone,.meRow,footer"));
+  const hide = [...P.children].filter(el=>el!==box && !el.matches(".bigTitle,.setSearch,#setNone,.meRow,#setJoin,footer"));
+  { const sj = q2("setJoin"); if (sj) me.after(sj); } // بطاقة «ادخل بحسابك» في مقدمة الإعدادات لمن لم يدخل
   hide.forEach(el=>el.classList.add("q2Hidden"));
   const appGrp = q2("apkRow") ? q2("apkRow").parentNode : null;
   const offEls = ()=>{ const t = [...P.querySelectorAll(".setTitle")].find(x=>/التنزيل بلا إنترنت/.test(x.textContent)); const out = []; if (!t) return out; let n = t.nextElementSibling; while (n && !n.classList.contains("setTitle")){ out.push(n); n = n.nextElementSibling; } return out; };
@@ -859,7 +860,9 @@ const REEL2 = (function(){
   function authorOf(u){ if (!AUTH.has(u)){ const F = FB2(); AUTH.set(u, (F && F.userDoc ? F.userDoc(u) : Promise.resolve(null)).then(d=>d && d.name ? d.name : "").catch(()=>"")); } return AUTH.get(u); }
   /* بطاقة مقطع جديدة: الفيديو يملأ الشاشة، والأزرار عمود على الجانب، والناشر والوصف أسفل */
   function build(v){
-    const F = FB2(), url = F ? F.videoUrl(v) : "", vid = v.id;
+    /* عنوان المقطع من المقطع نفسه لا من خدمة الحساب: البطاقات المرسومة من القائمة المحفوظة تُبنى عند فتح التطبيق قبل أن تجهز
+       الخدمة، فكانت تُبنى بلا عنوان — صورة مغبّشة ومؤشر يدور بلا نهاية — ثم تُترك كما هي حين تصل القائمة نفسها من الإنترنت */
+    const F = FB2(), url = v.url || (F ? F.videoUrl(v) : ""), vid = v.id;
     const a = document.createElement("article"); a.className = "reel reel2"; a.dataset.f = feedKind(v); a.dataset.vid = vid;
     const where = (v.surah && vFrom(v)) ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? "الآيات "+toAr(v.from)+"–"+toAr(v.to) : "الآية "+toAr(v.from)) : (v.cap||"");
     a.innerHTML = '<video muted loop playsinline preload="none"></video><div class="rTap"></div><div class="rHeart"><span class="rHG">'+THUMB+'</span></div><div class="rMuteH">'+MUTE_I+'<span>المس لتسمع الصوت</span></div><div class="rPause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.8-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg></div>'
@@ -954,6 +957,7 @@ const REEL2 = (function(){
   const io = new IntersectionObserver(es=>es.forEach(e=>{
     const a = e.target, v = a.querySelector("video");
     if (e.isIntersecting && e.intersectionRatio >= 0.6){
+      if (!v.dataset.src){ const it = FEED.items.find(x=>x.id===a.dataset.vid); if (it && it.url) v.dataset.src = it.url; }
       if (!v.src && v.dataset.src) v.src = v.dataset.src; v.preload = "auto";
       const id = a.dataset.vid; if (id && !SEEN.has(id)){ SEEN.add(id); setTimeout(()=>{ if (a.isConnected && !v.paused){ const F = FB2(); F && F.bump && F.bump(id, "views"); } }, 2500); }
       REELPLAY.activate(a, v);
@@ -988,6 +992,7 @@ qcTry("reels2", ()=>{
            وإن تغيّرت: تُبنى بطاقات جديدة نظيفة، ولا يُعاد استعمال بطاقة نُزعت */
         if (old.length && old.length===list.length && old.every((a, i)=>a.dataset.vid===list[i].id)){
           FEED.items = list;
+          old.forEach((a, i)=>{ const v = a.querySelector("video"); if (v && !v.dataset.src && list[i].url) v.dataset.src = list[i].url; }); // بطاقة بقيت بلا عنوان تأخذه الآن
         } else {
           FEED.items = [];
           const frag = document.createDocumentFragment();
@@ -1134,7 +1139,7 @@ const PUB = (function(){
 })();
 function gridTile(v){
   const F = FB2(), t = document.createElement("button"); t.type = "button"; t.className = "gTile";
-  const vd = document.createElement("video"); vd.muted = true; vd.playsInline = true; vd.preload = "metadata"; vd.src = (F ? F.videoUrl(v) : "") + "#t=0.5";
+  const vd = document.createElement("video"); vd.muted = true; vd.playsInline = true; vd.preload = "metadata"; vd.src = (v.url || (F ? F.videoUrl(v) : "")) + "#t=0.5";
   t.appendChild(vd); t.insertAdjacentHTML("beforeend", '<span class="gT">'+(v.surah ? esc2(SURAH_NAMES[v.surah-1]) : "")+'</span><span class="gL">'+svg2("heart")+REEL2.fmtN(v.likes||0)+'</span>');
   t.onclick = ()=> VIEW1.open(v);
   return t;
@@ -1166,7 +1171,7 @@ qcTry("profile2", ()=>{
   acts.innerHTML = '<button type="button" class="pfEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>حرّر صفحتك</button><button type="button" class="pfShareBtn" aria-label="مشاركة صفحتي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>';
   hero.appendChild(acts);
   acts.querySelector(".pfEditBtn").onclick = editSheet;
-  acts.querySelector(".pfShareBtn").onclick = async ()=>{ const t = "صفحتي في «القرآن كروما»: "+PROF.name+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:"https://chromaquran.com/"}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} };
+  acts.querySelector(".pfShareBtn").onclick = async ()=>{ const t = "صفحتي في «القرآن كروما»: "+pfDisp()+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:"https://chromaquran.com/"}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} };
   // الأرقام في بطاقة واحدة أنيقة
   const st = P.querySelector(".pfStats");
   if (st) st.innerHTML = '<div><b id="pfVids">0</b><span>مقاطع</span></div><div><b id="pfPostsN">0</b><span>منشورات</span></div><div><b id="pfLikes">0</b><span>إعجابات</span></div><div><b id="pfDays">1</b><span>يوماً معنا</span></div>';
@@ -1185,7 +1190,7 @@ qcTry("profile2", ()=>{
     const F = FB2(), inn = !!(F && F.user);
     const items = [["settings", "الإعدادات", ()=>showTab("p-settings"), "gray"], ["shield", "الحساب والخصوصية", accountPage, "green"], ["mail", "راسل المطوّر", ()=>QC2.contact && QC2.contact(), "blue"], ["timer", "ساهم في توقيت القرّاء", ()=>QC2.contribAsk && QC2.contribAsk(), "teal"], ["flag", "إبلاغ عن مشكلة أو محتوى مسيء", ()=>QC2.contact && QC2.contact("report"), "orange"]];
     if (!inn) items.unshift(["person", "ادخل بحسابك", ()=>WELC.open(), "gold"]); // الخروج وحذف الحساب في آخر الصفحة لا في القائمة، حتى لا يُضغطا بالخطأ
-    ACT.open(items, PROF.name);
+    ACT.open(items, pfDisp());
   }
   /* تحرير الصفحة: الاسم والصورة والآية المفضّلة */
   function editSheet(){
@@ -1220,7 +1225,7 @@ qcTry("profile2", ()=>{
     const F = FB2(), ph = PROF.photo;
     const setAv = el=>{ if (!el) return; if (ph){ el.innerHTML = '<img alt="" src="'+esc2(ph)+'">'; el.classList.add("hasPh"); } else el.classList.remove("hasPh"); };
     setAv(q2("pfAv")); document.querySelectorAll(".meAv").forEach(setAv); setAv(q2("avatarBtn"));
-    const tn = q2("pfTopName"); if (tn) tn.textContent = PROF.name;
+    const tn = q2("pfTopName"); if (tn) tn.textContent = pfDisp();
     const since = q2("pfSince"); if (since) since.textContent = "عضو منذ "+new Date(PROF.since).toLocaleDateString("ar", {month:"long", year:"numeric"});
     const nm = q2("pfName"); if (nm && F && F.isStaff && F.isStaff() && !nm.querySelector(".vBadge")) nm.insertAdjacentHTML("beforeend", ' <span class="vBadge">✓</span>');
     favCard(q2("pfFav"), PROF.fav, true);
@@ -1244,7 +1249,7 @@ qcTry("profile2", ()=>{
   const syncMe = ()=>{
     const F = FB2(); if (!F || !F.user || !F.userDoc) return;
     // رقمك واحد في كل أجهزتك: يُحفظ مع حسابك أول مرة، ويُؤخذ منه بعد ذلك
-    if (F.userDoc) F.userDoc(F.user.uid).then(u=>{ if (u && u.num && u.num!==PROF.id){ PROF.id = String(u.num); if (u.photo && !PROF.photo) PROF.photo = u.photo; if (u.fav && !PROF.fav) PROF.fav = u.fav; saveProf(); paintProfile(); } else if (F.saveMe && (!u || !u.num)) F.saveMe({num:PROF.id, name:F.user.displayName||PROF.name}).catch(()=>{}); }).catch(()=>{});
+    if (F.userDoc) F.userDoc(F.user.uid).then(u=>{ if (u && u.num && u.num!==PROF.id){ PROF.id = String(u.num); if (u.photo && !PROF.photo) PROF.photo = u.photo; if (u.fav && !PROF.fav) PROF.fav = u.fav; saveProf(); paintProfile(); } else if (F.saveMe && (!u || !u.num)) F.saveMe(Object.assign({num:PROF.id}, nmGood(F.user.displayName||PROF.name) ? {name:F.user.displayName||PROF.name} : {})).catch(()=>{}); }).catch(()=>{});
   };
   window.addEventListener("qc2fb", syncMe); window.addEventListener("qc2me", syncMe);
   paintProfile();
@@ -1646,7 +1651,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.11.0";
+QC2.VERSION = "5.11.1";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2113,7 +2118,7 @@ qcTry("profile3", ()=>{
     const F = FB2(); if (!F || !F.user || !F.userDoc) return;
     try{
       const u = await F.userDoc(F.user.uid);
-      if (u){ PROF.photo = u.photo || ""; PROF.cover = u.cover || ""; if (u.name) PROF.name = u.name; saveProf(); }
+      if (u){ PROF.photo = u.photo || ""; PROF.cover = u.cover || ""; if (u.name && nmGood(u.name)) PROF.name = u.name; saveProf(); }
       const p = F.myPic ? await F.myPic() : null, pd = PIC.pend();
       if (pd && p && p.state!=="wait"){ LS2.set(PIC.K, null); if (p.state==="no") tipToast("لم تُقبل "+(pd.kind==="cover" ? "خلفيتك" : "صورتك")+(p.why ? ": "+p.why : "")); else tipToast("قُبلت "+(pd.kind==="cover" ? "خلفيتك" : "صورتك")+" ✓"); }
       paintProfile();
@@ -2122,7 +2127,7 @@ qcTry("profile3", ()=>{
   addEventListener("qc2fb", sync); addEventListener("qc2me", sync);
   // ⋯: نُقلت المشاركة إليه
   const more = P.querySelector('.pfTop button[aria-label="الخيارات"]');
-  if (more){ const old = more.onclick; more.onclick = ()=>{ old && old(); setTimeout(()=>{ const L = document.querySelector(".actSheet .actList"); if (!L || L.querySelector(".shareMe")) return; const b = document.createElement("button"); b.type = "button"; b.className = "actRow shareMe"; b.innerHTML = tile2("share", "blue")+'<span>مشاركة صفحتي</span>'; b.onclick = async ()=>{ ACT.close(); const t = "صفحتي في «القرآن كروما»: "+PROF.name+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:"https://chromaquran.com/"}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} }; L.insertBefore(b, L.children[1] || null); }, 30); }; }
+  if (more){ const old = more.onclick; more.onclick = ()=>{ old && old(); setTimeout(()=>{ const L = document.querySelector(".actSheet .actList"); if (!L || L.querySelector(".shareMe")) return; const b = document.createElement("button"); b.type = "button"; b.className = "actRow shareMe"; b.innerHTML = tile2("share", "blue")+'<span>مشاركة صفحتي</span>'; b.onclick = async ()=>{ ACT.close(); const t = "صفحتي في «القرآن كروما»: "+pfDisp()+" — رقمي "+PROF.id; try{ if (navigator.share) await navigator.share({title:"القرآن كروما", text:t, url:"https://chromaquran.com/"}); else { await navigator.clipboard.writeText(t); tipToast("تم النسخ ✓"); } }catch(e){} }; L.insertBefore(b, L.children[1] || null); }, 30); }; }
   const tn = P.querySelector(".pfTop b"); if (tn) tn.id = "pfTopName";
   setTab("mine");
 });

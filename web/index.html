@@ -1430,6 +1430,10 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <span class="tx"><b class="meName">—</b><small class="meId">—</small></span>
       <span class="chev">‹</span>
     </button>
+    <div class="pfJoin" id="setJoin" style="display:none">
+      <div class="tx"><small>ادخل بحسابك ليكون لك رقم شخصي، فتنشر مقاطعك باسمك وتظهر في صفحتك وفي المجتمع.</small></div>
+      <button class="pfIn" id="setLogin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5v16h-5"/></svg>ادخل بحسابك</button>
+    </div>
 
     <div class="setTitle">الحساب</div>
     <div class="setGroup">
@@ -5325,7 +5329,7 @@ const reelIO = new IntersectionObserver(es=>es.forEach(e=>{
   if (e.isIntersecting && e.intersectionRatio >= 0.6){ if (!v.src && v.dataset.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else v.pause();
 }), {root: $("feed"), threshold:[0, 0.6]});
 function reelEl(v){
-  const F = window.QCFB, url = F ? F.videoUrl(v) : "", id = "p"+v.num;
+  const F = window.QCFB, url = v.url || "", id = "p"+v.num;
   const a = document.createElement("article"); a.className = "reel"; a.dataset.f = feedKind(v);
   const where = (v.surah && vFrom(v)) ? "سورة "+SURAH_NAMES[v.surah-1]+" · "+(v.to>v.from ? toAr(v.from)+"–"+toAr(v.to) : toAr(v.from)) : (v.cap||"");
   a.innerHTML = '<video muted loop playsinline preload="none"></video>'
@@ -5407,10 +5411,17 @@ $("reelsPublish").addEventListener("click", async ()=>{
   openProfile("mine");
 });
 /* الحساب والصفحة الشخصية: اسم ورقم محليان، وإحصاءات حقيقية من الإعجابات */
+const DEVN = /^أبو عبد الرحمن( أحمد)? الأثري$/;
+/* اسم صالح للحساب: ليس فارغاً ولا «مستخدم»، واسم المطوّر لا يصلح إلا لحساب المطوّر */
+function nmGood(n){ n = String(n||"").trim(); if (!n || n==="مستخدم" || n==="ضيف") return false; if (DEVN.test(n)){ const F = window.QCFB; return !!(F && F.isAdmin && F.isAdmin()); } return true; }
+const pfDisp = ()=> PROF.name || "ضيف";
 const PROF = (()=>{
   let p = {}; try{ p = JSON.parse(localStorage.getItem("qc_profile")||"{}"); }catch(e){}
   if (!p.id)    p.id = String(1000000 + Math.floor(Math.random()*8999999));
-  if (!p.name)  p.name = "أبو عبد الرحمن الأثري";
+  /* لا اسم افتراضياً: كان كل هاتف جديد يأخذ اسم المطوّر، ثم يُحفظ في حسابه عند الدخول فانتشر الاسم على حسابات الناس.
+     الاسم يأتي من حساب Apple أو جوجل، وإن لم يوجد يُسأل صاحبه. ومن أخذ اسم المطوّر من قبل وليس هو يُمحى عنه */
+  if (typeof p.name !== "string") p.name = "";
+  { let dev = false; try{ dev = localStorage.getItem("qc_devOpen")==="1"; }catch(e){} if (!dev && DEVN.test(p.name.trim())) p.name = ""; }
   if (!p.since) p.since = Date.now();
   try{ localStorage.setItem("qc_profile", JSON.stringify(p)); }catch(e){}
   return p;
@@ -5418,14 +5429,14 @@ const PROF = (()=>{
 function saveProf(){ try{ localStorage.setItem("qc_profile", JSON.stringify(PROF)); }catch(e){} }
 let pfMode = "mine";
 function paintProfile(){
-  const ini = (PROF.name.trim()[0] || "ح");
+  const ini = (pfDisp().trim()[0] || "ح");
   const liked = Object.values(LIKES).filter(Boolean).length;
   document.querySelectorAll(".meAv").forEach(e=> e.textContent = ini);
-  document.querySelectorAll(".meName").forEach(e=> e.textContent = PROF.name);
+  document.querySelectorAll(".meName").forEach(e=> e.textContent = pfDisp());
   document.querySelectorAll(".meId").forEach(e=> e.textContent = "رقمي: " + PROF.id);
   $("avatarBtn").textContent = ini;
   $("pfAv").textContent = ini;
-  $("pfName").textContent = PROF.name;
+  $("pfName").textContent = pfDisp();
   $("pfIdNum").textContent = PROF.id;
 
 
@@ -5512,7 +5523,8 @@ $("pfEdit").addEventListener("click", ()=>{
 });
 $("pfNameSave").addEventListener("click", ()=>{
   const v = $("pfNameIn").value.trim();
-  if (v){ PROF.name = v; saveProf(); paintProfile(); if (window.QCFB && window.QCFB.user) window.QCFB.setName(v).catch(()=>{}); }
+  if (v && !nmGood(v)){ tipToast("اختر اسماً آخر"); return; }
+  if (v){ PROF.name = v; saveProf(); paintProfile(); const F = window.QCFB; if (F && F.user) (F.saveMe ? F.saveMe({name:v}) : F.setName(v)).catch(()=>{}); }
   $("pfNameEdit").style.display = "none";
 });
 $("pfIdBtn").addEventListener("click", async ()=>{
@@ -5528,9 +5540,39 @@ function acMsg(t, bad){ for (const id of ["acMsg","wMsg"]){ const m = $(id); if 
 function paintAcct(){
   const F = window.QCFB, u = F && F.user;
   $("acOutBox").style.display = u ? "none" : ""; $("acInBox").style.display = u ? "" : "none";
-  if (u){ $("acWho").textContent = "مسجّل باسم: "+(u.displayName||PROF.name)+" — "+u.email; if (u.displayName && u.displayName !== PROF.name){ PROF.name = u.displayName; saveProf(); paintProfile(); } }
+  if (u){ const dn = nmGood(u.displayName) ? u.displayName : ""; $("acWho").textContent = "مسجّل باسم: "+(dn||pfDisp())+" — "+(u.email||""); if (dn && dn !== PROF.name){ PROF.name = dn; saveProf(); paintProfile(); } }
+  { const sj = $("setJoin"); if (sj) sj.style.display = (F && !u) ? "" : "none"; }
+  try{ NAMEASK.check(); }catch(e){}
   const pb = $("pfBadge"); if (pb) pb.textContent = u ? "حساب مسجّل" : "محفوظ على هذا الجهاز"; // أُزيل من الصفحة الشخصية الجديدة
 }
+/* من دخل بحسابه وليس له اسم (Apple لا يعطي الاسم إلا أول مرة) أو عليه اسم ليس له: يُسأل عن اسمه مرة */
+const NAMEASK = (function(){
+  let asked = false, busy = false;
+  async function check(){
+    const F = window.QCFB, u = F && F.user; if (!u || asked || busy) return;
+    if (F.isAdmin && F.isAdmin()) return;
+    if (nmGood(u.displayName)) return;
+    busy = true;
+    try{ const d = F.userDoc ? await F.userDoc(u.uid) : null; if (d && nmGood(d.name)){ PROF.name = d.name; saveProf(); paintProfile(); busy = false; return; } }catch(e){}
+    busy = false; if (asked || !window.QCFB || !window.QCFB.user) return; asked = true; open();
+  }
+  function open(){
+    const el = document.createElement("div"); el.className = "delAsk";
+    el.innerHTML = '<div class="dBox"><h3 style="color:var(--text)">ما اسمك؟</h3><p>اكتب الاسم الذي يظهر على صفحتك ومقاطعك. تستطيع تغييره لاحقاً من «حرّر صفحتك».</p>'
+      + '<input type="text" class="acInp" id="nWord" maxlength="40" autocomplete="name" placeholder="اسمك"><div class="hint" id="nMsg" style="text-align:center;min-height:20px;margin-top:6px"></div>'
+      + '<button class="btn primary" id="nOk" type="button" disabled>حفظ</button><button class="wSkip" id="nNo" type="button" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline">لاحقاً</button></div>';
+    document.body.appendChild(el);
+    const g = id => el.querySelector("#"+id), close = ()=> el.remove();
+    g("nNo").onclick = close;
+    g("nWord").addEventListener("input", ()=>{ const v = g("nWord").value.trim(); g("nOk").disabled = v.length < 2 || !nmGood(v); g("nMsg").textContent = v.length >= 2 && !nmGood(v) ? "اختر اسماً آخر" : ""; });
+    g("nOk").onclick = async ()=>{ const v = g("nWord").value.trim(); if (v.length < 2 || !nmGood(v)) return; g("nOk").disabled = true;
+      PROF.name = v; saveProf(); paintProfile();
+      try{ const F = window.QCFB; if (F && F.user) await (F.saveMe ? F.saveMe({name:v}) : F.setName(v)); }catch(e){}
+      close(); try{ tipToast("حُفظ اسمك ✓"); }catch(e){} };
+    setTimeout(()=>{ try{ g("nWord").focus(); }catch(e){} }, 80);
+  }
+  return {check, open};
+})();
 const acErr = e => { const c = (e && e.code)||""; return c.includes("invalid-email") ? "البريد غير صحيح" : c.includes("weak-password") ? "كلمة المرور قصيرة (٦ أحرف على الأقل)" : c.includes("email-already") ? "هذا البريد مسجّل من قبل، اضغط دخول" : (c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) ? "البريد أو كلمة المرور غير صحيحة" : c.includes("network") ? "لا يوجد اتصال بالإنترنت" : "تعذّر تنفيذ الطلب"; };
 async function acGo(up){
   const F = window.QCFB; if (!F){ acMsg("خدمة الحساب غير متاحة الآن، تحقق من الإنترنت.", true); return; }
@@ -6011,7 +6053,7 @@ const WELC = (function(){
 /* الصفحة الشخصية (مثل «دفتر الحسابات الذكي»): الصورة والاسم والرقم، ثم الأرقام، ثم المقاطع، ثم الحساب والخصوصية،
    وتسجيل الخروج كبيراً في الآخر، وحذف الحساب صغيراً تحته */
 (function(){
-  $("pfLogin").onclick = ()=> WELC.open(); $("acOutBox").onclick = ()=> WELC.open();
+  $("pfLogin").onclick = ()=> WELC.open(); $("acOutBox").onclick = ()=> WELC.open(); $("setLogin").onclick = ()=> WELC.open();
   const sync = ()=>{
     const F = window.QCFB, u = F && F.user;
     $("pfJoin").style.display = (F && !u) ? "" : "none";
@@ -7380,9 +7422,9 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=31"></script>
-<script src="qc3.js?v=9"></script>
-<script src="qc4.js?v=3"></script>
+<script src="qc2.js?v=32"></script>
+<script src="qc3.js?v=10"></script>
+<script src="qc4.js?v=4"></script>
 <script src="qc5.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -7402,7 +7444,7 @@ try{
   const fire = ()=> window.dispatchEvent(new Event("qcfb"));
   AU.onAuthStateChanged(auth, u=>{ F.user = u; F.authKnown = true; fire(); });
   F.signIn = (em, pw)=> AU.signInWithEmailAndPassword(auth, em, pw);
-  const afterProv = async (u, fallback)=>{ if (!u.displayName && fallback){ await AU.updateProfile(u, {displayName:fallback}); } const nm = auth.currentUser.displayName || fallback || "مستخدم"; await FS.setDoc(FS.doc(db,"users",u.uid), {name:nm, at:Date.now()}, {merge:true}); F.user = auth.currentUser; fire(); };
+  const afterProv = async (u, fallback)=>{ if (!u.displayName && fallback){ await AU.updateProfile(u, {displayName:fallback}); } const nm = auth.currentUser.displayName || fallback || ""; await FS.setDoc(FS.doc(db,"users",u.uid), nm ? {name:nm, at:Date.now()} : {at:Date.now()}, {merge:true}); F.user = auth.currentUser; fire(); };
   /* جوجل: في الموقع نافذة منبثقة. داخل التطبيق يمنع جوجل الدخول من صفحة مضمّنة، فتُفتح صفحة gauth.html من الموقع
      في متصفح النظام (ASWebAuthenticationSession في الآيفون، والمتصفح في أندرويد) وتعود برمز الهوية */
   F.signGoogle = async ()=>{
