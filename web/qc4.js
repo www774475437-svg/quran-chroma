@@ -273,6 +273,8 @@ const FORUM = (function(){
     if (!m) return; tap("select"); const x = f(), mine = m.uid===me(), items = [];
     items.push(["", "ردّ", ()=>{ reply = m; paintBar(); const ta = $q("textarea", page.body); if (ta && !cannot()) ta.focus(); }]);
     if (m.text) items.push(["", "نسخ", async ()=>{ try{ await navigator.clipboard.writeText(m.text+"\n\n— من منتدى «القرآن كروما»"); toast("نُسخت الرسالة"); }catch(e){} }]);
+    if (m.text){ const sv = savedL(), has = sv.some(z=>z.id===m.id);
+      items.push(["", has ? "أزلها من محفوظاتي" : "حفظ", ()=>{ let L = savedL(); if (has) L = L.filter(z=>z.id!==m.id); else L.push({id:m.id, uid:m.uid, name:m.name||"", text:String(m.text).slice(0, 500), at:N(m.at)}); js("qc_fsaved", L.slice(-200)); toast(has ? "أُزيلت من محفوظاتك" : "حُفظت. تجدها في قائمة المنتدى ← «محفوظاتي»."); }]); }
     items.push(["", "صفحة صاحبها", ()=>{ try{ PUB.open(m.uid, m.name); }catch(e){} }]);
     if (!mine){
       items.push(["", "بلاغ", async ()=>{ if (!x.user){ toast("ادخل بحسابك أولاً"); return; } const why = await ACT.choose("ما المخالفة؟", ["إساءة أو سبّ", "كلام بغير علم في الدين", "إعلان أو طلب مال", "رابط أو رقم هاتف", "سبب آخر"]); if (!why) return; try{ await x.fPushU("sus", Object.assign({why:"بلاغ: "+why, rep:me()}, m)); toast("وصل بلاغك إلى المشرفين."); }catch(e){ toast("تعذّر الإرسال."); } }, "red"]);
@@ -301,10 +303,20 @@ const FORUM = (function(){
   function menu(){
     const items = [["", "ابحث في الرسائل", ()=>{ const q = prompt("كلمة من رسالة، أو اسم كاتبها (اتركها فارغة لإلغاء البحث):", search); if (q===null) return; search = q.trim(); paint(false); }],
       ["", "قواعد المنتدى", ()=>showRules(false)],
+      ["", "محفوظاتي", savedPage],
       ["", "من حجبتهم", blockedPage],
       ["", badgeOn() ? "أخفِ عدد الرسائل الجديدة عن زر المنتدى" : "أظهر عدد الرسائل الجديدة على زر المنتدى", ()=>{ js("qc_fbadge", badgeOn() ? 0 : 1); if (badgeOn()) peek(true); else { unread = 0; paintChip(); } toast(badgeOn() ? "سيظهر العدد على الزر" : "أُخفي العدد") }]];
     if (isMod()) items.push(["", "الإشراف", ()=>setTimeout(staffPage, 250), "blue"]);
     ACT.open(items, "المنتدى");
+  }
+  /* ما حفظه العضو من الرسائل: في هاتفه وحده، ويبقى بعد حذف الرسالة من المنتدى */
+  const savedL = ()=>{ const L = jl("qc_fsaved", []); return Array.isArray(L) ? L : []; };
+  function savedPage(){
+    PAGE2.open("محفوظاتي", r=>{ const draw = ()=>{ const L = savedL().slice().reverse();
+      r.body.innerHTML = '<div class="hint" style="margin:2px 6px 10px">ما حفظته من رسائل المنتدى. يبقى في هاتفك وحده.</div>'+(L.length ? L.map(z=>'<div class="setGroup fSv" style="padding:13px 16px;margin-bottom:10px"><div style="font-weight:800;font-size:13.5px;margin-bottom:5px">'+esc(z.name||"قارئ")+' <span style="opacity:.55;font-weight:500">· '+esc((d=>ar(d.getDate())+"/"+ar(d.getMonth()+1))(new Date(z.at))+"، "+tm(z.at))+'</span></div><div style="white-space:pre-wrap;line-height:1.9;font-size:14.5px">'+esc(z.text)+'</div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn small" data-c="'+esc(z.id)+'" style="width:auto;margin:0">نسخ</button><button type="button" class="btn small" data-d="'+esc(z.id)+'" style="width:auto;margin:0">أزلها</button></div></div>').join("") : '<div class="ntfEmpty"><b>لم تحفظ شيئاً بعد.</b><span>اضغط على رسالة في المنتدى ثم «حفظ».</span></div>');
+      r.body.querySelectorAll("[data-d]").forEach(b=>b.onclick = ()=>{ js("qc_fsaved", savedL().filter(z=>z.id!==b.dataset.d)); draw(); });
+      r.body.querySelectorAll("[data-c]").forEach(b=>b.onclick = async ()=>{ const z = savedL().find(q=>q.id===b.dataset.c); try{ await navigator.clipboard.writeText(z.text+"\n\n— من منتدى «القرآن كروما»"); toast("نُسخت الرسالة"); }catch(e){} }); };
+      draw(); });
   }
   function blockedPage(){
     PAGE2.open("من حجبتهم", r=>{ const draw = ()=>{ const b = blockedBy(); r.body.innerHTML = '<div class="hint" style="margin:2px 6px 10px">لا ترى رسائل من حجبته. ارفع الحجب لتعود رسائله.</div>'+(b.length ? '<div class="setGroup">'+b.map((z, i)=>'<div class="setRow"><span class="tx"><b>'+esc(z.name||"قارئ")+'</b></span><button type="button" class="btn small" data-i="'+i+'" style="width:auto;margin:0">ارفع الحجب</button></div>').join("")+'</div>' : '<div class="ntfEmpty"><b>لم تحجب أحداً.</b></div>');

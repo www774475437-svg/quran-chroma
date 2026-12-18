@@ -4,6 +4,8 @@ name = "quran-align"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 workers_dev = true
+# متغيرات لوحة Cloudflare (مثل TG_CHAT_ID) لا يمسحها النشر التلقائي عند كل دفع
+keep_vars = true
 
 [triggers]
 crons = ["* * * * *"]
