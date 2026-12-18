@@ -1176,16 +1176,15 @@ qcTry("profile2", ()=>{
   const tabs = q2("pfTabs");
   if (tabs && !tabs.querySelector('[data-v="saved"]')){ const b = document.createElement("button"); b.dataset.v = "saved"; b.textContent = "المحفوظة"; tabs.appendChild(b); b.addEventListener("click", ()=>{ pfMode = "saved"; tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); renderPfGrid(); }); }
   // الحساب والخصوصية يُنقل إلى صفحته (من ⋯)، فلا يمتد أسفل الصفحة
-  const accEls = [P.querySelector(".grpT"), q2("acctCard"), q2("acMsg"), q2("acOutActs")].filter(Boolean);
+  const accEls = [P.querySelector(".grpT"), q2("acctCard"), q2("acMsg")].filter(Boolean); // تسجيل الخروج وحذف الحساب يبقيان في آخر صفحة الحساب
   accEls.forEach(el=>el.classList.add("q2Hidden"));
   const note = P.querySelector(".pfNote"); if (note) note.classList.add("q2g");
-  function accountPage(){ PAGE2.open("الحساب والخصوصية", r=>{ accEls.forEach(r.move); const w = q2("acctWrap"); if (w && !(FB2() && FB2().user)) w.open = true; }); }
+  function accountPage(){ PAGE2.open("الحساب والخصوصية", r=>{ accEls.forEach(r.move); }); }
   QC2.accountPage = accountPage;
   function menu(){
     const F = FB2(), inn = !!(F && F.user);
     const items = [["settings", "الإعدادات", ()=>showTab("p-settings"), "gray"], ["shield", "الحساب والخصوصية", accountPage, "green"], ["mail", "راسل المطوّر", ()=>QC2.contact && QC2.contact(), "blue"], ["timer", "ساهم في توقيت القرّاء", ()=>QC2.contribAsk && QC2.contribAsk(), "teal"], ["flag", "إبلاغ عن مشكلة أو محتوى مسيء", ()=>QC2.contact && QC2.contact("report"), "orange"]];
-    if (inn) items.push(["person", "تسجيل الخروج", ()=>q2("acLogout") && q2("acLogout").click(), "gray"], ["flag", "حذف الحساب نهائياً", ()=>{ accountPage(); setTimeout(()=>q2("acDel") && q2("acDel").scrollIntoView({block:"center"}), 450); }, "red"]);
-    else items.unshift(["person", "تسجيل الدخول", accountPage, "gold"]);
+    if (!inn) items.unshift(["person", "ادخل بحسابك", ()=>WELC.open(), "gold"]); // الخروج وحذف الحساب في آخر الصفحة لا في القائمة، حتى لا يُضغطا بالخطأ
     ACT.open(items, PROF.name);
   }
   /* تحرير الصفحة: الاسم والصورة والآية المفضّلة */
@@ -1647,7 +1646,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.8.1";
+QC2.VERSION = "5.9.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

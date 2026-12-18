@@ -120,6 +120,17 @@ public class MainActivity extends Activity {
         else web.loadUrl(START_URL);
     }
 
+    /** العودة من صفحة الدخول بحساب جوجل في المتصفح: qcauth://g#رمز_الهوية */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"qcauth".equals(u.getScheme())) return;
+        String t = u.getFragment();
+        if (t != null && t.matches("[A-Za-z0-9._-]{20,}"))
+            web.evaluateJavascript("window.qcGoogleBack && window.qcGoogleBack('" + t + "')", null);
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -234,6 +245,15 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(p, -1));
                     else v.vibrate(p, -1);
                 } catch (Exception e) { }
+            });
+        }
+
+        /** الدخول بحساب جوجل: يُفتح في المتصفح لأن جوجل يمنعه داخل الصفحة المضمّنة */
+        @JavascriptInterface
+        public void googleAuth(String url) {
+            runOnUiThread(() -> {
+                try { if (url != null && url.startsWith("https://chromaquran.com/")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (Exception e) { toast("لا يوجد متصفح لفتح صفحة الدخول"); }
             });
         }
 

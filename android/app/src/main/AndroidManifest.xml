@@ -17,7 +17,14 @@
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="qcauth" />
+            </intent-filter>
         </activity>
         <activity-alias android:name=".Icon1" android:targetActivity=".MainActivity" android:exported="true"
             android:enabled="true" android:label="@string/app_name"

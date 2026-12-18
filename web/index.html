@@ -590,19 +590,31 @@ html.light :is(#mkOv,#rcgOv) .ring .bg{stroke:rgba(0,0,0,.10)}
 #mkOv.done .ring .fg{stroke:#35c46a}
 #mkOv:not(.done) .onDone, #mkOv.done .onRun{display:none}
 /* ===== صفحة الترحيب وتسجيل الدخول ===== */
-#welc{position:fixed;inset:0;z-index:190;display:none;align-items:stretch;justify-content:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#welc{position:fixed;inset:0;z-index:190;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42)}
 #welc.show{display:flex}
-#welc .wBox{position:relative;width:min(520px,100%);border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom));text-align:center;animation:wUp .36s cubic-bezier(.2,.85,.2,1)}
-@media (min-width:600px){#welc{align-items:center}#welc .wBox{border-radius:28px;min-height:0}}
-#welc .wX{top:calc(14px + env(safe-area-inset-top)) !important}
-@keyframes wUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-#welc .wX{position:absolute;top:12px;left:12px;width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.10);color:inherit;font-size:17px;cursor:pointer}
-html.light #welc .wX{background:rgba(0,0,0,.07)}
-#welc h2{margin:6px 0 8px;font-size:21px}
-#welc p{margin:0 0 16px;font-size:14px;color:var(--muted);line-height:1.9}
-#welc .wActs{display:flex;flex-direction:column;gap:10px}
-#welc .wApple{background:#000;color:#fff;border:1px solid #333}
-#welc .wSkip{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;margin-top:12px;cursor:pointer;text-decoration:underline}
+#welc .wBox{position:relative;width:min(560px,100%);box-sizing:border-box;border-radius:30px 30px 0 0;background:var(--panel);color:var(--text);padding:12px 22px calc(26px + env(safe-area-inset-bottom));text-align:right;animation:wUp .26s cubic-bezier(.2,.8,.2,1);max-height:92vh;overflow:auto}
+@keyframes wUp{from{transform:translateY(100%)}to{transform:none}}
+@media (min-width:600px){#welc{align-items:center}#welc .wBox{border-radius:28px}}
+#welc .wGrab{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 18px}
+#welc h2{margin:0 0 10px;font-size:22px}
+#welc p{margin:0 0 18px;font-size:15px;color:var(--muted);line-height:2}
+#welc .wActs{display:flex;flex-direction:column;gap:12px}
+#welc .wBtn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:999px;border:none;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+#welc .wBtn svg{width:22px;height:22px}
+#welc .wApple{background:#000;color:#fff}
+html:not(.light) #welc .wApple{background:#fff;color:#000}
+#welc .wGoogle{background:var(--accent);color:#fff}
+#welc .wSkip{display:block;margin:10px auto 0;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+#acOld .acInp{display:block;width:100%;box-sizing:border-box;height:52px;margin:10px 0 0;padding:0 16px;border-radius:16px;font-size:16px}
+#acOutActs{margin-top:26px}
+.delAsk{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:18px}
+.delAsk .dBox{width:min(460px,100%);box-sizing:border-box;border-radius:26px;background:var(--panel);color:var(--text);padding:22px;text-align:right}
+.delAsk h3{margin:0 0 8px;font-size:19px;color:var(--danger)}
+.delAsk p{margin:0;font-size:14px;line-height:1.9;color:var(--muted)}
+.delAsk .acInp{margin-top:8px;text-align:center}
+.delAsk .btn{margin:6px 0 0}
+.delAsk .dYes{display:block;width:100%;margin:12px 0 0;padding:12px;border-radius:999px;border:1.5px solid var(--danger);background:none;color:var(--danger);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.delAsk .dYes:disabled{opacity:.35;cursor:default}
 .hint a{color:var(--accent)}
 /* ===== التنظيم الجذري: المحرر مثل كاب كت (معاينة أكبر، خط زمني يملأ المساحة، أزرار تتغيّر بحسب الاختيار) ===== */
 .cxTl{position:relative;flex:1 1 auto;min-height:150px;max-height:320px;border-radius:20px;overflow:hidden;margin:2px 0 0}
@@ -680,10 +692,12 @@ html.light .rgHead button{background:rgba(0,0,0,.06)}
 .pfStats i{width:1px;align-self:stretch;background:var(--line)}
 .pfStats b{display:block;font-size:22px !important;font-weight:800}
 .pfStats span{font-size:12px;color:var(--muted)}
-.pfJoin{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:14px;border-radius:22px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))}
+.pfJoin{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:12px 0 0;padding:14px;border-radius:22px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))}
 .pfJoin .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 .pfJoin small{color:var(--muted);font-size:12.5px;line-height:1.6}
-.pfJoin .btn{width:auto;margin:0;flex:none;padding:10px 16px}
+.pfJoin small{font-size:14px !important;line-height:1.9 !important}
+.pfIn{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border-radius:999px;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent);font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.pfIn svg{width:22px;height:22px}
 .pfNote{font-size:12px;color:var(--muted);text-align:center;margin:10px 8px 0;line-height:1.7}
 .grpT{font-size:13px;font-weight:800;color:var(--muted);margin:24px 8px 8px}
 #acctCard{margin:0}
@@ -1496,8 +1510,8 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <div><b id="pfDays">1</b><span>يوم في التطبيق</span></div>
     </div>
     <div class="pfJoin" id="pfJoin" style="display:none">
-      <div class="tx"><b>انشر مقاطعك باسمك</b><small>سجّل الدخول مرة واحدة، فتظهر مقاطعك في المجتمع وفي القناة برقمك.</small></div>
-      <button class="btn primary" id="pfLogin" type="button">تسجيل الدخول</button>
+      <div class="tx"><small>ادخل بحسابك ليكون لك رقم شخصي، فتنشر مقاطعك باسمك وتظهر في صفحتك وفي المجتمع.</small></div>
+      <button class="pfIn" id="pfLogin" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5v16h-5"/></svg>ادخل بحسابك</button>
     </div>
     <div class="seg" id="pfTabs" style="margin-top:16px">
       <button data-v="mine" class="on">مقاطعي</button>
@@ -1514,24 +1528,21 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <div id="acInBox" style="display:none">
         <div class="setRow" style="cursor:default"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"/></svg></span><span class="tx"><b>حسابك مسجّل</b><small id="acWho"></small></span></div>
       </div>
-      <details id="acctWrap" class="pfForm">
-        <summary id="acOutBox" class="setRow"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span><span class="tx"><b>الدخول بالبريد الإلكتروني</b><small>أو إنشاء حساب جديد بالبريد</small></span><span class="chev">‹</span></summary>
-        <div class="pfFormBody">
-          <input type="text" class="acInp" id="acName" maxlength="40" placeholder="الاسم الظاهر (عند إنشاء حساب)">
-          <input type="text" class="acInp" id="acEmail" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني">
-          <input type="password" class="acInp" id="acPass" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور (٦ أحرف فأكثر)">
-          <button class="btn" id="acApple" type="button" style="display:none;background:#111;color:#fff;border-color:#111;margin-top:10px">الدخول بحساب Apple</button>
-          <button class="btn" id="acGoogle" type="button" style="display:none;margin-top:8px">الدخول بحساب Google</button>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn primary" id="acIn" type="button" style="margin:0">دخول</button><button class="btn" id="acUp" type="button" style="margin:0">إنشاء حساب</button></div>
-        </div>
-      </details>
+      <div id="acctWrap">
+        <div id="acOutBox" class="setRow" role="button" tabindex="0"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10a5 5 0 0 0 0 10z"/></svg></span><span class="tx"><b>ادخل بحسابك</b><small>بحساب Apple أو جوجل، بضغطة واحدة</small></span><span class="chev">‹</span></div>
+      </div>
+      <div id="acOld" style="display:none">
+        <input type="text" class="acInp" id="acEmail" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="none" placeholder="البريد الإلكتروني">
+        <input type="password" class="acInp" id="acPass" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور">
+        <button class="btn primary" id="acIn" type="button" style="margin:8px 0 0">دخول</button>
+      </div>
       <a class="setRow" href="privacy.html" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span><span class="tx"><b>سياسة الخصوصية والشروط</b></span><span class="chev">‹</span></a>
       <a class="setRow" href="https://t.me/alhsaar4" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="tx"><b>إبلاغ عن مشكلة أو محتوى مسيء</b></span><span class="chev">‹</span></a>
     </div>
     <div class="hint" id="acMsg" style="margin:8px 4px 0;text-align:center"></div>
     <div id="acOutActs">
       <button class="pfOut" id="acLogout" type="button">تسجيل الخروج</button>
-      <button class="pfDel" id="acDel" type="button">حذف الحساب نهائياً</button>
+      <button class="pfDel" id="acDel" type="button">احذف حسابي</button>
     </div>
   </div>
 
@@ -5492,7 +5503,7 @@ if (!(window.matchMedia("(display-mode: standalone)").matches || navigator.stand
 window.__profReady = true;
 paintProfile();
 /* الحساب: يُربط بـ Firebase عند توفّره */
-function acMsg(t, bad){ const m = $("acMsg"); m.textContent = t || ""; m.style.color = bad ? "var(--danger)" : ""; }
+function acMsg(t, bad){ for (const id of ["acMsg","wMsg"]){ const m = $(id); if (!m) continue; m.textContent = t || ""; m.style.color = bad ? "var(--danger)" : ""; } }
 function paintAcct(){
   const F = window.QCFB, u = F && F.user;
   $("acOutBox").style.display = u ? "none" : ""; $("acInBox").style.display = u ? "" : "none";
@@ -5505,29 +5516,40 @@ async function acGo(up){
   const em = $("acEmail").value.trim(), pw = $("acPass").value;
   if (!em || !pw){ acMsg("اكتب البريد وكلمة المرور.", true); return; }
   acMsg("لحظة…");
-  try{ if (up) await F.signUp(em, pw, $("acName").value.trim() || PROF.name); else await F.signIn(em, pw); $("acPass").value = ""; acMsg(""); }
+  try{ await F.signIn(em, pw); $("acPass").value = ""; acMsg(""); }
   catch(e){ acMsg(acErr(e), true); }
 }
 const IN_TB = !!(window.QC_NATIVE && QC_NATIVE.tb), IN_IOS = !!window.QC_NATIVE && !IN_TB, IN_APP = IN_IOS || IN_TB || !!window.QCBridge;
 /* نسخة الماك: الفيديو يُحفظ في مجلد التنزيلات بدل «الصور» */
 if (window.QC_MAC){ const sp = $("autoSave") && $("autoSave").closest(".switch"); const t = sp && sp.querySelector("span"); if (t) t.textContent = "حفظ الفيديو في مجلد التنزيلات تلقائياً عند اكتماله"; }
-if (IN_IOS) $("acApple").style.display = ""; if (!IN_APP) $("acGoogle").style.display = "";
+/* الدخول بزرّين فقط: Apple (في الآيفون) وجوجل. البريد يبقى لأصحاب الحسابات القديمة، بلا إنشاء حساب جديد */
+const CAN_APPLE = IN_IOS, CAN_GOOGLE = !IN_TB && (!window.QCBridge || !!window.QCBridge.googleAuth);
 async function acProv(kind){
   const F = window.QCFB; if (!F){ acMsg("خدمة الحساب غير متاحة الآن، تحقق من الإنترنت.", true); return; }
   acMsg("لحظة…");
   try{ await (kind==="apple" ? F.signApple() : F.signGoogle()); acMsg(""); }
-  catch(e){ const c = (e && e.code)||""; if (c==="cancelled" || c.includes("popup-closed") || c.includes("cancelled-popup")){ acMsg(""); return; } acMsg(c.includes("unauthorized-domain") ? "هذا الموقع غير مسموح له بتسجيل Google بعد." : c.includes("operation-not-allowed") ? "هذه الطريقة غير مفعّلة بعد." : "تعذّر الدخول"+(e && e.detail ? " ("+e.detail+")" : ""), true); }
+  catch(e){ const c = (e && e.code)||""; if (c==="cancelled" || c.includes("popup-closed") || c.includes("cancelled-popup")){ acMsg(""); return; } acMsg(c.includes("unauthorized-domain") ? "هذا الموقع غير مسموح له بتسجيل Google بعد." : c.includes("operation-not-allowed") ? "هذه الطريقة غير مفعّلة بعد." : c.includes("account-exists") ? "هذا البريد له حساب قديم بكلمة مرور. اضغط «عندي حساب قديم بالبريد» وادخل به." : c.includes("network") ? "لا يوجد اتصال بالإنترنت" : "تعذّر الدخول"+(e && e.detail ? " ("+e.detail+")" : ""), true); }
 }
-$("acApple").addEventListener("click", ()=>acProv("apple")); $("acGoogle").addEventListener("click", ()=>acProv("google"));
-$("acIn").addEventListener("click", ()=>acGo(false)); $("acUp").addEventListener("click", ()=>acGo(true));
+$("acIn").addEventListener("click", ()=>acGo(false));
 $("acLogout").addEventListener("click", ()=>{ if (window.QCFB) window.QCFB.signOut(); });
-let delArm = 0;
-$("acDel").addEventListener("click", async ()=>{
+/* حذف الحساب: لا يتم بضغطة خاطئة. تُفتح نافذة تشرح ما سيُحذف، ولا يعمل زرّها حتى تُكتب كلمة «حذف» */
+$("acDel").addEventListener("click", ()=>{
   const F = window.QCFB; if (!F || !F.user) return;
-  if (!delArm){ delArm = 1; $("acDel").textContent = "اضغط مرة أخرى لتأكيد الحذف النهائي"; acMsg("سيُحذف حسابك وكل منشوراتك نهائياً ولا يمكن التراجع."); setTimeout(()=>{ delArm = 0; $("acDel").textContent = "حذف الحساب"; }, 8000); return; }
-  delArm = 0; $("acDel").textContent = "حذف الحساب"; acMsg("جاري حذف الحساب…");
-  try{ await F.deleteAccount(); acMsg("تم حذف حسابك ومنشوراتك."); }
-  catch(e){ const c = (e && e.code)||""; acMsg(c.includes("requires-recent-login") ? "لأمانك: سجّل الخروج ثم ادخل من جديد، ثم اضغط حذف الحساب مباشرة." : "تعذّر حذف الحساب. حاول لاحقاً أو راسلنا.", true); }
+  const el = document.createElement("div"); el.className = "delAsk";
+  el.innerHTML = '<div class="dBox"><h3>حذف الحساب نهائياً</h3><p>سيُحذف حسابك وكل مقاطعك المنشورة، ولا يمكن التراجع بعد ذلك. إن أردت الخروج فقط فاضغط «تسجيل الخروج».</p>'
+    + '<p style="margin-top:10px">للتأكيد اكتب كلمة <b>حذف</b> في الخانة:</p><input type="text" class="acInp" id="dWord" autocomplete="off" placeholder="حذف">'
+    + '<div class="hint" id="dMsg" style="text-align:center;min-height:20px;margin-top:6px"></div>'
+    + '<button class="btn primary" id="dNo" type="button">إلغاء</button><button class="dYes" id="dYes" type="button" disabled>احذف حسابي نهائياً</button></div>';
+  document.body.appendChild(el);
+  const g = id => el.querySelector("#"+id), close = ()=> el.remove();
+  g("dNo").onclick = close; el.addEventListener("click", e=>{ if (e.target===el) close(); });
+  g("dWord").addEventListener("input", ()=>{ g("dYes").disabled = g("dWord").value.trim() !== "حذف"; });
+  g("dYes").onclick = async ()=>{
+    if (g("dWord").value.trim() !== "حذف") return;
+    g("dYes").disabled = true; g("dMsg").style.color = ""; g("dMsg").textContent = "جاري حذف الحساب…";
+    try{ await F.deleteAccount(); close(); acMsg("تم حذف حسابك ومنشوراتك."); }
+    catch(e){ const c = (e && e.code)||""; g("dMsg").style.color = "var(--danger)"; g("dMsg").textContent = c.includes("requires-recent-login") ? "لأمانك: سجّل الخروج ثم ادخل من جديد، ثم احذف الحساب مباشرة." : "تعذّر حذف الحساب. حاول لاحقاً أو راسلنا."; g("dYes").disabled = false; }
+  };
 });
 window.addEventListener("qcfb", paintAcct);
 paintAcct();
@@ -5940,35 +5962,35 @@ const INTRO = (function(){
   if (!seen) setTimeout(open, 400);
   return {open, close, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
 })();
-/* ===== صفحة الترحيب وتسجيل الدخول (اختيارية، تُغلق بعلامة ✕) ===== */
+/* ===== نافذة الدخول (مثل «منتقيات الشعر»): تصعد من الأسفل وفيها زرّان فقط، Apple وجوجل.
+   لا إنشاء حساب بالبريد؛ وسطر صغير لمن له حساب قديم بالبريد ليدخل به ===== */
 const WELC = (function(){
+  const DEF = "تدخل بحساب Apple أو جوجل بضغطة واحدة، فيكون لك رقم شخصي ثابت وتنشر مقاطعك باسمك. لا نطلب كلمة مرور، ولا يظهر بريدك لأحد.";
   const el = document.createElement("div"); el.id = "welc";
-  el.innerHTML = '<div class="wBox glass"><button class="wX" id="wX" aria-label="إغلاق">✕</button>'
-    + '<div style="font-size:46px;margin-bottom:6px">🎬</div><h2>أهلاً بك في القرآن كروما</h2><p>سجّل الدخول لتكون لك صفحة شخصية تحفظ مقاطعك المنشورة باسمك ورقمك. التسجيل اختياري، ويمكنك صنع المقاطع بدونه.</p>'
-    + '<div class="wActs"><button class="btn wApple" id="wApple">الدخول بحساب Apple</button><button class="btn" id="wGoogle">الدخول بحساب Google</button><button class="btn primary" id="wMail">الدخول بالبريد الإلكتروني</button></div>'
-    + '<button class="wSkip" id="wSkip">المتابعة بدون تسجيل</button></div>';
+  el.innerHTML = '<div class="wBox"><i class="wGrab"></i><h2>ادخل بحسابك</h2><p></p>'
+    + '<div class="wActs"><button class="wBtn wApple" id="wApple" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9c-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.3zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg><span>ادخل بحساب Apple</span></button>'
+    + '<button class="wBtn wGoogle" id="wGoogle" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5M15 12H3M14 4h5v16h-5"/></svg><span>ادخل بحساب جوجل</span></button></div>'
+    + '<div class="hint" id="wMsg" style="text-align:center;min-height:20px;margin-top:10px"></div>'
+    + '<div id="wOldBox"></div><button class="wSkip" id="wOld" type="button">عندي حساب قديم بالبريد</button></div>';
   document.body.appendChild(el);
   const q = id => document.getElementById(id);
   const close = ()=>{ el.classList.remove("show"); try{ localStorage.setItem("qc_welcome","1"); }catch(e){} };
-  function open(){
-    const a = $("acApple"), g = $("acGoogle");
-    q("wApple").style.display = a && a.style.display!=="none" ? "" : "none";
-    q("wGoogle").style.display = g && g.style.display!=="none" ? "" : "none";
+  function open(why){
+    el.querySelector("p").textContent = why || DEF;
+    q("wApple").style.display = CAN_APPLE ? "" : "none"; q("wGoogle").style.display = CAN_GOOGLE ? "" : "none";
+    q("wOld").style.display = ""; const o = $("acOld"); if (o) o.style.display = "none"; acMsg("");
     el.classList.add("show");
   }
-  q("wX").onclick = close; q("wSkip").onclick = close;
   el.addEventListener("click", e=>{ if (e.target===el) close(); });
-  q("wApple").onclick = ()=>{ close(); $("acApple").click(); };
-  q("wGoogle").onclick = ()=>{ close(); $("acGoogle").click(); };
-  q("wMail").onclick = ()=>{ close(); showTab("p-profile"); const d = $("acctWrap"); if (d) d.open = true; setTimeout(()=>{ const c = $("acctCard"); if (c) c.scrollIntoView({behavior:"smooth", block:"start"}); }, 150); };
-  // أول فتح للتطبيق فقط، وبعد أن يُعرف هل المستخدم مسجّل أصلاً
-  let seen = false; try{ seen = localStorage.getItem("qc_welcome")==="1"; }catch(e){}
-  return {open:(why)=>{ el.querySelector("p").textContent = why || "سجّل الدخول لتكون لك صفحة شخصية تحفظ مقاطعك المنشورة باسمك ورقمك، وتنشر مقاطعك للمجتمع. يكفي أن تسجّل مرة واحدة."; open(); }, close};
+  q("wApple").onclick = ()=> acProv("apple"); q("wGoogle").onclick = ()=> acProv("google");
+  q("wOld").onclick = ()=>{ const o = $("acOld"); q("wOldBox").appendChild(o); o.style.display = ""; q("wOld").style.display = "none"; setTimeout(()=>{ try{ $("acEmail").focus(); }catch(e){} }, 60); };
+  window.addEventListener("qcfb", ()=>{ if (window.QCFB && window.QCFB.user) close(); });
+  return {open, close};
 })();
 /* الصفحة الشخصية (مثل «دفتر الحسابات الذكي»): الصورة والاسم والرقم، ثم الأرقام، ثم المقاطع، ثم الحساب والخصوصية،
    وتسجيل الخروج كبيراً في الآخر، وحذف الحساب صغيراً تحته */
 (function(){
-  $("pfLogin").onclick = ()=> WELC.open();
+  $("pfLogin").onclick = ()=> WELC.open(); $("acOutBox").onclick = ()=> WELC.open();
   const sync = ()=>{
     const F = window.QCFB, u = F && F.user;
     $("pfJoin").style.display = (F && !u) ? "" : "none";
@@ -7331,8 +7353,8 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=28"></script>
-<script src="qc3.js?v=7"></script>
+<script src="qc2.js?v=29"></script>
+<script src="qc3.js?v=8"></script>
 <script src="qc4.js?v=2"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -7351,10 +7373,26 @@ try{
   const F = { user:null, ready:true };
   const fire = ()=> window.dispatchEvent(new Event("qcfb"));
   AU.onAuthStateChanged(auth, u=>{ F.user = u; F.authKnown = true; fire(); });
-  F.signUp = async (em, pw, name)=>{ const c = await AU.createUserWithEmailAndPassword(auth, em, pw); await AU.updateProfile(c.user, {displayName:name}); await FS.setDoc(FS.doc(db,"users",c.user.uid), {name, at:Date.now()}); F.user = auth.currentUser; fire(); };
   F.signIn = (em, pw)=> AU.signInWithEmailAndPassword(auth, em, pw);
   const afterProv = async (u, fallback)=>{ if (!u.displayName && fallback){ await AU.updateProfile(u, {displayName:fallback}); } const nm = auth.currentUser.displayName || fallback || "مستخدم"; await FS.setDoc(FS.doc(db,"users",u.uid), {name:nm, at:Date.now()}, {merge:true}); F.user = auth.currentUser; fire(); };
-  F.signGoogle = async ()=>{ const c = await AU.signInWithPopup(auth, new AU.GoogleAuthProvider()); await afterProv(c.user, ""); };
+  /* جوجل: في الموقع نافذة منبثقة. داخل التطبيق يمنع جوجل الدخول من صفحة مضمّنة، فتُفتح صفحة gauth.html من الموقع
+     في متصفح النظام (ASWebAuthenticationSession في الآيفون، والمتصفح في أندرويد) وتعود برمز الهوية */
+  F.signGoogle = async ()=>{
+    const N = window.QC_NATIVE, B = window.QCBridge;
+    if (!IN_BUNDLE && !B){ const c = await AU.signInWithPopup(auth, new AU.GoogleAuthProvider()); await afterProv(c.user, ""); return; }
+    const url = "https://chromaquran.com/gauth.html"; let tok = "";
+    if (N && !N.tb){ const r = await N.postMessage({op:"google", url}); if (!r || !r.token) throw {code: r && r.error==="cancelled" ? "cancelled" : "google-failed", detail: r && r.error ? r.error : "حدّث التطبيق"}; tok = r.token; }
+    else if (B && B.googleAuth){
+      tok = await new Promise((res, rej)=>{
+        let done = false; const end = (f, v)=>{ if (done) return; done = true; document.removeEventListener("visibilitychange", vis); f(v); };
+        const vis = ()=>{ if (!document.hidden) setTimeout(()=> end(rej, {code:"cancelled"}), 4000); };
+        window.qcGoogleBack = t=> end(res, t);
+        B.googleAuth(url); setTimeout(()=> document.addEventListener("visibilitychange", vis), 800);
+      });
+    } else throw {code:"google-failed", detail:"حدّث التطبيق"};
+    if (!/^[\w.-]{20,}$/.test(tok)) throw {code:"google-failed", detail:"رمز غير صالح"};
+    const c = await AU.signInWithCredential(auth, AU.GoogleAuthProvider.credential(tok)); await afterProv(c.user, "");
+  };
   F.signApple = async ()=>{
     const raw = crypto.randomUUID()+crypto.randomUUID();
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,"0")).join("");

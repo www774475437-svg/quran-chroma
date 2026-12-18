@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>الدخول بحساب جوجل — القرآن كروما</title>
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;align-items:center;justify-content:center;background:#f3f1ed;color:#1c1a17;font-family:-apple-system,"Segoe UI",Tahoma,sans-serif;padding:24px;box-sizing:border-box}
+@media (prefers-color-scheme:dark){body{background:#12110e;color:#f2efe9}.box{background:#1e1c18 !important}}
+.box{width:min(440px,100%);background:#fff;border-radius:28px;padding:28px 22px;text-align:center}
+h1{font-size:21px;margin:0 0 10px}
+p{font-size:15px;line-height:2;margin:0 0 18px;opacity:.75}
+button,a.go{display:block;width:100%;box-sizing:border-box;height:56px;line-height:56px;border-radius:999px;border:none;background:#8a5a1f;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.5}
+#msg{min-height:22px;font-size:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>القرآن كروما</h1>
+  <p id="tx">اضغط الزر لتختار حسابك في جوجل، ثم تعود إلى التطبيق تلقائياً. لا نطلب كلمة مرور ولا نرى كلمة مرورك.</p>
+  <button id="go" type="button">ادخل بحساب جوجل</button>
+  <a class="go" id="back" style="display:none">العودة إلى التطبيق</a>
+  <div id="msg"></div>
+</div>
+<script type="module">
+// صفحة مساعدة لتطبيق «القرآن كروما»: تأخذ رمز الهوية من جوجل وتعيده إلى التطبيق عبر qcauth:// ولا تحفظ شيئاً
+const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
+const $ = id => document.getElementById(id), msg = (t, bad)=>{ $("msg").textContent = t || ""; $("msg").style.color = bad ? "#c0392b" : ""; };
+const B = "https://www.gstatic.com/firebasejs/10.14.1/";
+let AU, auth;
+try{
+  const [A, a] = await Promise.all([import(B+"firebase-app.js"), import(B+"firebase-auth.js")]);
+  AU = a; auth = AU.initializeAuth(A.initializeApp(CFG), {persistence: AU.inMemoryPersistence, popupRedirectResolver: AU.browserPopupRedirectResolver});
+}catch(e){ msg("لا يوجد اتصال بالإنترنت.", true); }
+$("go").onclick = async ()=>{
+  if (!AU) return;
+  $("go").disabled = true; msg("لحظة…");
+  try{
+    const p = new AU.GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"});
+    const r = await AU.signInWithPopup(auth, p);
+    const c = AU.GoogleAuthProvider.credentialFromResult(r), t = c && c.idToken;
+    if (!t || !/^[\w.-]{20,}$/.test(t)) throw {code:"no-token"};
+    try{ await AU.signOut(auth); }catch(e){}
+    const u = "qcauth://g#" + t;
+    $("go").style.display = "none"; $("back").href = u; $("back").style.display = ""; $("tx").textContent = "تم. إن لم تعد إلى التطبيق تلقائياً فاضغط الزر."; msg("");
+    location.href = u;
+  }catch(e){
+    const c = (e && e.code) || "";
+    $("go").disabled = false;
+    msg(c.includes("popup-closed") || c.includes("cancelled-popup") ? "" : c.includes("popup-blocked") ? "منع المتصفح نافذة جوجل. اضغط الزر مرة أخرى." : c.includes("network") ? "لا يوجد اتصال بالإنترنت." : "تعذّر الدخول ("+(c || "خطأ")+")", true);
+  }
+};
+</script>
+</body>
+</html>

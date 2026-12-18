@@ -87,8 +87,9 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
     private var appleReply: ((Any?, String?) -> Void)?
+    private var webSession: ASWebAuthenticationSession?
     private var web: WKWebView!
     private var mover: OldDataMover?
     private let errorBox = UIStackView()
@@ -362,6 +363,24 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             c.delegate = self
             c.presentationContextProvider = self
             c.performRequests()
+        case "google":
+            // الدخول بحساب جوجل: جوجل يمنعه من صفحة مضمّنة، فتُفتح صفحة الدخول من الموقع في متصفح النظام وتعود برمز الهوية
+            guard let str = body["url"] as? String, let u = URL(string: str), u.scheme == "https", u.host == "chromaquran.com" else {
+                replyHandler(["error": "bad"], nil); return
+            }
+            webSession?.cancel()
+            let ses = ASWebAuthenticationSession(url: u, callbackURLScheme: "qcauth") { [weak self] cb, err in
+                DispatchQueue.main.async {
+                    self?.webSession = nil
+                    if let f = cb?.fragment, !f.isEmpty { replyHandler(["token": f], nil); return }
+                    let code = (err as NSError?)?.code ?? 0
+                    replyHandler(["error": code == ASWebAuthenticationSessionError.canceledLogin.rawValue ? "cancelled" : "failed:\(code)"], nil)
+                }
+            }
+            ses.presentationContextProvider = self
+            ses.prefersEphemeralWebBrowserSession = false
+            webSession = ses
+            if !ses.start() { webSession = nil; replyHandler(["error": "nostart"], nil) }
         case "theme":
             let l = (body["light"] as? Bool) ?? false
             if l != lightPage { lightPage = l; setNeedsStatusBarAppearanceUpdate() }
@@ -394,6 +413,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
