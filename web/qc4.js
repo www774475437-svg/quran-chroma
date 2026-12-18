@@ -440,3 +440,51 @@ window.DEVCARD = DEVCARD;
   }catch(e){ console.warn("wm", e); }
 })();
 })();
+
+/* ===== 5.11: مقبض تكبير المعاينة في المحرر (اسحبه إلى الأسفل فتكبر، وإلى الأعلى فتصغر)، وخانة مدة التقديم في الإعدادات ===== */
+qcTry("pvGrip", ()=>{
+  const g = document.getElementById("pvGrip"), root = document.documentElement; if (!g) return;
+  const base = ()=> Math.min(window.innerHeight * 0.30, (window.innerWidth - 24) * 0.5625);
+  /* أقصى تكبير: حتى يبقى تحت المعاينة زر التشغيل وخانات السورة والآيات والقارئ فوق شريط الأدوات */
+  const maxX = ()=>{ const cw = document.querySelector(".canvasWrap"), stp = document.querySelector('.edStrip[data-for="p-ayat"]');
+    const top = cw ? cw.getBoundingClientRect().top : 60, bot = stp && stp.getBoundingClientRect().top > 200 ? stp.getBoundingClientRect().top : window.innerHeight - 150;
+    return Math.max(0, Math.round(bot - 176 - top - base())); };
+  let x = 0; try{ x = parseInt(localStorage.getItem("qc_pvx")) || 0; }catch(e){}
+  function apply(save){
+    x = Math.max(0, Math.min(maxX(), x));
+    root.style.setProperty("--pvx", x + "px"); document.body.classList.toggle("pvBig", x > 8); g.classList.toggle("big", x > maxX() * 0.5);
+    if (save) try{ localStorage.setItem("qc_pvx", String(x)); }catch(e){}
+    try{ if (typeof CX!=="undefined"){ CX.dirty = true; CX.actsKey = ""; } }catch(e){}
+    fitTl();
+  }
+  /* إن كبرت المعاينة حتى لم يبقَ للخط الزمني مكان فوق شريط الأدوات يُطوى (ويبقى السورة والآيات والقارئ)، ويرجع حين تصغر */
+  function fitTl(){
+    const b = document.body; b.classList.remove("pvNoTl");
+    if (b.dataset.tab && b.dataset.tab !== "p-ayat") return;
+    const sum = document.getElementById("edSum"), stp = document.querySelector('.edStrip[data-for="p-ayat"]');
+    if (!sum || !stp || x <= 8) return;
+    const room = stp.getBoundingClientRect().top - sum.getBoundingClientRect().bottom;
+    if (room < 150) b.classList.add("pvNoTl");
+  }
+  let st = null, moved = false;
+  g.addEventListener("pointerdown", e=>{ st = {y:e.clientY, x0:x}; moved = false; g.classList.add("drag"); try{ g.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); });
+  g.addEventListener("pointermove", e=>{ if (!st) return; const d = e.clientY - st.y; if (Math.abs(d) > 4) moved = true; x = st.x0 + d; apply(false); });
+  const end = ()=>{ if (!st) return; st = null; g.classList.remove("drag");
+    if (!moved){ x = x > maxX() * 0.5 ? 0 : maxX(); root.classList.add("pvAnim"); }   // ضغطة بلا سحب: تكبير كامل أو رجوع
+    apply(true); try{ if (typeof hap==="function") hap("select"); }catch(e){}
+    try{ if (typeof cxPaintActs==="function") cxPaintActs(true); if (typeof renderStill==="function" && !playing) renderStill(); }catch(e){} };
+  g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+  window.addEventListener("resize", ()=>apply(false));
+  apply(false);
+});
+qcTry("skipSetting", ()=>{
+  if (typeof QCSKIP==="undefined") return;
+  const add = ()=>{
+    if (document.getElementById("skipSel")) return true;
+    const wm = document.getElementById("wmOn"), host = wm && wm.closest(".switch"); if (!host) return false;
+    const d = document.createElement("div"); d.className = "switch";
+    d.innerHTML = '<span>مدة زرّي التقديم والرجوع</span><select id="skipSel" style="width:auto;min-width:110px">' + QCSKIP.OPTS.map(v=>'<option value="'+v+'">'+QCSKIP.lab(v)+'</option>').join("") + '</select>';
+    host.after(d); const s = d.querySelector("select"); s.value = String(QCSKIP.n()); s.onchange = ()=> QCSKIP.set(+s.value); return true;
+  };
+  if (!add()){ let n = 0; const t = setInterval(()=>{ if (add() || ++n > 20) clearInterval(t); }, 700); }
+});

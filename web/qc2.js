@@ -1646,7 +1646,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.10.0";
+QC2.VERSION = "5.11.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2206,15 +2206,34 @@ const REEL3 = (function(){
   function enhance(a, v){ try{ blur(a, v); swipe(a, v); extras(a, v); followPlus(a, v); }catch(e){ console.warn("reel3", e); } return a; }
 
   /* ٥) تجهيز المقاطع كما في تيك توك: التالي كاملاً، والاثنان بعده بدايتهما فقط، والبعيد يُفرَّغ من الذاكرة (ويبقى إطاره المموّه) */
+  /* المقطع الظاهر أولاً: لا يُحمَّل شيء معه حتى يبدأ هو (كان التالي والذي بعده يُحمَّلان معه كاملين فيقتسمون الشبكة معه
+     ويتأخر ظهوره، ولهذا كان المقطع المفتوح من صفحة الناشر أسرع: هناك يُحمَّل وحده). بعد أن يبدأ يُجهَّز التالي كاملاً والذي بعده بدايته فقط */
   function windowAt(a){
     const all = [...document.querySelectorAll("#feed .reel2")], i = all.indexOf(a); if (i < 0) return;
-    all.forEach((x, j)=>{
-      const v = x.querySelector("video"); if (!v) return; const d = j - i;
-      if (d===1 || d===2){ if (!v.src && v.dataset.src){ v.preload = "auto"; v.src = v.dataset.src; try{ v.load(); }catch(e){} } else v.preload = "auto"; }
-      else if (d===3 || d===-1){ if (!v.src && v.dataset.src){ v.preload = "metadata"; v.src = v.dataset.src; } }
-      else if (Math.abs(d) > 6 && v.src){ try{ v.pause(); }catch(e){} v.removeAttribute("src"); try{ v.load(); }catch(e){} }
+    const cur = a.querySelector("video");
+    all.forEach((x, j)=>{ const v = x.querySelector("video"); if (!v) return; const d = j - i;
+      if (Math.abs(d) > 5 && v.src){ try{ v.pause(); }catch(e){} v.removeAttribute("src"); try{ v.load(); }catch(e){} }
+      else if (d !== 0 && v.src && v.readyState < 3 && v.preload !== "none"){ v.preload = "none"; }   // ما لم يكتمل من الجيران ينتظر دوره
     });
+    const next = ()=>{
+      if (!a.isConnected || REELPLAY.active !== a) return;
+      const now = [...document.querySelectorAll("#feed .reel2")], k = now.indexOf(a);
+      const n1 = now[k+1] && now[k+1].querySelector("video"), n2 = now[k+2] && now[k+2].querySelector("video");
+      if (n1){ n1.preload = "auto"; if (!n1.src && n1.dataset.src){ n1.src = n1.dataset.src; try{ n1.load(); }catch(e){} } }
+      if (n2 && !n2.src && n2.dataset.src){ n2.preload = "metadata"; n2.src = n2.dataset.src; }
+    };
+    if (cur && !cur.paused && cur.readyState >= 3) next();
+    else if (cur){ let done = false; const go = ()=>{ if (done) return; done = true; cur.removeEventListener("playing", go); next(); }; cur.addEventListener("playing", go); setTimeout(go, 9000); }
   }
+  /* أول مقطع في الصفحة يُجهَّز من حين تُعرف القائمة، قبل أن يفتح المستخدم تبويب المقاطع، فيبدأ فور فتحه */
+  function warm(){
+    try{
+      if (navigator.onLine === false) return;
+      const a = document.querySelector("#feed .reel2"), v = a && a.querySelector("video");
+      if (v && !v.src && v.dataset.src){ v.preload = "auto"; v.src = v.dataset.src; try{ v.load(); }catch(e){} }
+    }catch(e){}
+  }
+  try{ const f = document.getElementById("feed"); let t = 0; if (f) new MutationObserver(()=>{ clearTimeout(t); t = setTimeout(warm, 500); }).observe(f, {childList:true}); setTimeout(warm, 1500); }catch(e){}
   return {enhance, windowAt, needLogin, recKey2};
 })();
 

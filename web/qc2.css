@@ -367,7 +367,7 @@ nav.tabs button.on svg.ln *{fill:currentColor;fill-opacity:.16}
 
 /* ===== المحرر: عند فتح أداة لا يتحرك شيء — العنوان و«إنشاء» والفيديو بمقاس يوتيوب والشرائط في أماكنها، واللوحة تُفتح بين الفيديو وشريط الأدوات ===== */
 @media (max-width:979px){
-  body.ed[data-tab="p-ayat"] #preview,body.ed[data-tab="p-publish"] #preview{max-height:min(30vh, calc((100vw - 24px) * .5625)) !important}
+  body.ed[data-tab="p-ayat"] #preview,body.ed[data-tab="p-publish"] #preview{max-height:calc(min(30vh, (100vw - 24px) * .5625) + var(--pvx, 0px)) !important}
   nav.tabs{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
   /* شريط الأدوات: بعرض شريط التنقل نفسه، أرفع منه قليلاً، وبالزجاج نفسه */
   .edStrip{left:14px !important;right:14px !important;padding:4px 6px !important;border-radius:22px !important;background:color-mix(in srgb,var(--panel) 70%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.12) !important;box-shadow:0 10px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10) !important}
@@ -1451,3 +1451,29 @@ html[dir="ltr"] .fSw.on::after{transform:translateX(18px)}
 
 .fChip.ico{width:40px;padding:0;justify-content:center}
 .fChip.ico span{display:none}
+
+/* ===== 5.11: مقبض تكبير المعاينة، ملء الشاشة كما في تيك توك، وأزرار الثواني بشكل واحد ===== */
+.pvGrip{display:none}
+@media (max-width:979px){
+  body.ed[data-tab="p-ayat"] .pvGrip,body.ed[data-tab="p-publish"] .pvGrip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:26px;margin:2px auto -4px;width:120px;color:var(--muted);cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none;position:relative;z-index:3}
+  .pvGrip i{display:block;width:46px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 38%,transparent)}
+  .pvGrip svg{width:20px;height:14px;transition:transform .2s ease}
+  .pvGrip.big svg{transform:rotate(180deg)}
+  .pvGrip.drag i{background:var(--accent)}
+  body.fs .pvGrip{display:none !important}
+  /* المعاينة المكبّرة: شريط الموجة والترجمة يُطوى، ويبقى شريط الكلمات */
+  body.ed.pvBig[data-tab="p-ayat"] #preview{transition:none}
+}
+/* ملء الشاشة: المقطع يغطي الشاشة كلها بمقاسه الحقيقي (الطولي يملؤها، والمربع والعرضي في وسطها على سواد)، والأزرار فوقه */
+body.fs .canvasWrap{padding:0 !important;background:#000 !important}
+html.light body.fs .canvasWrap{background:#000 !important}
+body.fs #preview{border-radius:0 !important;box-shadow:none !important;outline:none !important}
+body.fs .fsClose,body.fs .fsPlay,body.fs .fsRot,body.fs .fsSk,html.light body.fs .fsClose,html.light body.fs .fsPlay,html.light body.fs .fsRot,html.light body.fs .fsSk{background:rgba(0,0,0,.42) !important;color:#fff !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body.fs .fsCtl{bottom:calc(env(safe-area-inset-bottom) + 30px) !important}
+/* أزرار الثواني: سهم دائري نظيف وفي وسطه العدد، في المحرر وفي ملء الشاشة */
+.skipBtn .skIc{width:24px;height:24px}
+body.fs .fsSk{width:54px !important;height:54px !important}
+body.fs .fsSk .skIc{position:static !important;width:30px !important;height:30px !important;margin:0 !important}
+body.fs .fsSk b{display:none}
+.cxActs button[data-a="tools"]{gap:8px}
+body.ed.pvNoTl[data-tab="p-ayat"] #cxTl,body.ed.pvNoTl[data-tab="p-ayat"] #cxHint,body.ed.pvNoTl[data-tab="p-ayat"] #cxActs,body.ed.pvNoTl:not([data-tab]) #cxTl,body.ed.pvNoTl:not([data-tab]) #cxHint,body.ed.pvNoTl:not([data-tab]) #cxActs{display:none !important}
