@@ -488,3 +488,52 @@ qcTry("skipSetting", ()=>{
   };
   if (!add()){ let n = 0; const t = setInterval(()=>{ if (add() || ++n > 20) clearInterval(t); }, 700); }
 });
+
+/* ===== 5.12: بلا إنترنت كما في «تبيان القرآن» =====
+   حيثما احتاج التطبيق الشبكة ولم يجدها: علامة شبكة مشطوبة في لوح وسط الصفحة وتحتها «تأكد من اتصال الشبكة»، تختفي بعد ثوانٍ.
+   وصفحة المقاطع بلا شبكة لا تقول «جاري التحميل» ولا «لا توجد مقاطع»، بل تقول الحقيقة ومعها زر «إعادة المحاولة» */
+const NET = (function(){
+  const WIFI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M19 12.9a10 10 0 0 0-2.2-1.6"/><path d="M2 9.2a15 15 0 0 1 4.2-2.7"/><path d="M22 9.2A15 15 0 0 0 10.6 5.1"/><path d="M12 20h.01"/></svg>';
+  const off = ()=> navigator.onLine === false;
+  let el = null, t = 0;
+  function notice(){
+    if (!el){ el = document.createElement("div"); el.className = "netNote"; el.innerHTML = '<div class="nnBox">'+WIFI+'<b>تأكد من اتصال الشبكة</b></div>'; document.body.appendChild(el); }
+    el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+    clearTimeout(t); t = setTimeout(()=> el.classList.remove("show"), 4200);
+  }
+  return {off, notice, WIFI};
+})();
+window.NET = NET;
+qcTry("netToast", ()=>{
+  // كل رسالة «تحقق من الإنترنت» في التطبيق تصير اللوح نفسه حين تكون الشبكة مقطوعة فعلاً
+  const old = tipToast;
+  tipToast = function(msg){ if (NET.off() && /الإنترنت|الانترنت|الاتصال|الشبكة/.test(String(msg||""))){ NET.notice(); return; } return old.apply(this, arguments); };
+  window.addEventListener("offline", ()=>{ const b = document.getElementById("reelsEmpty"); if (document.body.dataset.tab === "p-reels" && b && b.style.display !== "none") return; /* الصفحة نفسها تقولها */ NET.notice(); });
+});
+qcTry("netReels", ()=>{
+  const box = document.getElementById("reelsEmpty"), T = document.getElementById("reelsEmptyT"), D = document.getElementById("reelsEmptyD"); if (!box || !T || !D) return;
+  const CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>';
+  const ic = box.firstElementChild; if (ic){ ic.className = "reIc"; ic.removeAttribute("style"); ic.innerHTML = CLIP; }
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "reRetry"; btn.textContent = "إعادة المحاولة"; btn.style.display = "none"; box.appendChild(btn);
+  const t0 = Date.now(); let busy = false;
+  const noNet = ()=> NET.off() || (!window.QCFB && Date.now() - t0 > 7000);
+  function apply(){
+    if (busy || box.style.display === "none") return; busy = true;
+    const o = noNet(); box.classList.toggle("netOff", o);
+    if (ic){ const w = o ? NET.WIFI : CLIP; if (ic.dataset.k !== (o ? "w" : "c")){ ic.dataset.k = o ? "w" : "c"; ic.innerHTML = w; } }
+    if (o){ if (T.textContent !== "لا يوجد اتصال بالإنترنت") T.textContent = "لا يوجد اتصال بالإنترنت"; const d = "تحقق من اتصال الإنترنت، وستظهر المقاطع حين يعود."; if (D.textContent !== d) D.textContent = d; }
+    btn.style.display = o ? "" : "none";
+    busy = false;
+  }
+  function retry(user){
+    if (NET.off()){ if (user) NET.notice(); return; }
+    if (!window.QCFB){ try{ sessionStorage.setItem("qc_goTab", "p-reels"); }catch(e){} location.reload(); return; }  // فُتح التطبيق بلا شبكة فلم تُحمَّل خدمة المقاطع: يُعاد فتح الصفحة
+    try{ T.textContent = "جاري تحميل المقاطع…"; D.textContent = ""; FEED.loaded = false; REELTABS.set(REELTABS.mode || "for"); }catch(e){ try{ loadFeed(false); }catch(x){} }
+  }
+  btn.onclick = ()=> retry(true);
+  new MutationObserver(apply).observe(box, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["style"]});
+  window.addEventListener("online", ()=>{ if (document.body.dataset.tab === "p-reels" && box.style.display !== "none" && typeof playing !== "undefined" && !playing) retry(false); else apply(); });
+  window.addEventListener("offline", apply);
+  setTimeout(apply, 7200); apply();
+  try{ if (sessionStorage.getItem("qc_goTab")){ const g = sessionStorage.getItem("qc_goTab"); sessionStorage.removeItem("qc_goTab"); setTimeout(()=>{ try{ showTab(g); }catch(e){} }, 300); } }catch(e){}
+});

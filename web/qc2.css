@@ -1477,3 +1477,19 @@ body.fs .fsSk .skIc{position:static !important;width:30px !important;height:30px
 body.fs .fsSk b{display:none}
 .cxActs button[data-a="tools"]{gap:8px}
 body.ed.pvNoTl[data-tab="p-ayat"] #cxTl,body.ed.pvNoTl[data-tab="p-ayat"] #cxHint,body.ed.pvNoTl[data-tab="p-ayat"] #cxActs,body.ed.pvNoTl:not([data-tab]) #cxTl,body.ed.pvNoTl:not([data-tab]) #cxHint,body.ed.pvNoTl:not([data-tab]) #cxActs{display:none !important}
+
+/* ===== 5.12: بلا إنترنت كما في «تبيان القرآن» ===== */
+.netNote{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s ease}
+.netNote.show{opacity:1}
+.netNote .nnBox{width:220px;box-sizing:border-box;padding:24px 18px 20px;border-radius:30px;background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:12px;transform:scale(.86);transition:transform .26s cubic-bezier(.3,1.4,.5,1)}
+.netNote.show .nnBox{transform:none}
+.netNote svg{width:54px;height:54px}
+.netNote b{font-size:16px;font-weight:800;line-height:1.5;text-align:center}
+#reelsEmpty .reIc{display:flex;justify-content:center;color:var(--accent)}
+#reelsEmpty .reIc svg{width:46px;height:46px}
+#reelsEmpty.netOff .reIc svg{width:54px;height:54px}
+#reelsEmpty .reRetry{margin:16px auto 0;display:block;height:46px;padding:0 26px;border-radius:999px;border:none;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+/* صفحة المقاطع سوداء في الوضعين: نص اللوح الفارغ أبيض واضح (كان داكناً على أسود فلا يُقرأ) */
+body.reels2 #p-reels #reelsEmpty h3{color:#fff !important}
+body.reels2 #p-reels #reelsEmpty .hint{color:rgba(255,255,255,.72) !important}
+body.reels2 #p-reels #reelsEmpty .reIc{color:#fff}
