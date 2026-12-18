@@ -982,11 +982,19 @@ qcTry("reels2", ()=>{
       try{
         const got = (await F.feed(null)).filter(v=>!v.hidden && (v.url || v.tg));
         LS2.set(REEL2.cacheKey, got.slice(0, 15));
-        const f = q2("feed"), keep = new Map([...f.querySelectorAll(".reel2")].map(a=>[a.dataset.vid, a]));
-        FEED.items = []; FEED.last = got.length ? got[got.length-1].num : null; FEED.done = got.length < 15;
-        const frag = document.createDocumentFragment();
-        for (const v of REEL2.filterIds(got)){ FEED.items.push(v); frag.appendChild(keep.get(v.id) || REEL2.build(v)); }
-        f.innerHTML = ""; f.appendChild(frag);
+        const f = q2("feed"), old = [...f.querySelectorAll(".reel2")], list = REEL2.filterIds(got);
+        FEED.last = got.length ? got[got.length-1].num : null; FEED.done = got.length < 15;
+        /* القائمة نفسها بالترتيب نفسه: لا تُمسّ البطاقات (نزع مقطع يعمل من الصفحة ثم إرجاعه يوقفه في الآيفون فيبقى أسود).
+           وإن تغيّرت: تُبنى بطاقات جديدة نظيفة، ولا يُعاد استعمال بطاقة نُزعت */
+        if (old.length && old.length===list.length && old.every((a, i)=>a.dataset.vid===list[i].id)){
+          FEED.items = list;
+        } else {
+          FEED.items = [];
+          const frag = document.createDocumentFragment();
+          for (const v of list){ FEED.items.push(v); frag.appendChild(REEL2.build(v)); }
+          old.forEach(a=>{ try{ REEL2.io.unobserve(a); const v = a.querySelector("video"); if (v){ v.pause(); v.removeAttribute("src"); v.load(); } }catch(e){} });
+          f.innerHTML = ""; f.appendChild(frag);
+        }
         FEED.loaded = true; const has = FEED.items.length > 0;
         f.style.display = has ? "" : "none"; q2("reelsEmpty").style.display = has ? "none" : "";
         if (!has) q2("reelsEmptyT").textContent = "لا توجد مقاطع منشورة بعد";
@@ -1639,7 +1647,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.6.4";
+QC2.VERSION = "5.7.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

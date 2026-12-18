@@ -1365,3 +1365,15 @@ html.light:root:root:root body.reels2.reelLand #p-reels .rTabsMid button.on{colo
 .ab3Li b{font-size:15.5px;font-weight:800;color:var(--text)}
 .ab3Li small{font-size:13px;color:var(--muted);line-height:1.75}
 .ab3Li em{font-style:normal;font-size:12.5px;font-weight:800;color:var(--accent)}
+
+/* ===== [5.7] أزرار جانب المقطع العرضي: لون واحد ثابت بلا بلورية ولا لمعة، في الوضعين، في التقليب وصفحة المقطع ===== */
+:root:root .reel2.land .rBtn::before{background:#1e1e21 !important;border:1px solid #34343a !important;box-shadow:0 3px 10px rgba(0,0,0,.4) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:root:root .reel2.land .rBtn small{background:#1e1e21 !important;border:1px solid #34343a;color:#f1ece0 !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:root:root .reel2.land .rBtn{color:#f1ece0 !important}
+html.light:root:root .reel2.land .rBtn::before{background:#ffffff !important;border:1px solid #dedad1 !important;box-shadow:0 2px 8px rgba(0,0,0,.08) !important}
+html.light:root:root .reel2.land .rBtn small{background:#ffffff !important;border:1px solid #dedad1;color:#1f1b14 !important}
+html.light:root:root .reel2.land .rBtn{color:#1f1b14 !important}
+:root:root .reel2.land .rBtn.rLike.on,:root:root .reel2.land .rBtn.rSave.on{color:#b8894a !important}
+
+/* [5.7] رقم النشر بجانب الاسم لا يظهر: يُعرض بالضغط المطوّل على الاسم */
+.reel2 .rWho .rNum{display:none !important}

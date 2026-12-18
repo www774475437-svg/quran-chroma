@@ -393,21 +393,24 @@ const STAT3 = (function(){
   const load = ()=>{ try{ return JSON.parse(localStorage.getItem(K)||"{}")||{}; }catch(e){ return {}; } }, save = o=>{ try{ localStorage.setItem(K, JSON.stringify(o)); }catch(e){} };
   let busy = false;
   function hit(k){ const q = load(), d = day(); q[k] = (q[k]||0) + 1; q[k+"-"+d] = (q[k+"-"+d]||0) + 1; if (!q._t) q._t = Date.now(); save(q); }
+  function add(k, n){ const q = load(); q[k] = (q[k]||0) + Math.max(1, n||1); if (!q._t) q._t = Date.now(); save(q); }
   async function flush(){
     if (busy || navigator.onLine===false) return; const q = load(); const keys = Object.keys(q).filter(k=>k!=="_t" && q[k] > 0); if (!keys.length) return;
     busy = true; save({});
     try{
-      for (const k of keys) track(k, q[k]);
+      for (const k of keys){ let n = q[k]; while (n > 0){ track(k, Math.min(60, n)); n -= 60; } }
+      try{ if (window.MKN) MKN.flush(); }catch(e){}
       const f = FB2(); if (f && f.user && f.statUser) await f.statUser({made:q.made||0, own:q.own||0, saves:q.saves3||0, pubs:q.pubs||0}).catch(()=>{});
     }catch(e){} busy = false;
   }
   setInterval(()=>{ const q = load(); if (q._t && Date.now() - q._t >= 3600000) flush(); }, 5*60000);
   setTimeout(()=>{ const q = load(); if (q._t && Date.now() - q._t >= 3600000) flush(); }, 20000);
-  return {hit, flush, day};
+  window.STAT3Q = add;
+  return {hit, add, flush, day};
 })();
 qcTry("stat3", ()=>{
   // «صمّموا» و«بصوتهم»: عند حفظ كل مقطع جديد في «مقاطعي»
-  const _la = libAdd; libAdd = async function(){ const r = await _la.apply(this, arguments); try{ STAT3.hit("made"); const it = window.__lastLib; if (it && it.own) STAT3.hit("own"); }catch(e){} return r; };
+  const _la = libAdd; libAdd = async function(){ const r = await _la.apply(this, arguments); try{ STAT3.hit("made"); const it = window.__lastLib; if (it && it.own) STAT3.hit("own"); if (it && window.MKN) MKN.add(it); }catch(e){} return r; };
   // تُرسل مع دفعة الإعجابات، ومع نشر مقطع
   window.addEventListener("qcpub", e=>{ const d = e.detail || {}; if (d.st==="done" || d.st==="review") STAT3.flush(); });
 });
@@ -678,7 +681,9 @@ window.ABOUT3 = (function(){
   const ver = ()=>{ try{ return QC2.VERSION || ""; }catch(e){ return ""; } };
 
   /* ما أضيف في آخر تحديث: يُحدَّث مع كل نسخة */
-  const NEWS = {v:"5.6", items:[
+  const NEWS = {v:"5.7", items:[
+    ["المقاطع تبدأ أسرع", "المقطع الظاهر يُعاد تشغيله وحده إن تأخر، ولمسة واحدة تكفي إن منعه الهاتف."],
+    ["رقم المقطع", "اضغط مطوّلاً على اسم الناشر لترى رقم المقطع في النشر ورقمه بين كل ما صُمّم."],
     ["يعمل بلا إنترنت", "صفحات التطبيق ونص القرآن والتفسير الميسر والترجمة الإنجليزية صارت كلها داخله."],
     ["اصنع مقطعك", "من أي مقطع يعجبك في «المقاطع»: يُفتح بآياته وتصميمه لتضيف صورتك أو فيديوك."],
     ["استعمل هذا القالب", "خذ تصميم المقطع فقط، أو احفظه في قوالبك، أو انسخ منه ما تختار: القارئ والآيات والقالب."],
@@ -724,7 +729,7 @@ window.ABOUT3 = (function(){
         + (shown("apkRow") ? row("down", "تحميل تطبيق الأندرويد", "ملف APK للتثبيت المباشر", {href:(document.getElementById("apkRow") || {}).getAttribute ? document.getElementById("apkRow").getAttribute("href") : "quran-chroma.apk", same:1, dl:1}) : "")
         + (shown("installRow") ? row("phone", "أضِف التطبيق إلى الشاشة الرئيسية", "من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»") : "")
         + row("shield", "سياسة الخصوصية وشروط الاستعمال", "ما نجمعه وكيف تحذف بياناتك", {href:"privacy.html"})
-        + (shown("devRow") ? row("code", "خانة المطوّر", "القوالب، الإحصائيات، المشرفون", {fn:1, id:"dev"}) : "") + '</div>';
+        + (shown("devRow") ? row("code", "خانة المطوّر", "القوالب، الإحصائيات، المشرفون", {fn:1, id:"dev"}) + row("doc", "سجلّ تشغيل المقاطع", "للمطوّر: ما حدث عند تشغيل آخر المقاطع", {fn:1, id:"rdbg"}) : "") + '</div>';
       h += '<div class="setTitle">المصادر والتراخيص</div><div class="setGroup">'
         + row("info", "المصادر", "نص القرآن والتفاسير والترجمات من alquran.cloud، والتفسير الميسر لمجمع الملك فهد، والتلاوات من EveryAyah و MP3Quran")
         + row("doc", "التراخيص", "أصحاب نماذج الصوت والمصادر المفتوحة ورخصهم", {fn:1, id:"lic"}) + '</div>';
@@ -736,7 +741,7 @@ window.ABOUT3 = (function(){
         const a = e.target.closest("[data-a]"); if (!a) return;
         const k = a.dataset.a;
         if (k==="news") openNews(); else if (k==="lic") openLic(); else if (k==="intro") click("showIntro");
-        else if (k==="look") click("lookRow"); else if (k==="dev") click("devRow");
+        else if (k==="rdbg") REELDBG.open(); else if (k==="look") click("lookRow"); else if (k==="dev") click("devRow");
         else if (k==="ver"){ click("verRow");                   // ١٥ ضغطة تفتح خانة المطوّر كما كانت
           setTimeout(()=>{ const g = r.body.querySelector(".ab3App"); if (g && shown("devRow") && !g.querySelector('[data-a="dev"]')) g.insertAdjacentHTML("beforeend", row("code", "خانة المطوّر", "القوالب، الإحصائيات، المشرفون", {fn:1, id:"dev"})); }, 1500); }
       });
@@ -764,3 +769,151 @@ window.ABOUT3 = (function(){
   }catch(e){}
   send(); setTimeout(send, 1200);
 })();
+
+
+/* ===== [5.7] المقاطع: مراقب يعيد تشغيل المقطع الظاهر إن لم يبدأ، وسجلّ صغير لما يحدث (للمطوّر) ===== */
+window.REELDBG = (function(){
+  const K = "qc_reeldbg";
+  function log(ev, a, v, extra){
+    try{
+      const L = JSON.parse(localStorage.getItem(K) || "[]");
+      L.push({t:Date.now(), ev, id:a && a.dataset ? a.dataset.vid : "", rs:v ? v.readyState : -1, ns:v ? v.networkState : -1, p:v ? v.paused : null, m:v ? v.muted : null, err:v && v.error ? v.error.code : 0, x:extra || ""});
+      localStorage.setItem(K, JSON.stringify(L.slice(-40)));
+    }catch(e){}
+  }
+  const list = ()=>{ try{ return JSON.parse(localStorage.getItem(K) || "[]"); }catch(e){ return []; } };
+  function open(){
+    PAGE2.open("سجلّ تشغيل المقاطع", r=>{
+      const L = list().reverse();
+      const txt = L.map(x=>new Date(x.t).toLocaleTimeString("en-GB")+" "+x.ev+" #"+String(x.id).slice(0, 6)+" rs"+x.rs+" ns"+x.ns+(x.p ? " paused" : "")+(x.m ? " muted" : "")+(x.err ? " err"+x.err : "")+(x.x ? " "+x.x : "")).join("\n");
+      r.body.innerHTML = '<div class="hint" style="margin:2px 6px 10px">ما حدث عند تشغيل آخر المقاطع على هذا الهاتف. انسخه وأرسله عند وجود مشكلة.</div><button type="button" class="btn" id="rdCopy">نسخ السجل</button><pre dir="ltr" style="white-space:pre-wrap;font-size:11.5px;line-height:1.7;padding:12px;border-radius:16px;background:var(--panel);color:var(--text);margin-top:10px"></pre>';
+      r.body.querySelector("pre").textContent = txt || "لا شيء بعد";
+      r.body.querySelector("#rdCopy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(txt); tipToast("نُسخ ✓"); }catch(e){} };
+    });
+  }
+  return {log, list, open};
+})();
+qcTry("reelWatch", ()=>{
+  const _act = REELPLAY.activate;
+  REELPLAY.activate = function(a, v){
+    _act.apply(this, arguments);
+    clearTimeout(a._w1); clearTimeout(a._w2);
+    const mine = ()=> REELPLAY.active===a && a.isConnected && !a.classList.contains("paused") && document.body.dataset.tab==="p-reels" || (REELPLAY.active===a && a.isConnected && a.classList.contains("solo"));
+    a._w1 = setTimeout(()=>{
+      if (!mine() || (!v.paused && v.readyState >= 2)) return;
+      REELDBG.log("retry", a, v);
+      try{
+        if (!v.getAttribute("src") && v.dataset.src){ v.src = v.dataset.src; }
+        else if (v.error || v.networkState===3 || (v.readyState===0 && v.networkState!==2)){ const u = v.dataset.src || v.currentSrc; v.removeAttribute("src"); v.load(); v.src = u; }
+        v.preload = "auto";
+        const p = v.play(); if (p && p.catch) p.catch(e=>{ REELDBG.log("reject", a, v, e && e.name); v.muted = true; a.classList.add("muted"); const q = v.play(); if (q && q.catch) q.catch(e2=>REELDBG.log("reject2", a, v, e2 && e2.name)); });
+      }catch(e){ REELDBG.log("throw", a, v, String(e).slice(0, 40)); }
+    }, 1600);
+    a._w2 = setTimeout(()=>{
+      if (!mine()) return;
+      if (v.paused){ REELDBG.log("stuck", a, v); a.classList.add("paused"); a.classList.remove("buf"); }   // يظهر زر التشغيل، فلمسة واحدة تشغّله
+      else if (v.readyState < 2){ REELDBG.log("slow", a, v); a.classList.add("buf"); }
+    }, 5200);
+  };
+  // أخطاء المقطع نفسه
+  const _b = REEL2.build; REEL2.build = function(x){ const a = _b.apply(this, arguments); try{ const v = a.querySelector("video"); v.addEventListener("error", ()=>REELDBG.log("error", a, v)); v.addEventListener("stalled", ()=>{ if (REELPLAY.active===a) REELDBG.log("stalled", a, v); }); }catch(e){} return a; };
+  /* الآيفون قد يمنع بدء المقطع من غير لمسة (وضع توفير الطاقة مثلاً). فكل لمسة في صفحة المقاطع «تأذن» للمقطع الظاهر ولجاريه:
+     يُطلب تشغيلهما داخل اللمسة نفسها، ويوقف غير الظاهر فوراً، فيبدأ بعدها وحده حين يصل دوره. */
+  const blessed = new WeakSet();
+  function bless(){
+    try{
+      const f = document.getElementById("feed"); if (!f || document.body.dataset.tab!=="p-reels") return;
+      const all = [...f.querySelectorAll(".reel2")], fr = f.getBoundingClientRect();
+      let i = all.findIndex(x=>{ const r = x.getBoundingClientRect(); return r.height && r.bottom > fr.top + 40; }); if (i < 0) return;
+      for (const a of [all[i], all[i+1], all[i-1], all[i+2]]){
+        if (!a) continue; const v = a.querySelector("video"); if (!v || blessed.has(v)) continue;
+        if (!v.getAttribute("src")){ if (!v.dataset.src) continue; v.preload = "auto"; v.src = v.dataset.src; }
+        blessed.add(v);
+        if (REELPLAY.active===a){ if (v.paused && !a.classList.contains("paused")){ const p = v.play(); if (p && p.catch) p.catch(()=>{}); } continue; }
+        const was = v.muted; v.muted = true; const p = v.play();
+        const stop = ()=>{ if (REELPLAY.active!==a){ try{ v.pause(); v.currentTime = 0; }catch(e){} } v.muted = was; };
+        if (p && p.then) p.then(stop).catch(()=>{ blessed.delete(v); v.muted = was; }); else stop();
+      }
+    }catch(e){}
+  }
+  document.addEventListener("touchend", e=>{ if (e.target.closest && e.target.closest("#p-reels")) bless(); }, {capture:true, passive:true});
+  document.addEventListener("click", e=>{ if (e.target.closest && (e.target.closest("#p-reels") || e.target.closest('#tabs [data-p="p-reels"]'))) bless(); });
+  // عند الرجوع إلى التطبيق أو إلى صفحة المقاطع: المقطع الظاهر يُشغَّل من جديد
+  const kick = ()=>{ if (document.body.dataset.tab!=="p-reels" || document.hidden) return; const f = document.getElementById("feed"); if (!f) return; const fr = f.getBoundingClientRect(); const a = [...f.querySelectorAll(".reel2")].find(x=>{ const r = x.getBoundingClientRect(); return r.height && Math.abs(r.top - fr.top) < r.height*0.4; }); if (!a) return; const v = a.querySelector("video"); if (v && v.paused && !a.classList.contains("paused")){ if (!v.getAttribute("src") && v.dataset.src) v.src = v.dataset.src; REELPLAY.activate(a, v); } };
+  document.addEventListener("visibilitychange", ()=>setTimeout(kick, 300));
+  const _st = showTab; showTab = function(id){ const r = _st.apply(this, arguments); if (id==="p-reels") setTimeout(kick, 500); return r; };
+  document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click", ()=>{ if (b.dataset.p==="p-reels") setTimeout(kick, 600); }));
+});
+
+
+/* ===== [5.7] رقم المقطع بين كل ما صُمّم في التطبيق، وإحصائيات التصميم (القرّاء الأكثر تصميماً، والدقائق لكل شخص) =====
+   كل مقطع يُنشأ يُسجَّل في الهاتف أولاً، ثم يُرسل مع دفعة الإعجابات أو عند النشر أو كل ساعة: لا تكرار ولا نسيان. */
+window.MKN = (function(){
+  const BASE = 95;   // ما صُمّم قبل هذا التحديث (عدّاد «videos» + «publish» يوم ١٧ ديسمبر ٢٠٢٦)
+  const KQ = "qc_mkq", KN = "qc_mknum";
+  const jl = (k, d)=>{ try{ return JSON.parse(localStorage.getItem(k) || "") || d; }catch(e){ return d; } }, js = (k, v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+  const recName = n => String(n||"").split(" — ")[0].replace(/^★\s*/, "").trim();
+  const recKey = n => { let h = 0; for (const c of recName(n)) h = (h*31 + c.codePointAt(0)) >>> 0; return "rec-" + h.toString(36); };
+  function add(it){ if (!it || !it.id) return; const q = jl(KQ, []); if (q.some(x=>x.id===it.id) || jl(KN, {})[it.id]) return; q.push({id:it.id, mins:Math.max(1, Math.round((it.dur||0)/60)), rec:it.own ? "" : recName(it.reciter)}); js(KQ, q.slice(-300)); }
+  let busy = null;
+  const flush = ()=> busy || (busy = run().finally(()=>{ busy = null; }));
+  async function run(){
+    if (navigator.onLine===false) return;
+    let q = jl(KQ, []), mins = 0, n = 0;
+    while (q.length){
+      const x = q[0]; let val = 0;
+      try{ const r = await fetch(STATS_API+"/hit/"+STATS_NS+"/mknum"); if (!r.ok) break; val = +(await r.json()).value || 0; }catch(e){ break; }
+      if (!val) break;
+      const m = jl(KN, {}); m[x.id] = BASE + val; const ks = Object.keys(m); if (ks.length > 300) delete m[ks[0]]; js(KN, m);
+      q = jl(KQ, []).filter(y=>y.id!==x.id); js(KQ, q);
+      if (x.rec) track(recKey(x.rec));
+      mins += x.mins || 0; n++;
+    }
+    if (n){ const f = FB2(); if (f && f.user && f.statUser) f.statUser({mins}).catch(()=>{}); }
+  }
+  const numOf = id => jl(KN, {})[id] || 0;
+  setTimeout(()=>{ if (jl(KQ, []).length > 5) flush(); }, 30000);
+  return {add, flush, numOf, recKey, recName, BASE};
+})();
+qcTry("mk", ()=>{
+  // عند النشر: يُرسل ما في الهاتف أولاً فيحمل المقطع رقمه
+  const wrap = ()=>{ const F = window.QCFB; if (!F || !F.publish || F.__mk) return; F.__mk = 1; const _p = F.publish;
+    F.publish = async function(it){ try{ await Promise.race([MKN.flush(), new Promise(r=>setTimeout(r, 6000))]); const m = it && MKN.numOf(it.id); if (m) it.mk = m; }catch(e){} return _p.apply(this, arguments); }; };
+  wrap(); window.addEventListener("qcfb", wrap);
+  // الرقم بجانب الاسم لا يظهر؛ الضغط المطوّل على الاسم يُظهر رقم المقطع في النشر ورقمه في التصميم
+  const _b = REEL2.build; REEL2.build = function(v){ const a = _b.apply(this, arguments); try{ a._v = v; }catch(e){} return a; };
+  let t = 0, held = false;
+  document.addEventListener("pointerdown", e=>{ const w = e.target.closest && e.target.closest(".reel2 .rWho"); if (!w) return; held = false; clearTimeout(t);
+    t = setTimeout(()=>{ held = true; const a = w.closest(".reel2"), v = a && (a._v || (FEED.items||[]).find(x=>x.id===a.dataset.vid)); if (!v) return; try{ hap("select"); }catch(x){}
+      const lines = "المقطع رقم "+toAr(v.num||0)+" في النشر" + (v.mk ? " · ورقم "+toAr(v.mk)+" بين كل ما صُمّم في التطبيق" : "");
+      ACT.open([["person", "صفحة الناشر: "+(v.author||"…"), ()=>PUB.open(v.uid, v.author)]], lines); }, 480); }, true);
+  ["pointerup", "pointercancel", "pointermove"].forEach(n=>document.addEventListener(n, e=>{ if (n==="pointermove" && Math.abs(e.movementX||0) + Math.abs(e.movementY||0) < 6) return; clearTimeout(t); }, true));
+  document.addEventListener("click", e=>{ if (held && e.target.closest && e.target.closest(".reel2 .rWho")){ held = false; e.stopPropagation(); e.preventDefault(); } }, true);
+});
+/* خانة المطوّر ← الإحصائيات: كم صُمّم في المجموع، وكم دقيقة، والقرّاء الأكثر تصميماً، والأشخاص الأكثر تصميماً بساعاتهم */
+qcTry("mkStats", ()=>{
+  const _fill = STATX3.fill;
+  STATX3.fill = async function(body){
+    try{ _fill.apply(this, arguments); }catch(e){}
+    const f = FB2(); const box = document.createElement("div"); box.className = "stBox"; box.innerHTML = '<b class="stT2">التصميم (كل ما أُنشئ، نُشر أو لم يُنشر)</b><div class="hint" style="padding:8px 2px">جاري الحساب…</div>';
+    const b2 = document.createElement("div"); b2.className = "stBox"; b2.innerHTML = '<b class="stT2">الأكثر تصميماً</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div>';
+    const b3 = document.createElement("div"); b3.className = "stBox"; b3.innerHTML = '<b class="stT2">القرّاء الأكثر تصميماً بهم</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div>';
+    const anchor = body.querySelector("#st3Seen"); if (anchor){ anchor.before(box); anchor.before(b2); anchor.before(b3); } else { body.appendChild(box); body.appendChild(b2); body.appendChild(b3); }
+    const n = x=> x==null ? "—" : toAr(x), hrs = m=>{ m = +m || 0; return m >= 60 ? toAr((m/60).toFixed(m >= 600 ? 0 : 1))+" ساعة" : toAr(m)+" دقيقة"; };
+    const R = (a, b)=>'<div class="stR"><span>'+a+'</span><b>'+b+'</b></div>';
+    try{ const [mk, mins, dev] = await Promise.all([getCount("mknum"), getCount("minutes"), getCount("users")]);
+      box.innerHTML = '<b class="stT2">التصميم (كل ما أُنشئ، نُشر أو لم يُنشر)</b>' + R("كل المقاطع التي أُنشئت", n(MKN.BASE + (mk||0))) + R("قبل هذا التحديث", n(MKN.BASE)) + R("منذ هذا التحديث", n(mk||0)) + R("مدة ما أُنشئ", hrs(mins)) + R("الأجهزة التي فتحت التطبيق", n(dev))
+        + '<div class="hint" style="margin:6px 2px 0">كل هاتف يسجّل ما أنشأه ثم يرسله مع الإعجابات أو النشر أو كل ساعة. رقم المقطع في التصميم يظهر بالضغط المطوّل على اسم الناشر.</div>'; }catch(e){}
+    try{ if (f && f.topMakers){ const L = (await f.topMakers()).filter(u=>(u.made||0) > 0);
+      b2.innerHTML = '<b class="stT2">الأكثر تصميماً</b>' + (L.length ? "" : '<div class="hint" style="padding:8px 2px">لا أحد بعد. العدّ لكل شخص بدأ من النسخة 5.5.</div>');
+      for (const u of L){ const d = document.createElement("button"); d.type = "button"; d.className = "stU"; d.style.cssText = "width:100%;border:none;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer";
+        d.innerHTML = '<span class="ibAv">'+q3esc(REEL2.ini(u.name))+'</span><span class="tx"><b>'+q3esc(u.name||"—")+(u.num ? " · "+q3esc(u.num) : "")+'</b><small>'+(u.mins ? hrs(u.mins)+' · ' : '')+'نشر '+toAr(u.pubs||0)+((u.own||0) ? ' · بصوته '+toAr(u.own) : '')+'</small></span><b style="margin-inline-start:auto;color:var(--accent)">'+toAr(u.made)+' مقطع</b>';
+        d.onclick = ()=>PUB.open(u.id, u.name); b2.appendChild(d); } } }catch(e){ b2.innerHTML = '<b class="stT2">الأكثر تصميماً</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; }
+    try{ let c = null; try{ c = JSON.parse(localStorage.getItem("qc_rectop") || "null"); }catch(e){}
+      if (!c || Date.now() - c.at > 3600000){
+        const names = [...new Set([...document.querySelectorAll("#reciter option")].map(o=>MKN.recName(o.textContent)).filter(Boolean))], out = [];
+        for (let i = 0; i < names.length; i += 8){ const part = names.slice(i, i + 8); const vals = await Promise.all(part.map(x=>getCount(MKN.recKey(x)))); part.forEach((x, j)=>{ if (vals[j] > 0) out.push([x, vals[j]]); }); }
+        out.sort((a, b)=>b[1] - a[1]); c = {at:Date.now(), list:out.slice(0, 25)}; try{ localStorage.setItem("qc_rectop", JSON.stringify(c)); }catch(e){} }
+      b3.innerHTML = '<b class="stT2">القرّاء الأكثر تصميماً بهم</b>' + (c.list.length ? c.list.map(x=>R(q3esc(x[0]), toAr(x[1])+' مقطع')).join("") : '<div class="hint" style="padding:8px 2px">لا شيء بعد. يبدأ العدّ من هذا التحديث.</div>'); }catch(e){ b3.innerHTML = '<b class="stT2">القرّاء الأكثر تصميماً بهم</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; }
+  };
+});

@@ -1032,7 +1032,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=16">
+<link rel="stylesheet" href="qc2.css?v=17">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -3019,7 +3019,7 @@ async function checkLen(blob, want){
 async function finishExport(blob, type, pr, W, H, publish){
   const ext = type.includes("mp4") ? "mp4" : "webm";
   const name = (pr.chromaName ? "قرآن-كروما-للنشر" : "قرآن-كروما-"+SURAH_NAMES[S.surah-1].replace(/\s/g,"-")+"-"+S.from+"-"+S.to) + (publish||bgMedia ? "-نشر" : "") + "." + ext;
-  track(publish||bgMedia ? "publish" : "videos"); track("minutes", Math.max(1, Math.round(pr.total/60)));
+  { const q = window.STAT3Q || track; q(publish||bgMedia ? "publish" : "videos"); q("minutes", Math.max(1, Math.round(pr.total/60))); } // تُحفظ في الهاتف وتُرسل مع الدفعة، فلا تضيع بلا إنترنت
   const url = URL.createObjectURL(blob);
   $("resultVideo").src = url;
   const a = $("downloadLink"); a.href = url; a.download = name;
@@ -7168,9 +7168,9 @@ cfgApply(false);
   const ver = document.createElement("div"); ver.className = "setRow"; ver.id = "verRow"; ver.innerHTML = '<span class="tx"><b>الإصدار</b><small>1.1</small></span>'; grp.appendChild(ver);
   const row = document.createElement("div"); row.className = "setRow"; row.id = "devRow"; row.style.display = "none"; row.innerHTML = '<span class="tx"><b>خانة المطوّر</b><small>القوالب، القالب الرئيسي، اقتراح اليوم، الإحصائيات</small></span><span class="chev">‹</span>'; row.style.cursor = "pointer"; grp.appendChild(row);
   const isAdmin = ()=>{ const F = window.QCFB; return !!(F && F.user && String(F.user.email||"").toLowerCase()===ADMIN_EMAIL); };
-  let unlocked = false, taps = 0, last = 0;
-  ver.addEventListener("click", ()=>{ const now = Date.now(); taps = (now-last < 1500) ? taps+1 : 1; last = now; if (taps>=15){ taps = 0; unlocked = true; open(); } });
-  setInterval(()=>{ row.style.display = (unlocked || isAdmin()) ? "" : "none"; }, 1200);
+  let unlocked = false, taps = 0, last = 0; try{ unlocked = localStorage.getItem("qc_devOpen")==="1"; }catch(e){}
+  ver.addEventListener("click", ()=>{ const now = Date.now(); taps = (now-last < 1500) ? taps+1 : 1; last = now; if (taps>=15){ taps = 0; if (!isAdmin()) return; /* بغير حساب المطوّر لا يحدث شيء ولا يُقال شيء */ unlocked = true; try{ localStorage.setItem("qc_devOpen", "1"); }catch(e){} open(); } });
+  setInterval(()=>{ row.style.display = isAdmin() ? "" : "none"; }, 1200); // لحساب المطوّر وحده، وتبقى ظاهرة دائماً
   const ov = document.createElement("div"); ov.id = "devPanel"; ov.style.cssText = "position:fixed;inset:0;z-index:180;display:none;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))";
   ov.innerHTML = '<div style="max-width:640px;margin:0 auto"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="flex:1;font-size:19px;color:var(--accent)">خانة المطوّر</b><button class="btn small" id="dvClose" style="width:auto;margin:0">إغلاق</button></div>'
     + '<div class="hint" id="dvWho" style="margin:0 0 10px"></div>'
@@ -7332,7 +7332,7 @@ async function loadAlFix(s){
 </script>
 <script src="mushaf.js?v=1"></script>
 <script src="qc2.js?v=26"></script>
-<script src="qc3.js?v=5"></script>
+<script src="qc3.js?v=6"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7426,6 +7426,7 @@ try{
     if (it.bg){ doc.bg = it.bg; if (it.bgName) doc.bgName = it.bgName; }
     try{ const c = F.activeChallenge ? await F.activeChallenge() : null; if (c && m && m.surah===c.surah && m.from<=c.to && m.to>=c.from) doc.ch = c.id; }catch(e){}
     // صُنع من مقطع آخر بزر «اصنع مقطعك»: يُحفظ أصله ليظهر تحته «قالب فلان»
+    if (+it.mk) doc.mk = +it.mk;   // رقم المقطع بين كل ما صُمّم في التطبيق
     if (it.from && it.from.r) doc.src = {r:+it.from.r||0, n:+it.from.n||0, u:String(it.from.u||""), a:String(it.from.a||"").slice(0,60)};
     if (it.th) doc.th = it.th; // صورة صغيرة تظهر فوراً قبل تحميل المقطع
     // صوت من عند الناشر: إن عرف التطبيق أنه قرآن نُشر، وإلا حُجز للمراجعة (لا يُحذف)
@@ -7454,7 +7455,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=9"></script>
+<script type="module" src="qc2m.js?v=10"></script>
 </div>
 
 <div id="pickScrim"></div>

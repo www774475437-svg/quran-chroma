@@ -274,7 +274,8 @@ try{
   F.seenSince = async t=>{ const s = await FS.getDocs(FS.query(C("users"), FS.where("seen",">=",t), FS.orderBy("seen","desc"), FS.limit(60))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
   F.topPublishers = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.orderBy("num","desc"), FS.limit(300))); const m = new Map(); s.docs.forEach(d=>{ const x = d.data(); if (!x.uid) return; const o = m.get(x.uid) || {id:x.uid, name:x.author||"", n:0, likes:0}; o.n++; o.likes += x.likes||0; if (!o.name && x.author) o.name = x.author; m.set(x.uid, o); }); return {total:s.size, list:[...m.values()].sort((a,b)=>b.n-a.n).slice(0, 15)}; };
   // أرقام الحساب نفسه (كم صمّم، كم حفظ، كم بصوته، كم نشر): تُكتب كلها في كتابة واحدة مع دفعة الإحصائيات
-  F.statUser = async o=>{ const u = uid(); if (!u) return; const inc = {}; for (const k of ["made","own","saves","pubs"]) if (+o[k]) inc[k] = FS.increment(+o[k]); if (Object.keys(inc).length) await FS.setDoc(D("users", u), inc, {merge:true}); };
+  F.topMakers = async ()=>{ const s = await FS.getDocs(FS.query(C("users"), FS.orderBy("made","desc"), FS.limit(20))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  F.statUser = async o=>{ const u = uid(); if (!u) return; const inc = {}; for (const k of ["made","own","saves","pubs","mins"]) if (+o[k]) inc[k] = FS.increment(+o[k]); if (Object.keys(inc).length) await FS.setDoc(D("users", u), inc, {merge:true}); };
   F.pubsSince = async t=>{ try{ return (await FS.getCountFromServer(FS.query(C("videos"), FS.where("at",">=",t)))).data().count; }catch(e){ return null; } };
 
   window.QCFB = Object.assign(F, {});
