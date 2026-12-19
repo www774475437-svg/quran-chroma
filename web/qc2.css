@@ -1702,3 +1702,39 @@ body.fs #preview{box-shadow:0 0 0 2px rgba(255,255,255,.45) !important}
 .bglTrimPick button.on{border-color:var(--accent)}
 .bglTrimPick img{width:100%;height:100%;object-fit:cover}
 .bglTrimPick b{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:8px;padding:0 5px}
+/* [5.17.1] النقطتان في أسفل المعاينة متقاربتان */
+.canvasWrap .alDot{top:auto !important;bottom:6px !important;right:calc(50% - 28px) !important;width:26px;height:30px}
+.canvasWrap .alDot.wtDot{right:calc(50% + 2px) !important}
+/* [5.17.1] شريط الخلفيات تحت المعاينة مثل كاب كت */
+.bgTrack{margin:12px 0 0;border-radius:20px;padding:12px 12px 10px}
+.bgtHead{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px}
+.bgtHead b{font-size:15px}
+.bgtHead small{font-size:12px;color:var(--muted);font-weight:600}
+.bgtRow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px 2px 4px}
+.bgtRow::-webkit-scrollbar{display:none}
+.bgtTile,.bgtAdd{flex:none;position:relative;width:74px;height:74px;border-radius:14px;overflow:hidden;border:none;padding:0;background:#111;color:#ddd;font:inherit;font-size:11px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.bgtTile img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .15s ease}
+.bgtTile:active{transform:scale(.95)}
+.bgtTile:active img{filter:brightness(.7)}
+.bgtTile.sel{box-shadow:0 0 0 3px var(--accent)}
+.bgtTile.sel img{filter:brightness(.72)}
+.bgtTile.cur{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent)}
+.bgtTile>b{position:absolute;top:4px;right:4px;min-width:20px;height:20px;border-radius:10px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.bgtTile>i{position:absolute;top:4px;left:4px;display:inline-flex;align-items:center;gap:1px;padding:1px 5px 1px 3px;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;font-size:10px;font-style:normal;font-weight:800}
+.bgtTile>i svg{width:10px;height:10px}
+.bgtTile>small{position:absolute;left:0;right:0;bottom:0;padding:10px 3px 3px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:10px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgtAdd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text);border:1.5px dashed color-mix(in srgb,var(--text) 25%,transparent)}
+.bgtAdd span{font-size:28px;line-height:1;font-weight:300}
+.bgtAdd small{font-size:11px;font-weight:800}
+.bgtEdit{margin-top:10px;padding:10px 10px 4px;border-radius:16px;background:color-mix(in srgb,var(--text) 4%,transparent)}
+.bgtEH{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.bgtEH b{font-size:14px}
+.bgtDone{border:none;border-radius:999px;padding:6px 16px;font:inherit;font-weight:800;background:var(--accent);color:var(--onaccent,#fff);cursor:pointer}
+.bgtSl{display:grid;grid-template-columns:86px 1fr 44px;align-items:center;gap:8px;margin:4px 0}
+.bgtSl span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.bgtSl input{width:100%;accent-color:var(--accent)}
+.bgtSl em{font-style:normal;font-size:12px;font-weight:800;text-align:center}
+.bgtActs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.bgtActs button{border:none;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);cursor:pointer}
+.bgtActs button[disabled]{opacity:.3}
+.bgtActs button.dang{color:#e5484d}

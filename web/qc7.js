@@ -11,6 +11,34 @@ qcTry("pureBlack", ()=>{
   if (String(S.cBg||"").toLowerCase()==="#0b0906"){ S.cBg = "#000000"; saveSettings(); const c = document.getElementById("cBg"); if (c) c.value = "#000000"; try{ refreshStill(); }catch(e){} }
 });
 
+/* ---------- لكل خلفية شكلها: التقريب والتحريك والتعتيم (وإلا فالإعدادات العامة كما كانت) ---------- */
+const LOOK = (function(){
+  const K = [["sc", "bgScale"], ["x", "bgX"], ["y", "bgY"], ["dim", "bgDim"], ["rot", "bgRot"]];
+  let sel = null, G = null;
+  // يُرسم m بإعداداته هو إن كانت له، ثم تُرجع الإعدادات العامة
+  function draw(m, fn){
+    if (!m) return fn();
+    if (m===sel){ for (const [a, b] of K) m[a] = S[b]; return fn(); }
+    if (m.sc===undefined) return fn();
+    const keep = {}; for (const [a, b] of K){ keep[b] = S[b]; if (m[a]!==undefined) S[b] = m[a]; }
+    try{ return fn(); } finally { for (const [, b] of K) S[b] = keep[b]; }
+  }
+  function select(m){
+    if (sel===m) return;
+    if (sel) unselect(true);
+    sel = m; G = {}; for (const [a, b] of K){ G[b] = S[b]; if (m.sc!==undefined && m[a]!==undefined) S[b] = m[a]; }
+    try{ syncBgInputs(); }catch(e){}
+  }
+  function unselect(quiet){
+    if (!sel) return;
+    for (const [a, b] of K) sel[a] = S[b];
+    for (const [, b] of K) if (G && b in G) S[b] = G[b];
+    sel = null; G = null; try{ syncBgInputs(); }catch(e){}
+    if (!quiet){ try{ refreshStill(); }catch(e){} }
+  }
+  return {draw, select, unselect, get sel(){ return sel; }};
+})();
+
 const BGL = (function(){
   let L = [];                // الخلفيات بالترتيب: {type, el, url, tag, tagName, name, th, t0, t1, rate}
   let focus = null;          // خلفية مثبّتة في المعاينة (أثناء قصّها مثلاً)
@@ -20,6 +48,7 @@ const BGL = (function(){
     if (typeof bgMedia==="undefined") return [];
     if (!bgMedia){ if (L.length) L = []; return L; }
     if (!L.includes(bgMedia)) L = [bgMedia];
+    for (const m of L) if (!m.th) thumbOf(m);
     return L;
   }
   const mode = ()=> list().length > 1 ? (S.bgMode || "seq") : "one";
@@ -29,6 +58,7 @@ const BGL = (function(){
   function pick(t, items, total){
     const A = list(), n = A.length;
     if (!n) return {m:null, off:0, prev:null};
+    if (LOOK.sel && A.includes(LOOK.sel)) return {m:LOOK.sel, off:0, prev:null};
     if (focus && A.includes(focus)) return {m:focus, off:0, prev:null};
     if (n===1) return {m:A[0], off:0, prev:null};
     const md = mode();
@@ -76,10 +106,10 @@ const BGL = (function(){
       if (!c || A.length < 1) return _db.apply(this, arguments);
       const p = at(c.t, c.items, c.total), k = (c.t - p.off)/FADE;
       if (p.prev && k >= 0 && k < 1 && A.length > 1){
-        const keep = bgMedia; bgMedia = p.prev; _db.call(this, ctx, W, H); bgMedia = keep;
-        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, k)); _db.call(this, ctx, W, H); ctx.restore(); return;
+        const keep = bgMedia; bgMedia = p.prev; LOOK.draw(p.prev, ()=>_db.call(this, ctx, W, H)); bgMedia = keep;
+        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, k)); LOOK.draw(bgMedia, ()=>_db.call(this, ctx, W, H)); ctx.restore(); return;
       }
-      return _db.apply(this, arguments);
+      return LOOK.draw(bgMedia, ()=>_db.apply(this, arguments));
     };
     activeVideos = function(){
       const v = [];
@@ -148,6 +178,7 @@ const BGL = (function(){
   function remove(i){
     list(); const m = L[i]; if (!m) return;
     if (L.length===1){ clearBg(); try{ $("bgInfo").textContent = "صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط."; }catch(e){} refreshStill(); return; }
+    if (LOOK.sel===m) LOOK.unselect(true);
     L.splice(i, 1); if (focus===m) focus = null;
     if (bgMedia===m){ try{ m.el.pause && m.el.pause(); }catch(e){} bgMedia = L[0]; }
     try{ URL.revokeObjectURL(m.url); }catch(e){}
@@ -202,7 +233,44 @@ const BGL = (function(){
     box.querySelectorAll(".bglMode button").forEach(b=>b.onclick = ()=>{ S.bgMode = b.dataset.v; saveSettings(); hap("select"); paint(); refreshStill(); paintAyBtn(); });
     box.querySelectorAll(".bglTile").forEach(tl=>{ const i = +tl.dataset.i; tl.querySelectorAll("[data-a]").forEach(b=>b.onclick = e=>{ e.stopPropagation(); const a = b.dataset.a;
       if (a==="show") show(i); else if (a==="up") move(i, -1); else if (a==="down") move(i, 1); else if (a==="speed") speed(i); else if (a==="trim") trim(i); else if (a==="del") remove(i); }); });
-    paintAyBtn(); paintTrimPick();
+    paintAyBtn(); paintTrimPick(); track();
+  }
+  /* ---------- شريط الخلفيات تحت المعاينة مثل كاب كت ----------
+     صورها بالترتيب و«＋» في آخرها؛ تضغط واحدة فتتحدد وتظهر في المعاينة، وتحتها أدواتها:
+     التقريب، يمين ويسار، أعلى وأسفل، التعتيم، وتقديم وتأخير، وللفيديو السرعة والقصّ، والحذف. */
+  function track(){
+    if (typeof EDP==="undefined" || !EDP.home) return;
+    let tk = document.getElementById("bgTrack");
+    if (!tk){ tk = document.createElement("div"); tk.id = "bgTrack"; tk.className = "bgTrack glass"; const ay = document.getElementById("bglAyBtn"); if (ay) EDP.home.insertBefore(tk, ay); else EDP.home.appendChild(tk); }
+    const A = list(), n = A.length, md = mode(), pr = project, sm = LOOK.sel, si = sm ? A.indexOf(sm) : -1;
+    if (sm && si < 0) LOOK.unselect(true);
+    const tiles = A.map((m, i)=>'<button type="button" class="bgtTile'+(m===sm ? " sel" : "")+(m===bgMedia && n > 1 && !sm ? " cur" : "")+'" data-i="'+i+'" aria-label="الخلفية '+toAr(i+1)+'">'
+      + (m.th ? '<img alt="" src="'+m.th+'">' : '<span>'+(m.type==="video" ? "فيديو" : "صورة")+'</span>')
+      + '<b>'+toAr(i+1)+'</b>' + (m.type==="video" ? '<i>'+svgL("play")+(+m.rate && +m.rate!==1 ? "×"+toAr(m.rate) : "")+'</i>' : '')
+      + (n > 1 ? '<small>'+AY(pr, i, n, md)+'</small>' : '') + '</button>').join("");
+    const sl = (k, lab, min, max, v, unit)=>'<label class="bgtSl"><span>'+lab+'</span><input type="range" data-k="'+k+'" min="'+min+'" max="'+max+'" value="'+v+'"><em>'+toAr(Math.round(v))+(unit||"")+'</em></label>';
+    const ed = sm ? '<div class="bgtEdit">'
+      + '<div class="bgtEH"><b>الخلفية '+toAr(si+1)+(sm.type==="video" ? " — فيديو" : " — صورة")+'</b><button type="button" class="bgtDone">تم</button></div>'
+      + sl("bgScale", "التقريب", 50, 400, S.bgScale, "٪") + sl("bgX", "يمين ويسار", -100, 100, S.bgX) + sl("bgY", "أعلى وأسفل", -100, 100, S.bgY) + sl("bgDim", "التعتيم", 0, 85, S.bgDim, "٪")
+      + '<div class="bgtActs">'
+      + (n > 1 ? '<button type="button" data-a="up"'+(si===0 ? " disabled" : "")+'>‹ قدّمها</button><button type="button" data-a="down"'+(si===n-1 ? " disabled" : "")+'>أخّرها ›</button>' : '')
+      + (sm.type==="video" ? '<button type="button" data-a="speed">السرعة '+(+sm.rate && +sm.rate!==1 ? "×"+toAr(sm.rate) : "عادية")+'</button><button type="button" data-a="trim">قصّ</button>' : '')
+      + '<button type="button" data-a="reset">توسيط</button><button type="button" data-a="del" class="dang">حذف</button></div></div>' : "";
+    tk.innerHTML = '<div class="bgtHead"><b>الخلفيات</b><small>'+(n ? "اضغط خلفية لتعدّلها وحدها" : "أضف صوراً أو مقاطع تتعاقب خلف الآيات")+'</small></div>'
+      + '<div class="bgtRow">'+tiles+'<button type="button" class="bgtAdd" aria-label="أضف خلفيات"><span>＋</span><small>أضف</small></button></div>' + ed;
+    tk.querySelector(".bgtAdd").onclick = ()=>{ hap("tap"); document.getElementById("bglFiles").click(); };
+    tk.querySelectorAll(".bgtTile").forEach(b=>b.onclick = ()=>{ const m = list()[+b.dataset.i]; hap("select");
+      if (LOOK.sel===m){ LOOK.unselect(); } else { LOOK.select(m); setCur(m); if (m.type==="video" && !playing){ try{ m.el.currentTime = (+m.t0||0) + 0.05; }catch(e){} } }
+      paint(); refreshStill(); });
+    if (sm){
+      tk.querySelectorAll(".bgtSl input").forEach(inp=>inp.oninput = ()=>{ S[inp.dataset.k] = +inp.value; inp.nextElementSibling.textContent = toAr(Math.round(+inp.value))+(/Scale|Dim/.test(inp.dataset.k) ? "٪" : ""); try{ syncBgInputs(); }catch(e){} refreshStill(); });
+      tk.querySelector(".bgtDone").onclick = ()=>{ LOOK.unselect(); hap("select"); paint(); };
+      tk.querySelectorAll(".bgtActs [data-a]").forEach(b=>b.onclick = ()=>{ const a = b.dataset.a, i = list().indexOf(LOOK.sel);
+        if (a==="up") move(i, -1); else if (a==="down") move(i, 1); else if (a==="speed") speed(i); else if (a==="trim") trim(i);
+        else if (a==="reset"){ S.bgX = 0; S.bgY = 0; S.bgScale = 100; S.bgRot = 0; try{ syncBgInputs(); }catch(e){} paint(); refreshStill(); }
+        else if (a==="del") remove(i); });
+    }
+    const row = tk.querySelector(".bgtRow"), on = row && row.querySelector(".sel"); if (on) try{ on.scrollIntoView({inline:"center", block:"nearest"}); }catch(e){}
   }
   // زر فوق شريط الأدوات: «لكل آية خلفية»
   function paintAyBtn(){
@@ -242,6 +310,10 @@ const BGL = (function(){
     const rd = document.getElementById("bgReady"); if (rd) rd.addEventListener("click", ()=>setTimeout(paint, 700));
     // أثناء التشغيل: الخلفية الحالية مميّزة في القائمة
     setInterval(()=>{ if (list().length > 1 && document.querySelector(".edSheet.open #bglBox")){ document.querySelectorAll("#bglBox .bglTile").forEach(t=>t.classList.toggle("cur", list()[+t.dataset.i]===bgMedia)); } }, 400);
+    setInterval(()=>{ if (LOOK.sel || list().length < 2) return; document.querySelectorAll("#bgTrack .bgtTile").forEach(t=>t.classList.toggle("cur", list()[+t.dataset.i]===bgMedia)); }, 400);
+    const _de = doExport; doExport = function(){ if (LOOK.sel){ LOOK.unselect(true); paint(); } return _de.apply(this, arguments); };
+    // سحب الخلفية على المعاينة أو تقريبها بإصبعين: يتحدث شريط التقريب
+    document.getElementById("preview").addEventListener("pointerup", ()=>{ if (LOOK.sel) setTimeout(track, 50); });
     // ملخّص «الخلفية» تحت المعاينة: عدد الخلفيات
     const sumFix = ()=>{ const b = document.querySelector('#edSumP [data-t="bg"]'), n = list().length; if (!b || n < 2) return; const t = [...b.childNodes].find(x=>x.nodeType===3); const want = toAr(n)+" خلفيات ✓"; if (t && t.textContent!==want) t.textContent = want; };
     const es = document.getElementById("edSumP"); if (es) new MutationObserver(sumFix).observe(es, {childList:true, subtree:true, characterData:true});
