@@ -6,12 +6,12 @@ def buildNum = (System.getenv("VERSION_CODE") ?: "1").toInteger()
 
 android {
     namespace 'com.fawaid.quranchroma'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.fawaid.quranchroma'
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode buildNum
         versionName "1.0." + buildNum
     }
