@@ -101,7 +101,7 @@ const PG = [
 /* ١ — الغلاف: مقطع حقيقي يعمل */
 { html: ()=>'<div class="niStage niHero"><canvas class="niAmb" width="32" height="18"></canvas>' + plHTML("niHeroPl", "مقطع حقيقي صُنع بالتطبيق")
     + '<div class="niPop pp niWho" style="--d:.9s"></div></div>'
-    + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("01")+'</i>القرآن كروما</div><h1 class="rv" style="--d:.12s">آياتٌ تُتلى،<br>ومقطعٌ يُشاهَد.</h1><p class="rv" style="--d:.2s">اختر الآيات والقارئ، والتطبيق يكتب كل كلمة في وقتها ويُخرج لك مقطعاً جاهزاً للنشر.</p></div>',
+    + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("01")+'</i>القرآن كروما</div><h1 class="rv" style="--d:.12s">اصنع مقطعاً قرآنياً<br>بصوت قارئك</h1><p class="rv" style="--d:.2s">اختر الآيات والقارئ، والتطبيق يكتب كل كلمة في وقتها ويُخرج لك مقطعاً جاهزاً للنشر.</p></div>',
   enter(){ const pl = q("#niHeroPl"), slot = pl.querySelector(".niSlot"), c = pick.hero;
     plSize(pl, c, Math.max(150, pl.parentNode.clientHeight - 30));
     if (c){ mount(slot, c); const w = q(".niWho"); w.innerHTML = '<u>'+esc((c.author||"م").trim().charAt(0))+'</u><span><b>'+esc(title(c))+'</b><small>'+esc(c.reciter ? "بصوت "+c.reciter : c.author)+'</small></span>'; w.hidden = false;
@@ -126,7 +126,7 @@ const PG = [
     qa(".niWs i").forEach((w, k)=>{ const a = T[k*3+1]/100, b = T[k*3+2]/100; w.className = t >= b ? "dn" : t >= a ? "hl" : ""; });
     q(".niFrBar i").style.width = Math.min(100, t/s.end*100) + "%";
     if (!au && t > s.end + 1.3) s.t0 = performance.now(); },
-  enter(){ this.start(); every(()=>this.tick(), 50); },
+  enter(){ if (!window.__niHold) this.start(); every(()=>this.tick(), 50); },
   onSnd(){ this.start(); },
   leave(){ this.st.run++; this.stopAu(); },
   init(){ qa(".niRec").forEach(b=>b.onclick = ()=>{ qa(".niRec").forEach(x=>x.classList.toggle("on", x===b)); this.st.rec = b.dataset.f; if (!snd) setSnd(true); else this.start(); }); } },
@@ -200,19 +200,29 @@ const PG = [
   enter(){}, leave(){} }
 ];
 
+/* صفحتان للإعلان المصوَّر فقط (?ad=1): بقية المميزات، وبطاقة الختام */
+if (/[?&]ad=1/.test(location.search)){
+  const F8 = [["head", "الاستماع والشاشة مطفأة", "الصوت وحده، ومؤقّت للنوم"], ["book", "تفسير آيات المقطع", "من كتب التفسير التي تختارها"], ["eye", "البحث بالآية", "اكتب السورة أو كلمة من الآية"], ["save", "مجلدات للمحفوظات", "رتّب ما حفظته كما تحب"], ["sndOn", "ارفع تلاوتك أنت", "والتطبيق يوقّت كلماتها"], ["share", "رابط ببطاقة جميلة", "في واتساب وغيره"]];
+  PG.splice(6, 0, { html: ()=>'<div class="niStage niMore"><ul class="niFt">'+F8.map((r, i)=>'<li class="rv" style="--d:'+(0.3+i*0.55).toFixed(2)+'s"><i>'+IC[r[0]]+'</i><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span></li>').join("")+'</ul></div>'
+      + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("07")+'</i>وأكثر</div><h2 class="rv" style="--d:.12s">وفيه أيضاً</h2></div>', enter(){}, leave(){} });
+  PG.push({ html: ()=>'<div class="niStage niFin"><img class="niLogo pp" style="--d:.1s" alt="" src="icon-192.png"><h2 class="rv" style="--d:.3s">القرآن <span>كروما</span></h2><p class="rv" style="--d:.5s">جرّبه الآن</p><b class="rv niUrl" style="--d:.75s">chromaquran.com</b></div>', enter(){ el.classList.add("fin"); }, leave(){ el.classList.remove("fin"); } });
+}
+
 /* ---------- الهيكل والتنقل ---------- */
 function build(){
   if (built) return; built = true;
   el = document.createElement("div"); el.id = "nIntro"; el.setAttribute("dir", "rtl");
+  let host = !!window.TibyanHost; try{ host = host || localStorage.getItem("qc_host")==="tibyan"; }catch(e){}
+  if (host) el.classList.add("host"); // داخل «تبيان القرآن»: شريطه السفلي يغطي أسفل الصفحة، فيُرفع الزر فوقه
   el.innerHTML = '<div class="niIn"><div class="niBars">'+PG.map(()=>'<i></i>').join("")+'</div>'
-    + '<div class="niTop"><div class="niBrand">القرآن <span>كروما</span></div><div class="niTR"><button type="button" id="niSnd" class="niIcB" aria-label="شغّل الصوت">'+IC.sndOff+'</button><button type="button" id="niSkip" class="niSkip">تخطّي</button></div></div>'
+    + '<div class="niTop"><div class="niBrand">القرآن <span>كروما</span></div><div class="niTR"><button type="button" id="niSnd" class="niIcB" aria-label="شغّل الصوت">'+IC.sndOff+'</button></div></div>'
     + '<div class="niTrack">'+PG.map((p, i)=>'<section class="niP" data-i="'+i+'">'+p.html()+'</section>').join("")+'</div>'
     + '<div class="niBot"><span class="niCnt"></span><button type="button" id="niNext" class="niNext"><span>التالي</span>'+IC.next+'</button></div></div>';
   document.body.appendChild(el);
   PG.forEach(p=>{ if (p.init) p.init(); });
+  qa(".niP").forEach((s, k)=>{ const i = s.querySelector(".niOv i"); if (i) i.textContent = AR(String(k+1).padStart(2, "0")); });
   qa(".niPl").forEach(pl=>{ pl.addEventListener("click", e=>{ if (e.target.closest(".niPlBar")) return; plTap(pl); }); });
   q("#niSnd").onclick = ()=>setSnd(!snd);
-  q("#niSkip").onclick = close;
   q("#niNext").onclick = ()=>{ try{ typeof hap==="function" && hap("tap"); }catch(e){} if (cur < PG.length-1) go(cur+1); else close(); };
   let sx = null, sy = 0;
   el.addEventListener("touchstart", e=>{ sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
@@ -231,7 +241,6 @@ function go(i){
   qa(".niBars i").forEach((b, k)=>b.classList.toggle("on", k <= cur));
   q(".niCnt").textContent = AR(cur+1) + " / " + AR(PG.length);
   const nx = q("#niNext"); nx.querySelector("span").textContent = cur===PG.length-1 ? "ابدأ الآن" : "التالي"; nx.classList.toggle("last", cur===PG.length-1);
-  q("#niSkip").style.visibility = cur===PG.length-1 ? "hidden" : "";
   vMute = false; try{ PG[cur].enter(); }catch(e){}
   every(plTick, 250);
 }
@@ -248,7 +257,7 @@ function close(){
   try{ localStorage.setItem(LSK, "1"); }catch(e){}
   if (onClose){ const f = onClose; onClose = null; setTimeout(f, 300); }
 }
-window.INTRO8 = {open, close, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
+window.INTRO8 = {open, close, go:i=>go(i), snd:b=>setSnd(b), pg:()=>PG[cur], v:V, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
 let seen = false; try{ seen = localStorage.getItem(LSK)==="1"; }catch(e){}
 if (!seen) open(); else document.documentElement.classList.remove("ni0");
 })();

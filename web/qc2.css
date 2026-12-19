@@ -1914,3 +1914,31 @@ html.ni0 body::before{content:"";position:fixed;inset:0;background:#0b0b0a;z-ind
 .niNext.last{background:#34c759;color:#04210e!important}
 @media (max-height:700px){ .niP{padding-top:calc(68px + env(safe-area-inset-top));padding-bottom:calc(92px + env(safe-area-inset-bottom))} .niTxt{padding-top:12px} .niTxt p{font-size:14px;margin-top:6px} .niM{min-height:120px} .niFr{padding:34px 14px 22px} .niSw{padding:7px 2px} .niNext{height:52px} }
 @media (prefers-reduced-motion:reduce){ .niP .rv,.niP .pp{opacity:1;transform:none;animation:none!important} .niUnm{animation:none} .niTrack{transition:none} }
+
+/* [5.18.1] المقدمة: عناوين بخط الرقعة (خط الاسم في الصفحة الشخصية)، ونص الشرح أوضح، والزر يُرفع داخل «تبيان القرآن» */
+@font-face{font-family:"QC Ruqaa";src:url(fonts/ArefRuqaa-Bold.woff2) format("woff2");font-weight:400 800;font-display:swap}
+.niTxt h1,.niTxt h2,.niFin h2{font-family:"QC Ruqaa","Aref Ruqaa","Amiri",serif;font-weight:700;line-height:1.38}
+.niTxt h1{font-size:clamp(40px,12.4vw,54px)}
+.niTxt h2{font-size:clamp(36px,11vw,48px)}
+.niTxt p{font-size:16px;font-weight:700;color:rgba(243,238,228,.8);line-height:1.75;margin-top:6px}
+.niOv{font-size:14px;font-weight:800;margin-bottom:2px}
+.niBrand{font-family:"QC Ruqaa","Aref Ruqaa",serif;font-size:21px;font-weight:700}
+.niSteps b,.niFt b{font-size:17px}
+#nIntro.host .niBot{bottom:calc(112px + env(safe-area-inset-bottom))}
+#nIntro.host .niP{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+@media (max-height:700px){ .niTxt p{font-size:14.5px} .niTxt h1{font-size:38px} .niTxt h2{font-size:34px} }
+/* صفحتا الإعلان */
+.niMore{align-items:stretch;justify-content:center}
+.niFt{list-style:none;margin:0;padding:0}
+.niFt li{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid rgba(243,238,228,.12)}
+.niFt li:last-child{border-bottom:1px solid rgba(243,238,228,.12)}
+.niFt i{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(201,165,92,.14);color:#c9a55c;display:grid;place-items:center}
+.niFt svg{width:21px;height:21px}
+.niFt span{display:flex;flex-direction:column;line-height:1.45}
+.niFt small{font-size:12.5px;color:rgba(243,238,228,.55);font-weight:500}
+.niFin{gap:6px}
+.niFin .niLogo{width:104px;height:104px;border-radius:26px;margin-bottom:14px}
+.niFin h2{margin:0;font-size:54px;color:#f3eee4}.niFin h2 span{color:#c9a55c}
+.niFin p{margin:0;font-size:17px;font-weight:700;color:rgba(243,238,228,.7)}
+.niUrl{margin-top:16px;font-family:"Poppins",sans-serif;font-size:22px;font-weight:500;direction:ltr;padding:10px 22px;border-radius:999px;background:#f3eee4;color:#0b0b0a}
+#nIntro.fin .niBot,#nIntro.fin .niTR{visibility:hidden}
