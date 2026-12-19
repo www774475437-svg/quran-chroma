@@ -1,0 +1,377 @@
+1: Quran Chroma
+2: Quran Chroma — bir dakikada Kur'an klibi yapın
+3: Sureyi, ayetleri ve kâriyi seçin, yazı tipini, renkleri ve arka planı tasarlayın, sonra klibinizi herkesle paylaşın.
+8: Sureyi ve ayetleri seçin, sonra önizleme için ▶'e dokunun.
+18: Videodan ses çıkarılıyor…
+33: Ayetler ve tefsir getiriliyor…
+36: Tilavet yükleniyor…
+39: ⚠️ Cihazınızda ses durdu. Devam etmek için ▶'e dokunun.
+40: İnternete veya siteye ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.
+41: Bu kârinin bu ayetlerdeki tilavetini bulamadım. Başka bir kâri deneyin.
+47: Video oluşturuluyor… sayfayı kapatmayın
+48: Oluşturuluyor…
+49: Oluşturma sırasında cihazınızda ses durdu. «Oluştur»a tekrar dokunun.
+52: 💾 İndirilenlere kaydet
+53: 💾 Fotoğraflar'a kaydet
+54: 💾 Galeriye kaydet
+55: Video kaydedildi ✓
+56: ⚠️ Video kaydedilemedi; tekrar deneyin.
+57: Oluşturma tamamlandı ✓
+58: Video hazır ✓ «Videoyu indir»e dokunun
+66: Paylaşılacak video
+67: Kapat ✕
+68: 💾 Kaydet
+69: ↗ Paylaş
+70: Sil
+73: Video indirmesi başladı ✓
+75: Paylaşım hizmeti şu an kullanılamıyor; interneti kontrol edin.
+76: Kliplerinizi toplulukla paylaşmak için bir kez giriş yapın; klipleriniz adınız ve numaranızla sayfanızda ve kanalda görünür.
+77: Günlük sınıra ulaştınız: kişi başı günde on klip. Yarın tekrar paylaşabilirsiniz, inşallah.
+78: Paylaşılıyor…
+79: Klip arka planda yüklenir ve bitince «Klipler»de görünür.
+80: Silmek için tekrar dokunun
+82: Kaydediliyor…
+84: Ayetin başı kesiliyorsa besmele ekleyin
+85: Klibin başına besmele eklendi ✓ — istemeyen «Kesme araçları»ndan kırpabilir
+89: Dosyadan ses çıkarılıyor…
+91: ⚠️ Bu dosyadan ses çıkarılamadı. Sessiz ya da desteklenmeyen biçimde olabilir. MP3, M4A veya MP4 dosyası deneyin.
+92: Atla — ayetleri kendim seçeceğim
+93: Sureyi ve ayetleri seçin, sonra her ayeti ayarlamak için çizgileri sürükleyin
+94: İlk kez kontrol ediliyor…
+95: Tilavet dinleniyor…
+96: Sureyi ve ayetleri bulur, her kelimeyi zamanlar
+97: Her kelime zamanlanıyor…
+98: Bir saniye
+100: Otomatik tanıma ilk seferde internet ister. Şimdilik sureyi ve ayetleri kendiniz seçin.
+101: Bu cihazda otomatik tanıma mümkün değil. Sureyi ve ayetleri kendiniz seçip çizgileri sürükleyin.
+102: Uygulama bu klipteki ayetleri tanıyamadı. Sureyi ve ayetleri kendiniz seçip çizgileri sürükleyin.
+103: Geri alınacak bir şey yok.
+104: Geri alındı ↶
+156: Akıllı bölme
+157: Uygulama her ayeti kendisi, kârinin duruşlarında ve vakıf işaretlerinde kısa ifadelere (yaklaşık 4–6 kelime) böler; ekranda uzun ayet kalmaz. «Elle bölme»den dilediğiniz gibi değiştirebilirsiniz.
+158: Elle bölme
+159: Elle bölün: beyaz ayırıcılar ve kârinin altın renkli duruşları görünür. Seçmek için bir ayırıcıya dokunun, sonra sürükleyin.
+160: İnce ayar
+161: Küçük düğmeleri gösterir: ayırıcıyı bir kelime kaydırma, meal ve tefsiri artırıp azaltma, zaman çizelgesini yakınlaştırma. Gizlemek için tekrar dokunun.
+162: Çizgiden kes
+163: Ayeti ortadaki beyaz çizginin olduğu yerden böler.
+164: Bu ayetin bölümünü uygulamanın kendi yaptığı hale döndürür.
+165: Dinle
+166: Yerini kontrol edebilmeniz için bu ayırıcının çevresini çalar.
+167: Ayırıcıyı sil
+168: Bu ayırıcıyı kaldırır; iki ifade tek olur.
+169: Yakınlaştır
+170: Hassas ayar için zaman çizelgesini büyütür.
+171: Uzaklaştır
+172: Daha fazlasını görmek için zaman çizelgesini küçültür.
+173: Bir kelime fazla
+174: İfade bir kelime uzar; ayırıcı bir kelime ileri gider.
+175: Bir kelime az
+176: İfade bir kelime kısalır; ayırıcı bir kelime geri gider.
+177: Bu ifadenin altındaki meal kelimelerini artırır veya azaltır.
+178: Bu ifadenin altındaki tefsir kelimelerini artırır veya azaltır.
+179: Sureyi ve ayetleri seçin, bir kelimesiyle ayet arayın.
+180: Kâriyi seçin veya kendi sesinizi ekleyin.
+181: Video için yazı tipleri ve renkleriyle hazır bir görünüm seçin.
+182: Uzun ayetleri ifadelere bölme ayarları.
+183: Videoda ne görünür: tefsir, meal, ayet numarası, kelime renklendirme.
+184: Ayet, tefsir ve meal yazı tipleri ve büyüklükleri.
+185: Arka plan, ayet, tefsir ve meal renkleri.
+186: YouTube için yatay, reels ve WhatsApp durumları için dikey ya da kare.
+187: Uygulamada yaptığınız klip veya hazır bir kroma video.
+188: Ayetlerin arkasına fotoğraf, video veya hazır arka plan koyun.
+189: Videoyu oluşturun, kaydedin veya paylaşın.
+190: Tasarım sayfası: ayetler, kâri ve zaman çizelgesi.
+191: Seçtiğiniz arka planla paylaşmaya hazır video.
+192: Başkalarının paylaştığı klipler ve sizin klipleriniz.
+193: Her kelime için hassas zamanlama
+194: Önizlemeyi oynatır veya duraklatır.
+195: Son değişikliğinizi geri alır.
+196: Geri aldığınızı yineler.
+197: Videoyu YouTube gibi tam ekran yapar.
+198: Tasarımınızdan videoyu oluşturup kaydeder.
+199: Gece ve gündüz modu
+200: Uygulama renklerini koyu ve açık arasında değiştirir.
+201: Sayfanız ve klipleriniz.
+202: İki çarkla ayetten ayete ya da Mushaf'tan seçin.
+203: Önizleme
+204: Burada videoyu görüneceği gibi görürsünüz. Köşedeki düğme tam ekran yapar.
+205: Sure, ayetler ve kâri
+206: Değiştirmek için birine dokunun: sure, ayet aralığı, kâri, şablon.
+207: Zaman çizelgesi
+208: Kesme araçları
+209: Akıllı bölme, elle bölme, çizgiden kesme ve ince ayarı göstermek için dokunun; gizlemek için tekrar dokunun.
+210: Araçlar
+211: Ayetler, kâri, şablon, metin, yazı tipi, renkler, boyut.
+212: Bitince videoyu oluşturup kaydetmek için «Oluştur»a dokunun.
+213: İpucu
+214: Ne işe yaradığını öğrenmek için herhangi bir düğmeye basılı tutun.
+215: Atla
+236: Kâri
+240: Bildir
+241: Gizle
+242: Bağlantı kopyalandı ✓
+248: Kullanıcı
+249: Klip
+250: Gönderilerinizi görmek için giriş yapın.
+251: Gönderiler yüklenemedi.
+252: Onaylıyor musunuz?
+253: Yapılamadı
+254: Henüz hiç klip paylaşmadınız.
+255: ⏳ İnceleniyor
+256: ⚠️ Kabul edilmedi
+257: ⬆ Paylaşılıyor…
+258: ⚠️ Paylaşılmadı
+259: Henüz klip yok. «Paylaş» sekmesinde bir klip yapın, buraya otomatik kaydedilir.
+260: ♥ Beğen
+261: Henüz klip yok.
+262: Henüz hiçbir klibi beğenmediniz.
+263: Başka bir ad seçin
+264: Numara kopyalandı ✓
+265: Numaranız:
+266: Giriş yapılan hesap:
+267: Kayıtlı hesap
+268: Bu cihazda kayıtlı
+269: Adınız ne?
+270: Sayfanızda ve kliplerinizde görünecek adı yazın. Daha sonra «Sayfanı düzenle»den değiştirebilirsiniz.
+271: Sonra
+272: Adınız kaydedildi ✓
+273: E-posta geçerli değil
+274: Şifre çok kısa (en az 6 karakter)
+275: Bu e-posta zaten kayıtlı; Giriş'e dokunun
+276: E-posta veya şifre yanlış
+277: İstek tamamlanamadı
+278: Hesap hizmeti şu an kullanılamıyor; interneti kontrol edin.
+279: E-postanızı ve şifrenizi yazın.
+280: Bir saniye…
+286: Hesabı kalıcı olarak sil
+287: Hesabınız ve paylaştığınız tüm klipler silinecek; bu geri alınamaz. Sadece çıkmak istiyorsanız «Çıkış yap»a dokunun.
+288: Hesabımı kalıcı olarak sil
+289: Hesap siliniyor…
+290: Hesabınız ve gönderileriniz silindi.
+291: Güvenliğiniz için: çıkış yapın, tekrar giriş yapın, sonra hesabı hemen silin.
+292: Hesap silinemedi. Daha sonra deneyin veya bize yazın.
+296: İndirme durduruldu. Kaydedilenler internetsiz çalışır.
+297: Tamam ✓
+298: Tefsir ve meal
+299: Ses
+300: Her şey
+301: Bu cihazdaki tüm indirilenler silinsin mi?
+302: İndirilenler silindi.
+303: Bu tilavet şu an kullanılamıyor; interneti kontrol edin
+304: Bu tarayıcı çevrimdışı indirmeyi desteklemiyor
+305: İndirme durduruldu
+306: ✓ Sure indirildi, artık internetsiz çalışır
+307: İndirme silindi
+308: Bu surenin indirmesini sil
+309: ■ Örneği durdur
+310: ▶ Örnek dinle
+311: Örnek çalınamadı — interneti kontrol edin
+316: Video tamamlandı ✓
+317: Apple veya Google hesabınızla tek dokunuşla giriş yapın; sabit bir kişisel numaranız olsun ve kliplerinizi adınızla paylaşın. Şifre istemiyoruz, e-postanız kimseye gösterilmez.
+318: Videoyu oluştur
+319: Videoyu kırp
+320: Kendi sesim
+341: Her ayet kârinin duruşlarında kısa ifadelere bölünür
+342: Tam ayetler, bölme yok
+369: ⏱ Zamanlama
+370: Favoriler
+371: Bu adla sonuç yok
+372: Seç
+373: Ara
+374: Lütfen bekleyin… ayet ve tilavet hazırlanıyor
+400: Önce giriş yapın
+401: Günlük sınıra ulaştınız: günde on klip; yarın tekrar paylaşabilirsiniz
+404: Klip yükleniyor…
+491: Sesi duymak için dokunun
+492: Paylaşanın sayfası
+493: Bu klipten kendi klibinizi yapın
+494: Klibinizi yapın
+495: Beğeninizin sayılması için giriş yapın
+496: Beğeni kaydedilemedi; interneti kontrol edin
+497: Sayfanızdaki «Kaydedilenler»e kaydedildi ✓
+498: Kaydedilenlerden çıkarıldı
+499: Bu klibi bildir
+500: Paylaşanın sayfası:
+501: Klibi indir
+502: Bağlantıyı kopyala
+503: İlgilenmiyorum — benden gizle
+504: Bu klibi artık görmeyeceksiniz
+505: Herkesten gizle (moderasyon)
+506: Klibi düzenle ve bölmesini düzelt (moderasyon)
+507: Klibimi sil
+508: Klibiniz Klipler'den silinsin mi?
+509: Silinemedi
+510: Bildirme nedeni
+511: Ayette veya tilavette hata
+512: Tefsirde veya mealde hata
+513: Uygunsuz içerik
+514: Tekrarlayan veya rahatsız edici
+515: Başka bir neden
+516: Bu klibin paylaşan sayfası yok
+517: Paylaşan
+518: Takip et
+519: Sayfayı paylaş
+520: Takipçiler
+521: Beğeniler
+522: Görüntülenme
+523: Sayfa bağlantısı kopyalandı ✓
+524: ✓ Takip ediliyor
+525: Tasarımcıları takip etmek için giriş yapın
+526: Yapılamadı; interneti kontrol edin
+527: Henüz klip paylaşmadı.
+528: En sevdiğim ayet
+529: En sevdiği ayet
+530: Sayfanı düzenle
+531: Kopyalandı ✓
+532: Gönderiler
+533: gündür bizimle
+534: Kârilerin zamanlamasına yardım et
+535: Şimdi
+595: Yeni güncelleme
+596: Şimdi güncelle
+597: «Quran Chroma»nın yeni sürümü çıktı. Devam etmek için uygulamayı güncelleyin.
+645: Bu hafta
+646: Daha eski
+647: Bildirimlerinizi görmek için giriş yapın
+648: Biri klibinizi beğendiğinde veya sizi takip ettiğinde bildirim alırsınız.
+649: Henüz bildirim yok
+650: klibinizi beğendi
+651: No.
+652: klibinizin şablonunu kullandı
+653: sizi takip etmeye başladı
+654: Bir gün kaldı
+655: İki gün kaldı
+656: Bir saat kaldı
+657: İki saat kaldı
+658: Yakında bitiyor
+659: Meydan okuma ayetleri için klibinizi tasarlayın, sonra paylaşın ✓
+660: Haftanın meydan okuması
+661: Takip ettiklerinizi görmek için giriş yapın
+662: Kârileri ve tasarımcıları takip edin; yeni klipleri burada görünür.
+663: Takip ettiklerinizden henüz klip yok
+664: Bir paylaşanın fotoğrafındaki +'ya dokunun veya bir kârinin sayfasını açıp «Takip et»e dokunun.
+665: Şu an meydan okuma yok
+666: Reels (dikey)
+667: YouTube (yatay)
+668: Klip türü
+669: Önce bir kâri seçin
+670: App Store'da aç
+671: Google Play'den edinin
+672: iPhone'da uygulama — daha hızlı ve daha güzel
+673: Telefonunuzda uygulama — daha hızlı ve daha güzel
+674: Uygulamayı telefonunuza indirin
+683: Klibiniz paylaşılıyor…
+684: Lütfen bekleyin; bitene kadar sayfadan çıkmayın
+685: Tekrar yükle
+686: Klibiniz paylaşıldı ✓
+687: — şimdi kliplerin en üstünde görüyorsunuz
+688: Klibiniz inceleniyor
+689: Tamam
+690: Yükleme kesildi — kendiliğinden yeniden denenecek
+691: Klibin yüklenmesi tamamlanmadı
+692: İnterneti kontrol edin, sonra tekrar yükleyin
+699: «Quran Chroma»da klip paylaşmak için bir kez giriş yapın; klipleriniz sayfanızda adınızla görünür.
+700: Günlük sınıra ulaştınız: günde on klip. Yarın tekrar paylaşabilirsiniz, inşallah
+701: Bu klibi daha önce paylaştınız
+702: aynı kâri, ayetler ve tasarımla. Tekrar paylaşmak ister misiniz?
+703: Evet, tekrar paylaş
+704: Önce ayetlerin arkasına fotoğraf veya video ekleyin
+705: Arka planı seçin, sonra «Oluştur», ardından «Quran Chroma'da yayınla»
+706: Bu arka planla olduğu gibi paylaş
+707: Fotoğraflar
+708: daha önce ✓
+731: Süre
+732: Anladım
+733: Burada ayetlerin arkasına fotoğrafınızı veya videonuzu koyarsınız; paylaşmaya hazır bir klip çıkar.
+734: Telefonunuzdan fotoğraf veya video ya da hazır bir arka plan seçin. Videonun sesi silinir, tilavet kalır.
+735: Arka plan videosunu başından, sonundan ya da ikisinden kırpın.
+736: Yazı tipini, renkleri veya tüm şablonu değiştirmek için.
+737: Bitince «Oluştur»a, sonra «Quran Chroma'da yayınla»ya dokunun ya da paylaşın.
+738: Başkalarının klipleri. Sonraki için yukarı kaydırın, beğenmek için iki kez dokunun, daha fazla seçenek için basılı tutun.
+739: Bir klibi beğendiniz mi? Buraya dokunun; ayetleri ve tasarımıyla paylaşım sayfasında açılır, siz de fotoğraf veya videonuzu eklersiniz.
+740: Sadece klibin tasarımını alın, şablonlarınıza kaydedin ya da istediğinizi kopyalayın.
+741: Onun sesiyle paylaşılan tüm klipleri görmek için kârinin adına dokunun.
+742: Klibini paylaş
+743: Herkes günde on klip paylaşabilir.
+744: Burada görünüm, videoları Fotoğraflar'a otomatik kaydetme, kârileri çevrimdışı indirme ve bize ulaşma var.
+745: Mushaf
+746: İstediğiniz ilk ayete, sonra son ayete, ardından «Onayla»ya dokunun.
+747: Sayfalar arasında gezinme
+748: Herhangi bir sayfaya hızlıca gitmek için bu çubuğu sürükleyin.
+749: Başka bir sureye geçmek için sure adına dokunun.
+750: Okuma şekli
+751: Dikey (aşağı kaydırma) veya yatay (kâğıt gibi çevirme).
+779: Dinleme modu
+780: Klipler yalnızca ses olarak, birbiri ardına; ekran kapalıyken veya uygulamadan çıkınca da. Seçtiğiniz süre sonunda durduran bir zamanlayıcıyla.
+781: Otomatik geçiş
+782: Açıkken biten klip kendiliğinden sonrakine geçer. Siz açana kadar kapalıdır.
+783: Klipteki ayetlerin tefsiri
+784: Şu an okunan ayetlerin tefsiri; Müyesser, Sa'dî, İbn Kesîr veya diğerlerinden, klip arkada devam ederken.
+785: Sure veya ayetle ara
+786: «Tâhâ 25» veya ayetten kelimeler yazın; içinde geçen tüm klipler, tüm kârilerden görünür.
+787: Önce görmedikleriniz
+788: Sizin için yeni klipler önce gelir, izledikleriniz trend değilse sonra gelir. Başa dönüp yenilemek için içindeyken «Sana özel»e dokunun.
+789: Günün klibi
+931: «Quran Chroma» işareti
+932: Uygulamanın küçük beyaz logosu, videonun sağ altında
+933: Atlama süresi:
+934: İşaret gizlendi
+935: İşaret klipte görünecek
+936: Videoyu Fotoğraflar'a otomatik kaydet
+937: Otomatik kaydedilmeyecek
+938: Fotoğraflar'a otomatik kaydedilecek
+939: Tüm ayarlar
+999: Dinleme modunu durdur
+1000: Ekranı kapatabilir veya uygulamadan çıkabilirsiniz; ses klipten klibe devam eder.
+1001: Klipler bitti — baştan yeniden başlıyor
+1002: Henüz klip yok — yüklenmeleri için «Klipler»i açın
+1003: Uyku zamanlayıcısı bitti — ses durdu
+1013: Kliplerde ara
+1020: Otomatik geçiş açık ✓
+1021: Otomatik geçiş kapatıldı
+1022: 15 dakika
+1023: 30 dakika
+1024: 45 dakika
+1025: Uyku zamanlayıcısı: ses şu süre sonra durur…
+1026: Ses şu süre sonra duracak
+1027: Uyku zamanlayıcısı kapatıldı
+1037: Dikey — TikTok ve reels
+1038: Yatay — YouTube
+1039: Boyut tamamlandı
+1040: ✓ — sıradaki başlıyor…
+1041: Üç boyut da tamamlandı ✓
+1060: Sure veya ayetle ara
+1061: Ayetin geçtiği tüm klipler, tüm kârilerden
+1062: Reels, YouTube veya kare
+1063: Şu an okunan ayetlerin tefsiri, seçtiğiniz kitaptan
+1064: Klipler yalnızca ses olarak, birbiri ardına; ekran kapalıyken veya uygulamadan çıkınca da
+1065: Yakınlaştırma
+1066: Karartma
+1067: Ayet numarasını göster
+1068: Her kelimeyi okunduğu anda renklendir
+1069: Ayet sonu işareti
+1070: Şekil
+1071: Neyin görüneceği, sırası ve her metnin yeri
+1072: Uyku zamanlayıcısı
+1073: Normal
+1074: Daha eskileri göster
+1075: Mesajlar yalnızca otuz gün saklanır.
+1076: Sonuç yok.
+1077: Henüz mesaj yok.
+1080: Yalnızca onu düzenlemek için bir arka plana dokunun
+1081: İndirildi ✓
+1082: Henüz hiçbir şey indirmediniz
+1084: Geliştiriciye yaz
+1085: Geliştirici
+1086: Hesabınız, uygulama ayarları ve geliştiriciyle iletişim.
+1087: Bu klip bildirilsin mi? Geliştirici inceler; kurallara aykırıysa gizlenir.
+1088: Teşekkürler, bildirim ulaştı ✓
+1089: Bildirim ulaştı — Allah razı olsun ✓
+1090: Bildirim gönderilemedi
+1091: Bildirim gönderilemedi; interneti kontrol edin
+1092: Geliştiriciyle iletişim
+1093: Sorunu veya uygunsuz içeriği açıkça anlatın; geliştirici ve moderatörler inceleyip size burada yanıt verir.
+1094: Bu mesajları geliştirici ve moderatörler okur ve burada yanıtlar; lütfen edebe ve kurallara uyun.
+1095: Mesajınız moderatör onayını bekliyor.
+483: Öneri, sorun veya soru — yanıtı burada alırsınız

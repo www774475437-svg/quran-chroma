@@ -2031,3 +2031,7 @@ html.light #lngSheet .lsBox{background:#fbf8f1;color:#1d1a15}
 #lngSheet .lsL i{font-style:normal;color:#c9a55c}
 html.i18n button,html.i18n label,html.i18n small,html.i18n .hint,html.i18n h3,html.i18n h4,html.i18n .setRow,html.i18n .status,html.i18n option{unicode-bidi:plaintext}
 html.i18n[data-lang=bn] body{font-family:"Tajawal","Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
+
+/* [5.20] لغات تُكتب من اليسار: كل فقرة تأخذ اتجاه كلماتها، فتبقى النقطة في آخر الجملة ويبدأ السطر من اليسار، والتصميم نفسه لا يتغير */
+html.i18nLtr :is(p,div,span,b,strong,small,em,i,h1,h2,h3,h4,button,label,li,a,option,summary){unicode-bidi:plaintext}
+html.i18nLtr :is(input[type=search],input[type=text],input:not([type]),textarea){direction:ltr}

@@ -1,0 +1,377 @@
+1: Quran Chroma
+2: Quran Chroma — créez un clip coranique en une minute
+3: Choisissez la sourate, les versets et le récitateur, concevez la police, les couleurs et l'arrière-plan, puis partagez votre clip avec tous.
+8: Choisissez la sourate et les versets, puis touchez ▶ pour l'aperçu.
+18: Extraction du son de la vidéo…
+33: Chargement des versets et du tafsir…
+36: Chargement de la récitation…
+39: ⚠️ Le son s'est arrêté sur votre appareil. Touchez ▶ pour continuer.
+40: Impossible de joindre internet ou le site. Vérifiez la connexion et réessayez.
+41: Je n'ai pas trouvé la récitation de ces versets par ce récitateur. Essayez-en un autre.
+47: Création de la vidéo… ne fermez pas la page
+48: Création…
+49: Le son s'est arrêté pendant la création. Touchez « Créer » de nouveau.
+52: 💾 Enregistrer dans Téléchargements
+53: 💾 Enregistrer dans Photos
+54: 💾 Enregistrer dans la Galerie
+55: Vidéo enregistrée ✓
+56: ⚠️ Impossible d'enregistrer la vidéo ; réessayez.
+57: Création terminée ✓
+58: La vidéo est prête ✓ Touchez « Télécharger la vidéo »
+66: Vidéo à publier
+67: Fermer ✕
+68: 💾 Enregistrer
+69: ↗ Partager
+70: Supprimer
+73: Le téléchargement de la vidéo a commencé ✓
+75: Le service de publication est indisponible ; vérifiez internet.
+76: Pour publier vos clips dans la communauté, connectez-vous une fois ; vos clips apparaîtront avec votre nom et votre numéro sur votre page et dans la chaîne.
+77: Vous avez atteint la limite du jour : dix clips par personne. Vous pourrez publier demain, in cha Allah.
+78: Publication…
+79: Le clip est envoyé en arrière-plan et apparaît dans « Clips » une fois terminé.
+80: Touchez encore pour supprimer
+82: Enregistrement…
+84: Si le début du verset est coupé, ajoutez la Basmala
+85: La Basmala a été ajoutée au début du clip ✓ — qui n'en veut pas peut la couper dans « Outils de coupe »
+89: Extraction du son du fichier…
+91: ⚠️ Impossible d'extraire le son de ce fichier. Il est peut-être muet ou dans un format non pris en charge. Essayez un fichier MP3, M4A ou MP4.
+92: Passer — je choisirai les versets moi-même
+93: Choisissez la sourate et les versets, puis faites glisser les lignes pour caler chaque verset
+94: Première vérification…
+95: Écoute de la récitation…
+96: Il trouve la sourate et les versets et minute chaque mot
+97: Minutage de chaque mot…
+98: Un instant
+100: La reconnaissance automatique nécessite internet la première fois. Choisissez la sourate et les versets vous-même pour l'instant.
+101: La reconnaissance automatique n'est pas possible sur cet appareil. Choisissez la sourate et les versets vous-même, puis faites glisser les lignes.
+102: L'application n'a pas reconnu les versets de ce clip. Choisissez la sourate et les versets vous-même, puis faites glisser les lignes.
+103: Rien à annuler.
+104: Annulé ↶
+156: Découpage intelligent
+157: L'application découpe seule chaque verset en courtes phrases (environ 4 à 6 mots) aux pauses du récitateur et aux signes d'arrêt, pour qu'aucun long verset ne s'affiche. Vous pouvez le modifier dans « Découpage manuel ».
+158: Découpage manuel
+159: Découpez à la main : les séparateurs blancs et les pauses dorées du récitateur apparaissent. Touchez un séparateur pour le sélectionner, puis faites-le glisser.
+160: Réglage fin
+161: Affiche les petits boutons : déplacer le séparateur d'un mot, ajouter ou retirer traduction et tafsir, zoomer la ligne de temps. Touchez encore pour les masquer.
+162: Couper à la ligne
+163: Découpe le verset à l'endroit de la ligne blanche du milieu.
+164: Rétablit le découpage de ce verset tel que l'application le fait seule.
+165: Écouter
+166: Fait entendre ce qui entoure ce séparateur pour vérifier sa place.
+167: Supprimer le séparateur
+168: Retire ce séparateur : les deux phrases n'en font plus qu'une.
+169: Zoomer
+170: Agrandit la ligne de temps pour un réglage précis.
+171: Dézoomer
+172: Réduit la ligne de temps pour en voir plus.
+173: Un mot de plus
+174: La phrase s'allonge d'un mot ; le séparateur avance d'un mot.
+175: Un mot de moins
+176: La phrase raccourcit d'un mot ; le séparateur recule d'un mot.
+177: Ajoute ou retire des mots de traduction sous cette phrase.
+178: Ajoute ou retire des mots de tafsir sous cette phrase.
+179: Choisissez la sourate et les versets, et cherchez un verset par l'un de ses mots.
+180: Choisissez le récitateur, ou ajoutez votre propre audio.
+181: Choisissez un style prêt pour la vidéo, avec ses polices et ses couleurs.
+182: Réglages du découpage des longs versets en phrases.
+183: Ce qui apparaît dans la vidéo : tafsir, traduction, numéro du verset, coloration des mots.
+184: Les polices du verset, du tafsir et de la traduction, et leurs tailles.
+185: Les couleurs de l'arrière-plan, du verset, du tafsir et de la traduction.
+186: Horizontal pour YouTube, vertical pour les reels et statuts WhatsApp, ou carré.
+187: Le clip que vous créez dans l'application, ou une vidéo chroma prête.
+188: Placez une photo, une vidéo ou un arrière-plan prêt derrière les versets.
+189: Créez la vidéo, puis enregistrez-la ou partagez-la.
+190: La page de design : versets, récitateur et ligne de temps.
+191: Une vidéo prête à publier, avec l'arrière-plan de votre choix.
+192: Les clips publiés par les autres, et les vôtres.
+193: Minutage précis de chaque mot
+194: Lance ou met en pause l'aperçu.
+195: Annule votre dernière modification.
+196: Rétablit ce que vous avez annulé.
+197: Agrandit la vidéo en plein écran, comme YouTube.
+198: Crée la vidéo à partir de votre design et l'enregistre.
+199: Mode nuit et jour
+200: Bascule les couleurs de l'application entre sombre et clair.
+201: Votre page et vos clips.
+202: Choisissez du verset au verset avec deux roues, ou depuis le Mushaf.
+203: Aperçu
+204: Ici, vous voyez la vidéo telle qu'elle apparaîtra. Le bouton du coin l'agrandit en plein écran.
+205: Sourate, versets et récitateur
+206: Touchez l'un d'eux pour le changer : la sourate, les versets, le récitateur, le modèle.
+207: Ligne de temps
+208: Outils de coupe
+209: Touchez-le pour afficher le découpage intelligent, le découpage manuel, la coupe à la ligne et le réglage fin ; touchez encore pour les masquer.
+210: Outils
+211: Versets, récitateur, modèle, texte, police, couleurs, format.
+212: Une fois terminé, touchez « Créer » pour créer et enregistrer la vidéo.
+213: Astuce
+214: Appuyez longuement sur un bouton pour savoir à quoi il sert.
+215: Passer
+236: Récitateur
+240: Signaler
+241: Masquer
+242: Lien copié ✓
+248: Utilisateur
+249: Clip
+250: Connectez-vous pour voir vos publications.
+251: Impossible de charger les publications.
+252: Confirmer ?
+253: Impossible
+254: Vous n'avez encore publié aucun clip.
+255: ⏳ En vérification
+256: ⚠️ Refusé
+257: ⬆ Publication…
+258: ⚠️ Non publié
+259: Aucun clip pour l'instant. Créez un clip dans l'onglet « Publier » et il sera enregistré ici automatiquement.
+260: ♥ J'aime
+261: Aucun clip pour l'instant.
+262: Vous n'avez encore aimé aucun clip.
+263: Choisissez un autre nom
+264: Numéro copié ✓
+265: Votre numéro :
+266: Connecté en tant que :
+267: Compte connecté
+268: Enregistré sur cet appareil
+269: Comment vous appelez-vous ?
+270: Écrivez le nom affiché sur votre page et vos clips. Vous pourrez le changer plus tard dans « Modifier votre page ».
+271: Plus tard
+272: Votre nom a été enregistré ✓
+273: L'e-mail n'est pas valide
+274: Le mot de passe est trop court (6 caractères minimum)
+275: Cet e-mail est déjà inscrit ; touchez Connexion
+276: L'e-mail ou le mot de passe est incorrect
+277: Impossible de traiter la demande
+278: Le service de compte est indisponible ; vérifiez internet.
+279: Saisissez votre e-mail et votre mot de passe.
+280: Un instant…
+286: Supprimer définitivement le compte
+287: Votre compte et tous vos clips publiés seront supprimés, sans retour possible. Si vous voulez seulement partir, touchez « Se déconnecter ».
+288: Supprimer définitivement mon compte
+289: Suppression du compte…
+290: Votre compte et vos publications ont été supprimés.
+291: Pour votre sécurité : déconnectez-vous, reconnectez-vous, puis supprimez aussitôt le compte.
+292: Impossible de supprimer le compte. Réessayez plus tard ou écrivez-nous.
+296: Téléchargement arrêté. Ce qui est enregistré fonctionne hors ligne.
+297: Terminé ✓
+298: Tafsir et traduction
+299: Audio
+300: Tout
+301: Supprimer tous les téléchargements de cet appareil ?
+302: Téléchargements supprimés.
+303: Cette récitation est indisponible ; vérifiez internet
+304: Ce navigateur ne permet pas les téléchargements hors ligne
+305: Téléchargement arrêté
+306: ✓ La sourate est téléchargée et fonctionne hors ligne
+307: Téléchargement supprimé
+308: Supprimer le téléchargement de cette sourate
+309: ■ Arrêter l'extrait
+310: ▶ Écouter un extrait
+311: Impossible de lire l'extrait — vérifiez internet
+316: La vidéo est terminée ✓
+317: Connectez-vous avec Apple ou Google en un geste pour avoir un numéro personnel fixe et publier vos clips à votre nom. Aucun mot de passe demandé, et votre e-mail n'est montré à personne.
+318: Créer la vidéo
+319: Couper la vidéo
+320: Mon propre audio
+341: Chaque verset est découpé en courtes phrases aux pauses du récitateur
+342: Versets entiers, sans découpage
+369: ⏱ Minutage
+370: Favoris
+371: Aucun résultat pour ce nom
+372: Choisir
+373: Rechercher
+374: Patientez… préparation du verset et de la récitation
+400: Connectez-vous d'abord
+401: Vous avez atteint la limite du jour : dix clips ; vous pourrez publier demain
+404: Envoi du clip…
+491: Touchez pour entendre le son
+492: Page de l'auteur
+493: Créez votre clip à partir de celui-ci
+494: Créez votre clip
+495: Connectez-vous pour que votre « j'aime » compte
+496: Impossible d'enregistrer le « j'aime » ; vérifiez internet
+497: Enregistré dans « Enregistrés » sur votre page ✓
+498: Retiré des enregistrés
+499: Signaler ce clip
+500: Page de l'auteur :
+501: Télécharger le clip
+502: Copier le lien
+503: Pas intéressé — masquer pour moi
+504: Vous ne verrez plus ce clip
+505: Le masquer pour tous (modération)
+506: Modifier le clip et corriger son découpage (modération)
+507: Supprimer mon clip
+508: Supprimer votre clip des Clips ?
+509: Impossible de le supprimer
+510: Motif du signalement
+511: Une erreur dans le verset ou la récitation
+512: Une erreur dans le tafsir ou la traduction
+513: Contenu inapproprié
+514: Répétitif ou dérangeant
+515: Autre motif
+516: Ce clip n'a pas de page d'auteur
+517: Auteur
+518: Suivre
+519: Partager la page
+520: Abonnés
+521: J'aime
+522: Vues
+523: Lien de la page copié ✓
+524: ✓ Abonné
+525: Connectez-vous pour suivre des créateurs
+526: Impossible ; vérifiez internet
+527: N'a encore publié aucun clip.
+528: Mon verset préféré
+529: Son verset préféré
+530: Modifier votre page
+531: Copié ✓
+532: Publications
+533: jours avec nous
+534: Aidez à minuter les récitateurs
+535: Maintenant
+595: Nouvelle mise à jour
+596: Mettre à jour
+597: Une nouvelle version de « Quran Chroma » est disponible. Mettez à jour l'application pour continuer.
+645: Cette semaine
+646: Plus ancien
+647: Connectez-vous pour voir vos notifications
+648: Vous êtes averti quand quelqu'un aime votre clip ou vous suit.
+649: Aucune notification pour l'instant
+650: a aimé votre clip
+651: N°
+652: a utilisé le modèle de votre clip
+653: a commencé à vous suivre
+654: Il reste un jour
+655: Il reste deux jours
+656: Il reste une heure
+657: Il reste deux heures
+658: Se termine bientôt
+659: Créez votre clip avec les versets du défi, puis publiez-le ✓
+660: Défi de la semaine
+661: Connectez-vous pour voir vos abonnements
+662: Suivez des récitateurs et des créateurs : leurs nouveaux clips apparaîtront ici.
+663: Pas encore de clips de vos abonnements
+664: Touchez + sur la photo d'un auteur, ou ouvrez la page d'un récitateur et touchez « Suivre ».
+665: Aucun défi en ce moment
+666: Reels (vertical)
+667: YouTube (horizontal)
+668: Type de clips
+669: Choisissez d'abord un récitateur
+670: Ouvrir dans l'App Store
+671: Disponible sur Google Play
+672: L'application sur iPhone — plus rapide et plus belle
+673: L'application sur votre téléphone — plus rapide et plus belle
+674: Téléchargez l'application sur votre téléphone
+683: Publication de votre clip…
+684: Patientez ; ne quittez pas la page avant la fin
+685: Renvoyer
+686: Votre clip est publié ✓
+687: — vous le voyez maintenant en tête des clips
+688: Votre clip est en vérification
+689: OK
+690: L'envoi a été coupé — il reprendra seul
+691: L'envoi du clip n'est pas terminé
+692: Vérifiez internet, puis renvoyez
+699: Pour publier vos clips sur « Quran Chroma », connectez-vous une fois ; vos clips apparaîtront à votre nom sur votre page.
+700: Vous avez atteint la limite du jour : dix clips. Vous pourrez publier demain, in cha Allah
+701: Vous avez déjà publié ce clip
+702: avec le même récitateur, les mêmes versets et le même design. Voulez-vous le republier ?
+703: Oui, le republier
+704: Ajoutez d'abord une photo ou une vidéo derrière les versets
+705: Choisissez l'arrière-plan, puis « Créer », puis « Publiez-le sur Quran Chroma »
+706: Le publier tel quel sur cet arrière-plan
+707: Photos
+708: déjà ✓
+731: Durée
+732: Compris
+733: Ici, vous placez votre photo ou vidéo derrière les versets, et vous obtenez un clip prêt à publier.
+734: Choisissez une photo ou une vidéo de votre téléphone, ou un arrière-plan prêt. Le son de la vidéo est retiré, la récitation reste.
+735: Coupez la vidéo d'arrière-plan au début, à la fin ou aux deux.
+736: Pour changer la police, les couleurs ou tout le modèle.
+737: Une fois terminé, touchez « Créer », puis « Publiez-le sur Quran Chroma » ou partagez-le.
+738: Les clips des autres. Glissez vers le haut pour le suivant, touchez deux fois pour aimer, et appuyez longuement pour plus d'options.
+739: Un clip vous plaît ? Touchez ici : il s'ouvre avec ses versets et son design sur la page de publication, et vous ajoutez votre photo ou vidéo.
+740: Prenez seulement le design du clip, enregistrez-le dans vos modèles, ou copiez-en ce que vous voulez.
+741: Touchez le nom du récitateur pour voir tous les clips publiés avec sa voix.
+742: Publiez votre clip
+743: Chacun peut publier dix clips par jour.
+744: Ici : l'apparence, l'enregistrement automatique des vidéos dans Photos, le téléchargement des récitateurs hors ligne, et nous contacter.
+745: Mushaf
+746: Touchez le premier verset voulu, puis le dernier, puis « Valider ».
+747: Naviguer entre les pages
+748: Faites glisser cette barre pour aller vite à n'importe quelle page.
+749: Touchez le nom de la sourate pour passer à une autre.
+750: Mode de lecture
+751: Vertical (défilement) ou horizontal (pages tournées comme du papier).
+779: Mode écoute
+780: Les clips en audio seul, l'un après l'autre, même écran éteint ou application fermée. Avec une minuterie qui l'arrête après la durée choisie.
+781: Lecture enchaînée
+782: Activée, un clip terminé passe seul au suivant. Elle reste désactivée tant que vous ne l'activez pas.
+783: Tafsir des versets du clip
+784: Le tafsir des versets récités, d'Al-Muyassar, As-Sa'di, Ibn Kathir ou d'autres, pendant que le clip continue derrière.
+785: Rechercher par sourate ou verset
+786: Tapez « Taha 25 » ou des mots du verset : tous les clips qui le contiennent apparaissent, de tous les récitateurs.
+787: Ce que vous n'avez pas vu d'abord
+788: Les clips nouveaux pour vous viennent d'abord ; ceux déjà vus arrivent plus tard, sauf s'ils sont tendance. Touchez « Pour vous » pour revenir en haut et actualiser.
+789: Clip du jour
+931: Logo « Quran Chroma »
+932: Le logo de l'application, petit et blanc, en bas à droite de la vidéo
+933: Durée du saut :
+934: Le logo est masqué
+935: Le logo apparaîtra dans le clip
+936: Enregistrer automatiquement la vidéo dans Photos
+937: Elle ne sera pas enregistrée automatiquement
+938: Elle sera enregistrée automatiquement dans Photos
+939: Tous les réglages
+999: Arrêter le mode écoute
+1000: Vous pouvez éteindre l'écran ou quitter l'application : le son continue, clip après clip.
+1001: Les clips sont finis — reprise depuis le premier
+1002: Pas encore de clips — ouvrez « Clips » pour les charger
+1003: La minuterie est finie — le son s'est arrêté
+1013: Rechercher dans les clips
+1020: Lecture enchaînée activée ✓
+1021: Lecture enchaînée désactivée
+1022: 15 minutes
+1023: 30 minutes
+1024: 45 minutes
+1025: Minuterie : le son s'arrête après…
+1026: Le son s'arrêtera après
+1027: Minuterie désactivée
+1037: Vertical — TikTok et reels
+1038: Horizontal — YouTube
+1039: Format terminé
+1040: ✓ — le suivant commence…
+1041: Les trois formats sont terminés ✓
+1060: Rechercher par sourate ou verset
+1061: Tous les clips avec ce verset, de tous les récitateurs
+1062: Reels, YouTube ou carré
+1063: Le tafsir des versets récités, depuis le livre de votre choix
+1064: Les clips en audio seul, l'un après l'autre, même écran éteint ou application fermée
+1065: Zoom
+1066: Assombrir
+1067: Afficher le numéro du verset
+1068: Colorer chaque mot au moment où il est récité
+1069: Signe de fin de verset
+1070: Forme
+1071: Ce qui s'affiche, son ordre et la place de chaque texte
+1072: Minuterie de sommeil
+1073: Normale
+1074: Voir plus ancien
+1075: Les messages sont gardés trente jours seulement.
+1076: Aucun résultat.
+1077: Aucun message pour l'instant.
+1080: Touchez un arrière-plan pour le modifier seul
+1081: Téléchargé ✓
+1082: Vous n'avez encore rien téléchargé
+1084: Contacter le développeur
+1085: Développeur
+1086: Votre compte, les réglages de l'application et le contact avec le développeur.
+1087: Signaler ce clip ? Le développeur l'examine, et il est masqué s'il enfreint les règles.
+1088: Merci, le signalement est arrivé ✓
+1089: Le signalement est arrivé — qu'Allah vous récompense ✓
+1090: Impossible d'envoyer le signalement
+1091: Impossible d'envoyer le signalement ; vérifiez internet
+1092: Contacter le développeur
+1093: Décrivez clairement le problème ou le contenu choquant ; le développeur et les modérateurs l'examinent et vous répondent ici.
+1094: Le développeur et les modérateurs lisent ces messages et y répondent ici ; restez courtois et respectez les règles.
+1095: Votre message attend l'accord d'un modérateur.
+483: Une suggestion, un problème ou une question — la réponse vous parvient ici

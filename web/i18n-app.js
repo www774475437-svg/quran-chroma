@@ -89,7 +89,7 @@ let Q = new Set(), A = new Set(), raf = 0; window.__i18nN = 0;
 function flush(){ raf = 0; const q = Q, a = A; Q = new Set(); A = new Set(); mo.disconnect(); try{ q.forEach(n=>{ if (n.isConnected){ window.__i18nN++; walk(n); } }); a.forEach(e=>{ if (e.isConnected) attrs(e); }); } finally { observe(); } }
 const mo = new MutationObserver(list=>{ for (const m of list){ if (m.type==="characterData") Q.add(m.target); else if (m.type==="attributes") A.add(m.target); else m.addedNodes.forEach(n=>Q.add(n)); } if (!raf) raf = requestAnimationFrame(flush) || 1; setTimeout(()=>{ if (raf===1) flush(); }, 200); });
 function observe(){ mo.observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:["aria-label", "placeholder", "title"]}); }
-onReady(()=>{ document.documentElement.classList.add("i18n"); walk(document.body); observe(); });
+onReady(()=>{ document.documentElement.classList.add("i18n"); if (I.dir==="ltr") document.documentElement.classList.add("i18nLtr"); walk(document.body); observe(); });
 /* صفحات وتنبيهات تبني نصها بـ textContent بعد ظهورها: تمرّ عليها المراقبة أيضاً */
 window.I18N_TR = tr;
 /* النص العربي الأصلي لعنصر تُرجم: لأجزاء التطبيق التي تبحث عن عنصر بنصّه */

@@ -1,0 +1,377 @@
+1: Quran Chroma
+2: Quran Chroma — buat klip Al-Qur'an dalam seminit
+3: Pilih surah, ayat, dan qari, atur huruf, warna, dan latar, lalu kongsi klip anda kepada semua.
+8: Pilih surah dan ayat, lalu ketik ▶ untuk pratonton.
+18: Mengambil suara dari video…
+33: Memuatkan ayat dan tafsir…
+36: Memuatkan bacaan…
+39: ⚠️ Suara berhenti di peranti anda. Ketik ▶ untuk meneruskan.
+40: Tidak dapat terhubung ke internet atau situs. Semak koneksi dan cuba lagi.
+41: Bacaan qari ini untuk ayat-ayat tersebut tidak ditemukan. Cuba qari lain.
+47: Membuat video… jangan tutup halaman
+48: Membuat…
+49: Suara berhenti saat pembuatan. Ketik «Buat» lagi.
+52: 💾 Simpan ke Muat turun
+53: 💾 Simpan ke Foto
+54: 💾 Simpan ke Galeri
+55: Video disimpan ✓
+56: ⚠️ Video gagal disimpan; cuba lagi.
+57: Pembuatan selesai ✓
+58: Video sudah siap ✓ Ketik «Muat turun video»
+66: Video untuk dimuat naik
+67: Tutup ✕
+68: 💾 Simpan
+69: ↗ Kongsi
+70: Padam
+73: Muat turun video dimulai ✓
+75: Layanan siar sedang tidak tersedia; semak internet.
+76: Untuk memuat naik klip ke komuniti, log masuklah sekali; klip anda akan dipaparkan dengan nama dan nombor anda di halaman anda dan di saluran.
+77: Had hari ini dicapai: sepuluh klip per orang. anda boleh memuat naik lagi esok, insya Allah.
+78: Memuat naik…
+79: Klip dimuat naik di latar belakang dan muncul di «Klip» setelah selesai.
+80: Ketik lagi untuk mengpadam
+82: Menyimpan…
+84: Jika awal ayat terpotong, tambahkan Basmalah
+85: Basmalah ditambahkan di awal klip ✓ — yang tidak ingin boleh memotongnya di «Alat potong»
+89: Mengambil suara dari fail…
+91: ⚠️ Suara tidak boleh diambil dari fail ini. Mungkin tanpa suara atau formatnya tidak didukung. Cuba fail MP3, M4A, atau MP4.
+92: Langkau — saya pilih ayat sendiri
+93: Pilih surah dan ayat, lalu seret garis untuk mengatur tiap ayat
+94: Memeriksa kali pertama…
+95: Mendengarkan bacaan…
+96: Mengenali surah dan ayat serta menetapkan masa setiap kata
+97: Menetapkan masa setiap kata…
+98: Sekejap
+100: Pengenalan secara automatik butuh internet kali pertama. Pilih surah dan ayat sendiri untuk sekarang.
+101: Pengenalan secara automatik tidak boleh di peranti ini. Pilih surah dan ayat sendiri, lalu seret garisnya.
+102: Aplikasi tidak mengenali ayat dalam klip ini. Pilih surah dan ayat sendiri, lalu seret garisnya.
+103: Tiada yang boleh diurungkan.
+104: Diurungkan ↶
+156: Pembahagian pintar
+157: Aplikasi membahagikan setiap ayat sendiri menjadi frasa pendek (sekitar 4–6 kata) pada jeda qari dan tanda waqaf, sehingga tak ada ayat panjang di layar. anda boleh mengubahnya di «Pembahagian manual».
+158: Pembahagian manual
+159: Bagi dengan tangan: pemisah putih dan jeda emas qari didipaparkankan. Ketik pemisah sekali untuk memilihnya, lalu seret.
+160: Penalaan halus
+161: Memaparkan tombol kecil: geser pemisah satu kata, tambah atau kurangi terjemahan dan tafsir, dan zoom garis masa. Ketik lagi untuk menyembunyikan.
+162: Potong di garis
+163: Membahagi ayat di posisi garis putih di tengah.
+164: Mengembalikan pembahagian ayat ini seperti buatan aplikasi.
+165: Dengar
+166: Memperdengarkan bagian sekitar pemisah ini agar anda yakin posisinya.
+167: Padam pemisah
+168: Mengpadam pemisah ini sehingga dua frasa menjadi satu.
+169: Besarkan
+170: Memperbesar garis masa untuk penyetelan tepat.
+171: Kecilkan
+172: Memperkecil garis masa agar terlihat lebih banyak.
+173: Tambah satu kata
+174: Frasa bertambah satu kata; pemisah maju satu kata.
+175: Kurangi satu kata
+176: Frasa berkurang satu kata; pemisah mundur satu kata.
+177: Menambah atau mengurangi kata terjemahan di bawah frasa ini.
+178: Menambah atau mengurangi kata tafsir di bawah frasa ini.
+179: Pilih surah dan ayat, dan cari ayat dengan salah satu katanya.
+180: Pilih qari, atau tambahkan suara anda sendiri.
+181: Pilih dipaparkanan siap pakai untuk video, lengkap dengan huruf dan warnanya.
+182: Tetapan pembahagian ayat panjang menjadi frasa.
+183: Yang dipaparkan di video: tafsir, terjemahan, nombor ayat, pewarnaan kata.
+184: Huruf ayat, tafsir, dan terjemahan, serta ukurannya.
+185: Warna latar, ayat, tafsir, dan terjemahan.
+186: Horizontal untuk YouTube, vertikal untuk reels dan status WhatsApp, atau persegi.
+187: Klip yang anda buat di aplikasi, atau video kroma siap pakai.
+188: Taruh foto, video, atau latar siap pakai di belakang ayat.
+189: Buat video lalu simpan atau kongsi.
+190: Halaman reka bentuk: ayat, qari, dan garis masa.
+191: Video siap siar dengan latar pilihan anda.
+192: Klip yang dimuat naik orang lain, dan klip anda.
+193: Pemasaan tepat untuk setiap kata
+194: Memutar atau menjeda pratonton.
+195: Mengurungkan perubahan terakhir.
+196: Mengulangi yang anda urungkan.
+197: Memperbesar video ke layar penuh, seperti YouTube.
+198: Membuat video dari reka bentuk anda dan menyimpannya.
+199: Mod malam dan siang
+200: Menukar warna aplikasi antara gelap dan terang.
+201: Halaman dan klip anda.
+202: Pilih dari ayat ke ayat dengan dua roda, atau dari mushaf.
+203: Pratonton
+204: Di sini anda melihat video seperti hasil akhirnya. Tombol di sudut memperbesarnya ke layar penuh.
+205: Surah, ayat, dan qari
+206: Ketik salah satunya untuk mengubah: surah, rentang ayat, qari, templat.
+207: Garis masa
+208: Alat potong
+209: Ketik untuk memaparkan pembahagian pintar, pembahagian manual, potong di garis, dan penyetelan halus; ketik lagi untuk menyembunyikan.
+210: Alat
+211: Ayat, qari, templat, teks, huruf, warna, ukuran.
+212: Setelah selesai, ketik «Buat» untuk membuat dan menyimpan video.
+213: Petua
+214: Tekan lama tombol apa pun untuk mengetahui fungsinya.
+215: Langkau
+236: Qari
+240: Laporkan
+241: Sembunyikan
+242: Pautan disalin ✓
+248: Pengguna
+249: Klip
+250: Log masuk untuk melihat hantaran anda.
+251: Hantaran gagal dimuat.
+252: Pasti?
+253: Gagal
+254: anda belum memuat naik klip apa pun.
+255: ⏳ Sedang disemak
+256: ⚠️ Tidak diterima
+257: ⬆ Memuat naik…
+258: ⚠️ Tidak dimuat naik
+259: Belum ada klip. Buat klip di tab «Siar», dan akan disimpan di sini secara automatik.
+260: ♥ Suka
+261: Belum ada klip.
+262: anda belum menyukai klip apa pun.
+263: Pilih nama lain
+264: Nombor disalin ✓
+265: Nombor anda:
+266: Log masuk sebagai:
+267: Akaun terdaftar
+268: Disimpan di peranti ini
+269: Siapa nama anda?
+270: Tulis nama yang dipaparkan di halaman dan klip anda. Boleh diubah nanti dari «Sunting halaman anda».
+271: Nanti
+272: Nama anda disimpan ✓
+273: Email tidak valid
+274: Kata laluan terlalu pendek (minimal 6 karakter)
+275: Email ini sudah terdaftar; ketik Log masuk
+276: Email atau kata laluan salah
+277: Permintaan tidak dapat diproses
+278: Layanan akaun sedang tidak tersedia; semak internet.
+279: Tulis email dan kata laluan anda.
+280: Sekejap…
+286: Padam akaun secara kekal
+287: Akaun anda dan semua klip yang dimuat naik akan dipadam, dan tidak boleh dibatalkan. Jika hanya ingin keluar, ketik «Log keluar».
+288: Padam akaun saya secara kekal
+289: Mengpadam akaun…
+290: Akaun dan hantaran anda telah dipadam.
+291: Demi keamanan: keluar, masuk lagi, lalu segera padam akaun.
+292: Akaun gagal dipadam. Cuba lagi nanti atau hubungi kami.
+296: Muat turun dihentikan. Yang disimpan boleh dipakai tanpa internet.
+297: Selesai ✓
+298: Tafsir dan terjemahan
+299: Audio
+300: Semua
+301: Padam semua muat turun dari peranti ini?
+302: Muat turun dipadam.
+303: Bacaan ini sedang tidak tersedia; semak internet
+304: Pelayar ini tidak mendukung muat turun offline
+305: Muat turun dihentikan
+306: ✓ Surah dimuat turun dan kini boleh tanpa internet
+307: Muat turun dipadam
+308: Padam muat turun surah ini
+309: ■ Hentikan contoh
+310: ▶ Dengar contoh
+311: Contoh gagal diputar — semak internet
+316: Video selesai ✓
+317: Log masuk dengan akaun Apple atau Google sekali ketik, untuk mendapatkan nombor pribadi tetap dan memuat naik klip atas nama anda. Kami tidak meminta kata laluan, dan email anda tidak didipaparkankan kepada siapa pun.
+318: Buat video
+319: Potong video
+320: Suara saya sendiri
+341: Setiap ayat dibahagi menjadi frasa pendek pada jeda qari
+342: Ayat utuh, tanpa pembahagian
+369: ⏱ Waktu
+370: Kegemaran
+371: Tiada hasil dengan nama ini
+372: Pilih
+373: Cari
+374: Tunggu sekejap… menyiapkan ayat dan bacaan
+400: Log masuk dulu
+401: Had hari ini dicapai: sepuluh klip; anda boleh memuat naik lagi esok
+404: Memuat naik klip…
+491: Ketik untuk mendengar suara
+492: Halaman pengsiar
+493: Buat klip anda dari klip ini
+494: Buat klip anda
+495: Log masuk agar suka anda terhitung
+496: Suka gagal disimpan; semak internet
+497: Disimpan di «Disimpan» pada halaman anda ✓
+498: Dipadam dari simpanan
+499: Laporkan klip ini
+500: Halaman pengsiar:
+501: Muat turun klip
+502: Salin pautan
+503: Tidak berminat — sembunyikan dari saya
+504: Klip ini tidak akan dipaparkan lagi untuk anda
+505: Sembunyikan dari semua (modrasi)
+506: Sunting klip dan perbaiki pembahagiannya (modrasi)
+507: Padam klip saya
+508: Padam klip anda dari Klip?
+509: Gagal mengpadam
+510: Alasan laporan
+511: Kesalahan pada ayat atau bacaan
+512: Kesalahan pada tafsir atau terjemahan
+513: Konten tidak pantas
+514: Berulang atau mengganggu
+515: Alasan lain
+516: Klip ini tidak punya halaman pengsiar
+517: Pengsiar
+518: Ikut
+519: Kongsi halaman
+520: Pengikut
+521: Suka
+522: Tontonan
+523: Pautan halaman disalin ✓
+524: ✓ Mengikut
+525: Log masuk untuk mengikut reka bentuker
+526: Gagal; semak internet
+527: Belum memuat naik klip.
+528: Ayat kegemaran saya
+529: Ayat kegemarannya
+530: Sunting halaman anda
+531: Disalin ✓
+532: Hantaran
+533: hari bersama kami
+534: Bantu atur waktu para qari
+535: Sekarang
+595: Pembaruan baru
+596: Perbarui sekarang
+597: Versi baru «Quran Chroma» sudah tersedia. Perbarui aplikasi untuk meneruskan.
+645: Minggu ini
+646: Lebih lama
+647: Log masuk untuk melihat notifikasi
+648: anda mendapat notifikasi saat seseorang menyukai klip anda atau mengikut anda.
+649: Belum ada notifikasi
+650: menyukai klip anda
+651: No.
+652: memakai templat klip anda
+653: mulai mengikut anda
+654: Tinggal satu hari
+655: Tinggal dua hari
+656: Tinggal satu jam
+657: Tinggal dua jam
+658: Segera berakhir
+659: Reka bentuk klip anda untuk ayat tantangan, lalu siar ✓
+660: Tantangan minggu ini
+661: Log masuk untuk melihat yang anda ikuti
+662: Ikut qari dan reka bentuker, klip baru mereka akan muncul di sini.
+663: Belum ada klip dari yang anda ikuti
+664: Ketik + pada foto pengsiar, atau buka halaman qari dan ketik «Ikut».
+665: Tiada tantangan saat ini
+666: Reels (vertikal)
+667: YouTube (horizontal)
+668: Jenis klip
+669: Pilih qari terlebih dahulu
+670: Buka di App Store
+671: Dapatkan di Google Play
+672: Aplikasi di iPhone — lebih cepat dan lebih cantik
+673: Aplikasi di telefon anda — lebih cepat dan lebih cantik
+674: Pasang aplikasi di telefon anda
+683: Memuat naik klip anda…
+684: Tunggu; jangan tinggalkan halaman sampai selesai
+685: Muat naik semula
+686: Klip anda dimuat naik ✓
+687: — kini dipaparkan paling atas di klip
+688: Klip anda sedang disemak
+689: OK
+690: Muat naik terputus — akan diulang secara automatik
+691: Muat naik klip belum selesai
+692: Semak internet, lalu muat naik semula
+699: Untuk memuat naik klip di «Quran Chroma», log masuklah sekali; klip anda akan dipaparkan atas nama anda di halaman anda.
+700: Had hari ini dicapai: sepuluh klip. anda boleh memuat naik lagi esok, insya Allah
+701: anda sudah pernah memuat naik klip ini
+702: dengan qari, ayat, dan reka bentuk yang sama. Ingin memuat naiknya lagi?
+703: Ya, siar lagi
+704: Tambahkan dulu foto atau video di belakang ayat
+705: Pilih latar, lalu «Buat», lalu «Terbitkan di Quran Chroma»
+706: Siar apa adanya dengan latar ini
+707: Foto
+708: sebelumnya ✓
+731: Durasi
+732: Faham
+733: Di sini anda menaruh foto atau video di belakang ayat, dan jadilah klip siap siar.
+734: Pilih foto atau video dari telefon, atau latar siap pakai. Suara video dipadam dan bacaan tetap ada.
+735: Potong video latar dari awal, akhir, atau keduanya.
+736: Untuk menukar huruf, warna, atau seluruh templat.
+737: Setelah selesai, ketik «Buat», lalu «Terbitkan di Quran Chroma» atau kongsi.
+738: Klip orang lain. Geser ke atas untuk klip berikutnya, ketik dua kali untuk menyukai, dan tekan lama untuk opsi lain.
+739: Suka sebuah klip? Ketik di sini, klip terbuka dengan ayat dan reka bentuknya di halaman siar, lalu anda tambahkan foto atau video.
+740: Ambil reka bentuk klipnya saja, simpan ke templat anda, atau salin bagian yang anda pilih.
+741: Ketik nama qari untuk melihat semua klip dengan suaranya.
+742: Siarkan klip anda
+743: Setiap orang boleh memuat naik sepuluh klip sehari.
+744: Di sini ada dipaparkanan, simpan video ke Foto secara automatik, muat turun qari untuk offline, dan hubungi kami.
+745: Mushaf
+746: Ketik ayat pertama yang anda inginkan, lalu ayat terakhir, lalu «Sahkan».
+747: Berpindah halaman
+748: Seret bilah ini untuk cepat ke halaman mana pun.
+749: Ketik nama surah untuk pindah ke surah lain.
+750: Cara membaca
+751: Vertikal (gulir ke bawah) atau horizontal (dibalik seperti kertas).
+779: Mod dengar
+780: Klip hanya suara, satu demi satu, meski layar mati atau keluar dari aplikasi. Dengan pemasa yang menghentikannya setelah waktu pilihan anda.
+781: Teruskan automatik
+782: Jika aktif, klip yang selesai berpindah sendiri ke berikutnya. Mati sampai anda menyalakannya.
+783: Tafsir ayat dalam klip
+784: Tafsir ayat yang sedang dibaca, dari Al-Muyassar, As-Sa'di, Ibnu Katsir, atau lainnya, sementara klip terus berjalan.
+785: Cari menurut surah atau ayat
+786: Ketik «Thaha 25» atau kata dari ayat, maka semua klip yang memuatnya muncul, dari semua qari.
+787: Yang belum anda lihat lebih dulu
+788: Klip yang baru bagi anda dipaparkan lebih dulu, yang sudah ditonton belakangan kecuali sedang tren. Ketik «Untuk anda» untuk kembali ke atas dan memuat ulang.
+789: Klip hari ini
+931: Tanda «Quran Chroma»
+932: Logo aplikasi, kecil dan putih, di kanan bawah video
+933: Durasi lompat:
+934: Tanda disembunyikan
+935: Tanda akan dipaparkan di klip
+936: Simpan video ke Foto secara automatik
+937: Tidak akan disimpan secara automatik
+938: Akan disimpan ke Foto secara automatik
+939: Semua tetapan
+999: Hentikan mod dengar
+1000: anda boleh mematikan layar atau keluar dari aplikasi, suara terus berlanjut dari klip ke klip.
+1001: Klip sudah habis — diulang dari awal
+1002: Belum ada klip — buka «Klip» agar termuat
+1003: Pemasa tidur selesai — suara berhenti
+1013: Cari klip
+1020: Teruskan automatik aktif ✓
+1021: Teruskan automatik dimatikan
+1022: 15 minit
+1023: 30 minit
+1024: 45 minit
+1025: Pemasa tidur: suara berhenti setelah…
+1026: Suara akan berhenti setelah
+1027: Pemasa tidur dimatikan
+1037: Vertikal — TikTok dan reels
+1038: Horizontal — YouTube
+1039: Ukuran selesai
+1040: ✓ — berikutnya dimulai…
+1041: Ketiga ukuran selesai ✓
+1060: Cari menurut surah atau ayat
+1061: Semua klip berisi ayat ini, dari semua qari
+1062: Reels, YouTube, atau persegi
+1063: Tafsir ayat yang sedang dibaca, dari kitab pilihan anda
+1064: Klip hanya suara, satu demi satu, meski layar mati atau keluar dari aplikasi
+1065: Zoom
+1066: Malapkan
+1067: Paparkan nombor ayat
+1068: Warnakan setiap kata saat dibaca
+1069: Tanda akhir ayat
+1070: Bentuk
+1071: Yang dipaparkan, urutannya, dan posisi tiap teks
+1072: Pemasa tidur
+1073: Normal
+1074: Paparkan yang lebih lama
+1075: Pesan disimpan tiga puluh hari saja.
+1076: Tiada hasil.
+1077: Belum ada pesan.
+1080: Ketik sebuah latar untuk mengubahnya sendiri
+1081: Dimuat turun ✓
+1082: anda belum memuat turun apa pun
+1084: Hubungi pembangun
+1085: Pembangun
+1086: Akaun anda, tetapan aplikasi, dan menghubungi pembangun.
+1087: Laporkan klip ini? Pembangun menyemaknya, dan ia disembunyikan jika melanggar.
+1088: Terima kasih, laporan diterima ✓
+1089: Laporan diterima — semoga Allah membalas kebaikan anda ✓
+1090: Laporan gagal dihantar
+1091: Laporan gagal dihantar; semak internet
+1092: Hubungi pembangun
+1093: Terangkan masalah atau kandungan tidak sesuai dengan jelas; pembangun dan moderator menyemaknya dan membalas anda di sini.
+1094: Pembangun dan moderator membaca mesej ini dan membalas di sini, jadi jagalah adab dan patuhi peraturan.
+1095: Mesej anda menunggu kelulusan moderator.
+483: Cadangan, masalah atau soalan — balasan sampai kepada anda di sini

@@ -1,0 +1,377 @@
+1: Quran Chroma
+2: Quran Chroma — hal daqiiqo ku samee muuqaal Qur'aan ah
+3: Dooro suuradda, aayadaha iyo akhriyaha, naqshadee farta, midabbada iyo asalka, kadib la wadaag muuqaalkaaga qof walba.
+8: Dooro suuradda iyo aayadaha, kadib taabo ▶ si aad u hordhacdo.
+18: Codka waa laga soo saarayaa muuqaalka…
+33: Aayadaha iyo tafsiirka waa la keenayaa…
+36: Akhrinta waa la soo rarayaa…
+39: ⚠️ Codku wuu istaagay qalabkaaga. Taabo ▶ si aad u sii wadato.
+40: Lama gaari karin internetka ama bogga. Hubi xiriirka oo mar kale isku day.
+41: Ma helin akhrinta akhriyahan ee aayadahan. Isku day akhriye kale.
+47: Muuqaalka waa la samaynayaa… ha xirin bogga
+48: Waa la samaynayaa…
+49: Codku wuu istaagay intii la samaynayay. Mar kale taabo «Samee».
+52: 💾 Ku keydi Soo dejinta
+53: 💾 Ku keydi Sawirada
+54: 💾 Ku keydi Gallery
+55: Muuqaalka waa la keydiyay ✓
+56: ⚠️ Muuqaalka lama keydin karin; mar kale isku day.
+57: Samayntu way dhammaatay ✓
+58: Muuqaalku waa diyaar ✓ Taabo «Soo deji muuqaalka»
+66: Muuqaal la daabacayo
+67: Xir ✕
+68: 💾 Keydi
+69: ↗ Wadaag
+70: Tirtir
+73: Soo dejinta muuqaalka waa bilaabatay ✓
+75: Adeegga daabacaaddu hadda ma shaqaynayo; hubi internetka.
+76: Si aad muuqaalladaada bulshada ugu daabacdo, hal mar gal; muuqaalladaadu waxay ka muuqan doonaan magacaaga iyo lambarkaaga boggaaga iyo kanaalka.
+77: Waxaad gaartay xadka maanta: qof walba toban muuqaal maalintii. Berri ayaad mar kale daabici kartaa, inshaa Allaah.
+78: Waa la daabacayaa…
+79: Muuqaalku wuxuu gadaal ka soo galayaa, marka uu dhammaadana wuxuu ka muuqanayaa «Muuqaallo».
+80: Mar kale taabo si aad u tirtirto
+82: Waa la keydinayaa…
+84: Haddii bilowga aayaddu go'ayo, ku dar Bismillaah
+85: Bismillaah waxaa lagu daray bilowga muuqaalka ✓ — qofkii aan rabin wuu ka goyn karaa «Qalabka goynta»
+89: Codka waa laga soo saarayaa faylka…
+91: ⚠️ Codka lagama soo saari karin faylkan. Waxaa laga yaabaa inuusan cod lahayn ama qaabkiisu aan la taageerin. Isku day fayl MP3, M4A ama MP4 ah.
+92: Ka bood — aayadaha anigaa dooranaya
+93: Dooro suuradda iyo aayadaha, kadib jiid xariiqyada si aad aayad kasta u hagaajiso
+94: Markii ugu horreysay waa la hubinayaa…
+95: Akhrinta waa la dhageysanayaa…
+96: Wuxuu garanayaa suuradda iyo aayadaha, wuxuuna waqtiyeeyaa eray kasta
+97: Eray kasta waa la waqtiyeynayaa…
+98: Daqiiqad yar
+100: Aqoonsiga tooska ahi markii ugu horreysay wuxuu u baahan yahay internet. Hadda adigu dooro suuradda iyo aayadaha.
+101: Aqoonsiga tooska ahi kuma suurtogalo qalabkan. Adigu dooro suuradda iyo aayadaha, kadib jiid xariiqyada.
+102: Barnaamijku ma garan aayadaha muuqaalkan. Adigu dooro suuradda iyo aayadaha, kadib jiid xariiqyada.
+103: Ma jiro wax laga noqdo.
+104: Waa laga noqday ↶
+156: Kala qaybin caqli leh
+157: Barnaamijku isagaa aayad kasta u qaybiya weedho gaagaaban (qiyaastii 4 ilaa 6 eray) meelaha akhriyuhu ku hakado iyo calaamadaha waqfiga, si aayad dheer shaashadda uga muuqan. Waad ka beddeli kartaa «Kala qaybin gacan».
+158: Kala qaybin gacan
+159: Gacanta ku qaybi: kala-saarayaasha cadcad iyo hakadyada dahabiga ah ee akhriyaha ayaa muuqda. Hal mar taabo kala-saare si aad u doorato, kadib jiid.
+160: Hagaajin dhab ah
+161: Wuxuu muujiyaa badhamo yaryar: kala-saaraha hal eray u dhaqaaji, tarjumaadda iyo tafsiirka kordhi ama yaree, oo weyneey xariiqda waqtiga. Mar kale taabo si aad u qariso.
+162: Ka goo xariiqda
+163: Aayadda wuxuu ka qaybiyaa meesha xariiqda cad ee dhexe ay joogto.
+164: Kala qaybinta aayaddan wuxuu u celiyaa sidii barnaamijku isagu u sameeyo.
+165: Dhageyso
+166: Wuxuu shidaa waxa ku xeeran kala-saarahan si aad meeshiisa u hubiso.
+167: Tirtir kala-saaraha
+168: Kala-saarahan wuu ka saaraa, labada weedhood waxay noqdaan hal.
+169: Weyneey
+170: Xariiqda waqtiga wuu weyneeyaa si sax ah loogu hagaajiyo.
+171: Yaree
+172: Xariiqda waqtiga wuu yareeyaa si aad wax badan u aragto.
+173: Hal eray oo dheeraad ah
+174: Weedhu hal eray ayay dheeraataa, kala-saaruhuna hal eray ayuu hore u socdaa.
+175: Hal eray oo ka yar
+176: Weedhu hal eray ayay gaabataa, kala-saaruhuna hal eray ayuu dib u noqdaa.
+177: Wuxuu kordhiyaa ama yareeyaa erayada tarjumaadda ee hoos yaal weedhan.
+178: Wuxuu kordhiyaa ama yareeyaa erayada tafsiirka ee hoos yaal weedhan.
+179: Dooro suuradda iyo aayadaha, oo ku raadi aayad mid ka mid ah erayadeeda.
+180: Dooro akhriyaha, ama ku dar codkaaga.
+181: Dooro muuqaal diyaar ah oo leh faraha iyo midabbada.
+182: Dejinta kala qaybinta aayadaha dhaadheer.
+183: Waxa ka muuqda muuqaalka: tafsiir, tarjumaad, lambarka aayadda, midabaynta erayga.
+184: Faraha aayadda, tafsiirka iyo tarjumaadda iyo baaxadahooda.
+185: Midabbada asalka, aayadda, tafsiirka iyo tarjumaadda.
+186: Jiif YouTube, taagan reels iyo xaaladaha WhatsApp, ama afargeesle.
+187: Muuqaalka aad barnaamijka ku sameyso, ama muuqaal kroma oo diyaar ah.
+188: Gadaal aayadaha dhig sawir, muuqaal ama asal diyaar ah.
+189: Samee muuqaalka oo keydi ama wadaag.
+190: Bogga naqshadda: aayadaha, akhriyaha iyo xariiqda waqtiga.
+191: Muuqaal diyaar u ah daabacaad oo leh asalka aad dooratay.
+192: Muuqaallada dadku daabaceen, iyo kuwaaga.
+193: Waqti sax ah oo eray kasta ah
+194: Wuxuu shidaa ama joojiyaa hordhaca.
+195: Wuxuu ka noqdaa isbeddelkaagii ugu dambeeyay.
+196: Wuxuu dib u sameeyaa wixii aad ka noqotay.
+197: Muuqaalka wuxuu ka dhigaa shaashad buuxda, sida YouTube.
+198: Wuxuu muuqaalka ka sameeyaa naqshaddaada oo keydiyaa.
+199: Habka habeenka iyo maalinta
+200: Midabbada barnaamijka wuxuu u beddelaa madow iyo iftiin.
+201: Boggaaga iyo muuqaalladaada.
+202: Ka dooro aayad ilaa aayad laba giraangiro, ama Mus-xafka.
+203: Hordhac
+204: Halkan waxaad ku aragtaa muuqaalka sida uu u bixi doono. Badhanka geeska wuxuu ka dhigaa shaashad buuxda.
+205: Suuradda, aayadaha iyo akhriyaha
+206: Taabo mid kasta si aad u beddesho: suuradda, aayadaha, akhriyaha, qaabka.
+207: Xariiqda waqtiga
+208: Qalabka goynta
+209: Taabo si ay u muuqdaan kala qaybinta caqliga leh, tan gacanta, ka goynta xariiqda iyo hagaajinta dhabta ah; mar kale taabo si ay u qarsoomaan.
+210: Qalab
+211: Aayado, akhriye, qaab, qoraal, far, midabbo, cabbir.
+212: Markaad dhammayso, taabo «Samee» si muuqaalka loo sameeyo oo loo keydiyo.
+213: Talo
+214: Badhan kasta ku hay farta si aad u ogaato waxa uu qabto.
+215: Ka bood
+236: Akhriye
+240: Soo sheeg
+241: Qari
+242: Xiriiriyaha waa la koobiyeeyay ✓
+248: Isticmaale
+249: Muuqaal
+250: Gal si aad u aragto qoraalladaada.
+251: Qoraallada lama soo rari karin.
+252: Ma hubtaa?
+253: Lama samayn karin
+254: Weli ma aadan daabicin wax muuqaal ah.
+255: ⏳ Dib u eegis ayuu ku jiraa
+256: ⚠️ Lama aqbalin
+257: ⬆ Waa la daabacayaa…
+258: ⚠️ Lama daabicin
+259: Weli muuqaal ma jiro. Ka samee muuqaal qaybta «Daabac», si toos ah ayuu halkan ugu keydsamaa.
+260: ♥ Jeclaysi
+261: Weli muuqaal ma jiro.
+262: Weli ma aadan jeclaan wax muuqaal ah.
+263: Dooro magac kale
+264: Lambarka waa la koobiyeeyay ✓
+265: Lambarkaaga:
+266: Waxaad ku gashay:
+267: Akoon diiwaangashan
+268: Waxaa lagu keydiyay qalabkan
+269: Magacaa?
+270: Qor magaca ka muuqan doona boggaaga iyo muuqaalladaada. Hadhow waad ka beddeli kartaa «Wax ka beddel boggaaga».
+271: Hadhow
+272: Magacaaga waa la keydiyay ✓
+273: Iimaylku sax ma aha
+274: Furaha sirta aad buu u gaaban yahay (ugu yaraan 6 xaraf)
+275: Iimaylkan hore ayaa loo diiwaangeliyay; taabo Gal
+276: Iimaylka ama furaha sirta waa khalad
+277: Codsiga lama dhammaystiri karin
+278: Adeegga akoonka hadda ma shaqaynayo; hubi internetka.
+279: Qor iimaylkaaga iyo furaha sirta.
+280: Daqiiqad…
+286: Tirtir akoonka gebi ahaanba
+287: Akoonkaaga iyo dhammaan muuqaalladaada la daabacay waa la tirtirayaa, dib looma soo celin karo. Haddii aad kaliya rabto inaad baxdo, taabo «Ka bax».
+288: Akoonkayga gebi ahaanba tirtir
+289: Akoonka waa la tirtirayaa…
+290: Akoonkaaga iyo qoraalladaada waa la tirtiray.
+291: Ammaankaaga darteed: ka bax, mar kale gal, kadib isla markiiba tirtir akoonka.
+292: Akoonka lama tirtiri karin. Hadhow isku day ama nala soo xiriir.
+296: Soo dejinta waa la joojiyay. Wixii la keydiyay internet la'aan ayay ku shaqeeyaan.
+297: Dhammaaday ✓
+298: Tafsiir iyo tarjumaad
+299: Cod
+300: Wax walba
+301: Ma tirtirtaa dhammaan soo dejinta qalabkan?
+302: Soo dejinta waa la tirtiray.
+303: Akhrintani hadda lama heli karo; hubi internetka
+304: Biraawsarkani ma taageero soo dejin aan internet lahayn
+305: Soo dejinta waa la joojiyay
+306: ✓ Suuradda waa la soo dejiyay, hadda internet la'aan ayay ku shaqaynaysaa
+307: Soo dejinta waa la tirtiray
+308: Tirtir soo dejinta suuraddan
+309: ■ Jooji tusaalaha
+310: ▶ Dhageyso tusaale
+311: Tusaalaha lama shidi karin — hubi internetka
+316: Muuqaalku wuu dhammaaday ✓
+317: Ku gal akoonka Apple ama Google hal taabasho, si aad u hesho lambar shakhsi ah oo go'an oo aad muuqaalladaada ugu daabacdo magacaaga. Furaha sirta kuma weydiinno, iimaylkaagana qofna looma muujiyo.
+318: Samee muuqaalka
+319: Goo muuqaalka
+320: Codkayga
+341: Aayad kasta waxaa loo qaybiyaa weedho gaagaaban meelaha akhriyuhu ku hakado
+342: Aayado dhammaystiran, kala qaybin la'aan
+369: ⏱ Waqtiyeyn
+370: Kuwa la jecel yahay
+371: Natiijo kuma jirto magacan
+372: Dooro
+373: Raadi
+374: Wax yar sug… aayadda iyo akhrinta waa la diyaarinayaa
+400: Marka hore gal
+401: Waxaad gaartay xadka maanta: toban muuqaal maalintii; berri ayaad mar kale daabici kartaa
+404: Muuqaalka waa la soo gelinayaa…
+491: Taabo si aad codka u maqasho
+492: Bogga daabacaha
+493: Muuqaalkan ka samee muuqaalkaaga
+494: Samee muuqaalkaaga
+495: Gal si jeclaysigaaga loo tiriyo
+496: Jeclaysiga lama keydin karin; hubi internetka
+497: Waxaa lagu keydiyay «La keydiyay» ee boggaaga ✓
+498: Waa laga saaray kuwa la keydiyay
+499: Soo sheeg muuqaalkan
+500: Bogga daabacaha:
+501: Soo deji muuqaalka
+502: Koobiyee xiriiriyaha
+503: Xiiso uma qabo — iga qari
+504: Muuqaalkan mar dambe ma arki doontid
+505: Ka qari dhammaan (ilaalin)
+506: Wax ka beddel muuqaalka oo sax kala qaybintiisa (ilaalin)
+507: Tirtir muuqaalkayga
+508: Ma ka tirtirtaa muuqaalkaaga Muuqaallo?
+509: Lama tirtiri karin
+510: Sababta warbixinta
+511: Khalad xagga aayadda ama akhrinta ah
+512: Khalad xagga tafsiirka ama tarjumaadda ah
+513: Wax aan habboonayn
+514: Soo noqnoqda ama dhib leh
+515: Sabab kale
+516: Muuqaalkan ma laha bog daabace
+517: Daabace
+518: Raac
+519: Wadaag bogga
+520: Kuwa raaca
+521: Jeclaysiyo
+522: Daawasho
+523: Xiriiriyaha bogga waa la koobiyeeyay ✓
+524: ✓ Waad raacdaa
+525: Gal si aad u raacdo naqshadeeyayaasha
+526: Lama samayn karin; hubi internetka
+527: Weli muuqaal ma daabicin.
+528: Aayadda aan jeclahay
+529: Aayadda uu jecel yahay
+530: Wax ka beddel boggaaga
+531: Waa la koobiyeeyay ✓
+532: Qoraallo
+533: maalmood nala jira
+534: Ka caawi waqtiyeynta akhriyayaasha
+535: Hadda
+595: Cusboonaysiin cusub
+596: Hadda cusboonaysii
+597: Nooc cusub oo «Quran Chroma» ah ayaa soo baxay. Cusboonaysii barnaamijka si aad u sii wadato.
+645: Toddobaadkan
+646: Kuwii hore
+647: Gal si aad u aragto ogeysiisyadaada
+648: Waxaad helaysaa ogeysiis marka qof jeclaado muuqaalkaaga ama ku raaco.
+649: Weli ogeysiis ma jiro
+650: wuxuu jeclaaday muuqaalkaaga
+651: Lam.
+652: wuxuu isticmaalay qaabka muuqaalkaaga
+653: wuxuu bilaabay inuu ku raaco
+654: Hal maalin ayaa dhiman
+655: Laba maalmood ayaa dhiman
+656: Hal saac ayaa dhiman
+657: Laba saacadood ayaa dhiman
+658: Dhowaan ayuu dhammaanayaa
+659: Naqshadee muuqaalkaaga aayadaha tartanka, kadib daabac ✓
+660: Tartanka toddobaadka
+661: Gal si aad u aragto kuwa aad raacdo
+662: Raac akhriyayaasha iyo naqshadeeyayaasha, muuqaalladooda cusub halkan ayay ka muuqdaan.
+663: Weli muuqaal kama jiro kuwa aad raacdo
+664: Taabo + sawirka daabace kasta, ama fur bogga akhriye oo taabo «Raac».
+665: Hadda tartan ma jiro
+666: Reels (taagan)
+667: YouTube (jiif)
+668: Nooca muuqaallada
+669: Marka hore dooro akhriye
+670: Ka fur App Store
+671: Ka hel Google Play
+672: Barnaamijka iPhone-ka — ka dheereeya oo ka qurux badan
+673: Barnaamijka taleefankaaga — ka dheereeya oo ka qurux badan
+674: Barnaamijka ku hel taleefankaaga
+683: Muuqaalkaaga waa la daabacayaa…
+684: Sug; ha ka bixin bogga ilaa uu dhammaado
+685: Mar kale soo geli
+686: Muuqaalkaaga waa la daabacay ✓
+687: — hadda waxaad ku aragtaa muuqaallada korkooda
+688: Muuqaalkaaga dib u eegis ayuu ku jiraa
+689: Hagaag
+690: Soo gelintu way go'day — isagaa mar kale isku dayaya
+691: Soo gelinta muuqaalku ma dhammaan
+692: Hubi internetka, kadib mar kale soo geli
+699: Si aad muuqaal ugu daabacdo «Quran Chroma», hal mar gal; muuqaalladaadu magacaaga ayay ku muuqanayaan boggaaga.
+700: Waxaad gaartay xadka maanta: toban muuqaal maalintii. Berri ayaad mar kale daabici kartaa, inshaa Allaah
+701: Muuqaalkan hore ayaad u daabacday
+702: isla akhriye, aayado iyo naqshad. Ma rabtaa inaad mar kale daabacdo?
+703: Haa, mar kale daabac
+704: Marka hore ku dar sawir ama muuqaal gadaal aayadaha
+705: Dooro asalka, kadib «Samee», kadib «Ku daabac Quran Chroma»
+706: Sidiisa ugu daabac asalkan
+707: Sawirada
+708: hore ✓
+731: Muddo
+732: Waan fahmay
+733: Halkan waxaad sawirkaaga ama muuqaalkaaga dhigtaa gadaal aayadaha, waxaana ka soo baxa muuqaal diyaar u ah daabacaad.
+734: Ka dooro taleefankaaga sawir ama muuqaal, ama asal diyaar ah. Codka muuqaalka waa la saaraa, akhrintuna way hartaa.
+735: Goo muuqaalka asalka bilowgiisa, dhammaadkiisa ama labadaba.
+736: Si aad u beddesho farta, midabbada ama qaabka oo dhan.
+737: Markaad dhammayso, taabo «Samee», kadib «Ku daabac Quran Chroma» ama wadaag.
+738: Muuqaallada dadka. Kor u jiid muuqaalka xiga, laba jeer taabo si aad u jeclaato, oo ku hay farta doorashooyin badan.
+739: Muuqaal ma jeclaatay? Halkan taabo, wuxuu ku furmayaa aayadihiisa iyo naqshaddiisa bogga daabacaadda, adiguna ku dar sawirkaaga ama muuqaalkaaga.
+740: Ka qaado naqshadda muuqaalka oo keliya, ku keydi qaababkaaga, ama ka koobiyee waxaad doorato.
+741: Taabo magaca akhriyaha si aad u aragto dhammaan muuqaallada codkiisa lagu daabacay.
+742: Daabac muuqaalkaaga
+743: Qof walba wuxuu daabici karaa toban muuqaal maalintii.
+744: Halkan waxaa ku jira muuqaalka, keydinta tooska ah ee muuqaallada Sawirada, soo dejinta akhriyayaasha internet la'aan, iyo nala soo xiriirka.
+745: Mus-xaf
+746: Taabo aayadda ugu horreysa ee aad rabto, kadib tan ugu dambeysa, kadib «Xaqiiji».
+747: U dhexmarka bogagga
+748: Jiid xariijintan si aad degdeg ugu tagto bog kasta.
+749: Taabo magaca suuradda si aad ugu tagto suurad kale.
+750: Habka akhriska
+751: Taagan (hoos u rogid) ama jiif (u rogid sida warqad).
+779: Habka dhageysiga
+780: Muuqaallada oo cod keliya ah, mid mid, xitaa shaashaddu demsan tahay ama aad ka baxday barnaamijka. Iyadoo leh saacad joojisa kadib waqtiga aad doorato.
+781: U gudub toos ah
+782: Marka uu shidan yahay, muuqaalku dhammaado wuxuu isagu u gudbaa kan xiga. Wuu demsan yahay ilaa aad shiddo.
+783: Tafsiirka aayadaha muuqaalka
+784: Tafsiirka aayadaha hadda la akhrinayo, Al-Muyassar, As-Sacdi, Ibn Kathiir ama kuwo kale, iyadoo muuqaalku gadaal ka socdo.
+785: Ku raadi suurad ama aayad
+786: Qor «Daaha 25» ama erayo aayadda ka mid ah, dhammaan muuqaallada ay ku jirto ayaa muuqda, akhriyayaasha oo dhan.
+787: Waxaadan arkin marka hore
+788: Muuqaallada kuu cusub ayaa marka hore yimaada, kuwa aad daawatayna dambe, haddii aysan caan ahayn mooyee. Taabo «Adiga» si aad kor ugu noqoto oo u cusboonaysiiso.
+789: Muuqaalka maanta
+931: Calaamadda «Quran Chroma»
+932: Astaanta yar ee cad ee barnaamijka, hoosta midig ee muuqaalka
+933: Muddada boodista:
+934: Calaamadda waa la qariyay
+935: Calaamaddu waxay ka muuqan doontaa muuqaalka
+936: Muuqaalka si toos ah ugu keydi Sawirada
+937: Si toos ah looma keydin doono
+938: Si toos ah ayaa loogu keydin doonaa Sawirada
+939: Dhammaan dejinta
+999: Jooji habka dhageysiga
+1000: Waad demin kartaa shaashadda ama ka bixi kartaa barnaamijka, codku muuqaal kadib muuqaal ayuu sii socdaa.
+1001: Muuqaalladu way dhammaadeen — bilowga ayaa mar kale laga bilaabayaa
+1002: Weli muuqaal ma jiro — fur «Muuqaallo» si ay u soo rarmaan
+1003: Saacadda hurdadu way dhammaatay — codku wuu istaagay
+1013: Ka raadi muuqaallada
+1020: U gudubka tooska ah waa shidan yahay ✓
+1021: U gudubka tooska ah waa la demiyay
+1022: 15 daqiiqo
+1023: 30 daqiiqo
+1024: 45 daqiiqo
+1025: Saacadda hurdada: codku wuu istaagayaa kadib…
+1026: Codku wuu istaagi doonaa kadib
+1027: Saacadda hurdada waa la demiyay
+1037: Taagan — TikTok iyo reels
+1038: Jiif — YouTube
+1039: Cabbirku wuu dhammaaday
+1040: ✓ — kan xiga ayaa bilaabanaya…
+1041: Saddexda cabbir way dhammaadeen ✓
+1060: Ku raadi suurad ama aayad
+1061: Dhammaan muuqaallada aayadda leh, akhriyayaasha oo dhan
+1062: Reels, YouTube ama afargeesle
+1063: Tafsiirka aayadaha hadda la akhrinayo, kitaabka aad doorato
+1064: Muuqaallada oo cod keliya ah, mid mid, xitaa shaashaddu demsan tahay ama aad ka baxday barnaamijka
+1065: Weyneyn
+1066: Madoobeyn
+1067: Muuji lambarka aayadda
+1068: Midabee eray kasta marka la akhrinayo
+1069: Calaamadda dhammaadka aayadda
+1070: Qaab
+1071: Waxa muuqda, kala horreyntiisa iyo meesha qoraal kasta
+1072: Saacadda hurdada
+1073: Caadi
+1074: Muuji kuwii hore
+1075: Fariimaha waxaa la hayaa soddon maalmood oo keliya.
+1076: Natiijo ma jirto.
+1077: Weli fariin ma jirto.
+1080: Taabo asal si aad keligiis wax uga beddesho
+1081: Waa la soo dejiyay ✓
+1082: Weli waxba ma aadan soo dejin
+1084: U qor horumariyaha
+1085: Horumariye
+1086: Akoonkaaga, dejinta barnaamijka, iyo la xiriirka horumariyaha.
+1087: Ma soo sheegtaa muuqaalkan? Horumariyuhu wuu eegayaa, waana la qarinayaa haddii uu sharciga jebiyo.
+1088: Mahadsanid, warbixintu way timid ✓
+1089: Warbixintu way timid — Allaha ku abaal mariyo ✓
+1090: Warbixinta lama diri karin
+1091: Warbixinta lama diri karin; hubi internetka
+1092: La xiriir horumariyaha
+1093: Si cad u sharax dhibaatada ama waxa aan habboonayn; horumariyaha iyo ilaaliyeyaashu way eegayaan oo halkan ayay kaaga jawaabayaan.
+1094: Fariimahan waxaa akhriya horumariyaha iyo ilaaliyeyaasha, halkanna ayay ka jawaabaan, ee ilaali edebta iyo sharciyada.
+1095: Fariintaadu waxay sugaysaa oggolaanshaha ilaaliyaha.
+483: Talo, dhibaato ama su'aal — jawaabtu halkan ayay kaaga imanaysaa

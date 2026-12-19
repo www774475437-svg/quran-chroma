@@ -24,8 +24,16 @@ for f in sorted(os.listdir(D)):
 keyed['ar'] = {'Choose a language': 'اختر اللغة', "The Quran stays in Arabic. Only the app's wording changes.": 'القرآن يبقى بالعربية، وتتغير كتابة التطبيق فقط.', 'Language': 'اللغة'}
 R2 = [l.rstrip('\n').split('\t') for l in open(os.path.join(D, 'master2.tsv'), encoding='utf-8') if l.strip()]
 AR += [r[0] for r in R2]; EN += [r[1] for r in R2]
+import re as _re
 for code, arr in langs.items():
-    if code != 'en': arr += [None] * len(R2)
+    if code == 'en': continue
+    add = [None] * len(R2)
+    f2 = os.path.join(D, 'more', code + '.txt')
+    if os.path.exists(f2):
+        for l in open(f2, encoding='utf-8'):
+            m = _re.match(r'^(\d+): (.+)$', l.rstrip('\n'))
+            if m and 1 <= int(m[1]) <= len(R2): add[int(m[1]) - 1] = m[2]
+    arr += add
 out = '/* مولَّد من tools/i18n */\n(function(){var D=window.I18N_DATA=window.I18N_DATA||{};var K=' + json.dumps(keyed, ensure_ascii=False) + ';D.en=Object.assign(D.en||{},' + json.dumps({k: k for k in KEYS}, ensure_ascii=False) + ');for(var l in K)D[l]=Object.assign(D[l]||{},K[l]);})();\n' + '/* مولَّد من tools/i18n — لا تعدّله باليد */\nwindow.I18N_APP = ' + json.dumps({'ar': AR, 'langs': langs}, ensure_ascii=False, separators=(',', ':')) + ';\n'
 open(os.path.join(D, '..', '..', 'web', 'i18n-app-data.js'), 'w', encoding='utf-8').write(out)
 print('built', {k: len(v) for k, v in langs.items()})

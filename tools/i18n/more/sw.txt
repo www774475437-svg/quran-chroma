@@ -1,0 +1,377 @@
+1: Quran Chroma
+2: Quran Chroma — tengeneza klipu ya Qur'ani kwa dakika moja
+3: Chagua sura, aya na msomaji, buni mwandiko, rangi na mandharinyuma, kisha shiriki klipu yako na wote.
+8: Chagua sura na aya, kisha gusa ▶ kwa onyesho la awali.
+18: Inatoa sauti kutoka kwenye video…
+33: Inaleta aya na tafsiri ya maana…
+36: Inapakia usomaji…
+39: ⚠️ Sauti imesimama kwenye kifaa chako. Gusa ▶ kuendelea.
+40: Imeshindwa kufikia intaneti au tovuti. Angalia muunganisho kisha jaribu tena.
+41: Sikupata usomaji wa msomaji huyu kwa aya hizi. Jaribu msomaji mwingine.
+47: Inaunda video… usifunge ukurasa
+48: Inaunda…
+49: Sauti ilisimama wakati wa kuunda. Gusa «Unda» tena.
+52: 💾 Hifadhi kwenye Vipakuliwa
+53: 💾 Hifadhi kwenye Picha
+54: 💾 Hifadhi kwenye Matunzio
+55: Video imehifadhiwa ✓
+56: ⚠️ Imeshindwa kuhifadhi video; jaribu tena.
+57: Uundaji umekamilika ✓
+58: Video iko tayari ✓ Gusa «Pakua video»
+66: Video ya kuchapisha
+67: Funga ✕
+68: 💾 Hifadhi
+69: ↗ Shiriki
+70: Futa
+73: Upakuaji wa video umeanza ✓
+75: Huduma ya kuchapisha haipatikani sasa; angalia intaneti.
+76: Ili kuchapisha klipu zako kwa jumuiya, ingia mara moja; klipu zako zitaonekana kwa jina na namba yako kwenye ukurasa wako na kwenye chaneli.
+77: Umefikia kikomo cha leo: klipu kumi kwa siku kwa kila mtu. Utaweza kuchapisha kesho, in sha Allah.
+78: Inachapisha…
+79: Klipu inapakiwa chinichini na itaonekana kwenye «Klipu» ikikamilika.
+80: Gusa tena kufuta
+82: Inahifadhi…
+84: Ikiwa mwanzo wa aya unakatika, ongeza Basmala
+85: Basmala imeongezwa mwanzoni mwa klipu ✓ — asiyeitaka anaweza kuikata kwenye «Zana za kukata»
+89: Inatoa sauti kutoka kwenye faili…
+91: ⚠️ Imeshindwa kutoa sauti kutoka faili hili. Huenda halina sauti au muundo wake hautumiki. Jaribu faili la MP3, M4A au MP4.
+92: Ruka — nitachagua aya mwenyewe
+93: Chagua sura na aya, kisha buruta mistari kurekebisha kila aya
+94: Inakagua mara ya kwanza…
+95: Inasikiliza usomaji…
+96: Hutambua sura na aya na kupima muda wa kila neno
+97: Inapima muda wa kila neno…
+98: Kitambo kidogo
+100: Utambuzi wa otomatiki unahitaji intaneti mara ya kwanza. Chagua sura na aya mwenyewe kwa sasa.
+101: Utambuzi wa otomatiki hauwezekani kwenye kifaa hiki. Chagua sura na aya mwenyewe, kisha buruta mistari.
+102: Programu haikutambua aya za klipu hii. Chagua sura na aya mwenyewe, kisha buruta mistari.
+103: Hakuna cha kutendua.
+104: Imetenduliwa ↶
+156: Ugawaji mahiri
+157: Programu hugawa kila aya yenyewe kuwa vifungu vifupi (karibu maneno 4 hadi 6) kwenye vituo vya msomaji na alama za waqfu, ili aya ndefu isionekane kwenye skrini. Unaweza kuibadilisha kwenye «Ugawaji wa mkono».
+158: Ugawaji wa mkono
+159: Gawa kwa mkono: vigawanyo vyeupe na vituo vya dhahabu vya msomaji vinaonekana. Gusa kigawanyo mara moja kukichagua, kisha kiburute.
+160: Urekebishaji wa kina
+161: Huonyesha vitufe vidogo: kusogeza kigawanyo neno moja, kuongeza au kupunguza tafsiri, na kukuza mstari wa muda. Gusa tena kuvificha.
+162: Kata kwenye mstari
+163: Hugawa aya mahali pa mstari mweupe ulio katikati.
+164: Hurudisha ugawaji wa aya hii kama programu inavyofanya yenyewe.
+165: Sikiliza
+166: Hucheza kinachozunguka kigawanyo hiki ili uhakikishe mahali pake.
+167: Futa kigawanyo
+168: Huondoa kigawanyo hiki, vifungu viwili vinakuwa kimoja.
+169: Kuza
+170: Hukuza mstari wa muda kwa urekebishaji sahihi.
+171: Punguza
+172: Hupunguza mstari wa muda ili uone zaidi.
+173: Neno moja zaidi
+174: Kifungu kinarefuka neno moja, kigawanyo kinasonga mbele neno moja.
+175: Neno moja pungufu
+176: Kifungu kinafupika neno moja, kigawanyo kinarudi nyuma neno moja.
+177: Huongeza au hupunguza maneno ya tafsiri chini ya kifungu hiki.
+178: Huongeza au hupunguza maneno ya tafsiri ya maana chini ya kifungu hiki.
+179: Chagua sura na aya, na utafute aya kwa moja ya maneno yake.
+180: Chagua msomaji, au ongeza sauti yako mwenyewe.
+181: Chagua mwonekano ulio tayari kwa video, pamoja na miandiko na rangi zake.
+182: Mipangilio ya kugawa aya ndefu kuwa vifungu.
+183: Kinachoonekana kwenye video: tafsiri ya maana, tafsiri, namba ya aya, rangi ya neno.
+184: Miandiko ya aya, tafsiri ya maana na tafsiri, na ukubwa wake.
+185: Rangi za mandharinyuma, aya, tafsiri ya maana na tafsiri.
+186: Mlalo kwa YouTube, wima kwa reels na hali za WhatsApp, au mraba.
+187: Klipu unayotengeneza kwenye programu, au video ya kroma iliyo tayari.
+188: Weka picha, video au mandharinyuma tayari nyuma ya aya.
+189: Unda video kisha ihifadhi au ishiriki.
+190: Ukurasa wa muundo: aya, msomaji na mstari wa muda.
+191: Video tayari kuchapishwa yenye mandharinyuma uliyochagua.
+192: Klipu zilizochapishwa na watu, na klipu zako.
+193: Muda sahihi kwa kila neno
+194: Hucheza au husitisha onyesho la awali.
+195: Hutendua badiliko lako la mwisho.
+196: Hurudia ulichotendua.
+197: Hukuza video kwenye skrini nzima, kama YouTube.
+198: Huunda video kutoka muundo wako na kuihifadhi.
+199: Hali ya usiku na mchana
+200: Hubadilisha rangi za programu kati ya giza na mwanga.
+201: Ukurasa wako na klipu zako.
+202: Chagua kutoka aya hadi aya kwa magurudumu mawili, au kutoka Msahafu.
+203: Onyesho la awali
+204: Hapa unaona video kama itakavyoonekana. Kitufe cha kona huikuza kwenye skrini nzima.
+205: Sura, aya na msomaji
+206: Gusa yoyote kubadilisha: sura, aya, msomaji, kiolezo.
+207: Mstari wa muda
+208: Zana za kukata
+209: Gusa kuonyesha ugawaji mahiri, ugawaji wa mkono, kukata kwenye mstari na urekebishaji wa kina; gusa tena kuvificha.
+210: Zana
+211: Aya, msomaji, kiolezo, maandishi, mwandiko, rangi, ukubwa.
+212: Ukimaliza, gusa «Unda» kuunda na kuhifadhi video.
+213: Kidokezo
+214: Bonyeza kwa muda kitufe chochote ujue kazi yake.
+215: Ruka
+236: Msomaji
+240: Ripoti
+241: Ficha
+242: Kiungo kimenakiliwa ✓
+248: Mtumiaji
+249: Klipu
+250: Ingia ili uone machapisho yako.
+251: Imeshindwa kupakia machapisho.
+252: Una uhakika?
+253: Imeshindwa
+254: Bado hujachapisha klipu yoyote.
+255: ⏳ Inakaguliwa
+256: ⚠️ Haikukubaliwa
+257: ⬆ Inachapisha…
+258: ⚠️ Haikuchapishwa
+259: Bado hakuna klipu. Tengeneza klipu kwenye kichupo cha «Chapisha», nayo itahifadhiwa hapa yenyewe.
+260: ♥ Penda
+261: Bado hakuna klipu.
+262: Bado hujapenda klipu yoyote.
+263: Chagua jina lingine
+264: Namba imenakiliwa ✓
+265: Namba yako:
+266: Umeingia kama:
+267: Akaunti iliyosajiliwa
+268: Imehifadhiwa kwenye kifaa hiki
+269: Jina lako ni nani?
+270: Andika jina litakaloonekana kwenye ukurasa na klipu zako. Unaweza kulibadilisha baadaye kwenye «Hariri ukurasa wako».
+271: Baadaye
+272: Jina lako limehifadhiwa ✓
+273: Barua pepe si sahihi
+274: Nenosiri ni fupi mno (angalau herufi 6)
+275: Barua pepe hii imesajiliwa tayari; gusa Ingia
+276: Barua pepe au nenosiri si sahihi
+277: Ombi halikuweza kukamilika
+278: Huduma ya akaunti haipatikani sasa; angalia intaneti.
+279: Andika barua pepe na nenosiri lako.
+280: Kitambo…
+286: Futa akaunti kabisa
+287: Akaunti yako na klipu zako zote zilizochapishwa zitafutwa, na haiwezi kurudishwa. Ukitaka kutoka tu, gusa «Toka».
+288: Futa akaunti yangu kabisa
+289: Inafuta akaunti…
+290: Akaunti na machapisho yako yamefutwa.
+291: Kwa usalama wako: toka, ingia tena, kisha futa akaunti mara moja.
+292: Imeshindwa kufuta akaunti. Jaribu baadaye au wasiliana nasi.
+296: Upakuaji umesimamishwa. Kilichohifadhiwa kinafanya kazi bila intaneti.
+297: Imekamilika ✓
+298: Tafsiri ya maana na tafsiri
+299: Sauti
+300: Kila kitu
+301: Futa vilivyopakuliwa vyote kwenye kifaa hiki?
+302: Vilivyopakuliwa vimefutwa.
+303: Usomaji huu haupatikani sasa; angalia intaneti
+304: Kivinjari hiki hakiwezi kupakua kwa matumizi bila intaneti
+305: Upakuaji umesimamishwa
+306: ✓ Sura imepakuliwa na sasa inafanya kazi bila intaneti
+307: Kilichopakuliwa kimefutwa
+308: Futa upakuaji wa sura hii
+309: ■ Simamisha sampuli
+310: ▶ Sikiliza sampuli
+311: Imeshindwa kucheza sampuli — angalia intaneti
+316: Video imekamilika ✓
+317: Ingia kwa akaunti ya Apple au Google kwa mguso mmoja, upate namba binafsi ya kudumu na uchapishe klipu kwa jina lako. Hatuombi nenosiri, na barua pepe yako haionyeshwi kwa mtu yeyote.
+318: Unda video
+319: Kata video
+320: Sauti yangu mwenyewe
+341: Kila aya hugawanywa kuwa vifungu vifupi kwenye vituo vya msomaji
+342: Aya kamili, bila ugawaji
+369: ⏱ Muda
+370: Vipendwa
+371: Hakuna matokeo kwa jina hili
+372: Chagua
+373: Tafuta
+374: Subiri kidogo… inaandaa aya na usomaji
+400: Ingia kwanza
+401: Umefikia kikomo cha leo: klipu kumi kwa siku; utaweza kuchapisha kesho
+404: Inapakia klipu…
+491: Gusa kusikia sauti
+492: Ukurasa wa mchapishaji
+493: Tengeneza klipu yako kutoka klipu hii
+494: Tengeneza klipu yako
+495: Ingia ili kupenda kwako kuhesabiwe
+496: Imeshindwa kuhifadhi kupenda; angalia intaneti
+497: Imehifadhiwa kwenye «Vilivyohifadhiwa» ukurasani mwako ✓
+498: Imeondolewa kwenye vilivyohifadhiwa
+499: Ripoti klipu hii
+500: Ukurasa wa mchapishaji:
+501: Pakua klipu
+502: Nakili kiungo
+503: Sipendezwi — nifichie
+504: Hutaona klipu hii tena
+505: Ificha kwa wote (usimamizi)
+506: Hariri klipu na urekebishe ugawaji wake (usimamizi)
+507: Futa klipu yangu
+508: Futa klipu yako kutoka Klipu?
+509: Imeshindwa kufuta
+510: Sababu ya ripoti
+511: Kosa kwenye aya au usomaji
+512: Kosa kwenye tafsiri
+513: Maudhui yasiyofaa
+514: Kurudiwa au kusumbua
+515: Sababu nyingine
+516: Klipu hii haina ukurasa wa mchapishaji
+517: Mchapishaji
+518: Fuata
+519: Shiriki ukurasa
+520: Wafuasi
+521: Vipendwa
+522: Waliotazama
+523: Kiungo cha ukurasa kimenakiliwa ✓
+524: ✓ Unafuata
+525: Ingia ili kufuata wabunifu
+526: Imeshindwa; angalia intaneti
+527: Bado hajachapisha klipu.
+528: Aya ninayoipenda
+529: Aya anayoipenda
+530: Hariri ukurasa wako
+531: Imenakiliwa ✓
+532: Machapisho
+533: siku pamoja nasi
+534: Saidia kupima muda wa wasomaji
+535: Sasa
+595: Sasisho jipya
+596: Sasisha sasa
+597: Toleo jipya la «Quran Chroma» limetoka. Sasisha programu ili kuendelea.
+645: Wiki hii
+646: Za zamani
+647: Ingia ili uone arifa zako
+648: Unapata arifa mtu anapopenda klipu yako au kukufuata.
+649: Bado hakuna arifa
+650: amependa klipu yako
+651: Na.
+652: ametumia kiolezo cha klipu yako
+653: ameanza kukufuata
+654: Imebaki siku moja
+655: Zimebaki siku mbili
+656: Imebaki saa moja
+657: Zimebaki saa mbili
+658: Inaisha karibuni
+659: Buni klipu yako kwa aya za changamoto, kisha ichapishe ✓
+660: Changamoto ya wiki
+661: Ingia ili uone unaowafuata
+662: Fuata wasomaji na wabunifu, klipu zao mpya zitaonekana hapa.
+663: Bado hakuna klipu kutoka kwa unaowafuata
+664: Gusa + kwenye picha ya mchapishaji yeyote, au fungua ukurasa wa msomaji na ugusa «Fuata».
+665: Hakuna changamoto sasa
+666: Reels (wima)
+667: YouTube (mlalo)
+668: Aina ya klipu
+669: Chagua msomaji kwanza
+670: Fungua kwenye App Store
+671: Ipate kwenye Google Play
+672: Programu kwenye iPhone — haraka na nzuri zaidi
+673: Programu kwenye simu yako — haraka na nzuri zaidi
+674: Pata programu kwenye simu yako
+683: Inachapisha klipu yako…
+684: Subiri; usiondoke ukurasa hadi ikamilike
+685: Pakia tena
+686: Klipu yako imechapishwa ✓
+687: — sasa unaiona juu ya klipu
+688: Klipu yako inakaguliwa
+689: Sawa
+690: Upakiaji umekatika — itajaribu tena yenyewe
+691: Upakiaji wa klipu haukukamilika
+692: Angalia intaneti, kisha pakia tena
+699: Ili kuchapisha klipu kwenye «Quran Chroma», ingia mara moja; klipu zako zitaonekana kwa jina lako kwenye ukurasa wako.
+700: Umefikia kikomo cha leo: klipu kumi kwa siku. Utaweza kuchapisha kesho, in sha Allah
+701: Umeshachapisha klipu hii awali
+702: kwa msomaji, aya na muundo uleule. Unataka kuichapisha tena?
+703: Ndiyo, ichapishe tena
+704: Kwanza ongeza picha au video nyuma ya aya
+705: Chagua mandharinyuma, kisha «Unda», kisha «Ichapishe kwenye Quran Chroma»
+706: Ichapishe kama ilivyo kwenye mandharinyuma haya
+707: Picha
+708: awali ✓
+731: Muda
+732: Nimeelewa
+733: Hapa unaweka picha au video yako nyuma ya aya, nayo inatoka kama klipu tayari kuchapishwa.
+734: Chagua picha au video kutoka simu yako, au mandharinyuma tayari. Sauti ya video huondolewa na usomaji hubaki.
+735: Kata video ya mandharinyuma mwanzoni, mwishoni au pande zote mbili.
+736: Kubadilisha mwandiko, rangi au kiolezo chote.
+737: Ukimaliza, gusa «Unda», kisha «Ichapishe kwenye Quran Chroma» au ishiriki.
+738: Klipu za watu. Telezesha juu kwa klipu inayofuata, gusa mara mbili kupenda, na bonyeza kwa muda kwa chaguo zaidi.
+739: Umependa klipu? Gusa hapa, itafunguka na aya na muundo wake kwenye ukurasa wa kuchapisha, nawe uongeze picha au video yako.
+740: Chukua muundo wa klipu tu, uihifadhi kwenye violezo vyako, au nakili unachochagua kutoka kwake.
+741: Gusa jina la msomaji uone klipu zote zilizochapishwa kwa sauti yake.
+742: Chapisha klipu yako
+743: Kila mtu anaweza kuchapisha klipu kumi kwa siku.
+744: Hapa kuna mwonekano, kuhifadhi video kwenye Picha yenyewe, kupakua wasomaji kwa matumizi bila intaneti, na kuwasiliana nasi.
+745: Msahafu
+746: Gusa aya ya kwanza unayotaka, kisha aya ya mwisho, kisha «Thibitisha».
+747: Kusogea kati ya kurasa
+748: Buruta upau huu kwenda ukurasa wowote haraka.
+749: Gusa jina la sura kwenda sura nyingine.
+750: Mtindo wa kusoma
+751: Wima (kusogeza chini) au mlalo (kufungua kama karatasi).
+779: Hali ya kusikiliza
+780: Klipu kwa sauti tu, moja baada ya nyingine, hata skrini ikizimwa au ukitoka kwenye programu. Pamoja na kipima muda kinachoisimamisha baada ya muda unaochagua.
+781: Kuendelea kiotomatiki
+782: Ikiwashwa, klipu ikiisha huhamia inayofuata yenyewe. Imezimwa hadi uiwashe.
+783: Tafsiri ya aya za klipu
+784: Tafsiri ya aya zinazosomwa sasa, kutoka Al-Muyassar, As-Sa'di, Ibn Kathir au nyinginezo, huku klipu ikiendelea nyuma yake.
+785: Tafuta kwa sura au aya
+786: Andika «Taha 25» au maneno ya aya, klipu zote zenye aya hiyo zitaonekana, kutoka kwa wasomaji wote.
+787: Usichokiona kwanza
+788: Klipu mpya kwako huja kwanza, ulizotazama huja baadaye isipokuwa zinazovuma. Gusa «Kwa ajili yako» kurudi juu na kuonyesha upya.
+789: Klipu ya leo
+931: Alama ya «Quran Chroma»
+932: Nembo ndogo nyeupe ya programu, chini kulia mwa video
+933: Muda wa kuruka:
+934: Alama imefichwa
+935: Alama itaonekana kwenye klipu
+936: Hifadhi video kwenye Picha yenyewe
+937: Haitahifadhiwa yenyewe
+938: Itahifadhiwa kwenye Picha yenyewe
+939: Mipangilio yote
+999: Simamisha hali ya kusikiliza
+1000: Unaweza kuzima skrini au kutoka kwenye programu, sauti itaendelea klipu baada ya klipu.
+1001: Klipu zimeisha — zinaanza tena tangu mwanzo
+1002: Bado hakuna klipu — fungua «Klipu» ili zipakiwe
+1003: Kipima muda cha usingizi kimeisha — sauti imesimama
+1013: Tafuta kwenye klipu
+1020: Kuendelea kiotomatiki kumewashwa ✓
+1021: Kuendelea kiotomatiki kumezimwa
+1022: Dakika 15
+1023: Dakika 30
+1024: Dakika 45
+1025: Kipima muda cha usingizi: sauti itasimama baada ya…
+1026: Sauti itasimama baada ya
+1027: Kipima muda cha usingizi kimezimwa
+1037: Wima — TikTok na reels
+1038: Mlalo — YouTube
+1039: Ukubwa umekamilika
+1040: ✓ — unaofuata unaanza…
+1041: Ukubwa wote watatu umekamilika ✓
+1060: Tafuta kwa sura au aya
+1061: Klipu zote zenye aya hiyo, kutoka kwa wasomaji wote
+1062: Reels, YouTube au mraba
+1063: Tafsiri ya aya zinazosomwa sasa, kutoka kitabu unachochagua
+1064: Klipu kwa sauti tu, moja baada ya nyingine, hata skrini ikizimwa au ukitoka kwenye programu
+1065: Kukuza
+1066: Kufifisha
+1067: Onyesha namba ya aya
+1068: Paka rangi kila neno linaposomwa
+1069: Alama ya mwisho wa aya
+1070: Umbo
+1071: Kinachoonekana, mpangilio wake na mahali pa kila maandishi
+1072: Kipima muda cha usingizi
+1073: Kawaida
+1074: Onyesha za zamani
+1075: Ujumbe huhifadhiwa siku thelathini tu.
+1076: Hakuna matokeo.
+1077: Bado hakuna ujumbe.
+1080: Gusa mandharinyuma moja kuihariri peke yake
+1081: Imepakuliwa ✓
+1082: Bado hujapakua chochote
+1084: Mwandikie msanidi
+1085: Msanidi
+1086: Akaunti yako, mipangilio ya programu, na kuwasiliana na msanidi.
+1087: Ripoti klipu hii? Msanidi ataikagua, na itafichwa ikikiuka kanuni.
+1088: Asante, ripoti imefika ✓
+1089: Ripoti imefika — Allah akulipe kheri ✓
+1090: Imeshindwa kutuma ripoti
+1091: Imeshindwa kutuma ripoti; angalia intaneti
+1092: Wasiliana na msanidi
+1093: Eleza tatizo au maudhui yasiyofaa kwa uwazi; msanidi na wasimamizi wataikagua na kukujibu hapa.
+1094: Msanidi na wasimamizi husoma jumbe hizi na kujibu hapa, kwa hivyo zingatia adabu na kanuni.
+1095: Ujumbe wako unasubiri idhini ya msimamizi.
+483: Pendekezo, tatizo au swali — jibu litakufikia hapa

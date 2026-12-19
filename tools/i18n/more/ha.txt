@@ -1,0 +1,377 @@
+1: Quran Chroma
+2: Quran Chroma — yi bidiyon Alƙur'ani cikin minti ɗaya
+3: Zaɓi sura, ayoyi da makaranci, tsara rubutu, launuka da bango, sannan ka raba bidiyonka ga kowa.
+8: Zaɓi sura da ayoyi, sannan ka taɓa ▶ don samfoti.
+18: Ana fitar da sauti daga bidiyo…
+33: Ana kawo ayoyi da tafsiri…
+36: Ana loda karatu…
+39: ⚠️ Sauti ya tsaya a na'urarka. Taɓa ▶ don ci gaba.
+40: Ba a iya isa intanet ko shafin ba. Duba haɗin kuma ka sake gwadawa.
+41: Ban sami karatun wannan makaranci na waɗannan ayoyi ba. Gwada wani makaranci.
+47: Ana ƙirƙirar bidiyo… kada ka rufe shafin
+48: Ana ƙirƙira…
+49: Sauti ya tsaya yayin ƙirƙira. Sake taɓa «Ƙirƙira».
+52: 💾 Ajiye a Saukarwa
+53: 💾 Ajiye a Hotuna
+54: 💾 Ajiye a Gallery
+55: An ajiye bidiyon ✓
+56: ⚠️ Ba a iya ajiye bidiyon ba; sake gwadawa.
+57: An gama ƙirƙira ✓
+58: Bidiyon ya kammala ✓ Taɓa «Sauke bidiyo»
+66: Bidiyo don wallafawa
+67: Rufe ✕
+68: 💾 Ajiye
+69: ↗ Raba
+70: Goge
+73: An fara sauke bidiyon ✓
+75: Sabis ɗin wallafawa ba ya samuwa yanzu; duba intanet.
+76: Don wallafa bidiyonka ga al'umma, shiga sau ɗaya; bidiyonka za su bayyana da sunanka da lambarka a shafinka da tasha.
+77: Ka kai iyakar yau: bidiyo goma a rana ga kowa. Za ka iya wallafawa gobe, in sha Allah.
+78: Ana wallafawa…
+79: Ana ɗora bidiyon a baya, kuma zai bayyana a «Bidiyoyi» idan ya gama.
+80: Sake taɓawa don gogewa
+82: Ana ajiyewa…
+84: Idan farkon aya yana yankewa, ƙara Basmala
+85: An ƙara Basmala a farkon bidiyo ✓ — wanda ba ya so zai iya yanke ta a «Kayan yanke»
+89: Ana fitar da sauti daga fayil…
+91: ⚠️ Ba a iya fitar da sauti daga wannan fayil ba. Wataƙila babu sauti ko tsarinsa ba a tallafa ba. Gwada fayil ɗin MP3, M4A ko MP4.
+92: Tsallake — zan zaɓi ayoyin da kaina
+93: Zaɓi sura da ayoyi, sannan ka ja layukan don daidaita kowace aya
+94: Ana dubawa a karon farko…
+95: Ana sauraren karatu…
+96: Yana gane sura da ayoyi kuma yana saita lokacin kowace kalma
+97: Ana saita lokacin kowace kalma…
+98: Ɗan lokaci
+100: Ganewa kai tsaye yana buƙatar intanet a karon farko. Zaɓi sura da ayoyi da kanka yanzu.
+101: Ganewa kai tsaye ba zai yiwu a wannan na'ura ba. Zaɓi sura da ayoyi da kanka, sannan ka ja layukan.
+102: Manhajar ba ta gane ayoyin wannan bidiyo ba. Zaɓi sura da ayoyi da kanka, sannan ka ja layukan.
+103: Babu abin da za a mayar.
+104: An mayar ↶
+156: Rarrabawa mai wayo
+157: Manhajar tana rarraba kowace aya da kanta zuwa gajerun jimloli (kusan kalmomi 4 zuwa 6) a tsayawar makaranci da alamun waƙafi, don kada doguwar aya ta fito a allo. Za ka iya canza ta a «Rarrabawa da hannu».
+158: Rarrabawa da hannu
+159: Rarraba da hannu: farin masu raba da tsayawar makaranci na zinariya suna bayyana. Taɓa mai raba sau ɗaya don zaɓa, sannan ka ja shi.
+160: Daidaitawa mai kyau
+161: Yana nuna ƙananan maɓallai: matsar da mai raba kalma ɗaya, ƙara ko rage fassara da tafsiri, da ƙara girman layin lokaci. Sake taɓawa don ɓoye su.
+162: Yanke a layi
+163: Yana raba ayar a wurin farin layin da ke tsakiya.
+164: Yana mayar da rarrabawar wannan aya kamar yadda manhajar ke yi da kanta.
+165: Saurara
+166: Yana kunna abin da ke kewaye da wannan mai raba don ka tabbatar da wurinsa.
+167: Goge mai raba
+168: Yana cire wannan mai raba, jimlolin biyu su zama ɗaya.
+169: Ƙara girma
+170: Yana ƙara girman layin lokaci don daidaitawa sosai.
+171: Rage girma
+172: Yana rage layin lokaci don ganin ƙari.
+173: Ƙarin kalma ɗaya
+174: Jimlar tana ƙaruwa da kalma ɗaya, mai raba ya ci gaba kalma ɗaya.
+175: Ragin kalma ɗaya
+176: Jimlar tana raguwa da kalma ɗaya, mai raba ya koma baya kalma ɗaya.
+177: Yana ƙara ko rage kalmomin fassara a ƙarƙashin wannan jimla.
+178: Yana ƙara ko rage kalmomin tafsiri a ƙarƙashin wannan jimla.
+179: Zaɓi sura da ayoyi, kuma nemi aya da ɗaya daga cikin kalmominta.
+180: Zaɓi makaranci, ko ƙara sautinka.
+181: Zaɓi kamanni a shirye don bidiyo, da rubutunsa da launukansa.
+182: Saitunan raba dogayen ayoyi zuwa jimloli.
+183: Abin da zai bayyana a bidiyo: tafsiri, fassara, lambar aya, launin kalma.
+184: Rubutun aya, tafsiri da fassara, da girmansu.
+185: Launukan bango, aya, tafsiri da fassara.
+186: A kwance don YouTube, a tsaye don reels da matsayin WhatsApp, ko murabba'i.
+187: Bidiyon da ka yi a manhaja, ko bidiyon kroma a shirye.
+188: Sanya hoto, bidiyo ko bango a shirye a bayan ayoyi.
+189: Ƙirƙiri bidiyo sannan ka ajiye ko ka raba.
+190: Shafin zane: ayoyi, makaranci da layin lokaci.
+191: Bidiyo a shirye don wallafawa da bangon da ka zaɓa.
+192: Bidiyoyin da mutane suka wallafa, da naka.
+193: Lokaci daidai ga kowace kalma
+194: Yana kunna ko dakatar da samfoti.
+195: Yana mayar da canjinka na ƙarshe.
+196: Yana sake yin abin da ka mayar.
+197: Yana ƙara bidiyo zuwa cikakken allo, kamar YouTube.
+198: Yana ƙirƙirar bidiyo daga zanenka ya ajiye shi.
+199: Yanayin dare da rana
+200: Yana canza launukan manhaja tsakanin duhu da haske.
+201: Shafinka da bidiyoyinka.
+202: Zaɓi daga aya zuwa aya da ƙafafu biyu, ko daga Mus'hafi.
+203: Samfoti
+204: A nan kana ganin bidiyo kamar yadda zai fito. Maɓallin kusurwa yana mayar da shi cikakken allo.
+205: Sura, ayoyi da makaranci
+206: Taɓa ɗaya don canza shi: sura, iyakar ayoyi, makaranci, samfuri.
+207: Layin lokaci
+208: Kayan yanke
+209: Taɓa shi don nuna rarrabawa mai wayo, rarrabawa da hannu, yanke a layi da daidaitawa mai kyau; sake taɓawa don ɓoye su.
+210: Kayan aiki
+211: Ayoyi, makaranci, samfuri, rubutu, salon rubutu, launuka, girma.
+212: Idan ka gama, taɓa «Ƙirƙira» don ƙirƙira da ajiye bidiyo.
+213: Shawara
+214: Danna kowane maɓalli ka riƙe don ka san aikinsa.
+215: Tsallake
+236: Makaranci
+240: Kai rahoto
+241: Ɓoye
+242: An kwafi hanyar haɗi ✓
+248: Mai amfani
+249: Bidiyo
+250: Shiga don ganin rubuce-rubucenka.
+251: Ba a iya loda rubuce-rubuce ba.
+252: Ka tabbatar?
+253: Ba a iya ba
+254: Har yanzu ba ka wallafa bidiyo ba.
+255: ⏳ Ana dubawa
+256: ⚠️ Ba a karɓa ba
+257: ⬆ Ana wallafawa…
+258: ⚠️ Ba a wallafa ba
+259: Babu bidiyo tukuna. Yi bidiyo a shafin «Wallafa», za a ajiye shi a nan kai tsaye.
+260: ♥ So
+261: Babu bidiyo tukuna.
+262: Har yanzu ba ka so wani bidiyo ba.
+263: Zaɓi wani suna
+264: An kwafi lamba ✓
+265: Lambarka:
+266: An shiga da:
+267: Asusu mai rajista
+268: An ajiye a wannan na'ura
+269: Menene sunanka?
+270: Rubuta sunan da zai bayyana a shafinka da bidiyoyinka. Za ka iya canza shi daga baya a «Gyara shafinka».
+271: Daga baya
+272: An ajiye sunanka ✓
+273: Imel ɗin ba daidai ba ne
+274: Kalmar sirri ta yi gajarta (aƙalla haruffa 6)
+275: An riga an yi rajistar wannan imel; taɓa Shiga
+276: Imel ko kalmar sirri ba daidai ba ne
+277: Ba a iya kammala buƙatar ba
+278: Sabis ɗin asusu ba ya samuwa yanzu; duba intanet.
+279: Rubuta imel da kalmar sirri.
+280: Ɗan lokaci…
+286: Goge asusun har abada
+287: Za a goge asusunka da duk bidiyoyin da ka wallafa, kuma ba za a iya dawo da su ba. Idan kana son fita kawai, taɓa «Fita».
+288: Goge asusuna har abada
+289: Ana goge asusun…
+290: An goge asusunka da rubuce-rubucenka.
+291: Don tsaronka: fita, sake shiga, sannan ka goge asusun nan take.
+292: Ba a iya goge asusun ba. Gwada daga baya ko tuntuɓe mu.
+296: An dakatar da saukewa. Abin da aka ajiye yana aiki ba intanet.
+297: An gama ✓
+298: Tafsiri da fassara
+299: Sauti
+300: Komai
+301: Goge duk abubuwan da aka sauke daga wannan na'ura?
+302: An goge abubuwan da aka sauke.
+303: Wannan karatu ba ya samuwa yanzu; duba intanet
+304: Wannan burauza ba ta tallafa saukewa don amfani ba intanet
+305: An dakatar da saukewa
+306: ✓ An sauke surar, yanzu tana aiki ba intanet
+307: An goge abin da aka sauke
+308: Goge saukar wannan sura
+309: ■ Dakatar da samfurin
+310: ▶ Saurari samfuri
+311: Ba a iya kunna samfurin ba — duba intanet
+316: Bidiyon ya kammala ✓
+317: Shiga da asusun Apple ko Google da taɓawa ɗaya, don samun lamba ta kanka tabbatacciya kuma ka wallafa bidiyoyinka da sunanka. Ba ma neman kalmar sirri, kuma ba a nuna imel ɗinka ga kowa.
+318: Ƙirƙiri bidiyo
+319: Yanke bidiyo
+320: Sautina na kaina
+341: Ana raba kowace aya zuwa gajerun jimloli a tsayawar makaranci
+342: Ayoyi cikakku, ba rarrabawa
+369: ⏱ Lokaci
+370: Waɗanda aka fi so
+371: Babu sakamako da wannan suna
+372: Zaɓi
+373: Nemi
+374: Jira kaɗan… ana shirya aya da karatu
+400: Shiga tukuna
+401: Ka kai iyakar yau: bidiyo goma a rana; za ka iya wallafawa gobe
+404: Ana ɗora bidiyo…
+491: Taɓa don jin sauti
+492: Shafin mai wallafawa
+493: Yi bidiyonka daga wannan bidiyo
+494: Yi bidiyonka
+495: Shiga don a ƙirga sonka
+496: Ba a iya ajiye so ba; duba intanet
+497: An ajiye a «Ajiyayyu» a shafinka ✓
+498: An cire daga ajiyayyu
+499: Kai rahoton wannan bidiyo
+500: Shafin mai wallafawa:
+501: Sauke bidiyon
+502: Kwafi hanyar haɗi
+503: Ba ni da sha'awa — ɓoye mini shi
+504: Ba za ka sake ganin wannan bidiyo ba
+505: Ɓoye shi daga kowa (kulawa)
+506: Gyara bidiyo da rarrabawarsa (kulawa)
+507: Goge bidiyona
+508: Goge bidiyonka daga Bidiyoyi?
+509: Ba a iya gogewa ba
+510: Dalilin rahoto
+511: Kuskure a aya ko karatu
+512: Kuskure a tafsiri ko fassara
+513: Abun da bai dace ba
+514: Maimaitawa ko mai damuwa
+515: Wani dalili
+516: Wannan bidiyo ba shi da shafin mai wallafawa
+517: Mai wallafawa
+518: Bibiya
+519: Raba shafin
+520: Mabiya
+521: Masu so
+522: Kallo
+523: An kwafi hanyar shafin ✓
+524: ✓ Kana bibiya
+525: Shiga don bibiyar masu zane
+526: Ba a iya ba; duba intanet
+527: Har yanzu bai wallafa bidiyo ba.
+528: Ayar da na fi so
+529: Ayar da ya fi so
+530: Gyara shafinka
+531: An kwafa ✓
+532: Rubuce-rubuce
+533: kwanaki tare da mu
+534: Taimaka wajen saita lokacin makaranta
+535: Yanzu
+595: Sabon sabuntawa
+596: Sabunta yanzu
+597: Sabuwar sigar «Quran Chroma» ta fito. Sabunta manhajar don ci gaba.
+645: Wannan mako
+646: Tsofaffi
+647: Shiga don ganin sanarwarka
+648: Za ka sami sanarwa idan wani ya so bidiyonka ko ya bibiye ka.
+649: Babu sanarwa tukuna
+650: ya so bidiyonka
+651: Lamba
+652: ya yi amfani da samfurin bidiyonka
+653: ya fara bibiyarka
+654: Saura kwana ɗaya
+655: Saura kwana biyu
+656: Saura awa ɗaya
+657: Saura awa biyu
+658: Zai ƙare nan ba da daɗewa ba
+659: Zana bidiyonka don ayoyin ƙalubale, sannan ka wallafa ✓
+660: Ƙalubalen mako
+661: Shiga don ganin waɗanda kake bibiya
+662: Bibiyi makaranta da masu zane, sababbin bidiyoyinsu za su bayyana a nan.
+663: Babu bidiyo daga waɗanda kake bibiya tukuna
+664: Taɓa + a hoton kowane mai wallafawa, ko buɗe shafin makaranci ka taɓa «Bibiya».
+665: Babu ƙalubale yanzu
+666: Reels (a tsaye)
+667: YouTube (a kwance)
+668: Nau'in bidiyo
+669: Zaɓi makaranci tukuna
+670: Buɗe a App Store
+671: Samu a Google Play
+672: Manhaja a iPhone — mafi sauri da kyau
+673: Manhaja a wayarka — mafi sauri da kyau
+674: Sami manhajar a wayarka
+683: Ana wallafa bidiyonka…
+684: Jira; kada ka bar shafin har sai ya gama
+685: Sake ɗorawa
+686: An wallafa bidiyonka ✓
+687: — yanzu kana ganinsa a saman bidiyoyi
+688: Ana duba bidiyonka
+689: To
+690: Ɗorawa ta katse — za ta sake da kanta
+691: Ɗora bidiyon bai kammala ba
+692: Duba intanet, sannan ka sake ɗorawa
+699: Don wallafa bidiyo a «Quran Chroma», shiga sau ɗaya; bidiyoyinka za su bayyana da sunanka a shafinka.
+700: Ka kai iyakar yau: bidiyo goma a rana. Za ka iya wallafawa gobe, in sha Allah
+701: Ka taɓa wallafa wannan bidiyo
+702: da makaranci, ayoyi da zane iri ɗaya. Kana son sake wallafa shi?
+703: Eh, sake wallafa shi
+704: Ƙara hoto ko bidiyo a bayan ayoyi tukuna
+705: Zaɓi bango, sannan «Ƙirƙira», sannan «Wallafa shi a Quran Chroma»
+706: Wallafa shi yadda yake a wannan bango
+707: Hotuna
+708: a baya ✓
+731: Tsawo
+732: Na gane
+733: A nan kana sanya hotonka ko bidiyonka a bayan ayoyi, sai ya fito a matsayin bidiyo a shirye don wallafawa.
+734: Zaɓi hoto ko bidiyo daga wayarka, ko bango a shirye. Ana cire sautin bidiyon, karatu ya rage.
+735: Yanke bidiyon bango daga farko, ƙarshe ko duka biyun.
+736: Don canza rubutu, launuka ko samfurin gaba ɗaya.
+737: Idan ka gama, taɓa «Ƙirƙira», sannan «Wallafa shi a Quran Chroma» ko ka raba.
+738: Bidiyoyin mutane. Ja sama don bidiyo na gaba, taɓa sau biyu don so, kuma danna ka riƙe don ƙarin zaɓuɓɓuka.
+739: Ka so wani bidiyo? Taɓa nan, zai buɗe da ayoyinsa da zanensa a shafin wallafawa, kai kuma ka ƙara hotonka ko bidiyonka.
+740: Ɗauki zanen bidiyo kaɗai, ajiye shi a samfuranka, ko ka kwafi abin da ka zaɓa daga ciki.
+741: Taɓa sunan makaranci don ganin duk bidiyoyin da aka wallafa da muryarsa.
+742: Wallafa bidiyonka
+743: Kowa zai iya wallafa bidiyo goma a rana.
+744: A nan akwai kamanni, ajiye bidiyo a Hotuna kai tsaye, sauke makaranta don amfani ba intanet, da tuntuɓar mu.
+745: Mus'hafi
+746: Taɓa ayar farko da kake so, sannan ayar ƙarshe, sannan «Tabbatar».
+747: Tafiya tsakanin shafuka
+748: Ja wannan sanda don zuwa kowane shafi da sauri.
+749: Taɓa sunan sura don zuwa wata sura.
+750: Salon karatu
+751: A tsaye (gungurawa ƙasa) ko a kwance (juyawa kamar takarda).
+779: Yanayin saurare
+780: Bidiyoyi da sauti kaɗai, ɗaya bayan ɗaya, ko da allo a kashe ko ka fita daga manhaja. Tare da agogon da ke tsayar da shi bayan lokacin da ka zaɓa.
+781: Ci gaba kai tsaye
+782: Idan yana kunne, bidiyo ya ƙare sai ya tafi na gaba da kansa. A kashe yake har sai ka kunna shi.
+783: Tafsirin ayoyin bidiyo
+784: Tafsirin ayoyin da ake karantawa yanzu, daga Al-Muyassar, As-Sa'di, Ibn Kathir ko wasu, yayin da bidiyo ke ci gaba a baya.
+785: Nemi da sura ko aya
+786: Rubuta «Taha 25» ko kalmomi daga aya, duk bidiyoyin da ke ɗauke da ita za su bayyana, daga duk makaranta.
+787: Abin da ba ka gani ba tukuna da farko
+788: Sababbin bidiyoyi gare ka suna zuwa da farko, waɗanda ka kalla daga baya sai dai idan suna tashe. Taɓa «Domin kai» don komawa sama ka sabunta.
+789: Bidiyon yau
+931: Alamar «Quran Chroma»
+932: Ƙaramar farar tambarin manhaja, a ƙasan dama na bidiyo
+933: Tsawon tsallakewa:
+934: An ɓoye alamar
+935: Alamar za ta bayyana a bidiyo
+936: Ajiye bidiyo a Hotuna kai tsaye
+937: Ba za a ajiye shi kai tsaye ba
+938: Za a ajiye shi a Hotuna kai tsaye
+939: Duk saituna
+999: Dakatar da yanayin saurare
+1000: Za ka iya kashe allo ko fita daga manhaja, sauti zai ci gaba bidiyo bayan bidiyo.
+1001: Bidiyoyi sun ƙare — ana farawa daga farko
+1002: Babu bidiyo tukuna — buɗe «Bidiyoyi» don su loda
+1003: Agogon barci ya ƙare — sauti ya tsaya
+1013: Nemi a bidiyoyi
+1020: Ci gaba kai tsaye yana kunne ✓
+1021: An kashe ci gaba kai tsaye
+1022: Minti 15
+1023: Minti 30
+1024: Minti 45
+1025: Agogon barci: sauti zai tsaya bayan…
+1026: Sauti zai tsaya bayan
+1027: An kashe agogon barci
+1037: A tsaye — TikTok da reels
+1038: A kwance — YouTube
+1039: Girma ya kammala
+1040: ✓ — na gaba yana farawa…
+1041: Duka girma uku sun kammala ✓
+1060: Nemi da sura ko aya
+1061: Duk bidiyoyin da ke da ayar, daga duk makaranta
+1062: Reels, YouTube ko murabba'i
+1063: Tafsirin ayoyin da ake karantawa yanzu, daga littafin da ka zaɓa
+1064: Bidiyoyi da sauti kaɗai, ɗaya bayan ɗaya, ko da allo a kashe ko ka fita daga manhaja
+1065: Zuƙowa
+1066: Dusashewa
+1067: Nuna lambar aya
+1068: Canza launin kowace kalma lokacin da ake karanta ta
+1069: Alamar ƙarshen aya
+1070: Siffa
+1071: Abin da zai bayyana, tsarinsa da wurin kowane rubutu
+1072: Agogon barci
+1073: Na al'ada
+1074: Nuna tsofaffi
+1075: Ana ajiye saƙonni na kwanaki talatin kawai.
+1076: Babu sakamako.
+1077: Babu saƙonni tukuna.
+1080: Taɓa bango don gyara shi shi kaɗai
+1081: An sauke ✓
+1082: Har yanzu ba ka sauke komai ba
+1084: Tuntuɓi mai haɓakawa
+1085: Mai haɓakawa
+1086: Asusunka, saitunan manhaja, da tuntuɓar mai haɓakawa.
+1087: Kai rahoton wannan bidiyo? Mai haɓakawa zai duba, kuma za a ɓoye shi idan ya saɓa ƙa'ida.
+1088: Na gode, rahoton ya iso ✓
+1089: Rahoton ya iso — Allah ya saka da alheri ✓
+1090: Ba a iya aika rahoton ba
+1091: Ba a iya aika rahoton ba; duba intanet
+1092: Tuntuɓi mai haɓakawa
+1093: Bayyana matsalar ko abun da bai dace ba a fili; mai haɓakawa da masu kulawa za su duba kuma su ba ka amsa a nan.
+1094: Mai haɓakawa da masu kulawa ne ke karanta waɗannan saƙonni kuma su amsa a nan, don haka ka kiyaye ladabi da ƙa'idoji.
+1095: Saƙonka yana jiran amincewar mai kulawa.
+483: Shawara, matsala ko tambaya — amsar za ta zo maka a nan
