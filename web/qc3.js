@@ -591,7 +591,7 @@ qcTry("devPin", ()=>{
       const A = f.isAdmin();
       el.innerHTML = '<button type="button" class="setRow set2Row" data-k="hub">'+tile2("shield", "gold")+'<span class="tx"><b>'+(A ? "خانة المطوّر" : "خانة المشرف")+'</b><small>الإشراف، البلاغات، المشرفون، الإحصائيات</small></span><span class="chev">‹</span></button>'
         + (f.can("hide") ? '<button type="button" class="setRow set2Row" data-k="held">'+tile2("timer", "orange")+'<span class="tx"><b>قيد المراجعة</b><small>مقاطع بصوت أصحابها تنتظر قبولك</small></span><span class="hubN"></span><span class="chev">‹</span></button>' : '');
-      el.querySelector('[data-k="hub"]').onclick = ()=>MOD.hub();
+      el.querySelector('[data-k="hub"]').onclick = ()=>{ const d = document.getElementById("devRow"); if (A && d) d.click(); else MOD.hub(); };
       const hb = el.querySelector('[data-k="held"]'); if (hb){ hb.onclick = ()=>HELD.open(); if (f.heldVideos) f.heldVideos().then(l=>{ if (l.length) hb.querySelector(".hubN").textContent = toAr(l.length); }).catch(()=>{}); }
     }
   }

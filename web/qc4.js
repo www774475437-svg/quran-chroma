@@ -426,7 +426,7 @@ const DEVCARD = (function(){
     if (!el){ el = document.createElement("div"); el.className = "devTop"; el.innerHTML = '<div class="dtH"><b>خانة المطوّر</b><button type="button" class="dtR">حدّث الأرقام</button></div><div class="dtN"><div><b data-k="seen">—</b><small>دخلوا اليوم</small></div><div><b data-k="made">—</b><small>صُمّم اليوم</small></div><div><b data-k="pub">—</b><small>نُشر اليوم</small></div></div><div class="dtA"><button type="button" data-a="hub">الإحصائيات والمشرفون وكل أدواتك</button><button type="button" data-a="use">استهلاك Firebase</button></div>';
       host.insertBefore(el, host.firstChild);
       $q(".dtR", el).onclick = ()=>{ tap(); paint(true); };
-      $q('[data-a="hub"]', el).onclick = ()=>{ tap(); const d = document.getElementById("devRow"); if (d) d.click(); };
+      $q('[data-a="hub"]', el).onclick = ()=>{ tap(); if (QC2.devHub) QC2.devHub(); };
       $q('[data-a="use"]', el).onclick = ()=>{ tap(); usage(); }; }
     if (!force && NOW() - at < 30*60000) return; at = NOW();
     try{ const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dk = dayKey(new Date());
