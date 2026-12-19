@@ -4,7 +4,9 @@
 (function(){
 "use strict";
 const LSK = "qc_intro1";
-const AR = n => (typeof toAr==="function" ? toAr(n) : String(n));
+const I = window.I18N, T = (k, v)=> I ? I.t(k, v) : k;
+const AR = n => I ? I.num(n) : (typeof toAr==="function" ? toAr(n) : String(n));
+const brand = ()=> I && !I.arabicScript() ? 'Quran <span>Chroma</span>' : (I && I.lang!=="ar" ? T("Quran Chroma") : 'القرآن <span>كروما</span>');
 const arD = s => String(s==null ? "" : s).replace(/\d+/g, m=>AR(m));
 const esc = s => String(s==null ? "" : s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mmss = t => { t = Math.max(0, Math.floor(t||0)); return AR(Math.floor(t/60)) + ":" + AR(String(t%60).padStart(2, "0")); };
@@ -21,7 +23,9 @@ const IC = {
   book: sv('<path d="M12 6.5c-2-1.4-4.6-1.8-7.5-1.5v13c2.9-.3 5.5.1 7.5 1.5 2-1.4 4.6-1.8 7.5-1.5V5c-2.9-.3-5.5.1-7.5 1.5zM12 6.5v13"/>'),
   eye: sv('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
   next: sv('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
-  plus: sv('<path d="M12 5v14M5 12h14"/>')
+  plus: sv('<path d="M12 5v14M5 12h14"/>'),
+  globe: sv('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5M12 3.5C9.6 6 8.4 8.8 8.4 12s1.2 6 3.6 8.5"/>'),
+  check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>')
 };
 
 /* ---------- الآية التي تُتلى في صفحة التوقيت: الرعد ٢٨ ---------- */
@@ -59,7 +63,12 @@ function choose(){
   const hero = land[0] || L[0], watch = land.find(v=>v!==hero) || hero;
   pick = {hero, watch, port:port[0] || hero, next:L.filter(v=>v!==watch).slice(0, 3)};
 }
-const title = v => v ? "سورة " + arD(v.cap) : "";
+/* «طه · ٢٥–٣٦» → «سورة طه · ٢٥–٣٦» بلغة المستخدم */
+const SNAMES = (typeof SURAH_NAMES!=="undefined" ? SURAH_NAMES : []);
+function title(v){ if (!v) return ""; const m = /^\s*([^·\d٠-٩]+?)\s*·\s*(.+)$/.exec(String(v.cap||"")); if (!m) return arD(v.cap);
+  const nm0 = m[1].trim(), i = SNAMES.indexOf(nm0) + 1, nm = I && i ? I.surah(i, nm0) : nm0, rng = String(m[2]).replace(/[٠-٩]/g, d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\d+/g, x=>AR(x));
+  return T("Surah {name} · {n}", {name:nm, n:rng}); }
+const REC = n => I ? I.reciter(n) : n;
 
 /* ---------- مشغّل واحد يتنقل بين الصفحات ---------- */
 const V = document.createElement("video");
@@ -80,7 +89,7 @@ function vStop(){ try{ V.pause(); }catch(e){} }
 function synth(slot){ if (slot && !slot.querySelector(".niSy")) slot.insertAdjacentHTML("beforeend", '<div class="niSy"><b>'+AY.W.slice(6).join(" ")+'</b><span>'+AY.tf+'</span></div>'); }
 function setSnd(on){
   snd = !!on; V.muted = !snd || vMute;
-  const b = q("#niSnd"); if (b){ b.innerHTML = snd ? IC.sndOn : IC.sndOff; b.classList.toggle("on", snd); b.setAttribute("aria-label", snd ? "أغلق الصوت" : "شغّل الصوت"); }
+  const b = q("#niSnd"); if (b){ b.innerHTML = snd ? IC.sndOn : IC.sndOff; b.classList.toggle("on", snd); b.setAttribute("aria-label", snd ? T("Turn sound off") : T("Turn sound on")); }
   el.classList.toggle("snd", snd);
   const P = PG[cur]; if (P && P.onSnd) P.onSnd();
 }
@@ -88,7 +97,7 @@ function flash(pl, ic){ const f = pl.querySelector(".niFl"); if (!f) return; f.i
 function plTap(pl){ if (!vClip) return; if (!snd){ setSnd(true); if (V.paused){ const p = V.play(); if (p && p.catch) p.catch(()=>{}); } flash(pl, IC.sndOn); return; }
   if (V.paused){ const p = V.play(); if (p && p.catch) p.catch(()=>{}); flash(pl, IC.play); } else { V.pause(); flash(pl, IC.pause); } }
 const plHTML = (id, note)=>'<div class="niPl" id="'+id+'"><div class="niSlot"></div><span class="niFl"></span>'
-  + '<button type="button" class="niUnm">'+IC.sndOff+'<span>اضغط لتسمع</span></button>'
+  + '<button type="button" class="niUnm">'+IC.sndOff+'<span>'+T("Tap to listen")+'</span></button>'
   + (note ? '<span class="niReal">'+note+'</span>' : '') + '<span class="niPlT"></span><div class="niPlBar"><i></i></div></div>';
 function plSize(pl, clip, maxH){ const st = pl.parentNode, W = st.clientWidth, r = clip ? clip.w/clip.h : 16/9; let w = W, h = w/r; if (h > maxH){ h = maxH; w = h*r; } pl.style.width = Math.round(w)+"px"; pl.style.height = Math.round(h)+"px"; }
 function plTick(){ const pl = el.querySelector(".niP.on .niPl"); if (!pl || V.parentNode!==pl.querySelector(".niSlot")) return;
@@ -99,20 +108,20 @@ function plTick(){ const pl = el.querySelector(".niP.on .niPl"); if (!pl || V.pa
 const head = (n, ov, h, p)=>'<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("0"+n)+'</i>'+ov+'</div><h2 class="rv" style="--d:.12s">'+h+'</h2><p class="rv" style="--d:.2s">'+p+'</p></div>';
 const PG = [
 /* ١ — الغلاف: مقطع حقيقي يعمل */
-{ vid:1, html: ()=>'<div class="niStage niHero"><canvas class="niAmb" width="32" height="18"></canvas>' + plHTML("niHeroPl", "مقطع حقيقي صُنع بالتطبيق")
+{ vid:1, html: ()=>'<div class="niStage niHero"><canvas class="niAmb" width="32" height="18"></canvas>' + plHTML("niHeroPl", T("Real clip made with the app"))
     + '<div class="niPop pp niWho" style="--d:.9s"></div></div>'
-    + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("01")+'</i>القرآن كروما</div><h1 class="rv" style="--d:.12s">اصنع مقطعاً قرآنياً<br>بصوت قارئك</h1><p class="rv" style="--d:.2s">اختر الآيات والقارئ، والتطبيق يكتب كل كلمة في وقتها ويُخرج لك مقطعاً جاهزاً للنشر.</p></div>',
+    + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("01")+'</i>'+T("Quran Chroma")+'</div><h1 class="rv" style="--d:.12s">'+T("Make a Quran clip<br>in your reciter's voice")+'</h1><p class="rv" style="--d:.2s">'+T("Pick the verses and the reciter. The app writes every word at its moment and gives you a clip ready to share.")+'</p></div>',
   enter(){ const pl = q("#niHeroPl"), slot = pl.querySelector(".niSlot"), c = pick.hero;
     plSize(pl, c, Math.max(150, pl.parentNode.clientHeight - 30));
-    if (c){ mount(slot, c); const w = q(".niWho"); w.innerHTML = '<u>'+esc((c.author||"م").trim().charAt(0))+'</u><span><b>'+esc(title(c))+'</b><small>'+esc(c.reciter ? "بصوت "+c.reciter : c.author)+'</small></span>'; w.hidden = false;
+    if (c){ mount(slot, c); const w = q(".niWho"); w.innerHTML = '<u>'+esc((c.author||"م").trim().charAt(0))+'</u><span><b>'+esc(title(c))+'</b><small>'+esc(c.reciter ? T("Recited by {name}", {name:REC(c.reciter)}) : c.author)+'</small></span>'; w.hidden = false;
       const cv = q(".niAmb"), cx = cv.getContext("2d"); every(()=>{ if (V.readyState >= 2){ try{ cx.drawImage(V, 0, 0, 32, 18); cv.classList.add("on"); }catch(e){} } }, 160);
     } else { synth(slot); q(".niWho").hidden = true; } },
   leave(){} },
 /* ٢ — التوقيت: كل كلمة تتلوّن مع صوت القارئ */
-{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+AY.name+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+'</div><div class="niFrBar"><i></i></div></div>'
-    + '<div class="niRecs">'+RECS.map((r, i)=>'<button type="button" class="niRec pp'+(i ? "" : " on")+'" style="--d:'+(0.45+i*0.09).toFixed(2)+'s" data-f="'+r[0]+'">'+r[1]+'</button>').join("")+'</div>'
-    + '<div class="niHint rv" style="--d:.9s">اضغط اسم القارئ لتسمع الآية بصوته</div></div>'
-    + head(2, "التوقيت", "كل كلمة في وقتها", AR(typeof RECITERS!=="undefined" ? RECITERS.length : 40)+" قارئاً، والكلمة تتلوّن لحظة ينطقها القارئ. بلا ضبط يدوي."),
+{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(13, "الرعد") : "الرعد", n:AR(28)})+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+'</div><div class="niFrBar"><i></i></div></div>'
+    + '<div class="niRecs">'+RECS.map((r, i)=>'<button type="button" class="niRec pp'+(i ? "" : " on")+'" style="--d:'+(0.45+i*0.09).toFixed(2)+'s" data-f="'+r[0]+'">'+REC(r[1])+'</button>').join("")+'</div>'
+    + '<div class="niHint rv" style="--d:.9s">'+T("Tap a reciter's name to hear the verse in his voice")+'</div></div>'
+    + head(2, T("Timing"), T("Every word at its moment"), T("{n} reciters, and each word lights up the moment the reciter says it. No manual adjusting.", {n:AR(typeof RECITERS!=="undefined" ? RECITERS.length : 40)})),
   st:{rec:RECS[0][0], au:null, t0:0, run:0},
   async tm(f){ if (!TM[f]){ try{ const j = await (await fetch("timings/"+f+"/"+AY.s+".json")).json(); TM[f] = j[AY.a]; }catch(e){} } return TM[f] || TM[RECS[0][0]]; },
   stopAu(){ const s = this.st; if (s.au){ try{ s.au.pause(); s.au.removeAttribute("src"); s.au.load(); }catch(e){} s.au = null; } },
@@ -131,15 +140,15 @@ const PG = [
   leave(){ this.st.run++; this.stopAu(); },
   init(){ qa(".niRec").forEach(b=>b.onclick = ()=>{ qa(".niRec").forEach(x=>x.classList.toggle("on", x===b)); this.st.rec = b.dataset.f; if (!snd) setSnd(true); else this.start(); }); } },
 /* — تلاوتك أنت: ترفع صوتاً أو فيديو، والتطبيق يستخرج الصوت ويعرف الآيات ويوقّت الكلمات */
-{ html: ()=>'<div class="niStage niUpl"><div class="niFile pp" style="--d:.15s"><i>'+IC.sndOn+'</i><span><b>تلاوتي</b><small>MP3 · MP4 · M4A</small></span><em class="niWv">'+Array.from({length:22}, (_, i)=>'<u style="--h:'+(25+((i*37)%70))+'%;--d:'+(-((i*0.13)%1.1)).toFixed(2)+'s"></u>').join("")+'</em></div>'
-    + '<ol class="niPipe">'+[["يستخرج الصوت", "من ملف صوت أو فيديو"], ["يعرف الآيات التي قرأتها", "سورة طه · "+AR(25)+"–"+AR(28)], ["يوقّت كل كلمة", "ويقسّم الآيات عند وقفاتك"], ["الكروما جاهز", "في دقائق"]].map(r=>'<li><i></i><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span></li>').join("")+'</ol></div>'
-    + head(3, "تلاوتك", "أو ارفع تلاوتك أنت", "صوتاً أو فيديو من جهازك. التطبيق يعرف ما قرأت ويرتّبه وحده، بلا كتابة ولا ضبط."),
+{ html: ()=>'<div class="niStage niUpl"><div class="niFile pp" style="--d:.15s"><i>'+IC.sndOn+'</i><span><b>'+T("My recitation")+'</b><small>MP3 · MP4 · M4A</small></span><em class="niWv">'+Array.from({length:22}, (_, i)=>'<u style="--h:'+(25+((i*37)%70))+'%;--d:'+(-((i*0.13)%1.1)).toFixed(2)+'s"></u>').join("")+'</em></div>'
+    + '<ol class="niPipe">'+[[T("Extracts the audio"), T("From an audio or video file")], [T("Recognizes the verses you recited"), T("Surah {name} · {n}", {name:I ? I.surah(20, "طه") : "طه", n:AR(25)+"–"+AR(28)})], [T("Times every word"), T("And splits the verses at your pauses")], [T("The chroma is ready"), T("In minutes")]].map(r=>'<li><i></i><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span></li>').join("")+'</ol></div>'
+    + head(3, T("Your recitation"), T("Or upload your own recitation"), T("Audio or video from your phone. The app knows what you recited and arranges it by itself, with no typing and no adjusting.")),
   enter(){ const L = qa(".niPipe li"); L.forEach(x=>{ x.className = ""; }); let i = 0; const step = ()=>{ if (i > 0) L[i-1].className = "ok"; if (i < L.length){ L[i].className = "run"; i++; later(step, i===L.length ? 1500 : 2600); } else later(()=>{ L.forEach(x=>{ x.className = ""; }); i = 0; later(step, 500); }, 7000); }; later(step, 900); },
   leave(){} },
 /* ٣ — المعنى: التفسير والترجمة والتقسيم */
-{ html: ()=>'<div class="niStage niMean"><div class="niFr"><span class="niFrT">سورة طه · '+AR(10)+'</span><div class="niM"><div class="mA"></div><div class="mT"></div><div class="mE"></div></div><div class="niSeg">'+ROWS.map(()=>'<i></i>').join("")+'</div></div>'
-    + '<div class="niSws">' + [["tf", "التفسير الميسّر", "يظهر تحت كل عبارة"], ["tr", "الترجمة", "بلغات كثيرة"], ["sp", "تقسيم الآية الطويلة", "عند وقفات القارئ"]].map((r, i)=>'<button type="button" class="niSw on pp" style="--d:'+(0.4+i*0.1).toFixed(2)+'s" data-k="'+r[0]+'"><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><em></em></button>').join("") + '</div></div>'
-    + head(3, "المعنى", "المعنى تحت الآية", "تفسير وترجمة يظهران مع كل عبارة، والآية الطويلة تُقسَّم وحدها. جرّب المفاتيح."),
+{ html: ()=>'<div class="niStage niMean"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(20, "طه") : "طه", n:AR(10)})+'</span><div class="niM"><div class="mA"></div><div class="mT"></div><div class="mE"></div></div><div class="niSeg">'+ROWS.map(()=>'<i></i>').join("")+'</div></div>'
+    + '<div class="niSws">' + [["tf", T("Tafsir (Al-Muyassar)"), T("Shown under every phrase")], ["tr", T("Translation"), T("In many languages")], ["sp", T("Splitting long verses"), T("At the reciter's pauses")]].map((r, i)=>'<button type="button" class="niSw on pp" style="--d:'+(0.4+i*0.1).toFixed(2)+'s" data-k="'+r[0]+'"><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><em></em></button>').join("") + '</div></div>'
+    + head(3, T("Meaning"), T("The meaning under the verse"), T("Tafsir and translation appear with every phrase, and long verses are split by themselves. Try the switches.")),
   st:{tf:true, tr:true, sp:true, i:0},
   draw(sw){ const s = this.st, m = q(".niM"), put = ()=>{ const r = s.sp ? ROWS[s.i] : [ROWS.map(x=>x[0]).join(" "), ROWS.map(x=>x[1]).join(" "), ROWS.map(x=>x[2]).join(" ")];
       m.classList.toggle("all", !s.sp); m.querySelector(".mA").textContent = r[0]; const t = m.querySelector(".mT"), e = m.querySelector(".mE"); t.textContent = r[1]; e.textContent = r[2]; t.hidden = !s.tf; e.hidden = !s.tr;
@@ -151,12 +160,12 @@ const PG = [
 /* — التصميم: الخط واللون والقالب والترجمة، كلها تتغير */
 { html: ()=>'<div class="niStage niDes"><div class="niFr niDf"><div class="dA">'+AY.W.slice(6).join(" ")+'</div><div class="dT">'+AY.tf+'</div><div class="dE"></div></div>'
     + '<div class="niDc">'
-    + '<div class="niDr"><small>الخط</small><span>'+[["حفص", '"KFGQPC Hafs","Amiri Quran",serif'], ["أميري", '"Amiri",serif'], ["الرقعة", '"QC Ruqaa","Aref Ruqaa",serif']].map((r, i)=>'<button type="button" class="'+(i ? "" : "on")+'" data-g="f" data-v=\''+r[1]+'\'>'+r[0]+'</button>').join("")+'</span></div>'
-    + '<div class="niDr"><small>اللون</small><span>'+["#ffffff", "#f1d48a", "#9be7c0", "#a9d4ff", "#ffb4a8"].map((c, i)=>'<button type="button" class="dot'+(i ? "" : " on")+'" data-g="c" data-v="'+c+'" style="background:'+c+'" aria-label="لون"></button>').join("")+'</span></div>'
-    + '<div class="niDr"><small>القالب</small><span>'+[["أسود", "#000000"], ["كروما", "#00b140"], ["ذهبي", "#17120a"], ["ليلي", "#0b1626"]].map((r, i)=>'<button type="button" class="'+(i ? "" : "on")+'" data-g="b" data-v="'+r[1]+'">'+r[0]+'</button>').join("")+'</span></div>'
-    + '<div class="niDr"><small>الترجمة</small><span>'+["English", "Français", "Türkçe"].map((r, i)=>'<button type="button" class="'+(i ? "" : "on")+'" data-g="t" data-v="'+i+'">'+r+'</button>').join("")+'</span></div>'
+    + '<div class="niDr"><small>'+T("Font")+'</small><span>'+[[T("Hafs"), '"KFGQPC Hafs","Amiri Quran",serif'], [T("Amiri"), '"Amiri",serif'], [T("Ruqaa"), '"QC Ruqaa","Aref Ruqaa",serif']].map((r, i)=>'<button type="button" class="'+(i ? "" : "on")+'" data-g="f" data-v=\''+r[1]+'\'>'+r[0]+'</button>').join("")+'</span></div>'
+    + '<div class="niDr"><small>'+T("Colour")+'</small><span>'+["#ffffff", "#f1d48a", "#9be7c0", "#a9d4ff", "#ffb4a8"].map((c, i)=>'<button type="button" class="dot'+(i ? "" : " on")+'" data-g="c" data-v="'+c+'" style="background:'+c+'" aria-label="'+T("Colour")+'"></button>').join("")+'</span></div>'
+    + '<div class="niDr"><small>'+T("Template")+'</small><span>'+[[T("Black"), "#000000"], [T("Chroma"), "#00b140"], [T("Gold"), "#17120a"], [T("Night"), "#0b1626"]].map((r, i)=>'<button type="button" class="'+(i ? "" : "on")+'" data-g="b" data-v="'+r[1]+'">'+r[0]+'</button>').join("")+'</span></div>'
+    + '<div class="niDr"><small>'+T("Translation")+'</small><span>'+["English", "Français", "Türkçe"].map((r, i)=>'<button type="button" class="'+(i ? "" : "on")+'" data-g="t" data-v="'+i+'">'+r+'</button>').join("")+'</span></div>'
     + '</div></div>'
-    + head(5, "التصميم", "وعدّل كل شيء", "الخط وحجمه، والألوان، والقالب، والترجمات، وموضع كل سطر. جرّب الأزرار."),
+    + head(5, T("Design"), T("Adjust everything"), T("Font and size, colours, template, translations and the place of every line. Try the buttons.")),
   TR:["Unquestionably, by the remembrance of Allah hearts are assured.", "N’est-ce point par l’évocation d’Allah que se tranquillisent les cœurs ?", "Bilesiniz ki, kalpler ancak Allah’ı anmakla huzur bulur."],
   st:{auto:true, n:0},
   pick(b){ const g = b.dataset.g, v = b.dataset.v, f = q(".niDf"); qa('.niDc [data-g="'+g+'"]').forEach(x=>x.classList.toggle("on", x===b));
@@ -169,8 +178,8 @@ const PG = [
 /* ٤ — الخلفيات: مقطع طولي حقيقي، وشريط يلتقط خلفياته */
 { vid:1, html: ()=>'<div class="niStage niBg"><div class="niPh"><div class="niSlot"></div></div>'
     + '<div class="niStrip">'+[0,1,2,3,4].map(i=>'<button type="button" class="niTl" data-i="'+i+'"><canvas width="96" height="96"></canvas><b>'+AR(i+1)+'</b></button>').join("")+'<span class="niTl add">'+IC.plus+'</span></div>'
-    + '<div class="niPop pp niTool" style="--d:1.2s">التقريب · التعتيم · السرعة · القصّ</div></div>'
-    + head(4, "الخلفيات", "لكل آية خلفيتها", "أضف صوراً ومقاطع من جهازك ورتّبها، ثم قرّب كل واحدة أو عتّمها أو قصّها وحدها."),
+    + '<div class="niPop pp niTool" style="--d:1.2s">'+T("Zoom · Dim · Speed · Trim")+'</div></div>'
+    + head(4, T("Backgrounds"), T("A background for every verse"), T("Add photos and clips from your phone and arrange them, then zoom, dim or trim each one on its own.")),
   st:{i:0, N:5},
   seek(i){ const s = this.st, d = V.duration || (vClip && vClip.dur) || 0; s.i = i; s.at = performance.now(); if (d){ try{ V.currentTime = Math.min(d - 1, d*(i + 0.35)/s.N); }catch(e){} } qa(".niTl[data-i]").forEach((b, k)=>b.classList.toggle("on", k===i)); },
   enter(){ const slot = q(".niBg .niSlot"), c = pick.port, ph = q(".niPh"), H = Math.max(160, ph.parentNode.clientHeight - 112), r = c ? Math.min(1, c.w/c.h) : 9/16;
@@ -185,9 +194,9 @@ const PG = [
   init(){ qa(".niTl[data-i]").forEach(b=>b.onclick = ()=>this.seek(+b.dataset.i)); } },
 /* ٥ — المقاسات */
 { html: ()=>'<div class="niStage niSz"><div class="niSzBox"><div class="niSzF"><div><b>'+AY.W.slice(6).join(" ")+'</b><span>'+AY.tf+'</span></div><em></em></div></div>'
-    + '<div class="niSzSeg">'+[["9:16", "طولي", "ريلز وتيك توك"], ["1:1", "مربّع", "المنشورات"], ["16:9", "عرضي", "يوتيوب"]].map((r, i)=>'<button type="button" class="pp'+(i ? "" : " on")+'" style="--d:'+(0.35+i*0.09).toFixed(2)+'s" data-r="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>').join("")+'</div>'
-    + '<div class="niPop pp niAll" style="--d:1.1s">أو الثلاثة دفعة واحدة</div></div>'
-    + head(5, "المقاسات", "مقاس لكل منصّة", "المقطع نفسه طولياً ومربّعاً وعرضياً، بجودة عالية، ويُحفظ في جهازك مباشرة."),
+    + '<div class="niSzSeg">'+[["9:16", T("Vertical"), T("Reels and TikTok")], ["1:1", T("Square"), T("Posts")], ["16:9", T("Landscape"), T("YouTube")]].map((r, i)=>'<button type="button" class="pp'+(i ? "" : " on")+'" style="--d:'+(0.35+i*0.09).toFixed(2)+'s" data-r="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>').join("")+'</div>'
+    + '<div class="niPop pp niAll" style="--d:1.1s">'+T("Or all three at once")+'</div></div>'
+    + head(5, T("Sizes"), T("A size for every platform"), T("The same clip vertical, square and landscape, in high quality, saved straight to your phone.")),
   st:{i:0, auto:true},
   set(i){ const R = [[9, 16], [1, 1], [16, 9]][i], box = q(".niSzBox"), W = box.clientWidth, H = box.clientHeight, f = q(".niSzF"); let h = H, w = h*R[0]/R[1]; if (w > W){ w = W; h = w*R[1]/R[0]; }
     if (i===1){ const m = Math.min(W, H)*0.86; w = h = m; } f.style.width = Math.round(w)+"px"; f.style.height = Math.round(h)+"px"; f.querySelector("em").textContent = AR(R[0])+":"+AR(R[1]); f.dataset.r = i;
@@ -197,74 +206,91 @@ const PG = [
   init(){ qa(".niSzSeg button").forEach((b, k)=>b.onclick = ()=>{ this.st.auto = false; this.set(k); }); } },
 /* ٦ — صفحة المقاطع: مشاهدة ومتابعة وحفظ */
 { vid:1, k:"watch", html: ()=>'<div class="niStage niWatch">' + plHTML("niWatchPl", "")
-    + '<div class="niMeta"><b class="niMt"></b><div class="niCh"><u></u><span><b class="niCn"></b><small class="niCv"></small></span><button type="button" class="niFo">تابِع</button></div>'
-    + '<div class="niActs"><button type="button" class="niLk">'+IC.heart+'<span></span></button><button type="button" class="niSv">'+IC.save+'<span>حفظ</span></button><button type="button">'+IC.head+'<span>استماع</span></button><button type="button">'+IC.book+'<span>التفسير</span></button><button type="button">'+IC.share+'<span>مشاركة</span></button></div></div>'
+    + '<div class="niMeta"><b class="niMt"></b><div class="niCh"><u></u><span><b class="niCn"></b><small class="niCv"></small></span><button type="button" class="niFo">'+T("Follow")+'</button></div>'
+    + '<div class="niActs"><button type="button" class="niLk">'+IC.heart+'<span></span></button><button type="button" class="niSv">'+IC.save+'<span>'+T("Save")+'</span></button><button type="button" data-t="l">'+IC.head+'<span>'+T("Listen")+'</span></button><button type="button" data-t="t">'+IC.book+'<span>'+T("Tafsir")+'</span></button><button type="button" data-t="s">'+IC.share+'<span>'+T("Share")+'</span></button></div></div>'
     + '<div class="niUp"></div><div class="niPop pp niToast" hidden></div></div>'
-    + head(6, "المقاطع", "وصفحة يراك فيها الناس", "انشر مقطعك، وشاهد ما صنعه غيرك وتابِعه، واحفظ ما يعجبك، أو استمع والشاشة مطفأة."),
+    + head(6, T("Clips"), T("And a page where people see you"), T("Publish your clip, watch and follow what others make, save what you like, or listen with the screen off.")),
   st:{c:null, liked:false},
   toast(t){ const p = q(".niToast"); p.textContent = t; p.hidden = false; p.classList.remove("go"); void p.offsetWidth; p.classList.add("go"); },
   show(c){ const s = this.st; s.c = c; s.liked = false; const pl = q("#niWatchPl");
     plSize(pl, c, Math.min(pl.parentNode.clientHeight*0.42, pl.parentNode.clientWidth*9/16));
-    q(".niMt").textContent = title(c) + (c.reciter ? " — " + c.reciter : ""); q(".niCh u").textContent = (c.author||"م").trim().charAt(0); q(".niCn").textContent = c.author || "القرآن كروما";
-    q(".niCv").innerHTML = (c.views ? AR(c.views)+" مشاهدة" : "مقطع جديد"); q(".niLk span").textContent = AR(c.likes||0); q(".niLk").classList.remove("on"); q(".niSv").classList.remove("on"); q(".niSv span").textContent = "حفظ";
+    q(".niMt").textContent = title(c) + (c.reciter ? " — " + REC(c.reciter) : ""); q(".niCh u").textContent = (c.author||"م").trim().charAt(0); q(".niCn").textContent = c.author || T("Quran Chroma");
+    q(".niCv").innerHTML = (c.views ? T("{n} views", {n:AR(c.views)}) : T("New clip")); q(".niLk span").textContent = AR(c.likes||0); q(".niLk").classList.remove("on"); q(".niSv").classList.remove("on"); q(".niSv span").textContent = T("Save");
     mount(pl.querySelector(".niSlot"), c);
     const up = (clips||[]).filter(v=>v!==c).slice(0, 3);
-    q(".niUp").innerHTML = up.map((v, i)=>'<button type="button" class="niUpR pp" style="--d:'+(0.5+i*0.1).toFixed(2)+'s" data-id="'+esc(v.id)+'"><span class="th'+(v.h > v.w ? " po" : "")+'">'+(v.th ? '<img alt="" src="'+esc(v.th)+'">' : '')+'<i>'+mmss(v.dur)+'</i></span><span class="tx"><b>'+esc(title(v))+'</b><small>'+esc(v.reciter || v.author)+'</small><small>'+(v.views ? AR(v.views)+" مشاهدة" : "جديد")+'</small></span></button>').join("");
+    q(".niUp").innerHTML = up.map((v, i)=>'<button type="button" class="niUpR pp" style="--d:'+(0.5+i*0.1).toFixed(2)+'s" data-id="'+esc(v.id)+'"><span class="th'+(v.h > v.w ? " po" : "")+'">'+(v.th ? '<img alt="" src="'+esc(v.th)+'">' : '')+'<i>'+mmss(v.dur)+'</i></span><span class="tx"><b>'+esc(title(v))+'</b><small>'+esc(v.reciter ? REC(v.reciter) : v.author)+'</small><small>'+(v.views ? T("{n} views", {n:AR(v.views)}) : T("New"))+'</small></span></button>').join("");
     qa(".niUpR").forEach(b=>b.onclick = ()=>{ const v = (clips||[]).find(x=>x.id===b.dataset.id); if (v) this.show(v); }); },
   enter(){ const pl = q("#niWatchPl"); if (pick.watch){ q(".niMeta").hidden = false; this.show(this.st.c || pick.watch); } else { plSize(pl, null, pl.parentNode.clientHeight*0.42); synth(pl.querySelector(".niSlot")); q(".niMeta").hidden = true; } },
   leave(){},
   init(){ q(".niLk").onclick = ()=>{ const s = this.st; if (!s.c) return; s.liked = !s.liked; const b = q(".niLk"); b.classList.toggle("on", s.liked); b.querySelector("span").textContent = AR((s.c.likes||0) + (s.liked ? 1 : 0)); };
-    q(".niSv").onclick = ()=>{ const b = q(".niSv"), on = !b.classList.contains("on"); b.classList.toggle("on", on); b.querySelector("span").textContent = on ? "حُفظ" : "حفظ"; if (on) this.toast("هكذا يُحفظ المقطع في محفوظاتك"); };
-    q(".niFo").onclick = ()=>{ const b = q(".niFo"), on = !b.classList.contains("on"); b.classList.toggle("on", on); b.textContent = on ? "متابَع" : "تابِع"; };
-    qa(".niActs button:not(.niLk):not(.niSv)").forEach(b=>b.onclick = ()=>this.toast(b.textContent.trim()==="استماع" ? "الاستماع: الصوت وحده والشاشة مطفأة" : b.textContent.trim()==="التفسير" ? "تفسير آيات المقطع من أي كتاب تختاره" : "رابط ببطاقة جميلة في واتساب وغيره")); } },
+    q(".niSv").onclick = ()=>{ const b = q(".niSv"), on = !b.classList.contains("on"); b.classList.toggle("on", on); b.querySelector("span").textContent = on ? T("Saved") : T("Save"); if (on) this.toast(T("This is how a clip is kept in your saved list")); };
+    q(".niFo").onclick = ()=>{ const b = q(".niFo"), on = !b.classList.contains("on"); b.classList.toggle("on", on); b.textContent = on ? T("Following") : T("Follow"); };
+    qa(".niActs button:not(.niLk):not(.niSv)").forEach(b=>b.onclick = ()=>this.toast(b.dataset.t==="l" ? T("Listening: the audio alone, with the screen off") : b.dataset.t==="t" ? T("Tafsir of the clip's verses from any book you choose") : T("A link with a beautiful card on WhatsApp and elsewhere"))); } },
 /* ٧ — البداية */
 { html: ()=>'<div class="niStage niEnd"><img class="niLogo pp" style="--d:.1s" alt="" src="icon-192.png">'
-    + '<ol class="niSteps">'+[["اختر السورة والآيات", "من أي موضع في المصحف"], ["اختر القارئ والخلفية", "أو ارفع تلاوتك أنت"], ["اضغط «إنشاء»", "والمقطع في جهازك بعد لحظات"]].map((r, i)=>'<li class="rv" style="--d:'+(0.3+i*0.14).toFixed(2)+'s"><i>'+AR(i+1)+'</i><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span></li>').join("")+'</ol></div>'
-    + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("07")+'</i>البداية</div><h2 class="rv" style="--d:.12s">ثلاث خطوات،<br>وأول مقطع لك.</h2><p class="rv" style="--d:.2s">تجد هذه المقدمة دائماً في الإعدادات، باسم «المقدمة والمميزات».</p></div>',
+    + '<ol class="niSteps">'+[[T("Choose the surah and verses"), T("From anywhere in the Mushaf")], [T("Choose the reciter and background"), T("Or upload your own recitation")], [T("Tap “Create”"), T("And the clip is on your phone moments later")]].map((r, i)=>'<li class="rv" style="--d:'+(0.3+i*0.14).toFixed(2)+'s"><i>'+AR(i+1)+'</i><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span></li>').join("")+'</ol></div>'
+    + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("07")+'</i>'+T("Start")+'</div><h2 class="rv" style="--d:.12s">'+T("Three steps,<br>and your first clip.")+'</h2><p class="rv" style="--d:.2s">'+T("You will always find this intro in Settings, under “Intro and features”.")+'</p></div>',
   enter(){}, leave(){} }
 ];
 
 /* صفحتان للإعلان المصوَّر فقط (?ad=1): بقية المميزات، وبطاقة الختام */
 if (/[?&]ad=1/.test(location.search)){
-  const F8 = [["head", "الاستماع والشاشة مطفأة", "الصوت وحده، ومؤقّت للنوم"], ["book", "تفسير آيات المقطع", "من كتب التفسير التي تختارها"], ["eye", "البحث بالآية", "اكتب السورة أو كلمة من الآية"], ["save", "مجلدات للمحفوظات", "رتّب ما حفظته كما تحب"], ["sndOff", "قصّ التلاوة من الطرفين", "ابدأ وانتهِ حيث تريد"], ["share", "رابط ببطاقة جميلة", "في واتساب وغيره"]];
+  const F8 = [["head", T("Listening with the screen off"), T("The audio alone, with a sleep timer")], ["book", T("Tafsir of the clip's verses"), T("From the tafsir books you choose")], ["eye", T("Search by verse"), T("Type the surah or a word from the verse")], ["save", T("Folders for saved clips"), T("Arrange what you save your way")], ["sndOff", T("Trim the recitation at both ends"), T("Start and finish where you want")], ["share", T("A link with a beautiful card"), T("On WhatsApp and elsewhere")]];
   PG.splice(PG.length-1, 0, { html: ()=>'<div class="niStage niMore"><ul class="niFt">'+F8.map((r, i)=>'<li class="rv" style="--d:'+(0.3+i*0.55).toFixed(2)+'s"><i>'+IC[r[0]]+'</i><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span></li>').join("")+'</ul></div>'
-      + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("07")+'</i>وأكثر</div><h2 class="rv" style="--d:.12s">وفيه أيضاً</h2></div>', enter(){}, leave(){} });
-  PG.push({ html: ()=>'<div class="niStage niFin"><img class="niLogo pp" style="--d:.1s" alt="" src="icon-192.png"><h2 class="rv" style="--d:.3s">القرآن <span>كروما</span></h2><p class="rv" style="--d:.5s">جرّبه الآن</p><b class="rv niUrl" style="--d:.75s">chromaquran.com</b></div>', enter(){ el.classList.add("fin"); }, leave(){ el.classList.remove("fin"); } });
+      + '<div class="niTxt"><div class="niOv rv" style="--d:.05s"><i>'+AR("07")+'</i>'+T("And more")+'</div><h2 class="rv" style="--d:.12s">'+T("It also has")+'</h2></div>', enter(){}, leave(){} });
+  PG.push({ html: ()=>'<div class="niStage niFin"><img class="niLogo pp" style="--d:.1s" alt="" src="icon-192.png"><h2 class="rv" style="--d:.3s">'+brand()+'</h2><p class="rv" style="--d:.5s">'+T("Try it now")+'</p><b class="rv niUrl" style="--d:.75s">chromaquran.com</b></div>', enter(){ el.classList.add("fin"); }, leave(){ el.classList.remove("fin"); } });
 }
 
 /* ---------- الهيكل والتنقل ---------- */
 function build(){
   if (built) return; built = true;
-  el = document.createElement("div"); el.id = "nIntro"; el.setAttribute("dir", "rtl");
+  el = document.createElement("div"); el.id = "nIntro"; el.setAttribute("dir", I ? I.dir : "rtl"); el.setAttribute("lang", I ? I.lang : "ar"); if (I) el.dataset.lang = I.lang;
   let host = !!window.TibyanHost; try{ host = host || localStorage.getItem("qc_host")==="tibyan"; }catch(e){}
   if (host) el.classList.add("host"); // داخل «تبيان القرآن»: شريطه السفلي يغطي أسفل الصفحة، فيُرفع الزر فوقه
   el.innerHTML = '<div class="niIn"><div class="niBars">'+PG.map(()=>'<i></i>').join("")+'</div>'
-    + '<div class="niTop"><div class="niBrand">القرآن <span>كروما</span></div><div class="niTR"><button type="button" id="niSnd" class="niIcB" aria-label="شغّل الصوت">'+IC.sndOff+'</button></div></div>'
+    + '<div class="niTop"><div class="niBrand">'+brand()+'</div><div class="niTR"><button type="button" id="niLng" class="niLng" aria-label="'+T("Language")+'">'+IC.globe+'<span>'+(I ? I.meta()[1] : "العربية")+'</span></button><button type="button" id="niSnd" class="niIcB" aria-label="'+T("Turn sound on")+'">'+IC.sndOff+'</button></div></div>'
     + '<div class="niTrack">'+PG.map((p, i)=>'<section class="niP" data-i="'+i+'">'+p.html()+'</section>').join("")+'</div>'
-    + '<div class="niBot"><span class="niCnt"></span><button type="button" id="niNext" class="niNext"><span>التالي</span>'+IC.next+'</button></div></div>';
+    + '<div class="niBot"><span class="niCnt"></span><button type="button" id="niNext" class="niNext"><span>'+T("Next")+'</span>'+IC.next+'</button></div></div>';
   document.body.appendChild(el);
   PG.forEach(p=>{ if (p.init) p.init(); });
   qa(".niP").forEach((s, k)=>{ const i = s.querySelector(".niOv i"); if (i) i.textContent = AR(String(k+1).padStart(2, "0")); });
   qa(".niPl").forEach(pl=>{ pl.addEventListener("click", e=>{ if (e.target.closest(".niPlBar")) return; plTap(pl); }); });
   q("#niSnd").onclick = ()=>setSnd(!snd);
+  q("#niLng").onclick = langSheet;
   q("#niNext").onclick = ()=>{ try{ typeof hap==="function" && hap("tap"); }catch(e){} if (cur < PG.length-1) go(cur+1); else close(); };
   let sx = null, sy = 0;
   el.addEventListener("touchstart", e=>{ sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
-  el.addEventListener("touchend", e=>{ if (sx==null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.5) go(cur + (dx > 0 ? 1 : -1)); });
-  document.addEventListener("keydown", e=>{ if (!isOpen) return; if (e.key==="ArrowLeft") go(cur+1); else if (e.key==="ArrowRight") go(cur-1); else if (e.key==="Escape") close(); });
+  el.addEventListener("touchend", e=>{ if (sx==null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.5) go(cur + ((dx > 0) === (el.getAttribute("dir")!=="ltr") ? 1 : -1)); });
+  document.addEventListener("keydown", e=>{ if (!isOpen) return; const ltr = el.getAttribute("dir")==="ltr"; if (e.key==="ArrowLeft") go(cur + (ltr ? -1 : 1)); else if (e.key==="ArrowRight") go(cur + (ltr ? 1 : -1)); else if (e.key==="Escape") close(); });
   V.addEventListener("timeupdate", plTick);
   window.addEventListener("resize", ()=>{ if (isOpen) go(cur); });
+}
+/* اختيار اللغة: قائمة بأسماء اللغات بحروفها، والاختيار يغيّر كتابة التطبيق كله */
+function langSheet(){
+  if (!I) return;
+  let sh = el.querySelector(".niLs"); if (sh){ sh.remove(); return; }
+  sh = document.createElement("div"); sh.className = "niLs";
+  sh.innerHTML = '<div class="niLsBox" role="dialog" aria-label="'+T("Choose a language")+'"><b>'+T("Choose a language")+'</b><small>'+T("The Quran stays in Arabic. Only the app's wording changes.")+'</small><div class="niLsL">'
+    + I.langs.map(l=>'<button type="button" data-c="'+l[0]+'" dir="'+l[2]+'" class="'+(l[0]===I.lang ? "on" : "")+'"><span>'+l[1]+'</span>'+(l[0]===I.lang ? IC.check : "")+'</button>').join("") + '</div></div>';
+  sh.onclick = e=>{ const b = e.target.closest("button[data-c]"); if (b){ const keep = cur; I.set(b.dataset.c); rebuild(keep); return; } if (e.target===sh) sh.remove(); };
+  el.querySelector(".niIn").appendChild(sh);
+}
+function rebuild(at){
+  clearT(); const P = PG[cur]; if (P && P.leave) P.leave(); vStop();
+  const was = snd; if (V.parentNode) V.parentNode.removeChild(V); vClip = null;
+  el.remove(); el = null; built = false; build(); el.classList.add("show");
+  setSnd(was); go(at||0);
 }
 function go(i){
   i = Math.max(0, Math.min(PG.length-1, i));
   const old = PG[cur]; clearT(); if (old && old.leave) old.leave();
   if (i!==cur || !PG[i].keepV) vStop();
   cur = i;
-  q(".niTrack").style.transform = "translateX(" + (cur*100) + "%)";
+  q(".niTrack").style.transform = "translateX(" + (cur*100*(el.getAttribute("dir")==="ltr" ? -1 : 1)) + "%)";
   qa(".niP").forEach((s, k)=>{ s.classList.remove("on"); if (k===cur){ void s.offsetWidth; s.classList.add("on"); } });
   qa(".niBars i").forEach((b, k)=>b.classList.toggle("on", k <= cur));
   q(".niCnt").textContent = AR(cur+1) + " / " + AR(PG.length);
-  const nx = q("#niNext"); nx.querySelector("span").textContent = cur===PG.length-1 ? "ابدأ الآن" : "التالي"; nx.classList.toggle("last", cur===PG.length-1);
+  const nx = q("#niNext"); nx.querySelector("span").textContent = cur===PG.length-1 ? T("Start now") : T("Next"); nx.classList.toggle("last", cur===PG.length-1);
   vMute = false; try{ PG[cur].enter(); }catch(e){}
   every(plTick, 250);
 }

@@ -1982,3 +1982,36 @@ html.ni0 body::before{content:"";position:fixed;inset:0;background:#0b0b0a;z-ind
 .niDr button.dot{width:28px;height:28px;padding:0;border:none;flex:none}
 .niDr button.dot.on{box-shadow:0 0 0 2px #0b0b0a,0 0 0 4px #f3eee4;transform:scale(.92)}
 @media (max-height:700px){ .niDr{padding:5px 0} .niDf{min-height:112px;padding:16px 12px 12px} .niPipe li{padding:8px 0} }
+
+/* [5.19] المقدمة بلغات كثيرة: زر اللغة، والاتجاه من اليسار، وخطوط كل لغة */
+.niLng{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 10px;border-radius:999px;border:1px solid rgba(243,238,228,.16);background:transparent;color:rgba(243,238,228,.85)!important;font-size:13px!important;font-weight:700}
+.niLng svg{width:17px;height:17px}
+.niLs{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;animation:niIn .25s ease both}
+.niLsBox{width:100%;max-height:78%;box-sizing:border-box;background:#1b1813;border-radius:26px 26px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;box-shadow:0 -20px 50px rgba(0,0,0,.5)}
+.niLsBox>b{font-size:18px;font-weight:800}
+.niLsBox>small{font-size:12.5px;color:rgba(243,238,228,.55);margin-bottom:8px;line-height:1.5}
+.niLsL{overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:4px}
+.niLsL button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid rgba(243,238,228,.12);background:rgba(243,238,228,.04);font-size:15px!important;font-weight:700;text-align:start}
+.niLsL button.on{border-color:#c9a55c;background:rgba(201,165,92,.14)}
+.niLsL button svg{width:18px;height:18px;color:#c9a55c}
+#nIntro[dir=ltr] .niNext svg{transform:scaleX(-1)}
+#nIntro[dir=ltr] .niTxt h1,#nIntro[dir=ltr] .niTxt h2,#nIntro[dir=ltr] .niFin h2{font-family:"Poppins","Tajawal",system-ui,sans-serif;font-weight:500;line-height:1.18;letter-spacing:-.01em}
+#nIntro[dir=ltr] .niTxt h1{font-size:clamp(30px,8.6vw,38px)}
+#nIntro[dir=ltr] .niTxt h2{font-size:clamp(27px,7.6vw,33px)}
+#nIntro[dir=ltr] .niTxt p{font-weight:500}
+#nIntro[dir=ltr] .niBrand{font-family:"Poppins",system-ui,sans-serif;font-weight:500;font-size:17px}
+#nIntro[dir=rtl]:not([data-lang=ar]) .niTxt h1,#nIntro[dir=rtl]:not([data-lang=ar]) .niTxt h2,#nIntro[dir=rtl]:not([data-lang=ar]) .niBrand,#nIntro[dir=rtl]:not([data-lang=ar]) .niFin h2{font-family:"Tajawal","Noto Naskh Arabic",system-ui,sans-serif;font-weight:800;line-height:1.4}
+#nIntro[dir=rtl]:not([data-lang=ar]) .niTxt h1{font-size:clamp(28px,8vw,34px)}
+#nIntro[dir=rtl]:not([data-lang=ar]) .niTxt h2{font-size:clamp(26px,7.2vw,31px)}
+#nIntro[dir=rtl]:not([data-lang=ar]) .niTxt p{font-size:15px;line-height:1.85}
+#nIntro[data-lang=bn],#nIntro[data-lang=bn] button,#nIntro[data-lang=bn] .niTxt h1,#nIntro[data-lang=bn] .niTxt h2{font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
+#nIntro[dir=ltr] .niSw{text-align:left}
+#nIntro[dir=ltr] .niUpR{text-align:left}
+#nIntro[dir=ltr] .niUnm{right:auto;left:10px}
+#nIntro[dir=ltr] .niReal{left:auto;right:10px}
+#nIntro[dir=ltr] .niPlT{right:auto;left:10px}
+#nIntro[dir=ltr] .niFrT{right:auto;left:14px}
+#nIntro[dir=ltr] .niSw em::after{right:auto;left:3px}
+#nIntro[dir=ltr] .niSw.on em::after{transform:translateX(18px)}
+#nIntro[dir=ltr] .niCnt{text-align:left}
+#nIntro .niWs,#nIntro .niM .mA,#nIntro .niM .mT,#nIntro .niSy,#nIntro .niSzF div,#nIntro .niDf .dA,#nIntro .niDf .dT{direction:rtl}
