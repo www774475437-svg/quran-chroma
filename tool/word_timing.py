@@ -147,6 +147,7 @@ def align1(x,W,g,pen=-10.):
     return out,Q
 
 def spans(x,o,lim=1.3):
+    if not o: return []
     P=[(0,o[0][4])]+[(u[5],v[4]) for u,v in zip(o,o[1:])]+[(o[-1][5],len(x)/16000)]
     return [(a+(.1 if i else 0),b-(.1 if i<len(P)-1 else 0)) for i,(a,b) in enumerate(P) if b-a>=lim]
 def heard(g): return ''.join(c for _,c in greedy(g[SH-1::SH])).replace('▁','')
@@ -196,21 +197,27 @@ def check(x,W,o):
         # a long vowel makes the model guess, differently each time; real speech is heard the same
         real=[h for n,h in enumerate(H) if any(like(h,k)>=.6 for m,k in enumerate(H) if m!=n)]
         # in the echo after a verse the model writes stock phrases; a real repeat is made of the verse's own words
-        tx=''.join(norm(w) for w in W); real=[h for h in real if max((like(h,tx[i:i+len(h)]) for i in range(max(1,len(tx)-len(h)+1))),default=0)>=.65]
+        tx=''.join(norm(w) for w in W); real=[h for h in real if max((like(h,tx[i:i+len(h)]) for i in range(0,max(1,len(tx)-len(h)+1),max(1,len(h)//4) if os.environ.get('WT_ONE') else 1)),default=0)>=.65]
         if real: why.append(f'كلام زائد عند {a:.1f}: {real[0][:30]}')
     return why
 def from_surah(Y,W,s,e):
     """a verse out of the connected recording, times in the surah file; a wider cut when the edges are in doubt"""
     best=None
+    # WT_ONE: verse times found from the reciter's own voice are already close, so one cut is enough
     for m in (.15,.6,1.6):
+        # WT_ONE: one good cut is enough (a wider one only when the first gave nothing)
+        if os.environ.get('WT_ONE') and best is not None and best[1]: break
         b=max(0,s-m); z=Y[int(b*16000):int((e+m)*16000)]
         if len(z)<4000: continue
-        o,_=align2(z,W); why=check(z,W,o); need=len({k for k in range(len(W)) if norm(W[k])}-{q[0] for q in o})
+        o,_=align2(z,W)
+        if not o: continue
+        why=check(z,W,o); need=len({k for k in range(len(W)) if norm(W[k])}-{q[0] for q in o})
         # speech of the neighbour verse inside a wider cut is not a doubt about this one
         if m>.15: why=[k for k in why if not (k.startswith('كلام زائد') and (float(k.split('عند ')[1].split(':')[0])<m+.1 or float(k.split('عند ')[1].split(':')[0])>len(z)/16000-2*m-.3))]
         sc=(-need,-len(why),min(q[3] for q in o))
         if best is None or sc>best[0]: best=(sc,[[q[0],q[1]+b,q[2]+b,q[3],q[4]+b,q[5]+b] for q in o],why)
         if not why: break
+    if best is None: return [],['كلمة لم تُسمع']
     return best[1],best[2]
 def pack(W,o):
     """first reading of every word in the app's format, and what was read again"""
@@ -294,7 +301,9 @@ def main_read(R,surahs):
             print(json.dumps(dict(s=s,absent=str(e)[:80]),ensure_ascii=False),flush=True); continue
         for a,v in enumerate(V,1):
             if a not in T: bad.append((a,['لا توقيت للآية في المصدر'])); continue
-            W=words(v); t0=time.time(); o,why=from_surah(Y,W,*T[a]); fl,rp=pack(W,o); X[str(a)]=[fl,rp]
+            W=words(v); t0=time.time(); o,why=from_surah(Y,W,*T[a])
+            if not o: bad.append((a,['لم تُسمع الآية في موضعها'])); continue
+            fl,rp=pack(W,o); X[str(a)]=[fl,rp]
             if why: bad.append((a,why))
             rows.append((a,len({q[0] for q in o}),T[a][1]-T[a][0],time.time()-t0,' '.join(W[p[0]-1] for p in rp)))
         os.makedirs(os.path.dirname(dst),exist_ok=True); json.dump(dict(read=rid,x=X),open(dst,'w',encoding='utf8'),separators=(',',':'))
