@@ -1546,15 +1546,15 @@ body.prepOn #cxHint{visibility:hidden}
 /* ===== [5.15] أزرار جانب المقطع كما في «شورتس»: أيقونات مجوّفة بلا دوائر ولا كبسولات، والرقم تحتها =====
    فوق الفيديو أبيض بظل خفيف؛ وفي المقطع العرضي (الأزرار على خلفية الصفحة) بلون النص. أعجبني = إبهام، يمتلئ ذهبياً عند الضغط. */
 :root:root:root:root:root .reel2 .rSide{gap:17px !important}
-:root:root:root:root:root .reel2 .rBtn{gap:5px !important;color:#fff !important;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6)) !important;min-width:48px}
+:root:root:root:root:root .reel2 .rBtn{gap:5px !important;color:#fff !important;filter:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 1px 4px rgba(0,0,0,.55)) !important;min-width:48px}
 :root:root:root:root:root .reel2 .rBtn::before{display:none !important}
 :root:root:root:root:root .reel2 .rBtn svg,:root:root:root:root:root .reel2 .rBtn .rTh{width:30px !important;height:30px !important;margin:0 !important}
 :root:root:root:root:root .reel2 .rBtn svg.ln{stroke-width:1.8}
 :root:root:root:root:root .reel2 .rBtn small{background:none !important;border:0 !important;padding:0 !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
   color:inherit !important;font-size:13px !important;font-weight:700 !important;line-height:1.2 !important;letter-spacing:.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 :root:root:root:root:root .reel2 .rBtn.rUse small{font-size:12px !important}
-:root:root:root:root:root .reel2.land .rBtn{filter:none !important;color:#f1ece0 !important}
-html.light:root:root:root:root:root .reel2.land .rBtn{color:#1f1b14 !important}
+/* (5.15.1) العرضي أيضاً أبيض بحافة داكنة: الزر قد يقع نصفه على الفيديو الأسود ونصفه على خلفية الصفحة، فيبقى واضحاً على الاثنين */
+:root:root:root:root:root .reel2.land .rBtn,html.light:root:root:root:root:root .reel2.land .rBtn{color:#fff !important;filter:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 1px 4px rgba(0,0,0,.55)) !important}
 :root:root:root:root:root .reel2 .rBtn.rLike.on,:root:root:root:root:root .reel2 .rBtn.rSave.on{color:#e2b25f !important}
-html.light:root:root:root:root:root .reel2.land .rBtn.rLike.on,html.light:root:root:root:root:root .reel2.land .rBtn.rSave.on{color:#8a5e24 !important}
+html.light:root:root:root:root:root .reel2.land .rBtn.rLike.on,html.light:root:root:root:root:root .reel2.land .rBtn.rSave.on{color:#e2b25f !important}
 :root:root:root:root:root .reel2 .rBtn.rMore svg{width:26px !important;height:26px !important}
