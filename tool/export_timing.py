@@ -22,6 +22,7 @@ def main(R,name,out):
             f=d.get(k); r=d.get('r',{}).get(k,[]); x=d.get('x',{}).get(k); o=d.get('c',{}).get(k)
             real=[i for i in range(len(W)) if W[i]!='۞']
             F=[] if f is None else [(i+1,f[3*i+1]*10,f[3*i+2]*10,0) for i in real]+[(q[0],q[1]*10,q[2]*10,1) for q in r]; F.sort(key=lambda q:q[1])
+            if x and not x[0]: x=None
             if x: G=[(i+1,x[0][3*i+1]*10,x[0][3*i+2]*10,0) for i in real]+[(q[0],q[1]*10,q[2]*10,1) for q in x[1]]; G.sort(key=lambda q:q[1])
             elif o is not None: G=[(w,p+o*10,e+o*10,t) for w,p,e,t in F]
             else: G=None
