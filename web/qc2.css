@@ -1656,3 +1656,8 @@ body.lsOn #p-reels #feed,body.lsOn #p-reels #reelsEmpty,body.lsOn #p-reels #feed
 .lkRow .tx{flex:1}
 /* علامة «من عند صاحب الحساب» أوضح على الخلفية الفاتحة */
 html.light .reel2.land .rRec .rOwn{background:rgba(140,96,30,.16);color:#7a5418}
+/* [5.16.4] حدود الفيديو واضحة في المعاينة مثل كاب كت: مساحة رمادية داكنة حول الفيديو، وخط رفيع على حدّه */
+body.ed .canvasWrap:not(.x){background:#2b2823 !important}
+body.ed #preview{box-shadow:0 0 0 1px rgba(255,255,255,.28),0 6px 18px -6px rgba(0,0,0,.6) !important;border-radius:3px}
+html:not(.light) body.fs .canvasWrap{background:#1c1a17 !important}
+body.fs #preview{box-shadow:0 0 0 1px rgba(255,255,255,.22) !important}
