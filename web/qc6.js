@@ -708,3 +708,27 @@ qcTry("ownToRec", ()=>{
   // بعد رفع صوت جديد تُحفظ آياته الحالية مرجعاً
   document.addEventListener("change", e=>{ if (e.target && e.target.type==="file") setTimeout(()=>{ key = K(); }, 0); }, true);
 });
+
+/* ================== المعاينة الكبيرة لا تضغط لوحات الأدوات ==================
+   إذا كبّرت المعاينة بسحب المقبض ثم فتحت «إنشاء» أو أي أداة، كانت اللوحة تنضغط صغيرة تحتها.
+   الآن تصغر المعاينة إلى حجمها العادي ما دامت اللوحة مفتوحة، وترجع كما كانت حين تُغلق. */
+qcTry("pvSheet", ()=>{
+  const root = document.documentElement;
+  let held = false;
+  function check(){
+    const open = !!document.querySelector(".edSheet.open");
+    if (open && !held){
+      const x = parseInt(getComputedStyle(root).getPropertyValue("--pvx")) || 0; if (x <= 8) return;
+      held = true; root.style.setProperty("--pvx", "0px"); document.body.classList.remove("pvBig"); document.body.classList.add("pvHeld");
+      try{ CX.dirty = true; CX.actsKey = ""; }catch(e){}
+    } else if (!open && held){
+      held = false; document.body.classList.remove("pvHeld");
+      let x = 0; try{ x = parseInt(localStorage.getItem("qc_pvx")) || 0; }catch(e){}
+      root.style.setProperty("--pvx", x + "px"); document.body.classList.toggle("pvBig", x > 8);
+      try{ CX.dirty = true; CX.actsKey = ""; }catch(e){}
+    }
+  }
+  const mo = new MutationObserver(()=>check());
+  const watch = ()=> document.querySelectorAll(".edSheet").forEach(s=>{ if (!s.__pvw){ s.__pvw = 1; mo.observe(s, {attributes:true, attributeFilter:["class"]}); } });
+  watch(); setTimeout(watch, 1500); setTimeout(watch, 4000);
+});

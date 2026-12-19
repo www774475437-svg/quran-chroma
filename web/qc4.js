@@ -457,15 +457,20 @@ window.DEVCARD = DEVCARD;
     let mark = null;   // الشعار أبيض بحجم ثابت كبير، يُصغَّر عند الرسم
     const im = new Image(); im.decoding = "async";
     im.onload = ()=>{ try{ const S0 = 256, c = document.createElement("canvas"); c.width = c.height = S0; const g = c.getContext("2d");
-      g.drawImage(im, 0, 0, S0, S0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#ffffff"; g.fillRect(0, 0, S0, S0); mark = c;
+      g.drawImage(im, 0, 0, S0, S0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#ffffff"; g.fillRect(0, 0, S0, S0);
+      // [5.16.5] علامة التشغيل في الوسط بلون ذهبي هادئ، والزخرفة حولها بيضاء واضحة
+      try{ g.globalCompositeOperation = "source-over"; const x0 = Math.round(S0*0.34), x1 = Math.round(S0*0.68), y0 = Math.round(S0*0.35), y1 = Math.round(S0*0.66), d = g.getImageData(x0, y0, x1 - x0, y1 - y0), px = d.data;
+        for (let i=0; i<px.length; i+=4) if (px[i+3] > 8){ px[i] = 0xd9; px[i+1] = 0xb5; px[i+2] = 0x6c; }
+        g.putImageData(d, x0, y0); }catch(e){}
+      mark = c;
       try{ if (typeof renderStill==="function" && !(typeof playing!=="undefined" && playing)) renderStill(); }catch(e){} }catch(e){} };
     im.src = "icons/nav-quran.png";
     const _df = drawFrame;
     drawFrame = function(ctx, W, H){
       _df.apply(this, arguments);
       if (!on() || !mark) return;
-      try{ const m = Math.min(W, H), sz = Math.max(26, Math.round(m * 0.078)), pad = Math.round(Math.max(10, m * 0.034));
-        ctx.save(); ctx.globalAlpha = 0.86; ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = Math.max(3, sz * 0.14); ctx.shadowOffsetY = Math.max(1, sz * 0.03);
+      try{ const m = Math.min(W, H), sz = Math.max(30, Math.round(m * 0.09)), pad = Math.round(Math.max(10, m * 0.034));
+        ctx.save(); ctx.globalAlpha = 1; ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = Math.max(3, sz * 0.12); ctx.shadowOffsetY = Math.max(1, sz * 0.02);
         ctx.drawImage(mark, W - pad - sz, H - pad - sz, sz, sz); ctx.restore(); }catch(e){}
     };
     const LAB = 'علامة «القرآن كروما» في زاوية المقطع';
