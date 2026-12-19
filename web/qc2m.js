@@ -106,7 +106,13 @@ try{
   const fkey = t=> String(t||"").replace(/\//g, "-").slice(0, 110);
   F.follow = async (k, t, name, on)=>{
     const u = uid(); if (!u) throw new Error("login"); t = fkey(t); const ref = D("follows", u+"_"+k+"_"+t);
-    if (on){ await FS.setDoc(ref, {u, k, t, name:String(name||"").slice(0, 80), at:now()}); if (k==="u") F.notify(t, "follow", {}); }
+    if (on){
+      // متابَع من قبل: السجل موجود، والقواعد لا تسمح بكتابته ثانية، فلا يُعدّ ذلك خطأ
+      try{ if ((await FS.getDoc(ref)).exists()){ MYF = null; return; } }catch(e){}
+      try{ await FS.setDoc(ref, {u, k, t, name:String(name||"").slice(0, 80), at:now()}); }
+      catch(e){ let had = false; try{ had = (await FS.getDoc(ref)).exists(); }catch(x){} if (!had) throw e; MYF = null; return; }
+      if (k==="u") F.notify(t, "follow", {});
+    }
     else await FS.deleteDoc(ref);
     MYF = null;
   };

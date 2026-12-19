@@ -617,3 +617,25 @@ const SIZES3 = (function(){
   });
   return {run};
 })();
+
+/* ================== زر + على صورة الناشر: يختفي عمّن تتابعه فعلاً ==================
+   البطاقات تُبنى أحياناً قبل أن يعرف التطبيق حسابك، فكان + يبقى على من تتابعه، وضغطه يقول «تحقق من الإنترنت» */
+const PLUS6 = (function(){
+  let t = 0;
+  async function sync(force){
+    const F = window.QCFB; if (!F || !F.user || !F.myFollows) return;
+    let L = []; try{ L = await F.myFollows(!!force); }catch(e){ return; }
+    const fol = new Set(L.filter(f=>f.k==="u").map(f=>f.t));
+    document.querySelectorAll(".reel2").forEach(a=>{ const u = a.dataset.uid; if (u && (fol.has(u) || u===F.user.uid)) a.querySelectorAll(".rPlus").forEach(p=>{ if (!p.classList.contains("done")) p.remove(); }); });
+  }
+  const later = (force)=>{ clearTimeout(t); t = setTimeout(()=>sync(force), 400); };
+  qcTry("plus6", ()=>{
+    window.addEventListener("qcfb", ()=>later(true)); window.addEventListener("qc2fb", ()=>later(true)); window.addEventListener("qc2me", ()=>later(true));
+    const f = document.getElementById("feed"); if (f) new MutationObserver(()=>later(false)).observe(f, {childList:true});
+    new MutationObserver(ms=>{ if (ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1 && (n.classList.contains("q2Page") || n.querySelector && n.querySelector(".reel2"))))) later(false); }).observe(document.body, {childList:true});
+    // متابعة أو إلغاؤها من صفحة الناشر تُحدّث كل البطاقات
+    document.addEventListener("click", e=>{ if (e.target.closest && e.target.closest(".pubFol, .rPlus, .recFol")) setTimeout(()=>sync(true), 1500); }, true);
+    setTimeout(()=>sync(true), 3000);
+  });
+  return {sync};
+})();
