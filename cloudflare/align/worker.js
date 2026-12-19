@@ -525,16 +525,123 @@ async function vServe(req, env, key) {
   return new Response(o.body, { headers: { ...VCORS, 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-length': String(o.size), 'cache-control': 'public, max-age=31536000, immutable' } });
 }
 
+// ===== عدّادات المشاهدات والمشاركات: كل هاتف يرسل دفعته كل دقيقتين، والخادم يجمع ما وصله من الجميع ويكتبه مرة واحدة في سجل واحد =====
+const CNT_KEY = 'counts/all.json';
+const jres = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...VCORS, 'content-type': 'application/json' } });
+async function cAdd(req, env) {
+  let b = null;
+  try { b = await req.json(); } catch (_) {}
+  const d = b && b.d;
+  if (!d || typeof d !== 'object') return jres({ ok: false }, 400);
+  const out = {};
+  let n = 0;
+  for (const [id, x] of Object.entries(d)) {
+    if (n >= 300) break;
+    if (!/^[A-Za-z0-9_-]{6,40}$/.test(id) || !x) continue;
+    const v = Math.min(3, Math.max(0, x.v | 0)), s = Math.min(5, Math.max(0, x.s | 0));
+    if (v || s) { out[id] = [v, s]; n++; }
+  }
+  if (n) await env.ALIGN.put(`cq/${String(Date.now()).padStart(14, '0')}-${Math.random().toString(36).slice(2, 8)}.json`, JSON.stringify(out));
+  return jres({ ok: true, n });
+}
+// كل دقيقتين: تُجمع الدفعات المنتظرة كلها وتُكتب في السجل الواحد، ثم تُحذف
+async function cMerge(env) {
+  if (new Date().getUTCMinutes() % 2) return;
+  const list = await env.ALIGN.list({ prefix: 'cq/', limit: 400 });
+  if (!list.objects.length) return;
+  const all = (await getJSON(env, CNT_KEY)) || { v: {} };
+  if (!all.v) all.v = {};
+  const done = [];
+  for (const o of list.objects) {
+    const x = await getJSON(env, o.key);
+    done.push(o.key);
+    if (!x) continue;
+    for (const [id, c] of Object.entries(x)) {
+      const t = all.v[id] || (all.v[id] = [0, 0]);
+      t[0] += c[0] | 0; t[1] += c[1] | 0;
+    }
+  }
+  all.at = Date.now();
+  await putJSON(env, CNT_KEY, all);
+  await env.ALIGN.delete(done);
+}
+async function cAll(env) {
+  const o = await env.ALIGN.get(CNT_KEY);
+  return new Response(o ? o.body : '{"v":{}}', { headers: { ...VCORS, 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
+}
+// ===== رابط مشاركة المقطع: صفحة صغيرة فيها بطاقة واتساب (صورة من المقطع واسم السورة) ثم تنقل إلى المقطع في التطبيق =====
+async function vDoc(id) {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) return null;
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents/videos/${id}`);
+    if (!r.ok) return null;
+    const f = (await r.json()).fields || {};
+    const o = {};
+    for (const [k, x] of Object.entries(f)) o[k] = x.stringValue ?? x.integerValue ?? x.booleanValue ?? x.doubleValue ?? '';
+    return o;
+  } catch (_) {
+    return null;
+  }
+}
+const escH = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+async function sPage(env, url, id) {
+  const to = `${SITE}/?v=${encodeURIComponent(id)}`, d = await vDoc(id);
+  if (!d || d.hidden === true) return Response.redirect(to, 302);
+  const rec = String(d.reciter || '').split(' — ')[0];
+  const title = 'القرآن كروما — ' + (d.cap ? 'سورة ' + d.cap : 'مقطع');
+  const desc = [rec ? 'بصوت ' + rec : '', d.author && d.author !== '—' ? 'نشره ' + d.author : ''].filter(Boolean).join(' · ') || 'آيات بصوت القرّاء في فيديو جميل';
+  const img = `${url.origin}/s/${id}.jpg`;
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escH(title)}</title><meta property="og:type" content="video.other"><meta property="og:site_name" content="القرآن كروما">
+<meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}">
+<meta property="og:image" content="${escH(img)}"><meta property="og:url" content="${escH(url.origin + '/s/' + id)}"><meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${escH(to)}"></head><body style="background:#14110c;color:#f3ead8;font-family:system-ui;text-align:center;padding:40px">
+<p>جاري فتح المقطع…</p><p><a style="color:#e2b25f" href="${escH(to)}">اضغط هنا إن لم يفتح</a></p><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+}
+async function sImg(env, id) {
+  const d = await vDoc(id);
+  if (d && d.num) {
+    const o = await env.ALIGN.get(`cards/${d.num}.jpg`);
+    if (o) return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+  }
+  const m = d && /^data:image\/(jpeg|png);base64,(.+)$/.exec(String(d.th || ''));
+  if (m) return new Response(Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), { headers: { 'content-type': 'image/' + m[1], 'cache-control': 'public, max-age=86400' } });
+  return Response.redirect(`${SITE}/og.jpg`, 302);
+}
+// صورة البطاقة تُرفع مرة واحدة مع النشر (أكبر من الصورة الصغيرة المحفوظة مع المقطع)
+async function vCard(req, env, url) {
+  const user = await verifyFb((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+  if (!user) return jres({ error: 'login' }, 401);
+  const num = parseInt(url.searchParams.get('num'), 10);
+  if (!(num > 0)) return jres({ error: 'num' }, 400);
+  const key = `cards/${num}.jpg`;
+  if (await env.ALIGN.head(key)) return jres({ ok: true, had: true });
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 600 * 1024) return jres({ error: 'big' }, 413);
+  await env.ALIGN.put(key, buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { uid: user.sub } });
+  return jres({ ok: true });
+}
+
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
-    ctx.waitUntil(Promise.allSettled([runOnce(env), runTgQueue(env), ...LANES.map((L) => runLane(env, L))]));
+    ctx.waitUntil(Promise.allSettled([runOnce(env), runTgQueue(env), cMerge(env), ...LANES.map((L) => runLane(env, L))]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/c/')) {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
+      if (req.method === 'POST' && url.pathname === '/c/add') return cAdd(req, env);
+      if (url.pathname === '/c/all') return cAll(env);
+      return jres({ error: 'not found' }, 404);
+    }
+    const sm = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{6,40})(\.jpg)?$/);
+    if (sm) return sm[2] ? sImg(env, sm[1]) : sPage(env, url, sm[1]);
     if (url.pathname.startsWith('/v/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/v/up') return vUpload(req, env, url);
+      if (req.method === 'POST' && url.pathname === '/v/card') return vCard(req, env, url);
       const key = decodeURIComponent(url.pathname.slice(3));
       if (/^videos\/\d{4}-\d{2}\/\d+\.mp4$/.test(key)) return vServe(req, env, key);
       return new Response('not found', { status: 404, headers: VCORS });

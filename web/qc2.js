@@ -997,7 +997,7 @@ const REEL2 = (function(){
     if (e.isIntersecting && e.intersectionRatio >= 0.6){
       if (!v.dataset.src){ const it = FEED.items.find(x=>x.id===a.dataset.vid); if (it && it.url) v.dataset.src = it.url; }
       if (!v.src && v.dataset.src) v.src = v.dataset.src; v.preload = "auto";
-      const id = a.dataset.vid; if (id && !SEEN.has(id)){ SEEN.add(id); setTimeout(()=>{ if (a.isConnected && !v.paused){ const F = FB2(); F && F.bump && F.bump(id, "views"); } }, 2500); }
+      const id = a.dataset.vid; if (id && !SEEN.has(id)){ SEEN.add(id); setTimeout(()=>{ if (a.isConnected && !v.paused){ const F = FB2(); F && F.bump && F.bump(id, "views"); } }, 1500); }
       REELPLAY.activate(a, v);
       // التالي يُجهَّز كاملاً، والاثنان بعده بدايتهما فقط، والبعيد يُفرَّغ (مثل تيك توك)
       try{ REEL3.windowAt(a); }catch(x){}
@@ -1689,7 +1689,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.15.3";
+QC2.VERSION = "5.16.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

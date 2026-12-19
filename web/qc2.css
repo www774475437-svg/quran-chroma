@@ -1559,3 +1559,92 @@ body.prepOn #cxHint{visibility:hidden}
 html.light:root:root:root:root:root .reel2.land .rBtn.rLike.on,html.light:root:root:root:root:root .reel2.land .rBtn.rSave.on{color:#e2b25f !important}
 :root:root:root:root:root .reel2 .rBtn.rMore svg{width:26px !important;height:26px !important}
 /* (5.15.2) أبيض مائل قليلاً جداً إلى الذهبي (#fbf3e2) حتى لا يختلط بالخلفية، والمضغوط ذهبي صريح */
+/* [5.16] ملاحظة البسملة في نافذة الإنشاء */
+.basNote{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:13px}
+.basNote .btn{margin:0;font-family:"Amiri","KFGQPC Hafs",serif;font-size:15px;padding:6px 14px}
+/* [5.16] صفحة المقاطع: المشاهدات، علامة صوت الناشر، مقطع اليوم */
+.reel2 .rViews{pointer-events:none}
+.reel2 .rRec .rOwn{display:inline-block;margin-inline-start:7px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(226,178,95,.24);color:#f6dc95;vertical-align:1px}
+.reel2 .rDay{display:inline-flex;align-items:center;gap:5px;margin:0 0 6px;padding:3px 10px 3px 9px;border-radius:999px;font-size:12px;font-weight:900;color:#1d1408;background:linear-gradient(145deg,#f1d79c,#d3a95a);box-shadow:0 4px 12px -6px rgba(0,0,0,.6)}
+.reel2 .rDay svg{width:14px;height:14px}
+/* زر الخطوط الثلاثة ونقطته الذهبية */
+.rIco.rMenu svg{width:21px;height:21px}
+.rIco.rMenu.dot::after{content:"";position:absolute;top:5px;inset-inline-end:5px;width:9px;height:9px;border-radius:50%;background:#e2b25f;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+/* بطاقة الخيارات الزجاجية: أيقونة واسم وسطر شرح ومفتاح */
+.rmSheet .rmRow{gap:12px}
+.rmRow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rmRow .tx b{font-size:15.5px}
+.rmRow .tx small{font-size:12px;font-weight:600;color:var(--muted);line-height:1.45}
+.rmRow .rmVal{flex:none;font-size:13px;font-weight:700;color:var(--muted)}
+.rmRow .chev{flex:none;color:var(--muted);font-size:20px}
+.rmRow .rmSw{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:999px;background:color-mix(in srgb,var(--text) 16%,transparent);border:none;position:relative;margin:0;pointer-events:none;transition:background .2s}
+.rmRow .rmSw::after{content:"";position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .22s var(--spring,ease)}
+.rmRow .rmSw:checked{background:#34c759}
+.rmRow .rmSw:checked::after{transform:translateX(-20px)}
+/* وضع الاستماع */
+body.lsOn #p-reels #feed,body.lsOn #p-reels #reelsEmpty,body.lsOn #p-reels #feedMore{display:none !important}
+.lsPanel{position:relative;margin:150px auto 0;max-width:420px;width:calc(100% - 32px);border-radius:28px;padding:22px 18px 16px;text-align:center;background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);border:1px solid color-mix(in srgb,#fff 16%,transparent);box-shadow:0 20px 50px -24px rgba(0,0,0,.6)}
+.lsHead{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--accent);font-size:15px}
+.lsHead svg{width:22px;height:22px}
+.lsSleep{font-size:12px;color:var(--muted);font-weight:700}
+.lsT{margin:14px 0 4px;font-family:"Amiri",serif;font-size:24px;font-weight:700}
+.lsR{font-size:13.5px;color:var(--muted);min-height:18px}
+.lsBtns{display:flex;align-items:center;justify-content:center;gap:22px;margin:18px 0 12px}
+.lsBtns button{width:52px;height:52px;border-radius:50%;border:none;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);cursor:pointer}
+.lsBtns button svg{width:24px;height:24px}
+.lsBtns .lsPP{width:70px;height:70px;background:var(--accent);color:var(--onaccent,#1d1408)}
+.lsBtns .lsPP svg{width:30px;height:30px}
+.lsBar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden;margin:0 6px}
+.lsBar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.lsOff{margin:16px 0 6px;border:none;border-radius:16px;padding:12px 18px;font:inherit;font-weight:800;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);cursor:pointer}
+.lsHint{font-size:12px;margin-top:4px}
+/* بطاقة التفسير: المقطع مستمر خلفها */
+.q2Scrim.tfScrim.show{background:rgba(0,0,0,.22) !important}
+.tfSheet{max-height:72vh}
+.tfChips{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 14px 10px}
+.tfChips::-webkit-scrollbar{display:none}
+.tfChips button{flex:none;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tfChips button.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent,#1d1408)}
+.tfSheet .tfList{padding:0 16px 8px}
+.tfAy{padding:12px 4px;border-top:1px solid color-mix(in srgb,var(--text) 9%,transparent)}
+.tfAy:first-child{border-top:none}
+.tfV{font-family:"KFGQPC Hafs","Amiri Quran","Amiri",serif;font-size:21px;line-height:1.9;color:var(--accent)}
+.tfX{font-size:15px;line-height:1.85;white-space:pre-line;margin-top:4px}
+/* نافذة الكتابة */
+.ask6 .ask6In,.csIn{display:block;width:calc(100% - 28px);box-sizing:border-box;margin:6px 14px 10px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--text) 5%,var(--panel));color:var(--text);font:inherit;font-size:16px}
+.ask6 .ask6Ok{margin:0 14px 4px;width:calc(100% - 28px)}
+/* البحث في المقاطع */
+.csBox{display:flex;gap:8px;align-items:center}
+.csBox .csIn{flex:1;margin:4px 0;width:auto}
+.csBox .csGo{flex:none;margin:0;width:auto;padding:12px 18px}
+.csHint{margin:6px 2px 10px;line-height:1.6}
+.csPick{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.csHit{border:none;border-radius:14px;padding:12px 14px;font:inherit;font-weight:700;color:var(--text);text-align:start;cursor:pointer}
+.csSay{margin:8px 2px 10px;text-align:center}
+/* التثبيت ومجلدات المحفوظة */
+.gTile .gPin{position:absolute;top:6px;left:6px;display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 6px;border-radius:999px;font-size:10.5px;font-weight:900;color:#1d1408;background:linear-gradient(145deg,#f1d79c,#d3a95a)}
+.gTile .gPin svg{width:12px;height:12px}
+.gTile .gFold{position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gTile .gFold svg{width:17px;height:17px}
+.sfBar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 12px}
+.sfBar::-webkit-scrollbar{display:none}
+.sfBar button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text);border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;-webkit-user-select:none;user-select:none}
+.sfBar button svg{width:16px;height:16px}
+.sfBar button b{font-size:11px;opacity:.7}
+.sfBar button.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent,#1d1408)}
+.sfBar .sfNew{border-style:dashed}
+/* صفحة الخلفية: أول من أضافها */
+.bgFirstB{display:flex;align-items:center;gap:12px;width:100%;border:none;border-radius:18px;padding:10px 14px;font:inherit;color:var(--text);text-align:start;cursor:pointer;margin:4px 0}
+.bgFirstB .ibAv{width:42px;height:42px;font-size:17px;overflow:hidden}
+.bgFirstB .ibAv img{width:100%;height:100%;object-fit:cover}
+.bgFirstB .tx{flex:1;display:flex;flex-direction:column}
+.bgFirstB .tx small{font-size:12px;color:var(--muted);font-weight:700}
+.bgFirstB .tx b{font-size:16px}
+/* نافذة الإنشاء: خيارات أخرى بأزرار وشرح */
+.mkOpts{margin:14px 0 4px}
+.mkOptT{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 4px 6px}
+.mkOpt{display:flex;align-items:center;gap:12px;width:100%;border:none;border-radius:18px;padding:12px 14px;font:inherit;color:var(--text);text-align:start;cursor:pointer}
+.mkOpt .tx{flex:1;display:flex;flex-direction:column;gap:3px}
+.mkOpt .tx b{font-size:15px}
+.mkOpt .tx small{font-size:12px;color:var(--muted);line-height:1.5;font-weight:600}
+.pfStats [hidden]{display:none !important}

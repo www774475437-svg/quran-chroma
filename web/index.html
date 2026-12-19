@@ -1047,7 +1047,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=26">
+<link rel="stylesheet" href="qc2.css?v=28">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -2995,7 +2995,7 @@ async function doExportCore(opts0){
   $("exportBtn").disabled = true; $("resultBox").style.display="none";
   try{
     await ensureFonts();
-    const pr = await prepare();
+    const pr = TRIMX.apply(await prepare());
     const [W,H] = dims("export");
     if (fastExportOK()){
       let fr = null;
@@ -3084,6 +3084,40 @@ async function doExportCore(opts0){
     $("exportBtn").disabled = false; $("cancelBtn").style.display="none";
   }
 }
+/* ===== قصّ من الطرفين: يُقصّ من أول الفيديو أو آخره (مثلاً البسملة إن لم يُردها) — يُحفظ لهذه التلاوة وحدها ===== */
+const TRIMX = {
+  sig(){ return [S.surah, S.from, S.to, S.reciter, S.audioMode, S.addBasmala ? 1 : 0, (S.customFolder||"").trim(), S.timedId|0].join("|"); },
+  get(){ try{ const o = JSON.parse(localStorage.getItem("qc_trim") || "null"); if (o && o.k===this.sig()) return {s:Math.max(0, +o.s||0), e:Math.max(0, +o.e||0)}; }catch(e){} return {s:0, e:0}; },
+  set(a, b){ a = Math.max(0, +a||0); b = Math.max(0, +b||0);
+    try{ if (a < 0.01 && b < 0.01) localStorage.removeItem("qc_trim"); else localStorage.setItem("qc_trim", JSON.stringify({k:this.sig(), s:+a.toFixed(2), e:+b.toFixed(2)})); }catch(x){}
+    try{ CX.dirty = true; CX.actsKey = ""; cxPaintActs(true); }catch(x){} },
+  on(){ const t = this.get(); return t.s >= 0.01 || t.e >= 0.01; },
+  apply(pr){
+    if (!pr || S.pubSource==="chroma" || !pr.plan || !pr.plan.length) return pr;
+    const tr = this.get(); if (tr.s < 0.01 && tr.e < 0.01) return pr;
+    const T = pr.total, a = clamp(tr.s, 0, Math.max(0, T - 1)), b = clamp(T - tr.e, a + 1, T), nt = b - a;
+    const sr = pr.plan[0].buffer.sampleRate, nc = Math.max(...pr.plan.map(p=>p.buffer.numberOfChannels)), len = Math.max(1, Math.ceil(nt*sr));
+    let buf; try{ buf = new AudioBuffer({length:len, numberOfChannels:nc, sampleRate:sr}); }catch(e){ buf = getCtx().createBuffer(nc, len, sr); }
+    for (const p of pr.plan){
+      if (p.buffer.sampleRate !== sr) continue;
+      const ps = Math.max(p.at, a), pe = Math.min(p.at + p.dur, b); if (pe <= ps) continue;
+      const from = Math.round((p.offset + ps - p.at)*sr), to0 = Math.round((ps - a)*sr), n = Math.min(Math.round((pe - ps)*sr), len - to0, p.buffer.length - from);
+      if (n <= 0) continue;
+      for (let ch=0; ch<nc; ch++){
+        const src = p.buffer.getChannelData(Math.min(ch, p.buffer.numberOfChannels-1)).subarray(from, from + n), dst = buf.getChannelData(ch);
+        for (let i=0; i<n; i++) dst[to0 + i] += src[i];
+      }
+    }
+    const sh = v=>clamp(v - a, 0, nt);
+    const items = pr.items.filter(it=>it.end > a + 0.05 && it.start < b - 0.05).map(it=>{
+      const o = Object.assign({}, it); o.start = sh(it.start); o.end = sh(it.end);
+      if (it.wt) o.wt = it.wt.map(z=>[sh(z[0]), sh(z[1])]);
+      if (it.wtw) o.wtw = it.wtw.map(z=>[sh(z[0]), sh(z[1])]);
+      if (it.wtr) o.wtr = it.wtr.map(z=>[z[0], sh(z[1]), sh(z[2])]);
+      return o; });
+    return Object.assign({}, pr, {items, plan:[{buffer:buf, at:0, offset:0, dur:nt}], total:nt, key:pr.key+"|trim"+a.toFixed(2)+"-"+b.toFixed(2)});
+  }
+};
 /* يتحقق أن الفيديو الناتج بطول التصميم (الصورة والصوت كلاهما) قبل تسليمه */
 async function checkLen(blob, want){
   const r = await MP4.duration(blob), min = Math.max(0, want*0.95 - 0.4);
@@ -3482,6 +3516,9 @@ async function libAdd(blob, type, name, pr, W, H){
   try{ const f = window.__qcFrom; if (f && !pr.chromaName && f.surah===S.surah) item.from = {r:f.r, n:f.n, u:f.u, a:f.a}; }catch(e){}
   try { const tw = 144, th = Math.round(tw*H/W), c = document.createElement("canvas"); c.width = tw; c.height = th;
     drawFrame(c.getContext("2d"), tw, th, Math.min(pr.total*0.2, 3), pr.items, pr.total); item.th = c.toDataURL("image/jpeg", 0.55); } catch(e){}
+  // صورة أكبر لبطاقة المشاركة (واتساب وغيره): تُرفع مرة واحدة عند النشر
+  try { const cw = 600, chh = Math.round(cw*H/W), c2 = document.createElement("canvas"); c2.width = cw; c2.height = Math.min(chh, 1100);
+    drawFrame(c2.getContext("2d"), cw, c2.height, Math.min(pr.total*0.2, 3), pr.items, pr.total); item.card = c2.toDataURL("image/jpeg", 0.72); } catch(e){}
   window.__lastLib = item;
   await libDb("readwrite", st=>st.put(item));
   libCache = null;
@@ -3585,7 +3622,17 @@ $("exportBtn").addEventListener("click", ()=>doExport({publish: !!bgMedia || S.p
 function updateMakeMode(){
   const el = $("makeMode"); if (!el) return;
   el.textContent = bgMedia ? "🖼️ سيُصنع فيديو جاهز للنشر بالخلفية التي اخترتها ("+(bgMedia.type==="video"?"فيديو":"صورة")+")."
-    : "⬛ سيُصنع فيديو كروما بخلفية سوداء. لفيديو بخلفية اختر صورة أو فيديو من «٢. الخلفية» أعلاه.";
+    : "⬛ سيُصنع فيديو كروما بخلفية سوداء. لفيديو بخلفية: افتح «للنشر» من الشريط السفلي، ثم اختر صورة أو فيديو من «الخلفية».";
+  // البسملة: إذا بدأ المقطع من أول السورة ولم تُضف البسملة، ملاحظة صغيرة وزر يضيفها بضغطة
+  let bn = $("basNote");
+  const need = S.pubSource!=="chroma" && S.audioMode==="reciter" && S.from===1 && S.surah!==1 && S.surah!==9 && !S.addBasmala;
+  if (!need){ if (bn) bn.remove(); return; }
+  if (!bn){
+    bn = document.createElement("div"); bn.id = "basNote"; bn.className = "basNote";
+    bn.innerHTML = '<span>إن انقطع أول الآية فأضف البسملة</span><button type="button" class="btn small" id="basAdd">بسم الله الرحمن الرحيم</button>';
+    el.after(bn);
+    bn.querySelector("#basAdd").onclick = ()=>{ S.addBasmala = true; try{ $("addBasmala").checked = true; }catch(e){} saveSettings(); invalidate(); try{ hap("select"); }catch(e){} tipToast("أُضيفت البسملة في أول المقطع ✓ — ومن لا يريدها يقصّها من «أدوات القصّ»"); updateMakeMode(); };
+  }
 }
 $("downloadLink").addEventListener("click", ()=>{ if (!window.QCBridge) track("saves"); });
 $("cancelBtn").addEventListener("click", ()=>{ if (exporting) exporting.cancelled = true; });
@@ -6188,7 +6235,7 @@ ED.home.innerHTML = '<div class="edSum" id="edSum"></div>'
   + '<div class="cxHint" id="cxHint"></div><div class="cxActs" id="cxActs"></div>';
 const hm = document.createElement("button"); hm.id = "hdrMake"; hm.type = "button"; hm.textContent = "إنشاء";
 { const hb = document.querySelector(".hdrBtns"); if (hb) hb.insertBefore(hm, hb.firstChild); }
-hm.onclick = ()=>{ if (document.body.dataset.tab==="p-publish") EDP.toggle("make", true); else ED.toggle("make", true); };
+hm.onclick = ()=>{ try{ updateMakeMode(); }catch(e){} if (document.body.dataset.tab==="p-publish") EDP.toggle("make", true); else ED.toggle("make", true); };
 let edWasWide = null;
 function edOpenDefault(){
   if (!ED_WIDE.matches) return;
@@ -6510,6 +6557,12 @@ function cxDraw(){
     }
     CX.handles.push({x, an:it.an, i, k});
   }
+  // ما قُصّ من الطرفين: مظلّل بخط ذهبي عند حدّه
+  { const tr = TRIMX.get(); if (tr.s >= 0.01 || tr.e >= 0.01){
+      g.fillStyle = light ? "rgba(0,0,0,.42)" : "rgba(0,0,0,.58)";
+      if (tr.s >= 0.01){ const xa = cxX(0, c), xb = cxX(tr.s, c); g.fillRect(xb, 0, xa - xb, H); g.fillStyle = "#e2b25f"; g.fillRect(xb - 1, 0, 2, H); g.fillStyle = light ? "rgba(0,0,0,.42)" : "rgba(0,0,0,.58)"; }
+      if (tr.e >= 0.01){ const xa = cxX(total - tr.e, c), xb = cxX(total, c); g.fillRect(xb, 0, xa - xb, H); g.fillStyle = "#e2b25f"; g.fillRect(xa - 1, 0, 2, H); }
+  } }
   // خط التشغيل في الوسط
   g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 6;
   g.fillStyle = C.head; cxRR(g, c - 1.25, 18, 2.5, H - 20, 1.25); g.fill();
@@ -6800,6 +6853,13 @@ function cxPaintActs(force){
     html = MODES + (ok ? B("split", "قصّ عند الخط", false, "pri") : "")
       + (w && w.base && CUTS[cutKey(w.base.num)] ? B("reset", "↺ إرجاع تقسيم الآية") : "") + FINE;
   }
+  /* «قصّ من الطرفين»: يجعل بداية الفيديو أو نهايته عند الخط، ويُلغى بضغطة */
+  if (/^(clean|idle)\|/.test(key) && CX.tools){
+    const tr = TRIMX.get(); key += "|X"+tr.s.toFixed(2)+"-"+tr.e.toFixed(2);
+    html += B("trim", "✂ قصّ من الطرفين", false, tr.s >= 0.01 || tr.e >= 0.01 ? "modeFine on" : "");
+    const sec = v=> v < 60 ? toAr(+v.toFixed(1))+" ث" : fmt(v);
+    if (tr.s >= 0.01 || tr.e >= 0.01) hint = "قُصّ من الطرفين: " + (tr.s >= 0.01 ? sec(tr.s)+" من البداية" : "") + (tr.s >= 0.01 && tr.e >= 0.01 ? " و" : "") + (tr.e >= 0.01 ? sec(tr.e)+" من النهاية" : "") + " — يظهر مظلّلاً في الخط الزمني";
+  }
   /* أزرار التقسيم والقصّ تنطوي في زر واحد «أدوات القصّ» حتى لا تأخذ مكان المعاينة؛ ضغطة تُظهرها وضغطة تخفيها */
   if (/^(clean|idle)\|/.test(key)){
     key += "|T"+(CX.tools?1:0);
@@ -6827,6 +6887,21 @@ cxActs.addEventListener("click", e=>{
     CX.sel = null; resplit(); tipToast(on ? "رجع التقسيم الذكي ✓" : "آية بآية: الآيات كاملة — اضغط الزر مرة أخرى لترجع التقسيم الذكي");
   }
   else if (a==="fine"){ CX.fine = !CX.fine; }
+  else if (a==="trimS" || a==="trimE"){
+    const tr = TRIMX.get(), T = project.total, t = clamp(CX.tView, 0, T);
+    if (a==="trimS"){ if (T - tr.e - t < 1){ tipToast("البداية يجب أن تكون قبل النهاية بثانية على الأقل"); return; } TRIMX.set(t, tr.e); tipToast("صار الفيديو يبدأ من هنا ✓"); }
+    else { if (t - tr.s < 1){ tipToast("النهاية يجب أن تكون بعد البداية بثانية على الأقل"); return; } TRIMX.set(tr.s, T - t); tipToast("صار الفيديو ينتهي هنا ✓"); }
+    try{ hap("select"); }catch(x){}
+  }
+  else if (a==="trimX"){ TRIMX.set(0, 0); tipToast("رجع الفيديو كاملاً"); }
+  else if (a==="trim"){
+    const tr = TRIMX.get(), on = tr.s >= 0.01 || tr.e >= 0.01, at = toAr(+clamp(CX.tView, 0, project.total).toFixed(1));
+    ACT.open([
+      ["cut", "اجعل بداية الفيديو عند الخط", ()=>{ cxActs.insertAdjacentHTML("beforeend", '<button hidden data-a="trimS"></button>'); cxActs.lastChild.click(); }],
+      ["cut", "اجعل نهاية الفيديو عند الخط", ()=>{ cxActs.insertAdjacentHTML("beforeend", '<button hidden data-a="trimE"></button>'); cxActs.lastChild.click(); }]
+    ].concat(on ? [["trash", "ألغِ القصّ ورجّع الفيديو كاملاً", ()=>{ TRIMX.set(0, 0); tipToast("رجع الفيديو كاملاً"); }, "red"]] : []), "قصّ من الطرفين — حرّك الخط إلى المكان أولاً (الآن عند "+at+" ث)");
+    return;
+  }
   else if (a==="pcListen"){ if (sel && sel.type==="pc"){ const it = project.items[sel.k]; if (it) cutPlayAt(Math.max(0, it.start), Math.min(12, it.end - it.start + 0.35)); } }
   else if (/^pe[+-]$/.test(a)){
     if (sel && sel.type==="pc") pcShift(sel.k, a.endsWith("+") ? 0.1 : -0.1);
@@ -7462,10 +7537,11 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=45"></script>
-<script src="qc3.js?v=12"></script>
+<script src="qc2.js?v=46"></script>
+<script src="qc3.js?v=13"></script>
 <script src="qc4.js?v=9"></script>
 <script src="qc5.js?v=1"></script>
+<script src="qc6.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7556,6 +7632,8 @@ try{
     if (up.status===413) throw new Error("المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
     if (!up.ok) throw new Error("رفع المقطع: "+up.status);
     const R2 = await up.json();
+    // بطاقة المشاركة: صورة من المقطع تظهر مع الرابط في واتساب
+    if (it.card){ try{ const b = await (await fetch(it.card)).blob(); fetch(VID_WORKER+"/v/card?num="+num, {method:"POST", headers:{authorization:"Bearer "+upTok, "content-type":"image/jpeg"}, body:b}).catch(()=>{}); }catch(e){} }
     // ٢) نسخة في قناة تيليجرام: يرسلها الخادم من طابوره (15 في الدقيقة)؛ وإن لم يكن طابور الخادم مفعّلاً بعدُ تُرسَل من هنا كما كانت
     let tg = null;
     if (TG_WORKER && !R2.tgq && it.blob.size <= 49*1048576){
@@ -7604,7 +7682,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=12"></script>
+<script type="module" src="qc2m.js?v=13"></script>
 </div>
 
 <div id="pickScrim"></div>

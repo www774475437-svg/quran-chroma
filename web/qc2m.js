@@ -55,6 +55,7 @@ try{
   F.myLikes = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("likes"), FS.where("u","==",u))); return s.docs.map(d=>d.data().v); };
   F.videoById = async id=>{ const s = await FS.getDoc(D("videos", id)); return s.exists() ? Object.assign({id:s.id}, s.data()) : null; };
   F.userVideos = async u=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",u))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden).sort((a,b)=>b.num-a.num); };
+  F.savePins = async ids=>{ const u = uid(); if (!u) throw new Error("login"); await FS.setDoc(D("users", u), {pins:(ids||[]).slice(0, 3)}, {merge:true}); };
   F.userDoc = async u=>{ try{ const s = await FS.getDoc(D("users", u)); return s.exists() ? s.data() : null; }catch(e){ return null; } };
   F.saveMe = async o=>{ const u = uid(); if (!u) return; const ok = {}; for (const k of ["name","fav","bio","num"].concat(F.isStaff() ? ["photo","cover"] : [])) if (k in o) ok[k] = o[k]; await FS.setDoc(D("users", u), ok, {merge:true}); if (o.name){ try{ await AU.updateProfile(auth.currentUser, {displayName:o.name}); }catch(e){} } };
 
@@ -98,7 +99,7 @@ try{
   F.bump = async (vid, key)=>{ if (key!=="views" && key!=="shares") return; try{ await FS.updateDoc(D("videos", vid), {[key]: FS.increment(1)}); }catch(e){} };
   /* ---------- مقاطع بحسب القارئ أو الخلفية أو التحدّي ---------- */
   const vids = snap=> snap.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden && (v.url || v.tg));
-  F.videosWhere = async (field, val)=>{ if (!["reciter","bg","ch","uid"].includes(field) || !val) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where(field,"==",val), FS.limit(120))); return vids(s).sort((a,b)=>b.num-a.num); };
+  F.videosWhere = async (field, val)=>{ if (!["reciter","bg","ch","uid","surah"].includes(field) || !val) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where(field,"==",val), FS.limit(120))); return vids(s).sort((a,b)=>b.num-a.num); };
   F.countWhere = async (field, val)=>{ try{ const r = await FS.getCountFromServer(FS.query(C("videos"), FS.where(field,"==",val))); return r.data().count; }catch(e){ return (await F.videosWhere(field, val)).length; } };
 
   /* ---------- المتابعة: قرّاء ومصمّمون ---------- */
