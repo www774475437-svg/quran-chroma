@@ -1739,3 +1739,178 @@ body.fs #preview{box-shadow:0 0 0 2px rgba(255,255,255,.45) !important}
 .bgtActs button{border:none;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);cursor:pointer}
 .bgtActs button[disabled]{opacity:.3}
 .bgtActs button.dang{color:#e5484d}
+/* [5.18] الكلمة القرآنية داخل سطر عادي: بخط المصحف حتى لا تتقطع حروفها */
+.qw{font-family:"KFGQPC Hafs","Amiri Quran",serif;font-size:1.3em;line-height:1;font-weight:400;color:var(--text)}
+/* [5.18] المقدمة الجديدة (qc8.js) */
+html.ni0 body::before{content:"";position:fixed;inset:0;background:#0b0b0a;z-index:299}
+#nIntro{position:fixed;inset:0;z-index:300;display:none;background:#0b0b0a;color:#f3eee4;overflow:hidden;font-family:"Tajawal",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#nIntro.show{display:block;animation:niIn .4s ease both}
+@keyframes niIn{from{opacity:0}to{opacity:1}}
+#nIntro button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+#nIntro [hidden]{display:none!important}
+.niIn{position:absolute;inset:0;max-width:480px;margin:0 auto;overflow:hidden}
+.niBars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:18px;right:18px;display:flex;gap:4px;z-index:5}
+.niBars i{flex:1;height:2.5px;border-radius:2px;background:rgba(243,238,228,.18);transition:background .4s}
+.niBars i.on{background:#f3eee4}
+.niTop{position:absolute;top:calc(24px + env(safe-area-inset-top));left:18px;right:18px;height:40px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+.niBrand{font-size:16px;font-weight:800;letter-spacing:0}
+.niBrand span{color:#c9a55c}
+.niTR{display:flex;align-items:center;gap:6px}
+.niIcB{width:38px;height:38px;border-radius:50%;border:1px solid rgba(243,238,228,.16);background:transparent;display:grid;place-items:center;padding:0;color:rgba(243,238,228,.75)!important}
+.niIcB svg{width:19px;height:19px}
+.niIcB.on{background:#f3eee4;color:#0b0b0a!important;border-color:#f3eee4}
+.niSkip{border:none;background:none;padding:8px 6px 8px 2px;font-size:14px!important;font-weight:700;color:rgba(243,238,228,.6)!important}
+.niTrack{position:absolute;inset:0;display:flex;transition:transform .6s cubic-bezier(.2,.9,.25,1)}
+.niP{flex:0 0 100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:calc(76px + env(safe-area-inset-top)) 20px calc(104px + env(safe-area-inset-bottom));min-width:0}
+.niStage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.niTxt{flex:none;padding-top:18px}
+.niOv{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#c9a55c;margin-bottom:8px}
+.niOv i{font-style:normal;font-family:"Poppins","Tajawal",sans-serif;font-size:12px;color:rgba(243,238,228,.45);padding-inline-end:10px;border-inline-end:1px solid rgba(243,238,228,.2)}
+.niTxt h1,.niTxt h2{margin:0;font-weight:800;line-height:1.22;letter-spacing:0;color:#f3eee4}
+.niTxt h1{font-size:clamp(30px,9.2vw,40px)}
+.niTxt h2{font-size:clamp(26px,7.8vw,33px)}
+.niTxt p{margin:10px 0 0;font-size:15px;line-height:1.7;color:rgba(243,238,228,.64);font-weight:500;max-width:36ch}
+/* الدخول المتدرّج والانبثاقات */
+.niP .rv{opacity:0;transform:translateY(16px)}
+.niP.on .rv{animation:niRv .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes niRv{to{opacity:1;transform:none}}
+.niP .pp{opacity:0}
+.niP.on .pp{animation:niPp .55s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
+@keyframes niPp{from{opacity:0;transform:translateY(10px) scale(.82)}to{opacity:1;transform:none}}
+.niPop{position:absolute;z-index:4;display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:14px;background:rgba(24,23,21,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(243,238,228,.13);box-shadow:0 14px 34px -12px rgba(0,0,0,.8);font-size:12.5px;font-weight:700;white-space:nowrap}
+/* المشغّل */
+.niPl{position:relative;flex:none;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(243,238,228,.1),0 30px 60px -28px #000;cursor:pointer;z-index:2}
+.niSlot{position:absolute;inset:0;background:#000}
+.niV{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.niSy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;text-align:center;background:#000}
+.niSy b{font-family:"KFGQPC Hafs","Amiri Quran",serif;font-weight:400;font-size:24px;line-height:1.8;color:#fff}
+.niSy span{font-size:12.5px;font-weight:700;color:#ffd84a;line-height:1.6}
+.niUnm{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:6px;border:none;border-radius:999px;padding:7px 12px 7px 10px;background:#f3eee4;color:#0b0b0a!important;font-size:12.5px!important;font-weight:800;z-index:3;animation:niPulse 2.2s ease-in-out infinite}
+.niUnm svg{width:16px;height:16px}
+@keyframes niPulse{0%,100%{box-shadow:0 0 0 0 rgba(243,238,228,.45)}55%{box-shadow:0 0 0 9px rgba(243,238,228,0)}}
+#nIntro.snd .niUnm{display:none}
+.niSlot:not(.has) ~ .niUnm,.niSlot:not(.has) ~ .niPlBar,.niSlot:not(.has) ~ .niPlT{display:none}
+.niReal{position:absolute;left:10px;bottom:14px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.78);background:rgba(0,0,0,.5);padding:3px 8px;border-radius:7px;z-index:3}
+.niPlT{position:absolute;right:10px;bottom:14px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.85);background:rgba(0,0,0,.5);padding:3px 8px;border-radius:7px;z-index:3;direction:ltr}
+.niPlT:empty{display:none}
+.niPlBar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.22);z-index:3;direction:ltr}
+.niPlBar i{display:block;height:100%;width:0;background:#e5484d;transition:width .25s linear}
+.niFl{position:absolute;inset:0;margin:auto;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;opacity:0;pointer-events:none;z-index:3;color:#fff}
+.niFl svg{width:28px;height:28px}
+.niFl.go{animation:niFl .7s ease both}
+@keyframes niFl{0%{opacity:0;transform:scale(.7)}25%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.25)}}
+/* ١ الغلاف */
+.niAmb{position:absolute;inset:-12% -30%;width:160%;height:124%;filter:blur(46px) saturate(1.25);opacity:0;transition:opacity 1.4s;pointer-events:none}
+.niAmb.on{opacity:.5}
+.niWho{right:4px;bottom:2px}
+.niWho u{text-decoration:none;width:30px;height:30px;border-radius:50%;background:#c9a55c;color:#0b0b0a;display:grid;place-items:center;font-weight:800;font-size:14px}
+.niWho span{display:flex;flex-direction:column;line-height:1.35}
+.niWho small{font-size:11px;font-weight:500;color:rgba(243,238,228,.6)}
+/* ٢ التوقيت و٣ المعنى: الإطار */
+.niFr{position:relative;width:100%;box-sizing:border-box;border-radius:20px;background:#000;box-shadow:0 0 0 1px rgba(243,238,228,.1);padding:40px 16px 26px;text-align:center;overflow:hidden}
+.niFrT{position:absolute;top:12px;right:14px;font-size:11px;font-weight:700;color:rgba(243,238,228,.5)}
+.niWs{font-family:"KFGQPC Hafs","Amiri Quran",serif;font-size:clamp(24px,7.4vw,31px);line-height:2;color:rgba(255,255,255,.34)}
+.niWs i{font-style:normal;transition:color .18s,text-shadow .18s}
+.niWs i.dn{color:#fff}
+.niWs i.hl{color:#3ee08f;text-shadow:0 0 18px rgba(62,224,143,.5)}
+.niFrBar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.12)}
+.niFrBar i{display:block;height:100%;width:0;background:#3ee08f;margin-inline-start:0}
+.niRecs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.niRec{border:1px solid rgba(243,238,228,.2);background:transparent;border-radius:999px;padding:9px 14px;font-size:13.5px!important;font-weight:700;color:rgba(243,238,228,.8)!important;transition:background .2s,color .2s}
+.niRec.on{background:#f3eee4;border-color:#f3eee4;color:#0b0b0a!important}
+.niHint{font-size:12px;color:rgba(243,238,228,.45);font-weight:500}
+.niM{min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:6px;transition:opacity .25s,transform .25s}
+.niM.o{opacity:0;transform:translateY(6px)}
+.niM .mA{font-family:"KFGQPC Hafs","Amiri Quran",serif;font-size:clamp(23px,7vw,29px);line-height:1.9;color:#fff}
+.niM .mT{font-size:14px;font-weight:700;color:#ffd84a;line-height:1.65}
+.niM .mE{font-family:"Poppins",sans-serif;font-size:12.5px;color:#e4ded2;direction:ltr;line-height:1.5}
+.niM.all .mA{font-size:18px;line-height:1.8}.niM.all .mT{font-size:11.5px}.niM.all .mE{font-size:10.5px}
+.niSeg{position:absolute;left:14px;right:14px;bottom:10px;display:flex;gap:4px}
+.niSeg i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14);transition:background .3s}
+.niSeg i.on{background:#c9a55c}
+.niSws{width:100%;display:flex;flex-direction:column}
+.niSw{display:flex;align-items:center;justify-content:space-between;width:100%;border:none;border-bottom:1px solid rgba(243,238,228,.1);background:none;padding:10px 2px;text-align:right}
+.niSw:last-child{border-bottom:none}
+.niSw span{display:flex;flex-direction:column;line-height:1.4}
+.niSw b{font-size:14.5px;font-weight:700}
+.niSw small{font-size:11.5px;color:rgba(243,238,228,.5);font-weight:500}
+.niSw em{flex:none;width:44px;height:26px;border-radius:13px;background:rgba(243,238,228,.16);position:relative;transition:background .25s}
+.niSw em::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#f3eee4;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.niSw.on em{background:#34c759}
+.niSw.on em::after{transform:translateX(-18px)}
+/* ٤ الخلفيات */
+.niPh{position:relative;flex:none;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(243,238,228,.12),0 30px 60px -28px #000}
+.niPh .niV{object-fit:cover}
+.niStrip{display:flex;gap:7px;justify-content:center;flex:none}
+.niTl{position:relative;width:52px;height:52px;border-radius:11px;overflow:hidden;border:1.5px dashed rgba(243,238,228,.22);background:rgba(243,238,228,.04);padding:0;box-sizing:border-box;transition:transform .2s,box-shadow .2s}
+.niTl canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity .4s,filter .2s}
+.niTl.got{border:none}
+.niTl.got canvas{opacity:1}
+.niTl.on{box-shadow:0 0 0 2.5px #f3eee4;transform:translateY(-3px)}
+.niTl.on canvas{filter:brightness(.72)}
+.niTl b{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:8px;background:rgba(0,0,0,.65);font-size:10px;display:grid;place-items:center;color:#fff}
+.niTl.add{display:grid;place-items:center;color:rgba(243,238,228,.6)}
+.niTl.add svg{width:20px;height:20px}
+.niTool{top:14%;left:0;font-size:11.5px}
+/* ٥ المقاسات */
+.niSzBox{flex:1;min-height:0;width:100%;display:grid;place-items:center}
+.niSzF{position:relative;border-radius:16px;background:#000;box-shadow:0 0 0 1px rgba(243,238,228,.14);display:grid;place-items:center;overflow:hidden;transition:width .7s cubic-bezier(.3,1.2,.4,1),height .7s cubic-bezier(.3,1.2,.4,1);width:120px;height:200px}
+.niSzF div{padding:10px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.niSzF b{font-family:"KFGQPC Hafs","Amiri Quran",serif;font-weight:400;font-size:19px;line-height:1.8;color:#fff}
+.niSzF span{font-size:10.5px;font-weight:700;color:#ffd84a;line-height:1.5}
+.niSzF em{position:absolute;top:8px;left:10px;font-style:normal;font-family:"Poppins",sans-serif;font-size:11px;color:rgba(243,238,228,.5);direction:ltr}
+.niSzSeg{flex:none;display:flex;gap:6px;width:100%}
+.niSzSeg button{flex:1;border:1px solid rgba(243,238,228,.16);background:transparent;border-radius:14px;padding:9px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.4;transition:background .2s}
+.niSzSeg b{font-size:14px;font-weight:800}
+.niSzSeg small{font-size:10.5px;color:rgba(243,238,228,.5);font-weight:500}
+.niSzSeg button.on{background:#f3eee4;border-color:#f3eee4;color:#0b0b0a!important}
+.niSzSeg button.on small{color:rgba(11,11,10,.6)}
+.niAll{top:6px;left:0}
+/* ٦ المقاطع */
+.niWatch{justify-content:flex-start;gap:10px}
+.niMeta{width:100%;flex:none}
+.niMt{display:block;font-size:15.5px;font-weight:800;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.niCh{display:flex;align-items:center;gap:9px;margin-top:7px}
+.niCh u{text-decoration:none;flex:none;width:32px;height:32px;border-radius:50%;background:#c9a55c;color:#0b0b0a;display:grid;place-items:center;font-weight:800}
+.niCh span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.niCh b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.niCh small{font-size:11px;color:rgba(243,238,228,.5)}
+.niFo{border:none;border-radius:999px;padding:7px 16px;background:#f3eee4;color:#0b0b0a!important;font-size:13px!important;font-weight:800}
+.niFo.on{background:rgba(243,238,228,.14);color:#f3eee4!important}
+.niActs{display:flex;gap:6px;margin-top:10px;overflow:hidden}
+.niActs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;border-radius:12px;background:rgba(243,238,228,.07);padding:7px 2px;font-size:10.5px!important;font-weight:700;white-space:nowrap}
+.niActs svg{width:19px;height:19px}
+.niActs button.on{color:#ff5a6a!important}
+.niActs button.on svg{fill:currentColor}
+.niSv.on{color:#c9a55c!important}
+.niUp{width:100%;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:8px;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.niUpR{display:flex;gap:10px;align-items:center;border:none;background:none;padding:0;text-align:right;width:100%}
+.niUpR .th{position:relative;flex:none;width:104px;height:58px;border-radius:10px;overflow:hidden;background:#161514}
+.niUpR .th img{width:100%;height:100%;object-fit:cover;display:block}
+.niUpR .th.po img{object-fit:contain}
+.niUpR .th i{position:absolute;left:4px;bottom:4px;font-style:normal;font-size:10px;font-weight:700;background:rgba(0,0,0,.75);padding:1px 5px;border-radius:5px;direction:ltr}
+.niUpR .tx{min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.niUpR .tx b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.niUpR .tx small{font-size:11px;color:rgba(243,238,228,.5)}
+.niToast{left:50%;bottom:8px;transform:translateX(-50%);opacity:0}
+.niToast.go{animation:niTs 2.6s ease both!important}
+@keyframes niTs{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}10%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-4px)}}
+/* ٧ البداية */
+.niEnd{align-items:flex-start;justify-content:center;gap:22px}
+.niLogo{width:72px;height:72px;border-radius:18px;box-shadow:0 0 0 1px rgba(243,238,228,.14)}
+.niSteps{list-style:none;margin:0;padding:0;width:100%}
+.niSteps li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid rgba(243,238,228,.12)}
+.niSteps li:last-child{border-bottom:1px solid rgba(243,238,228,.12)}
+.niSteps i{font-style:normal;font-family:"Poppins","Tajawal",sans-serif;font-size:24px;font-weight:500;color:#c9a55c;width:26px;text-align:center}
+.niSteps span{display:flex;flex-direction:column;line-height:1.45}
+.niSteps b{font-size:16px;font-weight:800}
+.niSteps small{font-size:12.5px;color:rgba(243,238,228,.55);font-weight:500}
+/* الأسفل */
+.niBot{position:absolute;left:20px;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;z-index:5}
+.niCnt{font-family:"Poppins","Tajawal",sans-serif;font-size:13px;color:rgba(243,238,228,.5);min-width:44px;direction:ltr;text-align:right}
+.niNext{flex:1;height:56px;border:none;border-radius:999px;background:#f3eee4;color:#0b0b0a!important;font-size:16.5px!important;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,background .3s}
+.niNext:active{transform:scale(.97)}
+.niNext svg{width:20px;height:20px}
+.niNext.last{background:#34c759;color:#04210e!important}
+@media (max-height:700px){ .niP{padding-top:calc(68px + env(safe-area-inset-top));padding-bottom:calc(92px + env(safe-area-inset-bottom))} .niTxt{padding-top:12px} .niTxt p{font-size:14px;margin-top:6px} .niM{min-height:120px} .niFr{padding:34px 14px 22px} .niSw{padding:7px 2px} .niNext{height:52px} }
+@media (prefers-reduced-motion:reduce){ .niP .rv,.niP .pp{opacity:1;transform:none;animation:none!important} .niUnm{animation:none} .niTrack{transition:none} }
