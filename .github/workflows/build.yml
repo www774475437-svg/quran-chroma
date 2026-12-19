@@ -41,6 +41,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+      # GitHub sometimes lists the run's artifacts a little late; wait so the deploy finds it
+      - run: sleep 20
       - id: deploy
         uses: actions/deploy-pages@v4
 
