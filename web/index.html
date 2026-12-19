@@ -1047,7 +1047,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=32">
+<link rel="stylesheet" href="qc2.css?v=33">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -7323,7 +7323,7 @@ const ADMIN_EMAIL = "www774475437@gmail.com";
 const TPL_NAMES = {orig:"الأصلي", mono:"سوداء بترجمة", caps:"سوداء بحروف كبيرة", plain:"سوداء بلا ترجمة", reel:"ريلز طولي", wa:"حالة واتساب", gold:"ذهبي"};
 TEMPLATES.reel = {aspect:"9:16", showTafsir:false, showTrans:true, fTrans:"Share Tech Mono", sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.wa   = {aspect:"9:16", showTafsir:true, showTrans:false, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
-TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#0b0906", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
+TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#000000", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 const NEW_TPL_KEYS = ["order","posV","posT","posR","markShape","offV","offT","offR"];
 const TPL_KEYS = ["order","posV","posT","posR","offV","offT","offR","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
 let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
@@ -7537,11 +7537,12 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=52"></script>
-<script src="qc3.js?v=13"></script>
+<script src="qc2.js?v=53"></script>
+<script src="qc3.js?v=14"></script>
 <script src="qc4.js?v=10"></script>
 <script src="qc5.js?v=1"></script>
 <script src="qc6.js?v=5"></script>
+<script src="qc7.js?v=2"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};

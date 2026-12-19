@@ -1669,3 +1669,36 @@ body.fs #preview{box-shadow:0 0 0 2px rgba(255,255,255,.45) !important}
 @keyframes mkGlow{0%,100%{box-shadow:0 8px 20px -6px rgba(31,154,79,.75),inset 0 1px 0 rgba(255,255,255,.35)}50%{box-shadow:0 8px 26px -2px rgba(46,200,105,.95),inset 0 1px 0 rgba(255,255,255,.35)}}
 @keyframes mkShine{0%,55%{left:-60%}85%,100%{left:120%}}
 @media (prefers-reduced-motion:reduce){#hdrMake,#hdrMake::after{animation:none}}
+/* [5.17] النقطتان فوق المعاينة بالحجم والشكل نفسه */
+.alDot i,.alDot.wtDot i{width:11px !important;height:11px !important;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px currentColor !important}
+/* [5.17] خلفيات متعددة */
+.bglBox{margin:12px 0 4px;padding:12px;border-radius:18px;background:color-mix(in srgb,var(--text) 4%,transparent);border:1px solid color-mix(in srgb,var(--text) 9%,transparent)}
+.bglHead{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.bglHead b{font-size:15px}
+.bglHead small{font-size:12px;color:var(--muted);font-weight:600}
+.bglMode{margin:4px 0 6px}
+.bglModeHint{margin:0 2px 8px;line-height:1.55}
+.bglRow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px}
+.bglRow::-webkit-scrollbar{display:none}
+.bglTile{flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.bglTh{position:relative;width:96px;height:96px;border-radius:16px;overflow:hidden;border:2px solid transparent;padding:0;background:#111;cursor:pointer;display:grid;place-items:center;color:#ddd;font:inherit;font-size:12px}
+.bglTile.cur .bglTh{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.bglTh img{width:100%;height:100%;object-fit:cover;display:block}
+.bglTh>b{position:absolute;top:5px;right:5px;min-width:22px;height:22px;border-radius:11px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.bglTh .bglV{position:absolute;bottom:5px;left:5px;display:inline-flex;align-items:center;gap:2px;padding:1px 6px 1px 4px;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:10.5px;font-style:normal;font-weight:800}
+.bglTh .bglV svg{width:11px;height:11px}
+.bglLab{font-size:11.5px;font-weight:800;color:var(--accent);text-align:center;min-height:16px}
+.bglActs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.bglActs button{border:none;border-radius:9px;padding:4px 8px;min-width:28px;font:inherit;font-size:12px;font-weight:800;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);cursor:pointer}
+.bglActs button[disabled]{opacity:.3}
+.bglActs button.dang{color:#e5484d}
+.bglAdd{width:100%;margin-top:4px}
+.bglAyBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 0;border:none;border-radius:18px;padding:13px 14px;font:inherit;font-size:15px;font-weight:800;color:var(--text);cursor:pointer}
+.bglAyBtn svg{width:20px;height:20px;color:var(--accent)}
+.bglAyBtn.on{color:var(--accent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
+.bglTrimPick{display:flex;align-items:center;gap:8px;overflow-x:auto;margin:0 0 10px}
+.bglTrimPick small{flex:none;font-size:12.5px;font-weight:800;color:var(--muted)}
+.bglTrimPick button{flex:none;position:relative;width:52px;height:52px;border-radius:12px;overflow:hidden;border:2px solid transparent;padding:0;background:#111;cursor:pointer}
+.bglTrimPick button.on{border-color:var(--accent)}
+.bglTrimPick img{width:100%;height:100%;object-fit:cover}
+.bglTrimPick b{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:8px;padding:0 5px}
