@@ -1648,3 +1648,11 @@ body.lsOn #p-reels #feed,body.lsOn #p-reels #reelsEmpty,body.lsOn #p-reels #feed
 .mkOpt .tx b{font-size:15px}
 .mkOpt .tx small{font-size:12px;color:var(--muted);line-height:1.5;font-weight:600}
 .pfStats [hidden]{display:none !important}
+/* [5.16.2] رقم الإعجابات يُضغط، وصفحة من أعجبهم */
+.reel2 .rLike small{cursor:pointer;padding:2px 6px;margin:-2px -6px}
+.lkRow{display:flex;align-items:center;gap:12px;width:100%}
+.lkRow .ibAv{width:40px;height:40px;font-size:16px;overflow:hidden}
+.lkRow .ibAv img{width:100%;height:100%;object-fit:cover}
+.lkRow .tx{flex:1}
+/* علامة «من عند صاحب الحساب» أوضح على الخلفية الفاتحة */
+html.light .reel2.land .rRec .rOwn{background:rgba(140,96,30,.16);color:#7a5418}

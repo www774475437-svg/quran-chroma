@@ -639,3 +639,33 @@ const PLUS6 = (function(){
   });
   return {sync};
 })();
+
+/* ================== الضغط على رقم الإعجابات: من أعجبهم المقطع (الضغط على الإبهام يبقى للإعجاب) ================== */
+const LIKERS6 = (function(){
+  async function open(v){
+    const F = window.QCFB; if (!F || !F.likers){ tipToast("تحقق من الإنترنت"); return; }
+    hap("tap");
+    PAGE2.open("أعجبهم هذا المقطع", async r=>{
+      r.body.innerHTML = '<div class="hint" style="text-align:center;margin:4px 0 12px">جاري التحميل…</div><div class="setGroup lkList"></div>';
+      let L = []; try{ L = await F.likers(v.id); }catch(e){ r.body.querySelector(".hint").textContent = "تعذّر التحميل، تحقق من الإنترنت"; return; }
+      const hint = r.body.querySelector(".hint"), box = r.body.querySelector(".lkList");
+      if (!L.length){ hint.textContent = "لا إعجابات بعد"; return; }
+      hint.textContent = toAr(L.length)+" أعجبهم";
+      for (const x of L){
+        const row = document.createElement("button"); row.type = "button"; row.className = "setRow lkRow";
+        row.innerHTML = '<span class="ibAv" data-ava="'+esc2(x.u)+'">…</span><span class="tx"><b>…</b></span><span class="chev">‹</span>';
+        box.appendChild(row);
+        AVA.get(x.u).then(e=>{ const n = (e && e.n) || "مستخدم"; row.querySelector("b").textContent = n; row.querySelector(".ibAv").textContent = REEL2.ini(n); try{ AVA.fill(row.querySelector(".ibAv"), x.u, n); }catch(z){} row.onclick = ()=>PUB.open(x.u, n); }).catch(()=>{ row.querySelector("b").textContent = "مستخدم"; row.onclick = ()=>PUB.open(x.u, ""); });
+      }
+    });
+  }
+  qcTry("likers6", ()=>{
+    document.addEventListener("click", e=>{
+      const s = e.target.closest && e.target.closest(".reel2 .rLike small"); if (!s) return;
+      const a = s.closest(".reel2"), v = a && (a.__v || (FEED.items||[]).find(x=>x.id===a.dataset.vid)); if (!v) return;
+      if (!/\d|[٠-٩]/.test(s.textContent)) return; // «أعجبني» بلا رقم: الضغط للإعجاب كما هو
+      e.stopImmediatePropagation(); e.preventDefault(); open(v);
+    }, true);
+  });
+  return {open};
+})();

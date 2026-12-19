@@ -52,6 +52,7 @@ try{
     await b.commit();
     if (on){ try{ const v = (await FS.getDoc(vr)).data(); if (v && v.uid && v.uid!==u) F.notify(v.uid, "like", {vid, num:v.num||0}); }catch(e){} }
   };
+  F.likers = async vid=>{ const s = await FS.getDocs(FS.query(C("likes"), FS.where("v","==",vid), FS.limit(200))); return s.docs.map(d=>d.data()).sort((x, y)=>(y.at||0) - (x.at||0)); };
   F.myLikes = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("likes"), FS.where("u","==",u))); return s.docs.map(d=>d.data().v); };
   F.videoById = async id=>{ const s = await FS.getDoc(D("videos", id)); return s.exists() ? Object.assign({id:s.id}, s.data()) : null; };
   F.userVideos = async u=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",u))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden).sort((a,b)=>b.num-a.num); };
