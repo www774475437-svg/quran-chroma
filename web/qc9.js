@@ -142,7 +142,7 @@ const RLISTEN = (function(){
   }
   function next(){ if (!st) return; if (st.s >= 114){ tipToast("انتهى المصحف — ختمة مباركة"); stop(); return; } play(st.o, st.s + 1); }
   function stop(){ if (au){ try{ au.pause(); au.removeAttribute("src"); au.load(); }catch(e){} } st = null; ui(); try{ navigator.mediaSession.metadata = null; }catch(e){} }
-  return {play, stop, next, auto, setAuto:v=>LS2.set("qc_rlnext", v ? 1 : 0), get cur(){ return st; }, ui};
+  return {el:()=>au, seekAyah:i=>{ if (!st) return; st.i = i; src(); }, play, stop, next, auto, setAuto:v=>LS2.set("qc_rlnext", v ? 1 : 0), get cur(){ return st; }, ui};
 })();
 window.RLISTEN = RLISTEN;
 

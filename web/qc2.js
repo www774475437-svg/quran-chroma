@@ -756,28 +756,28 @@ qcTry("settings2", ()=>{
   const grpOf = title => [...P.querySelectorAll("#setGroups > details")].find(d=>d.querySelector("summary").textContent.trim()===title);
   const G = [
     {t:"الحساب", rows:[
-      {k:"person", c:"brown", t:"صفحتي الشخصية", s:"مقاطعي ومنشوراتي واسمي ورقمي", kw:"حساب ملف اسم رقم مقاطعي", fn:()=>openProfile("mine")},
-      {k:"heart", c:"red", t:"ما أعجبني", s:()=>Object.values(LIKES).filter(Boolean).length+" مقطع", kw:"اعجاب قلب", fn:()=>openProfile("likes")},
-      {k:"bell", c:"red", t:"الإشعارات", s:"من أعجبه مقطعك ومن تابعك", kw:"اشعار تنبيه متابعة اعجاب", fn:()=>NTF.open()}
+      {k:"person", c:"brown", t:"صفحتي الشخصية", kw:"حساب ملف اسم رقم مقاطعي", fn:()=>openProfile("mine")},
+      {k:"heart", c:"red", t:"ما أعجبني", v:()=>String(Object.values(LIKES).filter(Boolean).length), kw:"اعجاب قلب", fn:()=>openProfile("likes")},
+      {k:"bell", c:"red", t:"الإشعارات", kw:"اشعار تنبيه متابعة اعجاب", fn:()=>NTF.open()}
     ]},
+    {t:"المظهر", seg:true, rows:[]},
     {t:"التصميم", rows:[
-      {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، مكان النص، الألوان، الخطوط، الأحجام", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>PAGE2.open("التصميم والألوان", r=>{ const d = grpOf("التصميم والألوان"); if (d){ const body = d.querySelector(".grpBody"); [...body.children].filter(c=>!/أيقونة التطبيق/.test((c.querySelector("h3")||{}).textContent||"")).forEach(r.move); } })},
-      {k:"apps", c:"navy", t:"أيقونة التطبيق", s:"اختر شكل الأيقونة على شاشتك", kw:"ايقونة شعار", fn:()=>PAGE2.open("أيقونة التطبيق", r=>{ const c = findCard("أيقونة التطبيق"); r.move(c); })},
-      {k:"tune", c:"teal", t:"ترتيب أزرار الأدوات", s:"قدّم الأدوات التي تستعملها أكثر", kw:"ترتيب ادوات شريط", fn:()=>STRIP2.open()},
-      {k:"moon", c:"gray", t:"المظهر", s:()=>THEME.label(), kw:"ليلي نهاري داكن فاتح وضع تلقائي", fn:()=>THEME.choose(paint)}
+      {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، الألوان، الخطوط", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>PAGE2.open("التصميم والألوان", r=>{ const d = grpOf("التصميم والألوان"); if (d){ const body = d.querySelector(".grpBody"); [...body.children].filter(c=>!/أيقونة التطبيق/.test((c.querySelector("h3")||{}).textContent||"")).forEach(r.move); } })},
+      {k:"apps", c:"navy", t:"أيقونة التطبيق", kw:"ايقونة شعار", fn:()=>PAGE2.open("أيقونة التطبيق", r=>{ const c = findCard("أيقونة التطبيق"); r.move(c); })},
+      {k:"tune", c:"teal", t:"ترتيب أزرار الأدوات", kw:"ترتيب ادوات شريط", fn:()=>STRIP2.open()}
     ]},
+    {t:"المقطع", clip:true, rows:[]},
     {t:"القرّاء والتنزيل", rows:[
-      {k:"download", c:"blue", t:"التنزيلات", s:"القرّاء والسور على جهازك، ونزّل أي قارئ", kw:"تنزيل تحميل انترنت حفظ سورة قارئ قراء اصوات مساحة حذف", fn:()=>window.QCDL ? QCDL.open() : PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
-      {k:"star", c:"gold", t:"المفضلة", s:"اختياراتك المحفوظة", kw:"مفضلة حفظ", fn:()=>PAGE2.open("المفضلة", r=>{ const d = grpOf("المفضلة"); if (d) [...d.querySelector(".grpBody").children].forEach(r.move); })}
+      {k:"download", c:"blue", t:"التنزيلات", s:"القرّاء والسور على جهازك", kw:"تنزيل تحميل انترنت حفظ سورة قارئ قراء اصوات مساحة حذف", fn:()=>window.QCDL ? QCDL.open() : PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
+      {k:"star", c:"gold", t:"المفضلة", kw:"مفضلة حفظ", fn:()=>PAGE2.open("المفضلة", r=>{ const d = grpOf("المفضلة"); if (d) [...d.querySelector(".grpBody").children].forEach(r.move); })}
     ]},
-    {t:"التطبيق", rows:[
-      {k:"info", c:"gray", t:"عن التطبيق", s:"المقدمة، الإصدار، التحميل، التواصل", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=> window.ABOUT3 ? ABOUT3.open() : PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
-      {k:"shield", c:"green", t:"الخصوصية والشروط", s:"كيف نحفظ بياناتك", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")},
-      {k:"globe", c:"teal", t:"اللغة", s:()=> window.I18N ? I18N.meta()[1] : "العربية", kw:"لغة language انجليزي ترجمة", fn:()=> window.LANG_SHEET && LANG_SHEET()},
-      {k:"mail", c:"green", t:"راسل المطوّر", s:"اقتراح، مشكلة، أو سؤال — يصلك الردّ هنا", kw:"تواصل رسالة مطور دعم", fn:()=>QC2.contact && QC2.contact()},
-      {k:"hands", c:"teal", t:"الاهتزاز الخفيف", s:()=>hapOn() ? "مفعّل — عند الضغط والحفظ والنشر" : "متوقف", kw:"اهتزاز هزة لمس", fn:()=>{ try{ localStorage.setItem("qc_hap", hapOn() ? "0" : "1"); }catch(e){} hap("success"); paint(); tipToast(hapOn() ? "الاهتزاز الخفيف مفعّل ✓" : "أُوقف الاهتزاز"); }},
-      {k:"store", c:"gold", t:"تطبيقاتنا", s:"تبيان القرآن، مكتبة العلماء السلفية", kw:"تطبيقات تبيان مكتبة متجر", fn:()=> window.OURAPPS && OURAPPS.open()}
+    {t:"التواصل والتطبيق", rows:[
+      {k:"globe", c:"teal", t:"اللغة", v:()=> window.I18N ? I18N.meta()[1] : "العربية", kw:"لغة language انجليزي ترجمة", fn:()=> window.LANG_SHEET && LANG_SHEET()},
+      {k:"mail", c:"green", t:"راسل المطوّر", s:"اقتراح أو مشكلة، ويصلك الردّ هنا", kw:"تواصل رسالة مطور دعم", fn:()=>QC2.contact && QC2.contact()},
+      {k:"info", c:"gray", t:"عن التطبيق", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=> window.ABOUT3 ? ABOUT3.open() : PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
+      {k:"shield", c:"green", t:"الخصوصية والشروط", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")}
     ]},
+    {t:"تطبيقاتنا", apps:true, rows:[]},
     {t:"الإدارة", id:"set2Admin", rows:[
       {k:"code", c:"orange", t:"خانة المطوّر", s:"الرسائل، البلاغات، المشرفون، الإحصائيات", kw:"مطور ادارة مشرف بلاغ", fn:()=>{ const d = q2("devRow"); if (d && d.style.display!=="none") d.click(); else if (QC2.devHub) QC2.devHub(); }}
     ]}
@@ -788,10 +788,12 @@ qcTry("settings2", ()=>{
       const sec = document.createElement("div"); sec.className = "set2Sec"; if (g.id) sec.id = g.id;
       sec.innerHTML = '<div class="setTitle">'+esc2(g.t)+'</div><div class="setGroup set2Grp"></div>';
       const grp = sec.querySelector(".set2Grp");
+      if (g.seg || g.clip || g.apps){ box.appendChild(sec); try{ window.SET3 && SET3.special(g, sec, grp, paint); }catch(e){} continue; }
       for (const r of g.rows){
         const b = document.createElement("button"); b.type = "button"; b.className = "setRow set2Row"; b.dataset.kw = r.t+" "+(r.kw||"");
         const sub = typeof r.s==="function" ? r.s() : r.s;
-        b.innerHTML = tile2(r.k, r.c)+'<span class="tx"><b>'+esc2(r.t)+'</b>'+(sub ? '<small>'+esc2(sub)+'</small>' : '')+'</span><span class="chev">‹</span>';
+        const val = r.v ? r.v() : "";
+        b.innerHTML = tile2(r.k, r.c)+'<span class="tx"><b>'+esc2(r.t)+'</b>'+(sub ? '<small>'+esc2(sub)+'</small>' : '')+'</span>'+(val ? '<span class="val">'+esc2(val)+'</span>' : '')+'<span class="chev">‹</span>';
         b.onclick = ()=>{ vib2(4); r.fn(); };
         grp.appendChild(b);
       }
@@ -1693,7 +1695,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.21.0";
+QC2.VERSION = "5.22.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
