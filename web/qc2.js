@@ -907,7 +907,7 @@ const REEL2 = (function(){
       + '<div class="rSide"><button type="button" class="rAv" aria-label="صفحة الناشر"><span>'+esc2(ini(v.author))+'</span></button>'
       + '<button type="button" class="rBtn rLike" aria-label="أعجبني">'+THUMB+'<small>'+((v.likes||0) > 0 ? fmtN(v.likes) : "أعجبني")+'</small></button>'
       + '<button type="button" class="rBtn rSave" aria-label="حفظ">'+SAVE+'<small>حفظ</small></button>'
-      + '<button type="button" class="rBtn rUse" aria-label="اصنع مقطعك من هذا المقطع">'+svgF("tpl")+'<small>اصنع<br>مقطعك</small></button>'
+      + '<button type="button" class="rBtn rUse" aria-label="اصنع مقطعك من هذا المقطع">'+svgL("tpl")+'<small>اصنع مقطعك</small></button>'
       + '<button type="button" class="rBtn rShare" aria-label="مشاركة">'+SHARE+'<small>مشاركة</small></button>'
       + '<button type="button" class="rBtn rMore" aria-label="المزيد">'+MORE+'</button></div>'
       + '<div class="rInfo"><button type="button" class="rWho"><b></b><span class="rNum"></span></button><div class="rCap"></div><div class="rRec"></div></div><div class="rBar"><i></i></div>';
@@ -1689,7 +1689,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.14.2";
+QC2.VERSION = "5.15.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
