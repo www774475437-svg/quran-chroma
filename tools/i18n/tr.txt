@@ -1,0 +1,384 @@
+1: + Paylaş
+2: Ayet ayet
+3: Beyaz
+4: Kroma yeşili
+5: Kroma mavisi
+6: Alt
+7: Siyah
+8: Orijinal
+9: Ekle
+10: Arka plan ekle
+11: Birkaç fotoğraf veya video ekleyin; videoda sırayla gösterilir
+12: Ayetlerin arkasında sırayla gösterilecek fotoğraf veya videolar ekleyin
+13: Beğen
+14: Üst
+15: Yukarı ve aşağı
+16: Parantezler
+17: Düz parantez ( )
+18: Kur'an parantezi ﴿ ﴾
+19: Uygulama simgesi
+20: Bir sorunu veya uygunsuz içeriği bildir
+21: Videonun orijinal renklerini geri getir
+22: Ekle
+23: Başa besmele ekle
+24: Yinele
+25: Tekrar dene
+26: Klip ayarları
+27: Kapat
+28: Düzenleyiciyi kapat
+29: İptal
+30: Kesmeyi geri al
+31: Bitiş ayeti
+32: Bitiş ayeti
+33: Oluştur
+34: Durdur
+35: İndirmeyi durdur
+36: Kâri veya rivayet adıyla ara…
+37: Ayet ara…
+38: Ayarlarda ara, ör.: kâri
+39: Ara…
+40: Başla
+41: Her ayete ayrı arka plan
+42: Hesabımı sil
+43: Mevcut kâriyi de kaydet
+44: Ayetleri seç
+45: Ayetleri Mushaf'tan seç
+46: Simgeyi seçin, ardından siteyi ana ekrana ekleyin. Daha önce eklediyseniz eski simgeyi kaldırıp yeniden ekleyin.
+47: Araçlardan klibi ve arka planı seçin, ardından üstteki «Oluştur»a dokunun.
+48: Simgenin ekranınızda nasıl görüneceğini seçin
+49: Kayıtlı seçimleriniz
+50: Apple ile giriş yap
+51: Google ile giriş yap
+52: Giriş yap
+53: Giriş yapın; size özel bir numaranız olsun, klipleriniz adınızla yayınlansın, sayfanızda ve toplulukta görünsün.
+54: Ayetin parçalarını birleştir
+55: İnternetten dinle
+56: Önizlemeyi büyütmek veya küçültmek için sürükleyin
+57: Şablon adı
+58: everyayah.com'daki kâri klasörünün adı (isteğe bağlı)
+59: Oluştururken sesi duy
+60: Oluştur
+61: Kâri her ayete başladığı anda büyük düğmeye dokunun.
+62: Zamanlamanızın herkes için yayınlanmasını iste
+63: Günün önerisi
+64: Ayetler
+65: Ayet
+66: Boyutlar
+67: Büyüklükler
+68: Orijinal
+69: Renkler
+70: İstatistikler
+71: Yönetim
+72: Bildirimler
+73: Sürüm
+74: Beğeniler
+75: Ayarlar
+76: Hafif titreşim
+77: Şablon ara
+78: E-posta
+79: İleri
+80: İleri: videoyu oluştur ›
+81: Yukarıdan aşağıya sıra, her metin kendi yerinde. «Otomatik» genel metin konumunu izler.
+82: Meal
+83: Dışa aktar
+84: Tasarım
+85: Tasarım ve renkler
+86: Uygulama
+87: Tefsir
+88: Tefsir (sarı renkte)
+89: Tefsîr-i Müyesser
+90: Tefsîr-i Müyesser ve İngilizce meal
+91: Bölme
+92: Gelişmiş bölme
+93: Yakınlaştırma
+94: Çevrimdışı indirmeler
+95: İndirmeler
+96: Kalite
+97: Hesap
+98: Hesap ve gizlilik
+99: Gizlilik ve koşullar
+100: Yazı tipi
+101: Osmanlı hattı — Medine Mushafı (videodaki gibi)
+102: Yazı tipleri
+103: Arka planlar
+104: Arka plan
+105: Arka plan:
+106: Seçenekler
+107: Mesajlar, bildirimler, moderatörler, istatistikler
+108: Rik'a
+109: Reels
+110: Sure
+111: Sure ve ayetler
+112: Ayet yazı tipi ne olursa olsun tek tip işaret. Varsayılan: Osmanlı Mushaf işareti.
+113: Kâri
+114: Şablon
+115: Ana şablon
+116: Kahire
+117: Kur'an
+118: Kur'an ve görünüm
+119: Kırp
+120: Şablonlar
+121: Şablonlar, ana şablon, günün önerisi, istatistikler
+122: Tümü
+123: Okunan kelime
+124: Kûfî
+125: Takip
+126: İçerik
+127: Kaydedilenler
+128: Kare
+129: Daha fazla
+130: Paylaşımlar
+131: Görüntülenmeler
+132: Osmanlı Mushafı — varsayılan
+133: Görünüm
+134: Favoriler
+135: Boyut
+136: Boyut:
+137: Boyut, metin konumu, renkler, yazı tipleri, büyüklükler
+138: Üç boyut birden
+139: Klipler
+140: Tanıtım ve özellikler
+141: Tanıtım, sürüm, indirme, iletişim
+142: Klip
+143: Uygulamadaki mevcut klip
+144: Klip ve önizleme
+145: Klip:
+146: Forum
+147: Nesih — Amiri
+148: Nesih — Noto
+149: Metin
+150: Seçilen kâri için metin, tefsir, meal ve ses
+151: Metinler: alquran.cloud · tilavetler: everyayah.com · kelime zamanlaması: quran-align (CC BY 4.0)
+152: Metinler, tefsir ve meal
+153: Siyah şablonlar: siyah ekranda yalnızca ayet; kârinin her duruşu ayrı bir ekranda.
+154: Şablon
+155: Gece veya gündüz modu
+156: YouTube
+157: Tamam
+158: Quran Chroma'da yayınla
+159: Ayet ara
+160: Apple veya Google ile, tek dokunuşla
+161: Mor
+162: Yenile
+163: İnternet bağlantınızı kontrol edin; bağlantı gelince klipler görünecek.
+164: Android uygulamasını indir
+165: Döndür
+166: Geri al
+167: Araç düğmelerini düzenle
+168: Metinlerin sırası ve her birinin yeri
+169: Yazı tipini, renkleri veya tasarımı mı değiştirmek istiyorsunuz? «Kur'an» sayfasına geçiyoruz; arka planınız olduğu gibi kalır.
+170: Çıkış yap
+171: Oynat
+172: Uzaklaştır
+173: Zaman çizelgesini daralt
+174: Önizlemeyi küçült
+175: Paylaşmak için Kur'an kroma videoları tasarlayın
+176: Geliştiren: Ebu Abdurrahman Ahmed el-Eserî ·
+177: Arka planı karart (metin net görünsün)
+178: Düzenle
+179: Adı değiştir
+180: Fotoğrafı değiştir
+181: Celâleyn Tefsiri
+182: İleri sar
+183: Yakınlaştır
+184: Zaman çizelgesini genişlet
+185: Yumuşak geçiş
+186: Kârinin sesiyle ayetlerin tilaveti
+187: Ayetler arasında boşluksuz kesintisiz tilavet
+188: Otomatik
+189: Otomatik — cihaza göre
+190: Okunan kelimeyi renklendir
+191: Tamam
+192: Hepsini indir
+193: İndir ve internetsiz dinle
+194: Arka planı ortala
+195: Hassas zamanlama
+196: Telegram
+197: Video oluşturuluyor…
+198: Tilavet hazırlanıyor
+199: İstatistikler yükleniyor…
+200: WhatsApp durumu
+201: Ayet büyüklüğü
+202: Meal büyüklüğü
+203: Tefsir büyüklüğü
+204: Öneriyi sil
+205: İndirilenleri sil
+206: Büyük kalın harfler (kroma kliplerdeki gibi)
+207: Hesabım
+208: Kaydet
+209: Mevcut seçimi favorilere kaydet
+210: Adı kaydet
+211: Fotoğraflar'a kaydet
+212: Daktilo yazı tipi (kroma kliplerdeki gibi)
+213: Ayet yazı tipi
+214: Meal yazı tipi
+215: Tefsir yazı tipi
+216: Hazır arka planlar
+217: Birden çok arka plan
+218: Diğer seçenekler
+219: Klip seçenekleri
+220: Süslü daire
+221: Giriş
+222: Altın
+223: Geri
+224: Ayet numarası
+225: Gri
+226: Kum
+227: Dikey reels
+228: Reels ve durumlar
+229: Gökyüzü
+230: Siyah
+231: Siyah, meal ile
+232: Siyah, büyük harflerle
+233: Siyah, mealsiz
+234: Gizlilik politikası ve koşullar
+235: Sinema 1,85:1
+236: Sinema 2,35:1
+237: Ayet sonu işaretinin şekli
+238: «Paylaş» sayfası
+239: Sayfam
+240: Videoyu oluşturma
+241: Hızlı oluşturma (tilavet süresini beklemeden)
+242: Paylaşmaya hazır video oluştur
+243: Kendi sesim veya videom
+244: Seçilen kârinin sesi
+245: Tilavetle birlikte dokunarak elle zamanlama
+246: Misafir
+247: Dikey 3:4
+248: Dikey 4:5
+249: Dikey 4:5 (gönderi)
+250: Dikey 9:16
+251: Dikey 9:16 (reels ve durumlar)
+252: Telegram üzerinden
+253: Noktalı ye ile Osmanlı (Amiri Quran)
+254: Osmanlı — Scheherazade
+255: Parça sayısı
+256: Yatay 16:9
+257: Yatay 2:1
+258: Yatay 4:3
+259: Klibin köşesinde «Quran Chroma» işareti
+260: Uygulama hakkında
+261: İmleçte
+262: E-postalı eski bir hesabım var
+263: Gün batımı
+264: İncelemeyi aç
+265: İstatistik panelini aç
+266: Bölme düzenleyicisini aç
+267: Hazır kroma video
+268: Kâri listede yok mu?
+269: Listeden bir kâri
+270: Mevcut ayarlarımdan yeni şablon
+271: Şablonlarım
+272: Kroma
+273: Tüm sureler
+274: Şifre
+275: Modern Kûfî
+276: Verilerinizi nasıl koruyoruz
+277: Bitene kadar bu sayfadan çıkmayın
+278: Bu sayfadan çıkmayın ve ekranı kilitlemeyin
+279: Henüz favori yok.
+280: Bu kategoride henüz klip yok.
+281: Bu adla sonuç yok.
+282: İnternet bağlantısı yok
+283: Cihazda yer açmak için
+284: Yumuşak
+285: Sana özel
+286: Paylaş
+287: Okunan kelimenin rengi
+288: Gece
+289: Beğendiklerim
+290: Videoda ne görünecek?
+291: Kesintisiz
+292: Örnek: Yasser_Ad-Dussary_128kbps
+293: Bölmeyi incele
+294: Kare
+295: Kare 1:1
+296: Temizle
+297: Paylaş
+298: Paylaş: WhatsApp, Facebook ve diğerleri
+299: Ses kaynağı
+300: Düzenleyici görünümü
+301: Video boyutu
+302: Klipler
+303: Kliplerim
+304: Kliplerim, adım ve numaram
+305: Kliplerim, gönderilerim, adım ve numaram
+306: Metin konumu
+307: Tam ekran
+308: Kısa not (isteğe bağlı)
+309: Doğrudan kurulum için APK dosyası
+310: Safari'den: Paylaş düğmesi, ardından «Ana Ekrana Ekle»; tam bir uygulama gibi açılır
+311: Başlangıç ayeti
+312: Klibinizi kim beğendi, sizi kim takip etti
+313: Başlangıç ayeti
+314: Mushaf'tan
+315: Gönderilerim
+316: Öneriyi yayınla
+317: Yalnızca metin, küçük boyut
+318: Evet, düzenleme sayfasını aç
+319: Altın ışık
+320: Uygulamayı ilk kez açan kişinin gördüğü budur. Kayıtlı ayarları olanlar için hiçbir şey değişmez.
+321: Verş
+322: Orta
+323: Kâri istiâze ile başlar
+324: Kâri besmele ile başlar
+325: Uygulama videodaki sesi çıkarır ve kârinin okuduğu ayetleri kendisi tanır. Tüm işlem cihazınızda yapılır.
+326: Yalnızca internet varken çalışır
+327: Sağ ve sol
+328: YouTube
+329: 1. Klip
+330: 2. Arka plan
+331: 3. Boyut
+332: ↕ Düzenle
+333: ↶ Geri al
+334: ⌃ Önizlemeyi gizle
+335: ⌨️ Süreleri rakamla düzenle
+336: ▶ Ayet
+337: ▶ Oynat
+338: ✂ Bölme düzenleyicisi
+339: ✖ Kaldır
+340: ⭐ Favoriler
+341: ＋ Yeni şablon
+342: 🎞️ Video
+343: 💡 Günün önerisi
+344: 📁 Kroma video seç (siyah arka plan)
+345: 📁 Ses veya video dosyası seç
+346: 🖼️ Fotoğraf
+347: Video
+348: Fotoğraf
+349: Kaldır
+350: Büyüklükler
+351: İndiriliyor…
+352: Bekliyor
+353: Klipler yükleniyor…
+354: Henüz yayınlanmış klip yok
+355: Klipler yüklenemedi
+356: İnterneti kontrol edin, sonra sayfayı yeniden açın.
+357: İnterneti kontrol edin; kendiliğinden yeniden denenecek.
+358: {n} ayet
+359: Ayet {n}
+360: Ayet {n}: otomatik zamanlama
+361: Ayet {n}: henüz bölünmedi
+362: {n} parça
+363: {n} klip
+364: {n} saniye
+365: {n} arka plan ✓
+366: Numaram: {n}
+367: {d} tarihinden beri üye
+368: Simge {n}
+369: Bu kârinin sesiyle {name} Suresi
+370: orijinal zamanlama
+371: ölçülmüş zamanlama
+372: Cihazınızda · {s}
+373: Dil seçin
+374: Kur'an Arapça kalır. Yalnızca uygulamanın yazıları değişir.
+375: Dil
+376: {n} dk önce
+377: {n} sa önce
+378: {n} gün önce
+379: Hazır ✓ — {n} klip, süre {d}
+380: Telefon ekranı
+381: daha hızlı
+382: daha net
+383: en doğru
+384: Cihazda kayıtlı dosyalar: {n} · kullanılan alan: {s} MB. İndirme bitene kadar sayfayı açık tutun.

@@ -1,0 +1,384 @@
+1: + Publier
+2: Verset par verset
+3: Blanc
+4: Vert chroma
+5: Bleu chroma
+6: Bas
+7: Noir
+8: Original
+9: Ajouter
+10: Ajouter des arrière-plans
+11: Ajoutez plusieurs photos ou vidéos, elles se succèdent dans la vidéo
+12: Ajoutez des photos ou des vidéos qui se succèdent derrière les versets
+13: J'aime
+14: Haut
+15: Haut et bas
+16: Parenthèses
+17: Parenthèses simples ( )
+18: Parenthèses coraniques ﴿ ﴾
+19: Icône de l'application
+20: Signaler un problème ou un contenu choquant
+21: Rétablir les couleurs d'origine de la vidéo
+22: Ajouter
+23: Ajouter la Basmala au début
+24: Rétablir
+25: Réessayer
+26: Réglages du clip
+27: Fermer
+28: Fermer l'éditeur
+29: Annuler
+30: Annuler la coupe
+31: Jusqu'au verset
+32: Jusqu'au verset
+33: Créer
+34: Arrêter
+35: Arrêter le téléchargement
+36: Rechercher un récitateur ou une lecture…
+37: Rechercher un verset…
+38: Rechercher dans les réglages, ex. : récitateur
+39: Rechercher…
+40: Commencer
+41: Un arrière-plan pour chaque verset
+42: Supprimer mon compte
+43: Enregistrer aussi le récitateur actuel
+44: Choisir les versets
+45: Choisir les versets dans le Mushaf
+46: Choisissez l'icône, puis ajoutez le site à votre écran d'accueil. Si vous l'aviez déjà ajouté, supprimez l'ancienne icône et ajoutez-le de nouveau.
+47: Choisissez le clip et l'arrière-plan dans les outils, puis touchez « Créer » en haut.
+48: Choisissez l'apparence de l'icône sur votre écran
+49: Vos choix enregistrés
+50: Se connecter avec Apple
+51: Se connecter avec Google
+52: Se connecter
+53: Connectez-vous pour avoir votre propre numéro : vos clips seront publiés à votre nom et apparaîtront sur votre page et dans la communauté.
+54: Réunir les parties du verset
+55: Écouter en ligne
+56: Faites glisser pour agrandir ou réduire l'aperçu
+57: Nom du modèle
+58: Nom du dossier du récitateur sur everyayah.com (facultatif)
+59: Entendre le son pendant la création
+60: Créer
+61: Touchez le grand bouton au moment où le récitateur commence chaque verset.
+62: Demander à publier votre minutage pour tous
+63: Suggestion du jour
+64: Versets
+65: Verset
+66: Dimensions
+67: Tailles
+68: Original
+69: Couleurs
+70: Statistiques
+71: Gestion
+72: Notifications
+73: Version
+74: J'aime
+75: Réglages
+76: Vibration légère
+77: Rechercher des modèles
+78: E-mail
+79: Suivant
+80: Suivant : créer la vidéo ›
+81: Ordre de haut en bas, chaque texte à sa place. « Auto » suit la position générale du texte.
+82: Traduction
+83: Exporter
+84: Design
+85: Design et couleurs
+86: Application
+87: Tafsir
+88: Tafsir (en jaune)
+89: Tafsir Al-Muyassar
+90: Tafsir Al-Muyassar et traduction anglaise
+91: Découpage
+92: Découpage avancé
+93: Zoom
+94: Téléchargements hors ligne
+95: Téléchargements
+96: Qualité
+97: Compte
+98: Compte et confidentialité
+99: Confidentialité et conditions
+100: Police
+101: Écriture uthmani — Mushaf de Médine (comme dans la vidéo)
+102: Polices
+103: Arrière-plans
+104: Arrière-plan
+105: Arrière-plan :
+106: Options
+107: Messages, signalements, modérateurs, statistiques
+108: Ruqaa
+109: Reels
+110: Sourate
+111: Sourate et versets
+112: Une seule forme de signe, quelle que soit la police des versets. Par défaut : le signe du Mushaf uthmani.
+113: Récitateur
+114: Modèle
+115: Modèle principal
+116: Cairo
+117: Coran
+118: Coran et affichage
+119: Couper
+120: Modèles
+121: Modèles, modèle principal, suggestion du jour, statistiques
+122: Tous
+123: Mot récité
+124: Coufique
+125: Abonnements
+126: Contenu
+127: Enregistrés
+128: Carré
+129: Plus
+130: Partages
+131: Vues
+132: Mushaf uthmani — par défaut
+133: Apparence
+134: Favoris
+135: Format
+136: Format :
+137: Format, position du texte, couleurs, polices, tailles
+138: Les trois formats d'un coup
+139: Clips
+140: Présentation et fonctionnalités
+141: Présentation, version, téléchargement, contact
+142: Clip
+143: Le clip actuel de l'application
+144: Clip et aperçu
+145: Clip :
+146: Forum
+147: Naskh — Amiri
+148: Naskh — Noto
+149: Texte
+150: Texte, tafsir, traduction et voix du récitateur choisi
+151: Textes : alquran.cloud · récitations : everyayah.com · minutage des mots : quran-align (CC BY 4.0)
+152: Textes, tafsir et traduction
+153: Modèles noirs : le verset seul sur un écran noir, chaque pause du récitateur sur son propre écran.
+154: Modèle
+155: Mode nuit ou jour
+156: YouTube
+157: Terminé
+158: Publiez-le sur Quran Chroma
+159: Rechercher un verset
+160: Avec Apple ou Google, en un geste
+161: Violet
+162: Actualiser
+163: Vérifiez votre connexion internet ; les clips apparaîtront à son retour.
+164: Télécharger l'application Android
+165: Pivoter
+166: Annuler
+167: Organiser les boutons d'outils
+168: Ordre des textes et place de chacun
+169: Vous voulez changer la police, les couleurs ou le design ? Nous allons à la page « Coran », et votre arrière-plan reste tel quel.
+170: Se déconnecter
+171: Lire
+172: Dézoomer
+173: Réduire la ligne de temps
+174: Réduire l'aperçu
+175: Créez des vidéos chroma du Coran à partager
+176: Développé par Abu Abdulrahman Ahmed Al-Athari ·
+177: Assombrir l'arrière-plan (pour un texte bien lisible)
+178: Modifier
+179: Changer le nom
+180: Changer la photo
+181: Tafsir Al-Jalalayn
+182: Avancer
+183: Zoomer
+184: Agrandir la ligne de temps
+185: Fondu doux
+186: Les versets récités par le récitateur
+187: Récitation continue, sans coupure entre les versets
+188: Auto
+189: Auto — selon l'appareil
+190: Colorer le mot récité
+191: Terminé
+192: Tout télécharger
+193: Télécharger et écouter sans internet
+194: Centrer l'arrière-plan
+195: Minutage précis
+196: Telegram
+197: Création de la vidéo…
+198: Préparation de la récitation
+199: Chargement des statistiques…
+200: Statut WhatsApp
+201: Taille du verset
+202: Taille de la traduction
+203: Taille du tafsir
+204: Supprimer la suggestion
+205: Supprimer les téléchargements
+206: Grandes lettres épaisses (comme les clips chroma)
+207: Mon compte
+208: Enregistrer
+209: Ajouter le choix actuel aux favoris
+210: Enregistrer le nom
+211: Enregistrer dans Photos
+212: Police machine à écrire (comme les clips chroma)
+213: Police des versets
+214: Police de la traduction
+215: Police du tafsir
+216: Arrière-plans prêts
+217: Plusieurs arrière-plans
+218: Autres options
+219: Options des clips
+220: Cercle orné
+221: Connexion
+222: Doré
+223: Retour
+224: Numéro du verset
+225: Gris
+226: Sable
+227: Reels verticaux
+228: Reels et statuts
+229: Ciel
+230: Noir
+231: Noir avec traduction
+232: Noir en grandes lettres
+233: Noir sans traduction
+234: Politique de confidentialité et conditions
+235: Cinéma 1,85:1
+236: Cinéma 2,35:1
+237: Forme du signe de fin de verset
+238: La page « Publier »
+239: Ma page
+240: Création de la vidéo
+241: Création rapide (sans attendre la durée de la récitation)
+242: Créer une vidéo prête à partager
+243: Mon propre audio ou vidéo
+244: La voix du récitateur choisi
+245: Minutage manuel en touchant au fil de la récitation
+246: Invité
+247: Vertical 3:4
+248: Vertical 4:5
+249: Vertical 4:5 (publication)
+250: Vertical 9:16
+251: Vertical 9:16 (reels et statuts)
+252: Par Telegram
+253: Uthmani avec ya pointé (Amiri Quran)
+254: Uthmani — Scheherazade
+255: Nombre de parties
+256: Horizontal 16:9
+257: Horizontal 2:1
+258: Horizontal 4:3
+259: Le logo « Quran Chroma » dans le coin du clip
+260: À propos de l'application
+261: Au curseur
+262: J'ai un ancien compte par e-mail
+263: Coucher de soleil
+264: Ouvrir la vérification
+265: Ouvrir le tableau des statistiques
+266: Ouvrir l'éditeur de découpage
+267: Une vidéo chroma prête
+268: Un récitateur absent de la liste ?
+269: Un récitateur de la liste
+270: Nouveau modèle à partir de mes réglages actuels
+271: Mes modèles
+272: Chroma
+273: Toutes les sourates
+274: Mot de passe
+275: Coufique moderne
+276: Comment nous gardons vos données
+277: Ne quittez pas cette page avant la fin
+278: Ne quittez pas cette page et ne verrouillez pas l'écran
+279: Aucun favori pour l'instant.
+280: Aucun clip dans cette catégorie pour l'instant.
+281: Aucun résultat pour ce nom.
+282: Pas de connexion internet
+283: Pour libérer de l'espace sur l'appareil
+284: Doux
+285: Pour vous
+286: Publier
+287: Couleur du mot récité
+288: Nuit
+289: Aimés
+290: Qu'apparaît-il dans la vidéo ?
+291: Continue
+292: Exemple : Yasser_Ad-Dussary_128kbps
+293: Vérifier le découpage
+294: Carré
+295: Carré 1:1
+296: Effacer
+297: Partager
+298: Partager : WhatsApp, Facebook et autres
+299: Source audio
+300: Apparence de l'éditeur
+301: Format de la vidéo
+302: Clips
+303: Mes clips
+304: Mes clips, mon nom et mon numéro
+305: Mes clips, mes publications, mon nom et mon numéro
+306: Position du texte
+307: Plein écran
+308: Courte note (facultative)
+309: Fichier APK à installer directement
+310: Dans Safari : bouton Partager, puis « Sur l'écran d'accueil » ; il s'ouvre comme une vraie application
+311: Du verset
+312: Qui a aimé votre clip et qui vous suit
+313: Du verset
+314: Depuis le Mushaf
+315: Mes publications
+316: Publier la suggestion
+317: Texte seul, petite taille
+318: Oui, ouvrir la page de modification
+319: Lumière dorée
+320: C'est ce que voit une personne qui ouvre l'application pour la première fois. Rien ne change pour ceux qui ont des réglages enregistrés.
+321: Warsh
+322: Milieu
+323: Le récitateur commence par l'Isti'adha
+324: Le récitateur commence par la Basmala
+325: L'application extrait le son de la vidéo et reconnaît seule les versets lus par le récitateur. Tout le traitement se fait sur votre appareil.
+326: Fonctionne seulement avec internet
+327: Gauche et droite
+328: YouTube
+329: 1. Clip
+330: 2. Arrière-plan
+331: 3. Format
+332: ↕ Organiser
+333: ↶ Annuler
+334: ⌃ Masquer l'aperçu
+335: ⌨️ Modifier les temps en chiffres
+336: ▶ Verset
+337: ▶ Lire
+338: ✂ Éditeur de découpage
+339: ✖ Retirer
+340: ⭐ Favoris
+341: ＋ Nouveau modèle
+342: 🎞️ Vidéo
+343: 💡 Suggestion du jour
+344: 📁 Choisir une vidéo chroma (fond noir)
+345: 📁 Choisir un fichier audio ou vidéo
+346: 🖼️ Photo
+347: Vidéo
+348: Photo
+349: Retirer
+350: Tailles
+351: Téléchargement…
+352: En attente
+353: Chargement des clips…
+354: Aucun clip publié pour l'instant
+355: Impossible de charger les clips
+356: Vérifiez internet, puis rouvrez la page.
+357: Vérifiez internet ; une nouvelle tentative se fera d'elle-même.
+358: {n} versets
+359: Verset {n}
+360: Verset {n} : minutage automatique
+361: Verset {n} : pas encore découpé
+362: {n} parties
+363: {n} clips
+364: {n} secondes
+365: {n} arrière-plans ✓
+366: Mon numéro : {n}
+367: Membre depuis {d}
+368: Icône {n}
+369: Sourate {name} par ce récitateur
+370: minutage d'origine
+371: minutage mesuré
+372: Sur votre appareil · {s}
+373: Choisir une langue
+374: Le Coran reste en arabe. Seuls les textes de l'application changent.
+375: Langue
+376: il y a {n} min
+377: il y a {n} h
+378: il y a {n} j
+379: Prêt ✓ — {n} clips, durée {d}
+380: Écran du téléphone
+381: plus rapide
+382: plus net
+383: la plus précise
+384: Fichiers enregistrés sur l'appareil : {n} · espace utilisé : {s} Mo. Gardez la page ouverte jusqu'à la fin du téléchargement.

@@ -229,7 +229,7 @@ function openReciter(v){
       list.querySelectorAll(".dmS").forEach(b=>{
         const s = +b.dataset.s, x = stateOf(v, s), sm = b.querySelector("small"), st = b.querySelector(".dmSt");
         const t = x.k==="ok" ? "على جهازك · "+MB(x.mb) : x.k==="run" ? "جاري التنزيل…" : x.k==="wait" ? "في الانتظار" : ar(AYAH_COUNTS[s-1])+" آية";
-        if (sm.textContent!==t) sm.textContent = t;
+        if (sm.textContent!==t && sm.textContent!==(window.TX||String)(t)) sm.textContent = t;
         const ic = x.k==="ok" ? IC.ok : x.k==="run" ? ring(x.pc) : x.k==="wait" ? IC.wait : IC.dl;
         if (b._k!==x.k+(x.pc||"")){ st.innerHTML = ic; b._k = x.k+(x.pc||""); }
         b.classList.toggle("on", x.k==="ok");

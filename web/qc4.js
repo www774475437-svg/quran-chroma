@@ -619,7 +619,7 @@ qcTry("netReels", ()=>{
     if (busy || box.style.display === "none") return; busy = true;
     const o = noNet(); box.classList.toggle("netOff", o);
     if (ic){ const w = o ? NET.WIFI : CLIP; if (ic.dataset.k !== (o ? "w" : "c")){ ic.dataset.k = o ? "w" : "c"; ic.innerHTML = w; } }
-    if (o){ if (T.textContent !== "لا يوجد اتصال بالإنترنت") T.textContent = "لا يوجد اتصال بالإنترنت"; const d = "تحقق من اتصال الإنترنت، وستظهر المقاطع حين يعود."; if (D.textContent !== d) D.textContent = d; }
+    if (o){ const X = window.TX || String, t = "لا يوجد اتصال بالإنترنت", d = "تحقق من اتصال الإنترنت، وستظهر المقاطع حين يعود."; if (T.textContent !== t && T.textContent !== X(t)) T.textContent = t; if (D.textContent !== d && D.textContent !== X(d)) D.textContent = d; }
     btn.style.display = o ? "" : "none";
     busy = false;
   }

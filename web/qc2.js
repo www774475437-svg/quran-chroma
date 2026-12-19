@@ -750,7 +750,7 @@ qcTry("settings2", ()=>{
   { const sj = q2("setJoin"); if (sj) me.after(sj); } // بطاقة «ادخل بحسابك» في مقدمة الإعدادات لمن لم يدخل
   hide.forEach(el=>el.classList.add("q2Hidden"));
   const appGrp = q2("apkRow") ? q2("apkRow").parentNode : null;
-  const offEls = ()=>{ const t = [...P.querySelectorAll(".setTitle")].find(x=>/التنزيل بلا إنترنت/.test(x.textContent)); const out = []; if (!t) return out; let n = t.nextElementSibling; while (n && !n.classList.contains("setTitle")){ out.push(n); n = n.nextElementSibling; } return out; };
+  const offEls = ()=>{ const t = [...P.querySelectorAll(".setTitle")].find(x=>/التنزيل بلا إنترنت/.test(x.__ar||x.textContent)); const out = []; if (!t) return out; let n = t.nextElementSibling; while (n && !n.classList.contains("setTitle")){ out.push(n); n = n.nextElementSibling; } return out; };
   const grpOf = title => [...P.querySelectorAll("#setGroups > details")].find(d=>d.querySelector("summary").textContent.trim()===title);
   const G = [
     {t:"الحساب", rows:[

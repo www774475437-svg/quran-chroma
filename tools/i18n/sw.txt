@@ -1,0 +1,384 @@
+1: + Chapisha
+2: Aya kwa aya
+3: Nyeupe
+4: Kijani cha kroma
+5: Bluu ya kroma
+6: Chini
+7: Nyeusi
+8: Asili
+9: Ongeza
+10: Ongeza mandharinyuma
+11: Ongeza picha au video kadhaa, zitafuatana ndani ya video
+12: Ongeza picha au video zitakazofuatana nyuma ya aya
+13: Penda
+14: Juu
+15: Juu na chini
+16: Mabano
+17: Mabano ya kawaida ( )
+18: Mabano ya Qur'ani ﴿ ﴾
+19: Aikoni ya programu
+20: Ripoti tatizo au maudhui yasiyofaa
+21: Rudisha rangi asili za video
+22: Ongeza
+23: Ongeza Basmala mwanzoni
+24: Rudia
+25: Jaribu tena
+26: Mipangilio ya klipu
+27: Funga
+28: Funga kihariri
+29: Ghairi
+30: Tendua ukataji
+31: Hadi aya
+32: Hadi aya
+33: Unda
+34: Simamisha
+35: Simamisha upakuaji
+36: Tafuta kwa jina la msomaji au riwaya…
+37: Tafuta aya…
+38: Tafuta kwenye mipangilio, mf.: msomaji
+39: Tafuta…
+40: Anza
+41: Mandharinyuma kwa kila aya
+42: Futa akaunti yangu
+43: Hifadhi pia msomaji wa sasa
+44: Chagua aya
+45: Chagua aya kutoka Msahafu
+46: Chagua aikoni, kisha ongeza tovuti kwenye skrini ya mwanzo. Ikiwa uliiongeza kabla, ondoa aikoni ya zamani na uiongeze tena.
+47: Chagua klipu na mandharinyuma kwenye zana, kisha gusa «Unda» juu.
+48: Chagua jinsi aikoni itakavyoonekana kwenye skrini yako
+49: Machaguo yako yaliyohifadhiwa
+50: Ingia kwa Apple
+51: Ingia kwa Google
+52: Ingia
+53: Ingia ili uwe na namba yako binafsi; klipu zako zitachapishwa kwa jina lako na kuonekana kwenye ukurasa wako na katika jumuiya.
+54: Unganisha sehemu za aya
+55: Sikiliza mtandaoni
+56: Buruta ili kukuza au kupunguza onyesho la awali
+57: Jina la kiolezo
+58: Jina la folda ya msomaji kwenye everyayah.com (si lazima)
+59: Sikia sauti wakati wa kuunda
+60: Unda
+61: Gusa kitufe kikubwa wakati msomaji anapoanza kila aya.
+62: Omba muda wako uchapishwe kwa wote
+63: Pendekezo la leo
+64: Aya
+65: Aya
+66: Vipimo
+67: Ukubwa
+68: Asili
+69: Rangi
+70: Takwimu
+71: Usimamizi
+72: Arifa
+73: Toleo
+74: Vipendwa
+75: Mipangilio
+76: Mtetemo mwepesi
+77: Tafuta violezo
+78: Barua pepe
+79: Ifuatayo
+80: Ifuatayo: kuunda video ›
+81: Mpangilio kutoka juu hadi chini, kila maandishi mahali pake. «Otomatiki» hufuata mahali pa maandishi kwa ujumla.
+82: Tafsiri
+83: Hamisha
+84: Muundo
+85: Muundo na rangi
+86: Programu
+87: Tafsiri ya maana
+88: Tafsiri ya maana (kwa rangi ya njano)
+89: Tafsir Al-Muyassar
+90: Tafsir Al-Muyassar na tafsiri ya Kiingereza
+91: Ugawaji
+92: Ugawaji wa hali ya juu
+93: Kukuza
+94: Vilivyopakuliwa bila mtandao
+95: Vilivyopakuliwa
+96: Ubora
+97: Akaunti
+98: Akaunti na faragha
+99: Faragha na masharti
+100: Mwandiko
+101: Hati ya Uthmani — Msahafu wa Madina (kama kwenye video)
+102: Miandiko
+103: Mandharinyuma
+104: Mandharinyuma
+105: Mandharinyuma:
+106: Chaguo
+107: Ujumbe, ripoti, wasimamizi, takwimu
+108: Ruq'a
+109: Reels
+110: Sura
+111: Sura na aya
+112: Alama ya umbo moja, mwandiko wa aya uwe wowote. Chaguo-msingi: alama ya Msahafu wa Uthmani.
+113: Msomaji
+114: Kiolezo
+115: Kiolezo kikuu
+116: Kairo
+117: Qur'ani
+118: Qur'ani na onyesho
+119: Kata
+120: Violezo
+121: Violezo, kiolezo kikuu, pendekezo la leo, takwimu
+122: Zote
+123: Neno linalosomwa
+124: Kufi
+125: Unaowafuata
+126: Maudhui
+127: Vilivyohifadhiwa
+128: Mraba
+129: Zaidi
+130: Mashirikisho
+131: Waliotazama
+132: Msahafu wa Uthmani — chaguo-msingi
+133: Mwonekano
+134: Vipendwa
+135: Ukubwa
+136: Ukubwa:
+137: Ukubwa, mahali pa maandishi, rangi, miandiko, ukubwa wa herufi
+138: Ukubwa wote watatu kwa pamoja
+139: Klipu
+140: Utangulizi na vipengele
+141: Utangulizi, toleo, upakuaji, mawasiliano
+142: Klipu
+143: Klipu ya sasa kutoka programu
+144: Klipu na onyesho la awali
+145: Klipu:
+146: Jukwaa
+147: Naskh — Amiri
+148: Naskh — Noto
+149: Maandishi
+150: Maandishi, tafsiri ya maana, tafsiri na sauti ya msomaji aliyechaguliwa
+151: Maandishi kutoka alquran.cloud · visomo kutoka everyayah.com · muda wa maneno kutoka quran-align (CC BY 4.0)
+152: Maandishi, tafsiri ya maana na tafsiri
+153: Violezo vyeusi: aya pekee kwenye skrini nyeusi, kila kituo cha msomaji kwenye skrini yake.
+154: Kiolezo
+155: Hali ya usiku au mchana
+156: YouTube
+157: Imekamilika
+158: Ichapishe kwenye Quran Chroma
+159: Tafuta aya
+160: Kwa Apple au Google, kwa mguso mmoja
+161: Zambarau
+162: Onyesha upya
+163: Angalia muunganisho wako wa intaneti; klipu zitaonekana utakaporudi.
+164: Pakua programu ya Android
+165: Zungusha
+166: Tendua
+167: Panga vitufe vya zana
+168: Mpangilio wa maandishi na mahali pa kila moja
+169: Unataka kubadilisha mwandiko, rangi au muundo? Tunaenda ukurasa wa «Qur'ani», na mandharinyuma yako yatabaki kama yalivyo.
+170: Toka
+171: Cheza
+172: Punguza
+173: Punguza mstari wa muda
+174: Punguza onyesho la awali
+175: Tengeneza video za kroma za Qur'ani za kushiriki
+176: Imetengenezwa na Abu Abdurrahman Ahmad Al-Athari ·
+177: Fifisha mandharinyuma (ili maandishi yaonekane wazi)
+178: Hariri
+179: Badilisha jina
+180: Badilisha picha
+181: Tafsir Al-Jalalayn
+182: Mbele
+183: Kuza
+184: Kuza mstari wa muda
+185: Kufifia taratibu
+186: Usomaji wa aya kwa sauti ya msomaji
+187: Usomaji mfululizo bila kukatika kati ya aya
+188: Otomatiki
+189: Otomatiki — kufuata kifaa
+190: Paka rangi neno linalosomwa
+191: Imekamilika
+192: Pakua vyote
+193: Pakua na usikilize bila intaneti
+194: Weka mandharinyuma katikati
+195: Muda sahihi
+196: Telegram
+197: Inaunda video…
+198: Inaandaa usomaji
+199: Inapakia takwimu…
+200: Hali ya WhatsApp
+201: Ukubwa wa aya
+202: Ukubwa wa tafsiri
+203: Ukubwa wa tafsiri ya maana
+204: Futa pendekezo
+205: Futa vilivyopakuliwa
+206: Herufi kubwa nene (kama klipu za kroma)
+207: Akaunti yangu
+208: Hifadhi
+209: Hifadhi chaguo la sasa kwenye vipendwa
+210: Hifadhi jina
+211: Hifadhi kwenye Picha
+212: Mwandiko wa taipureta (kama klipu za kroma)
+213: Mwandiko wa aya
+214: Mwandiko wa tafsiri
+215: Mwandiko wa tafsiri ya maana
+216: Mandharinyuma tayari
+217: Mandharinyuma mengi
+218: Chaguo zaidi
+219: Chaguo za klipu
+220: Duara lenye nakshi
+221: Ingia
+222: Dhahabu
+223: Rudi
+224: Namba ya aya
+225: Kijivu
+226: Mchanga
+227: Reels wima
+228: Reels na hali
+229: Anga
+230: Nyeusi
+231: Nyeusi yenye tafsiri
+232: Nyeusi yenye herufi kubwa
+233: Nyeusi bila tafsiri
+234: Sera ya faragha na masharti
+235: Sinema 1.85:1
+236: Sinema 2.35:1
+237: Umbo la alama ya mwisho wa aya
+238: Ukurasa wa «Chapisha»
+239: Ukurasa wangu
+240: Kuunda video
+241: Kuunda haraka (bila kusubiri urefu wa usomaji)
+242: Unda video tayari kushirikiwa
+243: Sauti au video yangu mwenyewe
+244: Sauti ya msomaji aliyechaguliwa
+245: Kuweka muda kwa mkono kwa kugusa pamoja na usomaji
+246: Mgeni
+247: Wima 3:4
+248: Wima 4:5
+249: Wima 4:5 (chapisho)
+250: Wima 9:16
+251: Wima 9:16 (reels na hali)
+252: Kupitia Telegram
+253: Uthmani yenye ya yenye nukta (Amiri Quran)
+254: Uthmani — Scheherazade
+255: Idadi ya sehemu
+256: Mlalo 16:9
+257: Mlalo 2:1
+258: Mlalo 4:3
+259: Alama ya «Quran Chroma» kwenye kona ya klipu
+260: Kuhusu programu
+261: Kwenye kishale
+262: Nina akaunti ya zamani ya barua pepe
+263: Machweo
+264: Fungua ukaguzi
+265: Fungua jopo la takwimu
+266: Fungua kihariri cha ugawaji
+267: Video ya kroma iliyo tayari
+268: Msomaji hayupo kwenye orodha?
+269: Msomaji kutoka orodha
+270: Kiolezo kipya kutoka mipangilio yangu ya sasa
+271: Violezo vyangu
+272: Kroma
+273: Sura zote
+274: Nenosiri
+275: Kufi ya kisasa
+276: Jinsi tunavyotunza data yako
+277: Usiondoke ukurasa huu hadi ikamilike
+278: Usiondoke ukurasa huu wala usifunge skrini
+279: Bado hakuna vipendwa.
+280: Bado hakuna klipu katika kundi hili.
+281: Hakuna matokeo kwa jina hili.
+282: Hakuna muunganisho wa intaneti
+283: Ili kupata nafasi kwenye kifaa
+284: Laini
+285: Kwa ajili yako
+286: Chapisha
+287: Rangi ya neno linalosomwa
+288: Usiku
+289: Nilivyopenda
+290: Nini kitaonekana kwenye video?
+291: Mfululizo
+292: Mfano: Yasser_Ad-Dussary_128kbps
+293: Kagua ugawaji
+294: Mraba
+295: Mraba 1:1
+296: Futa
+297: Shiriki
+298: Shiriki: WhatsApp, Facebook na zaidi
+299: Chanzo cha sauti
+300: Mwonekano wa kihariri
+301: Ukubwa wa video
+302: Klipu
+303: Klipu zangu
+304: Klipu zangu, jina na namba yangu
+305: Klipu, machapisho, jina na namba yangu
+306: Mahali pa maandishi
+307: Skrini nzima
+308: Dokezo fupi (si lazima)
+309: Faili la APK la kusakinisha moja kwa moja
+310: Kutoka Safari: kitufe cha Shiriki, kisha «Ongeza kwenye Skrini ya Mwanzo»; itafunguka kama programu kamili
+311: Kutoka aya
+312: Aliyependa klipu yako na aliyekufuata
+313: Kutoka aya
+314: Kutoka Msahafu
+315: Machapisho yangu
+316: Chapisha pendekezo
+317: Maandishi pekee, ukubwa mdogo
+318: Ndiyo, fungua ukurasa wa kuhariri
+319: Mwanga wa dhahabu
+320: Hiki ndicho anachokiona mtu anayefungua programu mara ya kwanza. Hakuna kinachobadilika kwa wenye mipangilio iliyohifadhiwa.
+321: Warsh
+322: Katikati
+323: Msomaji anaanza kwa isti'adha
+324: Msomaji anaanza kwa Basmala
+325: Programu hutoa sauti kutoka kwenye video na hutambua yenyewe aya alizosoma msomaji. Uchakataji wote hufanyika kwenye kifaa chako.
+326: Hufanya kazi tu kukiwa na intaneti
+327: Kulia na kushoto
+328: YouTube
+329: 1. Klipu
+330: 2. Mandharinyuma
+331: 3. Ukubwa
+332: ↕ Panga
+333: ↶ Tendua
+334: ⌃ Ficha onyesho la awali
+335: ⌨️ Hariri nyakati kwa namba
+336: ▶ Aya
+337: ▶ Cheza
+338: ✂ Kihariri cha ugawaji
+339: ✖ Ondoa
+340: ⭐ Vipendwa
+341: ＋ Kiolezo kipya
+342: 🎞️ Video
+343: 💡 Pendekezo la leo
+344: 📁 Chagua video ya kroma (mandharinyuma nyeusi)
+345: 📁 Chagua faili la sauti au video
+346: 🖼️ Picha
+347: Video
+348: Picha
+349: Ondoa
+350: Ukubwa
+351: Inapakua…
+352: Inasubiri
+353: Inapakia klipu…
+354: Bado hakuna klipu zilizochapishwa
+355: Klipu hazikuweza kupakiwa
+356: Angalia intaneti, kisha fungua ukurasa tena.
+357: Angalia intaneti; itajaribu tena yenyewe.
+358: Aya {n}
+359: Aya ya {n}
+360: Aya ya {n}: muda wa otomatiki
+361: Aya ya {n}: bado haijagawanywa
+362: Sehemu {n}
+363: Klipu {n}
+364: Sekunde {n}
+365: Mandharinyuma {n} ✓
+366: Namba yangu: {n}
+367: Mwanachama tangu {d}
+368: Aikoni {n}
+369: Surat {name} kwa sauti ya msomaji huyu
+370: muda asili
+371: muda uliopimwa
+372: Kwenye kifaa chako · {s}
+373: Chagua lugha
+374: Qur'ani inabaki kwa Kiarabu. Ni maandishi ya programu tu yanayobadilika.
+375: Lugha
+376: dakika {n} zilizopita
+377: saa {n} zilizopita
+378: siku {n} zilizopita
+379: Tayari ✓ — klipu {n}, muda {d}
+380: Skrini ya simu
+381: haraka zaidi
+382: wazi zaidi
+383: sahihi zaidi
+384: Faili zilizohifadhiwa kwenye kifaa: {n} · nafasi iliyotumika: {s} MB. Acha ukurasa wazi hadi upakuaji ukamilike.

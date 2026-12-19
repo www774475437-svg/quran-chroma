@@ -681,7 +681,7 @@ qcTry("ownToRec", ()=>{
     const opts = [...sel.options].filter(o=>o.value!=="" && !o.disabled);
     let o = null;
     try{ for (const f of loadRecFavs()){ o = opts.find(x=>x.value===f); if (o) break; } }catch(e){}
-    o = o || opts.find(x=>/المعيقلي/.test(x.textContent) && x.value.startsWith("t:")) || opts.find(x=>/المعيقلي/.test(x.textContent)) || opts.find(x=>/فارس عباد/.test(x.textContent)) || opts[0];
+    o = o || opts.find(x=>/المعيقلي/.test(x.__ar||x.textContent) && x.value.startsWith("t:")) || opts.find(x=>/المعيقلي/.test(x.__ar||x.textContent)) || opts.find(x=>/فارس عباد/.test(x.__ar||x.textContent)) || opts[0];
     return o || null;
   }
   function toReciter(){

@@ -1,0 +1,384 @@
+1: + Unggah
+2: Ayat per ayat
+3: Putih
+4: Hijau kroma
+5: Biru kroma
+6: Bawah
+7: Hitam
+8: Asli
+9: Tambah
+10: Tambah latar
+11: Tambahkan beberapa foto atau video, lalu semuanya tampil bergantian di video
+12: Tambahkan foto atau video yang tampil bergantian di belakang ayat
+13: Suka
+14: Atas
+15: Atas dan bawah
+16: Kurung
+17: Kurung biasa ( )
+18: Kurung Al-Qur'an ﴿ ﴾
+19: Ikon aplikasi
+20: Laporkan masalah atau konten tidak pantas
+21: Kembalikan warna asli video
+22: Tambah
+23: Tambahkan Basmalah di awal
+24: Ulangi
+25: Coba lagi
+26: Pengaturan klip
+27: Tutup
+28: Tutup editor
+29: Batal
+30: Batalkan potongan
+31: Sampai ayat
+32: Sampai ayat
+33: Buat
+34: Hentikan
+35: Hentikan unduhan
+36: Cari nama qari atau riwayat…
+37: Cari ayat…
+38: Cari di pengaturan, mis.: qari
+39: Cari…
+40: Mulai
+41: Latar berbeda untuk setiap ayat
+42: Hapus akun saya
+43: Simpan juga qari saat ini
+44: Pilih ayat
+45: Pilih ayat dari mushaf
+46: Pilih ikonnya, lalu tambahkan situs ke layar utama. Jika sudah pernah ditambahkan, hapus ikon lama lalu tambahkan lagi.
+47: Pilih klip dan latar dari alat, lalu ketuk «Buat» di atas.
+48: Pilih tampilan ikon di layar Anda
+49: Pilihan tersimpan Anda
+50: Masuk dengan Apple
+51: Masuk dengan Google
+52: Masuk
+53: Masuklah agar Anda punya nomor sendiri, sehingga klip Anda terbit atas nama Anda dan tampil di halaman Anda dan di komunitas.
+54: Gabungkan bagian ayat
+55: Dengarkan secara online
+56: Seret untuk memperbesar atau memperkecil pratinjau
+57: Nama templat
+58: Nama folder qari di everyayah.com (opsional)
+59: Dengarkan suara saat membuat
+60: Buat
+61: Ketuk tombol besar tepat saat qari memulai setiap ayat.
+62: Ajukan agar waktu Anda dipakai untuk semua
+63: Saran hari ini
+64: Ayat
+65: Ayat
+66: Dimensi
+67: Ukuran
+68: Asli
+69: Warna
+70: Statistik
+71: Pengelolaan
+72: Notifikasi
+73: Versi
+74: Suka
+75: Pengaturan
+76: Getaran ringan
+77: Cari templat
+78: Email
+79: Berikutnya
+80: Berikutnya: buat video ›
+81: Urutan dari atas ke bawah, tiap teks di tempatnya. «Otomatis» mengikuti posisi teks umum.
+82: Terjemahan
+83: Ekspor
+84: Desain
+85: Desain dan warna
+86: Aplikasi
+87: Tafsir
+88: Tafsir (warna kuning)
+89: Tafsir Al-Muyassar
+90: Tafsir Al-Muyassar dan terjemahan Inggris
+91: Pembagian
+92: Pembagian lanjutan
+93: Zoom
+94: Unduhan offline
+95: Unduhan
+96: Kualitas
+97: Akun
+98: Akun dan privasi
+99: Privasi dan ketentuan
+100: Huruf
+101: Rasm Utsmani — Mushaf Madinah (seperti di video)
+102: Huruf
+103: Latar
+104: Latar
+105: Latar:
+106: Opsi
+107: Pesan, laporan, moderator, statistik
+108: Riq'ah
+109: Reels
+110: Surah
+111: Surah dan ayat
+112: Satu bentuk tanda, apa pun huruf ayatnya. Bawaannya tanda Mushaf Utsmani.
+113: Qari
+114: Templat
+115: Templat utama
+116: Kairo
+117: Al-Qur'an
+118: Al-Qur'an dan tampilan
+119: Potong
+120: Templat
+121: Templat, templat utama, saran hari ini, statistik
+122: Semua
+123: Kata yang dibaca
+124: Kufi
+125: Mengikuti
+126: Konten
+127: Tersimpan
+128: Persegi
+129: Lainnya
+130: Dibagikan
+131: Ditonton
+132: Mushaf Utsmani — bawaan
+133: Tampilan
+134: Favorit
+135: Ukuran
+136: Ukuran:
+137: Ukuran, posisi teks, warna, huruf, besar teks
+138: Ketiga ukuran sekaligus
+139: Klip
+140: Pengantar dan fitur
+141: Pengantar, versi, unduhan, kontak
+142: Klip
+143: Klip saat ini dari aplikasi
+144: Klip dan pratinjau
+145: Klip:
+146: Forum
+147: Naskhi — Amiri
+148: Naskhi — Noto
+149: Teks
+150: Teks, tafsir, terjemahan, dan suara qari yang dipilih
+151: Teks dari alquran.cloud · bacaan dari everyayah.com · waktu kata dari quran-align (CC BY 4.0)
+152: Teks, tafsir, dan terjemahan
+153: Templat hitam: ayat saja di layar hitam, setiap jeda qari di layar tersendiri.
+154: Templat
+155: Mode malam atau siang
+156: YouTube
+157: Selesai
+158: Terbitkan di Quran Chroma
+159: Cari ayat
+160: Dengan Apple atau Google, sekali ketuk
+161: Ungu
+162: Muat ulang
+163: Periksa koneksi internet Anda; klip akan muncul saat koneksi kembali.
+164: Unduh aplikasi Android
+165: Putar
+166: Urungkan
+167: Atur tombol alat
+168: Urutan teks dan posisi masing-masing
+169: Ingin mengubah huruf, warna, atau desain? Kita pindah ke halaman «Al-Qur'an», dan latar Anda tetap seperti semula.
+170: Keluar
+171: Putar
+172: Perkecil
+173: Perkecil garis waktu
+174: Perkecil pratinjau
+175: Buat video kroma Al-Qur'an untuk dibagikan
+176: Dikembangkan oleh Abu Abdurrahman Ahmad Al-Atsari ·
+177: Redupkan latar (agar teks terlihat jelas)
+178: Ubah
+179: Ganti nama
+180: Ganti foto
+181: Tafsir Al-Jalalain
+182: Maju
+183: Perbesar
+184: Perbesar garis waktu
+185: Pudar lembut
+186: Ayat dibacakan oleh qari
+187: Bacaan bersambung tanpa jeda antarayat
+188: Otomatis
+189: Otomatis — mengikuti perangkat
+190: Warnai kata yang dibaca
+191: Selesai
+192: Unduh semuanya
+193: Unduh dan dengarkan tanpa internet
+194: Tengahkan latar
+195: Waktu akurat
+196: Telegram
+197: Membuat video…
+198: Menyiapkan bacaan
+199: Memuat statistik…
+200: Status WhatsApp
+201: Ukuran ayat
+202: Ukuran terjemahan
+203: Ukuran tafsir
+204: Hapus saran
+205: Hapus unduhan
+206: Huruf besar tebal (seperti klip kroma)
+207: Akun saya
+208: Simpan
+209: Simpan pilihan saat ini ke favorit
+210: Simpan nama
+211: Simpan ke Foto
+212: Huruf mesin ketik (seperti klip kroma)
+213: Huruf ayat
+214: Huruf terjemahan
+215: Huruf tafsir
+216: Latar siap pakai
+217: Banyak latar
+218: Opsi lain
+219: Opsi klip
+220: Lingkaran berhias
+221: Masuk
+222: Emas
+223: Kembali
+224: Nomor ayat
+225: Abu-abu
+226: Pasir
+227: Reels vertikal
+228: Reels dan status
+229: Langit
+230: Hitam
+231: Hitam dengan terjemahan
+232: Hitam dengan huruf besar
+233: Hitam tanpa terjemahan
+234: Kebijakan privasi dan ketentuan
+235: Sinema 1,85:1
+236: Sinema 2,35:1
+237: Bentuk tanda akhir ayat
+238: Halaman «Unggah»
+239: Halaman saya
+240: Membuat video
+241: Pembuatan cepat (tanpa menunggu durasi bacaan)
+242: Buat video siap dibagikan
+243: Suara atau video milik saya
+244: Suara qari yang dipilih
+245: Atur waktu manual dengan mengetuk mengikuti bacaan
+246: Tamu
+247: Vertikal 3:4
+248: Vertikal 4:5
+249: Vertikal 4:5 (postingan)
+250: Vertikal 9:16
+251: Vertikal 9:16 (reels dan status)
+252: Lewat Telegram
+253: Utsmani dengan ya bertitik (Amiri Quran)
+254: Utsmani — Scheherazade
+255: Jumlah bagian
+256: Horizontal 16:9
+257: Horizontal 2:1
+258: Horizontal 4:3
+259: Tanda «Quran Chroma» di sudut klip
+260: Tentang aplikasi
+261: Di kursor
+262: Saya punya akun lama dengan email
+263: Senja
+264: Buka tinjauan
+265: Buka panel statistik
+266: Buka editor pembagian
+267: Video kroma siap pakai
+268: Qari tidak ada di daftar?
+269: Qari dari daftar
+270: Templat baru dari pengaturan saya saat ini
+271: Templat saya
+272: Kroma
+273: Semua surah
+274: Kata sandi
+275: Kufi modern
+276: Cara kami menjaga data Anda
+277: Jangan tinggalkan halaman ini sampai selesai
+278: Jangan tinggalkan halaman ini dan jangan kunci layar
+279: Belum ada favorit.
+280: Belum ada klip di kategori ini.
+281: Tidak ada hasil dengan nama ini.
+282: Tidak ada koneksi internet
+283: Untuk mengosongkan ruang di perangkat
+284: Lembut
+285: Untuk Anda
+286: Unggah
+287: Warna kata yang dibaca
+288: Malam
+289: Disukai
+290: Apa yang tampil di video?
+291: Bersambung
+292: Contoh: Yasser_Ad-Dussary_128kbps
+293: Tinjau pembagian
+294: Persegi
+295: Persegi 1:1
+296: Hapus
+297: Bagikan
+298: Bagikan: WhatsApp, Facebook, dan lainnya
+299: Sumber suara
+300: Tampilan editor
+301: Ukuran video
+302: Klip
+303: Klip saya
+304: Klip, nama, dan nomor saya
+305: Klip, postingan, nama, dan nomor saya
+306: Posisi teks
+307: Layar penuh
+308: Catatan singkat (opsional)
+309: Berkas APK untuk dipasang langsung
+310: Dari Safari: tombol Bagikan, lalu «Tambah ke Layar Utama», dan terbuka seperti aplikasi penuh
+311: Dari ayat
+312: Siapa yang menyukai klip Anda dan siapa yang mengikuti Anda
+313: Dari ayat
+314: Dari mushaf
+315: Postingan saya
+316: Terbitkan saran
+317: Teks saja, ukuran kecil
+318: Ya, buka halaman ubah
+319: Cahaya emas
+320: Inilah yang dilihat orang saat pertama kali membuka aplikasi. Tidak ada yang berubah bagi yang punya pengaturan tersimpan.
+321: Warsy
+322: Tengah
+323: Qari memulai dengan isti'adzah
+324: Qari memulai dengan Basmalah
+325: Aplikasi mengambil suara dari video dan mengenali sendiri ayat yang dibaca qari. Semua proses berlangsung di perangkat Anda.
+326: Hanya berfungsi saat ada internet
+327: Kanan dan kiri
+328: YouTube
+329: 1. Klip
+330: 2. Latar
+331: 3. Ukuran
+332: ↕ Atur
+333: ↶ Urungkan
+334: ⌃ Sembunyikan pratinjau
+335: ⌨️ Ubah waktu dengan angka
+336: ▶ Ayat
+337: ▶ Putar
+338: ✂ Editor pembagian
+339: ✖ Hapus
+340: ⭐ Favorit
+341: ＋ Templat baru
+342: 🎞️ Video
+343: 💡 Saran hari ini
+344: 📁 Pilih video kroma (latar hitam)
+345: 📁 Pilih berkas audio atau video
+346: 🖼️ Foto
+347: Video
+348: Foto
+349: Hapus
+350: Ukuran
+351: Mengunduh…
+352: Menunggu
+353: Memuat klip…
+354: Belum ada klip yang diterbitkan
+355: Klip gagal dimuat
+356: Periksa internet, lalu buka halaman ini lagi.
+357: Periksa internet; aplikasi akan mencoba lagi dengan sendirinya.
+358: {n} ayat
+359: Ayat {n}
+360: Ayat {n}: waktu otomatis
+361: Ayat {n}: belum dibagi
+362: {n} bagian
+363: {n} klip
+364: {n} detik
+365: {n} latar ✓
+366: Nomor saya: {n}
+367: Anggota sejak {d}
+368: Ikon {n}
+369: Surah {name} oleh qari ini
+370: waktu asli
+371: waktu terukur
+372: Di perangkat Anda · {s}
+373: Pilih bahasa
+374: Al-Qur'an tetap berbahasa Arab. Hanya teks aplikasi yang berubah.
+375: Bahasa
+376: {n} menit lalu
+377: {n} jam lalu
+378: {n} hari lalu
+379: Siap ✓ — {n} klip, durasi {d}
+380: Layar ponsel
+381: lebih cepat
+382: lebih jernih
+383: paling akurat
+384: Berkas tersimpan di perangkat: {n} · ruang terpakai: {s} MB. Biarkan halaman terbuka sampai unduhan selesai.

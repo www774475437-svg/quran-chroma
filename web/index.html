@@ -7311,7 +7311,7 @@ cfgApply(false);
       box.append(r, m);
     }
   }
-  function open(focus){ paint(); msg(""); ov.style.display = "block"; if (focus){ setTimeout(()=>{ const el = [...ov.querySelectorAll(".card h3")].find(h=>h.textContent.indexOf(focus)===0); if (el) el.scrollIntoView({block:"start"}); }, 60); } }
+  function open(focus){ paint(); msg(""); ov.style.display = "block"; if (focus){ setTimeout(()=>{ const el = [...ov.querySelectorAll(".card h3")].find(h=>(h.__ar||h.textContent).indexOf(focus)===0); if (el) el.scrollIntoView({block:"start"}); }, 60); } }
   // يُستدعى من خانة المطوّر الجديدة: إضافة التصميم الحالي قالباً للجميع باسم ومكان
   window.qcDev = {open, isAdmin, ids:()=>tplIds(), name:id=>tplName(id),
     async addCurrent(name, pos){ const id = "c"+Date.now().toString(36); CFG.sets = CFG.sets||{}; CFG.names = CFG.names||{}; CFG.sets[id] = snap(); CFG.names[id] = name;
@@ -7436,6 +7436,8 @@ async function loadAlFix(s){
 <script src="i18n.js?v=1"></script>
 <script src="i18n-intro.js?v=1"></script>
 <script src="qc8.js?v=4"></script>
+<script src="i18n-app-data.js?v=1"></script>
+<script src="i18n-app.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};

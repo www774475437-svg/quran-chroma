@@ -1,0 +1,181 @@
+0	Quran Chroma
+1	Quran Chroma — make a Quran clip in a minute
+2	Choose the surah, verses and reciter, design the font, colours and background, then share your clip with everyone.
+3	Splitting status
+4	Reciter timing
+5	Back 5 seconds
+6	Forward 5 seconds
+7	Choose the surah and verses, then tap ▶ to preview.
+8	★ Favourites
+9	Mujawwad
+10	Add the reciter to favourites
+11	Split long verses automatically at pauses
+12	Precise splitting: each phrase on its own screen (for supported reciters)
+13	Precise splitting is now available with: Alafasy, Al-Sudais, Al-Shuraim, Al-Shatri, Hani Ar-Rifai, Al-Minshawi (Murattal), Al-Tablawi, Abdul Basit (Murattal and Mujawwad), Al-Husary. With others, the verse is split at the reciter's pauses, and you adjust it by hand in the “Split editor”.
+14	💡 The reciters here are those of “Smart Mushaf”. “Continuous recitation” comes out natural, with no joins.
+15	Download the surah to work offline ›
+16	If you type a name here, the app uses it instead of the chosen reciter.
+30	Extracting the audio from the video…
+31	This tafsir or translation needs the internet the first time. The verses show without it for now.
+32	The continuous recitations list is empty
+33	Mujawwad
+34	Teacher
+35	Hafs
+36	No timing for this surah
+37	The server doesn't support partial download
+38	The recitation file isn't a known MP3
+39	Couldn't fetch the continuous recitation
+41	No continuous recitation for this reciter
+42	Incomplete timing for the verse
+43	Loading the continuous recitation…
+44	The downloaded file is shorter than needed
+45	First choose the chroma video from the “Post” section
+49	Fetching the verses and tafsir…
+50	No verses
+53	With timing for every word
+56	Loading the recitation…
+57	First choose the audio file
+58	Split the verses first (automatically or by hand)
+61	⚠️ Audio stopped on your device. Tap ▶ to continue.
+62	Couldn't reach the internet or the site. Check the connection and try again.
+63	I couldn't find this reciter's recitation of these verses. Try another reciter.
+67	Forward
+68	How many seconds to skip forward and back?
+69	⚠️ Your browser can't make videos. Use an up-to-date Chrome or Safari.
+72	Stopped.
+73	Fast making produced an incomplete video; making it again the normal way…
+74	Making the video… don't close the page
+75	Making…
+76	Audio stopped on your device while making. Tap “Create” again.
+77	The browser didn't record the video. Refresh the page and try again, or try 720p quality or Chrome.
+78	Preparing the file…
+88	💾 Save to Downloads
+89	💾 Save to Photos
+90	💾 Save to Gallery
+91	Video saved ✓
+92	⚠️ Couldn't save the video; please try again.
+93	Making finished ✓
+94	The video is made ✓ Tap “Download the video”
+95	Video encoding not supported
+96	Audio encoding not supported
+97	Fast making… don't close the page
+98	The audio wasn't encoded
+99	Fast making…
+101	The video wasn't encoded
+102	The file's audio wasn't verified
+103	Video to post
+104	Close ✕
+105	💾 Save
+106	↗ Share
+107	Delete
+108	Posting shows the clip to the public in “Clips” and on the Telegram channel with a serial number. Each person can post two clips a day.
+109	⚠️ Couldn't save the video.
+110	The video download has started ✓
+111	Sharing isn't available in this browser; use “Save”.
+113	The posting service isn't available now; check the internet.
+114	To post your clips to the community, sign in once; your clips then appear with your name and number on your page and in the channel.
+115	You've reached today's limit: ten clips a day per person. You can post again tomorrow, in sha Allah.
+116	Posting now…
+117	The clip uploads in the background and appears in “Clips” when it's done.
+118	Tap again to delete
+120	Your clip is under review — people will see it once it's accepted
+124	Saving…
+126	⬛ A chroma video with a black background will be made. For a video with a background: open “Post” from the bottom bar, then choose a photo or video from “Background”.
+127	If the start of the verse is cut, add the Basmala
+129	The Basmala was added at the start of the clip ✓ — anyone who doesn't want it can trim it in “Trim tools”
+130	Isti'adha
+131	Basmala
+132	Verse
+133	Extracting the audio from the file…
+134	The file is large; it may take a while…
+136	⚠️ Couldn't extract the audio from this file. It may have no sound or an unsupported format. Try an MP3, M4A or MP4 file.
+137	Skip — I'll choose the verses myself
+138	Choose the surah and verses, then drag the lines to set each verse
+139	Checking for the first time…
+140	Listening to the recitation…
+141	It finds the surah and verses and times every word
+142	Timing every word…
+143	Just a moment
+144	The clip is longer than 45 minutes, so choose the verses yourself, then drag the lines to set them.
+145	Automatic recognition needs the internet the first time. Choose the surah and verses yourself for now.
+146	Automatic recognition isn't possible on this device. Choose the surah and verses yourself, then drag the lines to set them.
+147	The app didn't recognize the verses in this clip. Choose the surah and verses yourself, then drag the lines to set them.
+150	Nothing to undo.
+151	Undone ↶
+152	The clip is too short to split
+153	Choose the verse in the editor first, then tap Split
+154	Splitting at pauses is for verses only
+159	First choose one of the verse's parts in the editor
+160	This verse isn't split
+161	The verse's parts were joined ✓
+162	Unknown timing file
+163	Incomplete timing file
+164	Smart splitting is now available for Tafsir Al-Muyassar and the English translation (Saheeh International).
+166	This verse was split, or reviewed, by the strongest AI model: each of its phrases comes with the matching tafsir and translation.
+168	This verse was split by the fast model — a good split — and in the end the strongest model reviews it.
+170	This verse was split by the lightest model, so it's yellow until a stronger model reviews it and its colour changes.
+172	AI splitting of this verse hasn't started yet or failed (check the internet). The tafsir and translation are spread by estimate until it's done, and it reaches you by itself.
+174	Every word of this verse was timed by hand, so the colouring and splitting follow the reciter.
+175	Every word of this verse was measured from this reciter's own voice, so the colouring and splitting follow him word by word.
+177	This verse hasn't been measured with this reciter's voice yet, so its split point is estimated. You can set it in “Timing”.
+178	This editor is for a reciter from the list. For audio you upload yourself, use the timing editor in “Audio or video of my own”.
+179	✓ This reciter has precise timing for every word: the cut falls exactly at the start of the word.
+180	Cut
+181	Restore automatic
+182	Remove the cut here
+183	Cut here
+186	Move the cut a tenth of a second earlier
+187	Move the cut a tenth of a second later
+188	Hear the cut point
+189	One word less for this part
+190	One word more for this part
+194	Restoring the saved audio…
+195	Your previous project was restored ✓
+198	Clip start
+199	Clip end
+200	Start
+201	❚❚ Pause
+202	Tap “Start” to play the recitation
+205	Last part — tap “Done” when the reciter finishes
+208	Manual timing done ✓ Tap ▶ to preview
+212	Open
+213	Favourite opened ✓
+214	This choice is already in favourites.
+215	Added to favourites ⭐
+219	Choose the verses ›
+220	Surahs
+221	Loading…
+222	Couldn't load the search; check the connection.
+224	No results. Try another word.
+225	The first 80 verses are shown; add another word to narrow the search.
+226	Search the verses
+227	Surah name, a word from the verse, or 2:255
+230	⚠️ Couldn't open the background video. Try an MP4 file.
+232	⚠️ Couldn't open the photo.
+233	The background video's sound is removed automatically; only the recitation remains.
+234	Smart splitting
+235	The app splits each verse by itself into short phrases (about 4 to 6 words) at the reciter's pauses and the stop marks, so no long verse shows on screen. You can change it as you like in “Manual splitting”.
+236	Manual splitting
+237	Split by hand: the white dividers and the reciter's golden pauses appear. Tap a divider once to select it, then drag it.
+238	Fine tuning
+239	Shows the small edit buttons: move the divider by a word, add or remove translation and tafsir, and zoom the timeline. Tap it again to hide them.
+240	Cut at the line
+241	Splits the verse where the white line in the middle is.
+242	Restores this verse's split as the app makes it by itself.
+243	Listen
+244	Plays what's around this divider so you can check its place.
+245	Delete the divider
+246	Removes this divider, so the two phrases become one.
+247	Zoom in
+248	Enlarges the timeline for precise adjustment.
+249	Zoom out
+250	Shrinks the timeline to see more.
+251	One word more
+252	The phrase gets one word longer, so the divider moves one word forward.
+253	One word less
+254	The phrase gets one word shorter, so the divider moves one word back.
+255	Adds or removes translation words under this phrase.
+256	Adds or removes tafsir words under this phrase.
+257	Choose the surah and verses, and search for a verse by one of its words.
+258	Choose the reciter, or add audio of your own.
+259	Choose a ready look for the video, with its fonts and colours.

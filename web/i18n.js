@@ -40,8 +40,15 @@ function arabicScript(){ return ["ar", "ur", "fa", "ckb", "ps"].includes(cur); }
 /* اسم السورة كما يقرؤه صاحب اللغة: بحروف عربية لمن يكتب بها، وإلا باللاتينية */
 function surah(i, arName){ return arabicScript() ? arName : (SUR_LAT[i-1] || arName); }
 /* أسماء القرّاء باللاتينية */
-const REC_LAT = {"مشاري العفاسي":"Mishary Alafasy", "عبد الرحمن السديس":"Abdul Rahman Al-Sudais", "محمد صديق المنشاوي":"Muhammad Siddiq Al-Minshawi", "سعود الشريم":"Saud Al-Shuraim", "ماهر المعيقلي":"Maher Al-Muaiqly", "هاني الرفاعي":"Hani Ar-Rifai", "فارس عباد":"Fares Abbad", "ياسر الدوسري":"Yasser Al-Dosari", "محمد محمود الطبلاوي":"Muhammad Mahmoud Al-Tablawi", "عبد الباسط عبد الصمد":"Abdul Basit Abdus Samad", "محمود خليل الحصري":"Mahmoud Khalil Al-Husary", "سعد الغامدي":"Saad Al-Ghamdi", "أحمد العجمي":"Ahmed Al-Ajmi", "ناصر القطامي":"Nasser Al-Qatami", "إدريس أبكر":"Idrees Abkar"};
-function reciter(n){ return arabicScript() ? n : (REC_LAT[n] || n); }
+const REC_LAT = {"مشاري العفاسي":"Mishary Alafasy", "عبد الرحمن السديس":"Abdul Rahman Al-Sudais", "محمد صديق المنشاوي":"Muhammad Siddiq Al-Minshawi", "سعود الشريم":"Saud Al-Shuraim", "ماهر المعيقلي":"Maher Al-Muaiqly", "هاني الرفاعي":"Hani Ar-Rifai", "فارس عباد":"Fares Abbad", "ياسر الدوسري":"Yasser Al-Dosari", "محمد محمود الطبلاوي":"Muhammad Mahmoud Al-Tablawi", "عبد الباسط عبد الصمد":"Abdul Basit Abdus Samad", "محمود خليل الحصري":"Mahmoud Khalil Al-Husary", "سعد الغامدي":"Saad Al-Ghamdi", "أحمد العجمي":"Ahmed Al-Ajmi", "ناصر القطامي":"Nasser Al-Qatami", "إدريس أبكر":"Idrees Abkar", "أبو بكر الشاطري":"Abu Bakr Al-Shatri", "أحمد بن علي العجمي":"Ahmed ibn Ali Al-Ajmi", "خالد القحطاني":"Khalid Al-Qahtani", "صلاح بو خاطر":"Salah Bukhatir", "عبد الله الجهني":"Abdullah Al-Juhany", "عبد الله بصفر":"Abdullah Basfar", "علي جابر":"Ali Jaber", "محمد أيوب":"Muhammad Ayyub", "مشاري راشد العفاسي":"Mishary Rashid Alafasy", "أكرم العلاقمي":"Akram Al-Alaqimy", "أيمن سويد":"Ayman Suwayd", "إبراهيم الأخضر":"Ibrahim Al-Akhdar", "سهل ياسين":"Sahl Yasin", "عبد الله المطرود":"Abdullah Al-Matroud", "عزيز عليلي":"Aziz Alili", "علي الحذيفي":"Ali Al-Hudhaifi", "محسن القاسم":"Muhsin Al-Qasim", "محمد جبريل":"Muhammad Jibreel", "محمود علي البنا":"Mahmoud Ali Al-Banna", "مصطفى إسماعيل":"Mustafa Ismail", "ياسر سلامة":"Yasser Salamah"};
+const REC_SUF = {"مجود":"Mujawwad", "مرتل":"Murattal", "مجوّد":"Mujawwad", "مرتّل":"Murattal"};
+function reciter(n){
+  if (arabicScript()) return n;
+  if (REC_LAT[n]) return REC_LAT[n];
+  const m = /^(.+?)\s*\((.+)\)$/.exec(n || "");
+  if (m && REC_LAT[m[1]]) return REC_LAT[m[1]] + " (" + (REC_SUF[m[2]] || m[2]) + ")";
+  return n;
+}
 window.I18N = {langs:LANGS, get lang(){ return cur; }, get dir(){ return meta()[2]; }, meta, t, set, num, surah, reciter, arabicScript, SUR_LAT};
 window.I18N_DATA = window.I18N_DATA || {};
 apply();

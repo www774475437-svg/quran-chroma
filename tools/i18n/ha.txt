@@ -1,0 +1,384 @@
+1: + Wallafa
+2: Aya bayan aya
+3: Fari
+4: Koren kroma
+5: Shuɗin kroma
+6: Ƙasa
+7: Baƙi
+8: Na asali
+9: Ƙara
+10: Ƙara bango
+11: Ƙara hotuna ko bidiyo da yawa, za su bi juna a cikin bidiyon
+12: Ƙara hotuna ko bidiyo da za su bi juna a bayan ayoyin
+13: So
+14: Sama
+15: Sama da ƙasa
+16: Baka
+17: Baka mai sauƙi ( )
+18: Bakan Alƙur'ani ﴿ ﴾
+19: Alamar manhaja
+20: Kai rahoton matsala ko abun da bai dace ba
+21: Mayar da launukan bidiyon na asali
+22: Ƙara
+23: Ƙara Basmala a farko
+24: Sake yi
+25: Sake gwadawa
+26: Saitunan bidiyo
+27: Rufe
+28: Rufe editan
+29: Soke
+30: Soke yankan
+31: Zuwa aya
+32: Zuwa aya
+33: Ƙirƙira
+34: Tsaya
+35: Dakatar da saukewa
+36: Nemi da sunan makaranci ko riwaya…
+37: Nemi aya…
+38: Nemi a cikin saituna, misali: makaranci
+39: Nemi…
+40: Fara
+41: Bango ga kowace aya
+42: Goge asusuna
+43: Ajiye makarancin yanzu tare da shi
+44: Zaɓi ayoyi
+45: Zaɓi ayoyi daga Mus'hafi
+46: Zaɓi alamar, sannan ka ƙara shafin a allon gida. Idan ka taɓa ƙarawa, cire tsohuwar alamar ka sake ƙarawa.
+47: Zaɓi bidiyo da bango daga kayan aiki, sannan ka taɓa «Ƙirƙira» a sama.
+48: Zaɓi yadda alamar za ta bayyana a allonka
+49: Zaɓuɓɓukanka da aka ajiye
+50: Shiga da Apple
+51: Shiga da Google
+52: Shiga
+53: Shiga don ka sami lambarka ta kanka; bidiyonka za su fita da sunanka kuma su bayyana a shafinka da cikin al'umma.
+54: Haɗa sassan aya
+55: Saurara ta intanet
+56: Ja don ƙara ko rage girman samfoti
+57: Sunan samfuri
+58: Sunan fayil ɗin makaranci a everyayah.com (zaɓi)
+59: Ji sauti yayin ƙirƙira
+60: Ƙirƙira
+61: Taɓa babban maɓalli a daidai lokacin da makaranci ya fara kowace aya.
+62: Nemi a wallafa lokacinka ga kowa
+63: Shawarar yau
+64: Ayoyi
+65: Aya
+66: Girma
+67: Girmamai
+68: Na asali
+69: Launuka
+70: Ƙididdiga
+71: Gudanarwa
+72: Sanarwa
+73: Sigar
+74: Masu so
+75: Saituna
+76: Ɗan girgiza
+77: Nemi samfura
+78: Imel
+79: Gaba
+80: Gaba: ƙirƙirar bidiyo ›
+81: Tsari daga sama zuwa ƙasa, kowane rubutu a wurinsa. «Kai tsaye» yana bin wurin rubutu na gaba ɗaya.
+82: Fassara
+83: Fitarwa
+84: Zane
+85: Zane da launuka
+86: Manhaja
+87: Tafsiri
+88: Tafsiri (da launin rawaya)
+89: Tafsirin Al-Muyassar
+90: Tafsirin Al-Muyassar da fassarar Turanci
+91: Rarrabawa
+92: Rarrabawa ta ci gaba
+93: Zuƙowa
+94: Saukewa don amfani ba intanet
+95: Saukewa
+96: Inganci
+97: Asusu
+98: Asusu da sirri
+99: Sirri da sharuɗɗa
+100: Rubutu
+101: Rubutun Usmani — Mus'hafin Madina (kamar a bidiyon)
+102: Rubutu
+103: Bango
+104: Bango
+105: Bango:
+106: Zaɓuɓɓuka
+107: Saƙonni, rahotanni, masu kulawa, ƙididdiga
+108: Ruk'a
+109: Reels
+110: Sura
+111: Sura da ayoyi
+112: Alama iri ɗaya ko wane irin rubutun aya. Na asali: alamar Mus'hafin Usmani.
+113: Makaranci
+114: Samfuri
+115: Babban samfuri
+116: Alƙahira
+117: Alƙur'ani
+118: Alƙur'ani da nunawa
+119: Yanke
+120: Samfura
+121: Samfura, babban samfuri, shawarar yau, ƙididdiga
+122: Duka
+123: Kalmar da ake karantawa
+124: Kufi
+125: Bibiya
+126: Abun ciki
+127: Ajiyayyu
+128: Murabba'i
+129: Ƙari
+130: Rabawa
+131: Kallo
+132: Mus'hafin Usmani — na asali
+133: Kamanni
+134: Waɗanda aka fi so
+135: Girma
+136: Girma:
+137: Girma, wurin rubutu, launuka, rubutu, girman haruffa
+138: Duka girma uku a lokaci ɗaya
+139: Bidiyoyi
+140: Gabatarwa da fasaloli
+141: Gabatarwa, siga, saukewa, tuntuɓa
+142: Bidiyo
+143: Bidiyon yanzu daga manhajar
+144: Bidiyo da samfoti
+145: Bidiyo:
+146: Dandali
+147: Naskh — Amiri
+148: Naskh — Noto
+149: Rubutu
+150: Rubutu, tafsiri, fassara da muryar makarancin da aka zaɓa
+151: Rubutu daga alquran.cloud · karatu daga everyayah.com · lokacin kalmomi daga quran-align (CC BY 4.0)
+152: Rubutu, tafsiri da fassara
+153: Samfura baƙaƙe: aya kaɗai a kan baƙin allo, kowane tsayawar makaranci a allonsa.
+154: Samfuri
+155: Yanayin dare ko rana
+156: YouTube
+157: An gama
+158: Wallafa shi a Quran Chroma
+159: Nemi aya
+160: Da Apple ko Google, da taɓawa ɗaya
+161: Shunayya
+162: Sabunta
+163: Duba haɗin intanet ɗinka; bidiyoyin za su bayyana idan ya dawo.
+164: Sauke manhajar Android
+165: Juya
+166: Mayar
+167: Tsara maɓallan kayan aiki
+168: Tsarin rubutu da wurin kowanne
+169: Kana son canza rubutu, launuka ko zane? Za mu tafi shafin «Alƙur'ani», kuma bangonka zai kasance yadda yake.
+170: Fita
+171: Kunna
+172: Rage zuƙowa
+173: Rage layin lokaci
+174: Rage samfoti
+175: Zana bidiyoyin kroma na Alƙur'ani don rabawa
+176: Mai haɓakawa: Abu Abdurrahman Ahmad Al-Athari ·
+177: Dusashe bango (don rubutu ya fito sosai)
+178: Gyara
+179: Canza suna
+180: Canza hoto
+181: Tafsirin Jalalain
+182: Gaba
+183: Ƙara zuƙowa
+184: Ƙara layin lokaci
+185: Shuɗewa a hankali
+186: Karatun ayoyin da muryar makaranci
+187: Karatu a jere ba tare da tsayawa tsakanin ayoyi ba
+188: Kai tsaye
+189: Kai tsaye — yana bin na'ura
+190: Canza launin kalmar da ake karantawa
+191: An gama
+192: Sauke duka
+193: Sauke ka saurara ba intanet
+194: Sanya bango a tsakiya
+195: Lokaci daidai
+196: Telegram
+197: Ana ƙirƙirar bidiyo…
+198: Ana shirya karatu
+199: Ana loda ƙididdiga…
+200: Matsayin WhatsApp
+201: Girman aya
+202: Girman fassara
+203: Girman tafsiri
+204: Goge shawara
+205: Goge abubuwan da aka sauke
+206: Manyan haruffa masu kauri (kamar bidiyon kroma)
+207: Asusuna
+208: Ajiye
+209: Ajiye zaɓin yanzu a waɗanda aka fi so
+210: Ajiye suna
+211: Ajiye a Hotuna
+212: Rubutun tafireta (kamar bidiyon kroma)
+213: Rubutun ayoyi
+214: Rubutun fassara
+215: Rubutun tafsiri
+216: Bango a shirye
+217: Bango da yawa
+218: Ƙarin zaɓuɓɓuka
+219: Zaɓuɓɓukan bidiyo
+220: Da'ira mai ado
+221: Shiga
+222: Zinariya
+223: Baya
+224: Lambar aya
+225: Toka-toka
+226: Yashi
+227: Reels a tsaye
+228: Reels da matsayi
+229: Sama
+230: Baƙi
+231: Baƙi da fassara
+232: Baƙi da manyan haruffa
+233: Baƙi ba fassara
+234: Manufar sirri da sharuɗɗa
+235: Sinima 1.85:1
+236: Sinima 2.35:1
+237: Siffar alamar ƙarshen aya
+238: Shafin «Wallafa»
+239: Shafina
+240: Ƙirƙirar bidiyo
+241: Ƙirƙira cikin sauri (ba jiran tsawon karatu)
+242: Ƙirƙiri bidiyo a shirye don rabawa
+243: Sauti ko bidiyo nawa
+244: Muryar makarancin da aka zaɓa
+245: Saita lokaci da hannu ta taɓawa tare da karatu
+246: Baƙo
+247: A tsaye 3:4
+248: A tsaye 4:5
+249: A tsaye 4:5 (rubutu)
+250: A tsaye 9:16
+251: A tsaye 9:16 (reels da matsayi)
+252: Ta Telegram
+253: Usmani da ya mai digo (Amiri Quran)
+254: Usmani — Scheherazade
+255: Adadin sassa
+256: A kwance 16:9
+257: A kwance 2:1
+258: A kwance 4:3
+259: Alamar «Quran Chroma» a kusurwar bidiyo
+260: Game da manhaja
+261: A wurin kibiya
+262: Ina da tsohon asusu da imel
+263: Faɗuwar rana
+264: Buɗe bita
+265: Buɗe allon ƙididdiga
+266: Buɗe editan rarrabawa
+267: Bidiyon kroma a shirye
+268: Makaranci ba ya cikin jerin?
+269: Makaranci daga jerin
+270: Sabon samfuri daga saitunana na yanzu
+271: Samfurana
+272: Kroma
+273: Duk surori
+274: Kalmar sirri
+275: Kufi na zamani
+276: Yadda muke kiyaye bayananka
+277: Kada ka bar wannan shafi har sai an gama
+278: Kada ka bar wannan shafi kuma kada ka kulle allo
+279: Babu waɗanda aka fi so tukuna.
+280: Babu bidiyo a wannan rukuni tukuna.
+281: Babu sakamako da wannan suna.
+282: Babu haɗin intanet
+283: Don samar da sarari a na'ura
+284: Mai laushi
+285: Domin kai
+286: Wallafa
+287: Launin kalmar da ake karantawa
+288: Dare
+289: Waɗanda na so
+290: Me zai bayyana a bidiyon?
+291: A jere
+292: Misali: Yasser_Ad-Dussary_128kbps
+293: Bita rarrabawa
+294: Murabba'i
+295: Murabba'i 1:1
+296: Share
+297: Raba
+298: Raba: WhatsApp, Facebook da sauransu
+299: Tushen sauti
+300: Kamannin edita
+301: Girman bidiyo
+302: Bidiyoyi
+303: Bidiyoyina
+304: Bidiyoyina, sunana da lambata
+305: Bidiyoyina, rubuce-rubucena, sunana da lambata
+306: Wurin rubutu
+307: Cikakken allo
+308: Gajeren bayani (zaɓi)
+309: Fayil ɗin APK don shigarwa kai tsaye
+310: Daga Safari: maɓallin Raba, sannan «Ƙara zuwa Allon Gida»; zai buɗe kamar cikakkiyar manhaja
+311: Daga aya
+312: Wanda ya so bidiyonka da wanda ya bibiye ka
+313: Daga aya
+314: Daga Mus'hafi
+315: Rubuce-rubucena
+316: Wallafa shawara
+317: Rubutu kaɗai, ƙaramin girma
+318: Eh, buɗe shafin gyara
+319: Hasken zinariya
+320: Wannan shi ne abin da wanda ya buɗe manhajar a karon farko zai gani. Babu abin da zai canza ga masu saitunan da aka ajiye.
+321: Warsh
+322: Tsakiya
+323: Makaranci yana farawa da isti'aza
+324: Makaranci yana farawa da Basmala
+325: Manhajar tana fitar da sauti daga bidiyon kuma ta gane ayoyin da makaranci ya karanta da kanta. Duk aikin yana faruwa a na'urarka.
+326: Yana aiki ne kawai idan akwai intanet
+327: Dama da hagu
+328: YouTube
+329: 1. Bidiyo
+330: 2. Bango
+331: 3. Girma
+332: ↕ Tsara
+333: ↶ Mayar
+334: ⌃ Ɓoye samfoti
+335: ⌨️ Gyara lokuta da lambobi
+336: ▶ Aya
+337: ▶ Kunna
+338: ✂ Editan rarrabawa
+339: ✖ Cire
+340: ⭐ Waɗanda aka fi so
+341: ＋ Sabon samfuri
+342: 🎞️ Bidiyo
+343: 💡 Shawarar yau
+344: 📁 Zaɓi bidiyon kroma (baƙin bango)
+345: 📁 Zaɓi fayil ɗin sauti ko bidiyo
+346: 🖼️ Hoto
+347: Bidiyo
+348: Hoto
+349: Cire
+350: Girmamai
+351: Ana saukewa…
+352: Ana jira
+353: Ana loda bidiyoyi…
+354: Babu bidiyon da aka wallafa tukuna
+355: Ba a iya loda bidiyoyin ba
+356: Duba intanet, sannan ka sake buɗe shafin.
+357: Duba intanet; zai sake gwadawa da kansa.
+358: Ayoyi {n}
+359: Aya ta {n}
+360: Aya ta {n}: lokaci kai tsaye
+361: Aya ta {n}: ba a rarraba ba tukuna
+362: Sassa {n}
+363: Bidiyo {n}
+364: Daƙiƙa {n}
+365: Bango {n} ✓
+366: Lambata: {n}
+367: Memba tun {d}
+368: Alama {n}
+369: Suratul {name} da muryar wannan makaranci
+370: lokacin asali
+371: lokacin da aka auna
+372: A na'urarka · {s}
+373: Zaɓi harshe
+374: Alƙur'ani yana nan da Larabci. Rubutun manhajar kaɗai ke canzawa.
+375: Harshe
+376: minti {n} da suka wuce
+377: awa {n} da suka wuce
+378: kwana {n} da suka wuce
+379: A shirye ✓ — bidiyo {n}, tsawo {d}
+380: Allon waya
+381: da sauri
+382: mafi haske
+383: mafi daidai
+384: Fayilolin da aka ajiye a na'ura: {n} · sararin da aka yi amfani da shi: {s} MB. Bar shafin a buɗe har sai saukewa ta kammala.
