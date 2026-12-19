@@ -64,9 +64,11 @@ jobs:
           mkdir -p android/app/src/main/assets
           cp -r web/. android/app/src/main/assets/
       - name: بناء APK
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
+        run: gradle -p android assembleRelease bundleRelease --no-daemon --stacktrace
       - name: تجهيز الملف
-        run: cp android/app/build/outputs/apk/release/app-release.apk quran-chroma.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk quran-chroma.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab quran-chroma.aab
       - uses: actions/upload-artifact@v4
         with:
           name: quran-chroma-apk
@@ -77,5 +79,7 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: القرآن كروما 1.0.${{ github.run_number }}
           body: تطبيق القرآن كروما — تطوير أبو عبد الرحمن أحمد الأثري
-          files: quran-chroma.apk
+          files: |
+            quran-chroma.apk
+            quran-chroma.aab
           make_latest: true
