@@ -1,5 +1,5 @@
 // خدمة بسيطة لتثبيت الموقع كتطبيق على الماك والجوال
-const CACHE = "qc-v127";
+const CACHE = "qc-v128";
 const CORE = ["./", "index.html", "qc2.js", "qc2.css", "qc2m.js", "mushaf.js", "qc3.js", "qc4.js", "qc5.js", "asr.js", "quran/pages.json", "fonts/hafs.18.woff2", "icon-192.png", "icon-512.png", "manifest.webmanifest", "fonts/Tajawal-Medium.ttf", "fonts/Tajawal-Bold.ttf", "fonts/Poppins-Regular.ttf", "fonts/Poppins-Medium.ttf", "fonts/Amiri-Regular.ttf", "fonts/Amiri-Bold.ttf", "fonts/ShareTechMono-Regular.ttf", "fonts/Michroma-Regular.ttf"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(()=>{})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "qc-offline-v1" && k !== "qc-asr-v1").map(k => caches.delete(k))))); self.clients.claim(); });
