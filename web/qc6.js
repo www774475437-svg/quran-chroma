@@ -669,3 +669,42 @@ const LIKERS6 = (function(){
   });
   return {open};
 })();
+
+/* ================== تغيير الآيات وصوت التلاوة من عندك: ينتقل إلى قارئ من التطبيق ==================
+   صوتك كان لآيات أخرى، فإن غيّرت السورة أو الآيات صار القارئ أول مفضّليك، وإلا ماهر المعيقلي (أو فارس عباد).
+   وإن كان القارئ من التطبيق أصلاً فلا يتغيّر شيء. */
+qcTry("ownToRec", ()=>{
+  const K = ()=> [S.surah, S.from, S.to].join("|");
+  let key = K(), busy = false;
+  function pick(){
+    const sel = document.getElementById("reciter"); if (!sel) return null;
+    const opts = [...sel.options].filter(o=>o.value!=="" && !o.disabled);
+    let o = null;
+    try{ for (const f of loadRecFavs()){ o = opts.find(x=>x.value===f); if (o) break; } }catch(e){}
+    o = o || opts.find(x=>/المعيقلي/.test(x.textContent) && x.value.startsWith("t:")) || opts.find(x=>/المعيقلي/.test(x.textContent)) || opts.find(x=>/فارس عباد/.test(x.textContent)) || opts[0];
+    return o || null;
+  }
+  function toReciter(){
+    if (busy || S.audioMode!=="upload" || S.pubSource==="chroma") return;
+    busy = true;
+    try{
+      const b = document.querySelector('#audioMode button[data-v="reciter"]'); if (b) b.click(); else { S.audioMode = "reciter"; saveSettings(); }
+      // القائمة قد تكون مصفّاة: تُرجع إلى «الكل» حتى يوجد القارئ المطلوب
+      const all = document.querySelector('#recFilter button[data-f="all"]'); if (all && !all.classList.contains("on")) all.click();
+      const o = pick();
+      if (o){ const sel = document.getElementById("reciter"); sel.value = o.value; sel.dispatchEvent(new Event("change", {bubbles:true})); }
+      const nm = o ? String(o.textContent).split(" — ")[0].replace(/^★\s*/, "").replace(WT_TAG, "").trim() : "قارئ من التطبيق";
+      tipToast("تغيّرت الآيات، فصار القارئ «"+nm+"» بدل صوتك. وتعود إلى صوتك من «القارئ».");
+      try{ paintSum(true); }catch(e){}
+    }catch(e){ console.warn("ownToRec", e); }
+    busy = false;
+  }
+  const _inv = invalidate;
+  invalidate = function(){
+    const k = K();
+    if (k !== key){ key = k; if (S.audioMode==="upload" && S.pubSource!=="chroma" && typeof uploadBuf!=="undefined" && uploadBuf) setTimeout(toReciter, 0); }
+    return _inv.apply(this, arguments);
+  };
+  // بعد رفع صوت جديد تُحفظ آياته الحالية مرجعاً
+  document.addEventListener("change", e=>{ if (e.target && e.target.type==="file") setTimeout(()=>{ key = K(); }, 0); }, true);
+});
