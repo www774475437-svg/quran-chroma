@@ -1942,3 +1942,43 @@ html.ni0 body::before{content:"";position:fixed;inset:0;background:#0b0b0a;z-ind
 .niFin p{margin:0;font-size:17px;font-weight:700;color:rgba(243,238,228,.7)}
 .niUrl{margin-top:16px;font-family:"Poppins",sans-serif;font-size:22px;font-weight:500;direction:ltr;padding:10px 22px;border-radius:999px;background:#f3eee4;color:#0b0b0a}
 #nIntro.fin .niBot,#nIntro.fin .niTR{visibility:hidden}
+
+/* [5.18.3] المقدمة: صفحتا «تلاوتك» و«التصميم» */
+.niUpl{align-items:stretch;gap:16px}
+.niFile{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:#000;box-shadow:0 0 0 1px rgba(243,238,228,.14)}
+.niFile>i{flex:none;width:44px;height:44px;border-radius:13px;background:#c9a55c;color:#0b0b0a;display:grid;place-items:center}
+.niFile>i svg{width:22px;height:22px}
+.niFile span{display:flex;flex-direction:column;line-height:1.4}
+.niFile b{font-size:16px;font-weight:800}
+.niFile small{font-family:"Poppins",sans-serif;font-size:11px;color:rgba(243,238,228,.5);direction:ltr;text-align:right}
+.niWv{flex:1;display:flex;align-items:center;gap:2px;height:38px;direction:ltr}
+.niWv u{flex:1;border-radius:2px;background:#3ee08f;height:18%;animation:niWv 1.1s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes niWv{to{height:var(--h,80%)}}
+.niPipe{list-style:none;margin:0;padding:0}
+.niPipe li{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid rgba(243,238,228,.12);opacity:.38;transition:opacity .4s}
+.niPipe li:last-child{border-bottom:1px solid rgba(243,238,228,.12)}
+.niPipe li.run,.niPipe li.ok{opacity:1}
+.niPipe li>i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(243,238,228,.3);box-sizing:border-box;position:relative;transition:background .3s,border-color .3s}
+.niPipe li.run>i{border-color:#c9a55c;border-top-color:transparent;animation:niSpin .8s linear infinite}
+@keyframes niSpin{to{transform:rotate(360deg)}}
+.niPipe li.ok>i{background:#34c759;border-color:#34c759}
+.niPipe li.ok>i::after{content:"";position:absolute;left:8px;top:4px;width:5px;height:10px;border:solid #04210e;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.niPipe span{display:flex;flex-direction:column;line-height:1.45}
+.niPipe b{font-size:17px;font-weight:800}
+.niPipe small{font-size:12.5px;color:rgba(243,238,228,.55);font-weight:500}
+.niPipe li:last-child.run b,.niPipe li:last-child.ok b{color:#3ee08f}
+.niDes{gap:10px}
+.niDf{padding:22px 14px 18px;display:flex;flex-direction:column;gap:5px;justify-content:center;min-height:132px;transition:background .45s}
+.niDf .dA{font-family:"KFGQPC Hafs","Amiri Quran",serif;font-size:clamp(23px,7vw,29px);line-height:1.9;color:#fff;transition:color .35s}
+.niDf .dT{font-size:13px;font-weight:700;color:#ffd84a;line-height:1.6}
+.niDf .dE{font-family:"Poppins",sans-serif;font-size:11.5px;color:#f0ebe0;direction:ltr;line-height:1.5;min-height:34px}
+.niDc{width:100%;display:flex;flex-direction:column}
+.niDr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(243,238,228,.1)}
+.niDr:last-child{border-bottom:none}
+.niDr>small{flex:none;width:52px;font-size:12.5px;font-weight:700;color:rgba(243,238,228,.55)}
+.niDr>span{flex:1;display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden}
+.niDr button{border:1px solid rgba(243,238,228,.2);background:transparent;border-radius:999px;padding:6px 12px;font-size:13px!important;font-weight:700;white-space:nowrap;transition:background .2s,color .2s,transform .2s}
+.niDr button.on{background:#f3eee4;border-color:#f3eee4;color:#0b0b0a!important}
+.niDr button.dot{width:28px;height:28px;padding:0;border:none;flex:none}
+.niDr button.dot.on{box-shadow:0 0 0 2px #0b0b0a,0 0 0 4px #f3eee4;transform:scale(.92)}
+@media (max-height:700px){ .niDr{padding:5px 0} .niDf{min-height:112px;padding:16px 12px 12px} .niPipe li{padding:8px 0} }
