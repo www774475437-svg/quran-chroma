@@ -1661,3 +1661,11 @@ body.ed .canvasWrap:not(.x){background:#3b372f !important}
 body.ed #preview{box-shadow:0 0 0 2px rgba(255,255,255,.55),0 8px 22px -6px rgba(0,0,0,.7) !important;border-radius:3px}
 html:not(.light) body.fs .canvasWrap{background:#2b2823 !important}
 body.fs #preview{box-shadow:0 0 0 2px rgba(255,255,255,.45) !important}
+/* [5.16.5] زر «إنشاء» في الأعلى لافت: أخضر متدرّج بلمعة تمرّ عليه وتوهّج خفيف */
+#hdrMake{position:relative;overflow:hidden;background:linear-gradient(145deg,#3fcf73,#1f9a4f) !important;color:#fff !important;font-weight:900 !important;letter-spacing:.2px;
+  box-shadow:0 8px 20px -6px rgba(31,154,79,.75),inset 0 1px 0 rgba(255,255,255,.35) !important;animation:mkGlow 2.6s ease-in-out infinite}
+#hdrMake::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);animation:mkShine 3.2s ease-in-out infinite;pointer-events:none}
+#hdrMake:active{transform:scale(.95)}
+@keyframes mkGlow{0%,100%{box-shadow:0 8px 20px -6px rgba(31,154,79,.75),inset 0 1px 0 rgba(255,255,255,.35)}50%{box-shadow:0 8px 26px -2px rgba(46,200,105,.95),inset 0 1px 0 rgba(255,255,255,.35)}}
+@keyframes mkShine{0%,55%{left:-60%}85%,100%{left:120%}}
+@media (prefers-reduced-motion:reduce){#hdrMake,#hdrMake::after{animation:none}}
