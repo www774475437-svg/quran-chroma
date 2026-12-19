@@ -18,6 +18,7 @@ function sheet(){
 window.LANG_SHEET = sheet;
 window.ARTXT = e=> e ? e.textContent : "";
 function settingsRow(){
+  if (typeof QC2!=="undefined" && QC2.paintSettings){ const o = document.getElementById("lngRow"); if (o) o.remove(); return; }
   const pg = document.getElementById("p-settings"); if (!pg || document.getElementById("lngRow")) return;
   const r = document.createElement("button"); r.type = "button"; r.id = "lngRow";
   r.innerHTML = '<span class="lrI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5M12 3.5C9.6 6 8.4 8.8 8.4 12s1.2 6 3.6 8.5"/></svg></span><span class="lrT"><b>'+(L==="ar" ? "اللغة" : I.t("Language"))+'</b><small>'+I.meta()[1]+'</small></span>';

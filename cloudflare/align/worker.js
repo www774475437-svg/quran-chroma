@@ -538,8 +538,9 @@ async function cAdd(req, env) {
   for (const [id, x] of Object.entries(d)) {
     if (n >= 300) break;
     if (!/^[A-Za-z0-9_-]{6,40}$/.test(id) || !x) continue;
-    const v = Math.min(3, Math.max(0, x.v | 0)), s = Math.min(5, Math.max(0, x.s | 0));
-    if (v || s) { out[id] = [v, s]; n++; }
+    // v المشاهدات، s المشاركات، f الحفظ (+١ عند الحفظ و−١ عند إلغائه)
+    const v = Math.min(3, Math.max(0, x.v | 0)), s = Math.min(5, Math.max(0, x.s | 0)), f = Math.min(3, Math.max(-3, x.f | 0));
+    if (v || s || f) { out[id] = [v, s, f]; n++; }
   }
   if (n) await env.ALIGN.put(`cq/${String(Date.now()).padStart(14, '0')}-${Math.random().toString(36).slice(2, 8)}.json`, JSON.stringify(out));
   return jres({ ok: true, n });
@@ -557,8 +558,9 @@ async function cMerge(env) {
     done.push(o.key);
     if (!x) continue;
     for (const [id, c] of Object.entries(x)) {
-      const t = all.v[id] || (all.v[id] = [0, 0]);
+      const t = all.v[id] || (all.v[id] = [0, 0, 0]);
       t[0] += c[0] | 0; t[1] += c[1] | 0;
+      if (c[2]) t[2] = Math.max(0, (t[2] | 0) + (c[2] | 0));
     }
   }
   all.at = Date.now();

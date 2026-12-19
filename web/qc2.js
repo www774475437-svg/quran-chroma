@@ -594,6 +594,8 @@ const IC2 = {
 };
 /* أيقونات التطبيق كلها: رسم خطّي واحد مرسوم باليد (سماكة واحدة وأطراف مستديرة)، بدل أيقونات المكتبات الجاهزة */
 const ICL = {
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5M12 3.5C9.6 6 8.4 8.8 8.4 12s1.2 6 3.6 8.5"/>',
+  store:'<path d="M4.5 9h15l-1 10.5a1.5 1.5 0 0 1-1.5 1.4H7a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/>',
   quran:'<path d="M12 6.4C10.3 4.9 7.6 4.4 4.3 4.7v9.6c3.3-.3 6 .2 7.7 1.7 1.7-1.5 4.4-2 7.7-1.7V4.7c-3.3-.3-6 .2-7.7 1.7zM12 6.4V16"/><path d="M6.5 17.6 17.5 21M17.5 17.6 6.5 21"/>',
   publish:'<rect x="3.5" y="4.5" width="17" height="15" rx="3.6"/><circle cx="9" cy="9.6" r="1.6"/><path d="m4.2 17.2 4.4-4.2a1.5 1.5 0 0 1 2.1 0l4.9 4.8M13.6 15l1.7-1.6a1.5 1.5 0 0 1 2.1 0l2.8 2.7"/>',
   reels:'<rect x="5" y="2.8" width="14" height="18.4" rx="3.8"/><path d="M10.3 9.4v5.2c0 .5.5.8.9.5l4-2.6a.6.6 0 0 0 0-1l-4-2.6c-.4-.3-.9 0-.9.5z"/>',
@@ -756,23 +758,25 @@ qcTry("settings2", ()=>{
     {t:"الحساب", rows:[
       {k:"person", c:"brown", t:"صفحتي الشخصية", s:"مقاطعي ومنشوراتي واسمي ورقمي", kw:"حساب ملف اسم رقم مقاطعي", fn:()=>openProfile("mine")},
       {k:"heart", c:"red", t:"ما أعجبني", s:()=>Object.values(LIKES).filter(Boolean).length+" مقطع", kw:"اعجاب قلب", fn:()=>openProfile("likes")},
-      {k:"bell", c:"red", t:"الإشعارات", s:"من أعجبه مقطعك ومن تابعك", kw:"اشعار تنبيه متابعة اعجاب", fn:()=>NTF.open()},
-      {k:"mail", c:"green", t:"راسل المطوّر", s:"اقتراح، مشكلة، أو سؤال — يصلك الردّ هنا", kw:"تواصل رسالة مطور دعم", fn:()=>QC2.contact && QC2.contact()}
+      {k:"bell", c:"red", t:"الإشعارات", s:"من أعجبه مقطعك ومن تابعك", kw:"اشعار تنبيه متابعة اعجاب", fn:()=>NTF.open()}
     ]},
     {t:"التصميم", rows:[
       {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، مكان النص، الألوان، الخطوط، الأحجام", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>PAGE2.open("التصميم والألوان", r=>{ const d = grpOf("التصميم والألوان"); if (d){ const body = d.querySelector(".grpBody"); [...body.children].filter(c=>!/أيقونة التطبيق/.test((c.querySelector("h3")||{}).textContent||"")).forEach(r.move); } })},
       {k:"apps", c:"navy", t:"أيقونة التطبيق", s:"اختر شكل الأيقونة على شاشتك", kw:"ايقونة شعار", fn:()=>PAGE2.open("أيقونة التطبيق", r=>{ const c = findCard("أيقونة التطبيق"); r.move(c); })},
       {k:"tune", c:"teal", t:"ترتيب أزرار الأدوات", s:"قدّم الأدوات التي تستعملها أكثر", kw:"ترتيب ادوات شريط", fn:()=>STRIP2.open()},
-      {k:"moon", c:"gray", t:"المظهر", s:()=>THEME.label(), kw:"ليلي نهاري داكن فاتح وضع تلقائي", fn:()=>THEME.choose(paint)},
-      {k:"hands", c:"teal", t:"الاهتزاز الخفيف", s:()=>hapOn() ? "مفعّل — عند الضغط والحفظ والنشر" : "متوقف", kw:"اهتزاز هزة لمس", fn:()=>{ try{ localStorage.setItem("qc_hap", hapOn() ? "0" : "1"); }catch(e){} hap("success"); paint(); tipToast(hapOn() ? "الاهتزاز الخفيف مفعّل ✓" : "أُوقف الاهتزاز"); }}
+      {k:"moon", c:"gray", t:"المظهر", s:()=>THEME.label(), kw:"ليلي نهاري داكن فاتح وضع تلقائي", fn:()=>THEME.choose(paint)}
     ]},
-    {t:"المحتوى", rows:[
+    {t:"القرّاء والتنزيل", rows:[
       {k:"download", c:"blue", t:"التنزيلات", s:"القرّاء والسور على جهازك، ونزّل أي قارئ", kw:"تنزيل تحميل انترنت حفظ سورة قارئ قراء اصوات مساحة حذف", fn:()=>window.QCDL ? QCDL.open() : PAGE2.open("التنزيل بلا إنترنت", r=>offEls().forEach(r.move))},
       {k:"star", c:"gold", t:"المفضلة", s:"اختياراتك المحفوظة", kw:"مفضلة حفظ", fn:()=>PAGE2.open("المفضلة", r=>{ const d = grpOf("المفضلة"); if (d) [...d.querySelector(".grpBody").children].forEach(r.move); })}
     ]},
     {t:"التطبيق", rows:[
       {k:"info", c:"gray", t:"عن التطبيق", s:"المقدمة، الإصدار، التحميل، التواصل", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=> window.ABOUT3 ? ABOUT3.open() : PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
-      {k:"shield", c:"green", t:"الخصوصية والشروط", s:"كيف نحفظ بياناتك", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")}
+      {k:"shield", c:"green", t:"الخصوصية والشروط", s:"كيف نحفظ بياناتك", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")},
+      {k:"globe", c:"teal", t:"اللغة", s:()=> window.I18N ? I18N.meta()[1] : "العربية", kw:"لغة language انجليزي ترجمة", fn:()=> window.LANG_SHEET && LANG_SHEET()},
+      {k:"mail", c:"green", t:"راسل المطوّر", s:"اقتراح، مشكلة، أو سؤال — يصلك الردّ هنا", kw:"تواصل رسالة مطور دعم", fn:()=>QC2.contact && QC2.contact()},
+      {k:"hands", c:"teal", t:"الاهتزاز الخفيف", s:()=>hapOn() ? "مفعّل — عند الضغط والحفظ والنشر" : "متوقف", kw:"اهتزاز هزة لمس", fn:()=>{ try{ localStorage.setItem("qc_hap", hapOn() ? "0" : "1"); }catch(e){} hap("success"); paint(); tipToast(hapOn() ? "الاهتزاز الخفيف مفعّل ✓" : "أُوقف الاهتزاز"); }},
+      {k:"store", c:"gold", t:"تطبيقاتنا", s:"تبيان القرآن، مكتبة العلماء السلفية", kw:"تطبيقات تبيان مكتبة متجر", fn:()=> window.OURAPPS && OURAPPS.open()}
     ]},
     {t:"الإدارة", id:"set2Admin", rows:[
       {k:"code", c:"orange", t:"خانة المطوّر", s:"الرسائل، البلاغات، المشرفون، الإحصائيات", kw:"مطور ادارة مشرف بلاغ", fn:()=>{ const d = q2("devRow"); if (d && d.style.display!=="none") d.click(); else if (QC2.devHub) QC2.devHub(); }}
@@ -1689,7 +1693,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.20.1";
+QC2.VERSION = "5.21.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -1958,7 +1962,7 @@ qcTry("announce", ()=>{
 /* الإعدادات: صفوف التوقيت والمساهمة */
 qcTry("settingsTiming", ()=>{
   const add = ()=>{
-    const sec = [...document.querySelectorAll("#set2 .set2Sec")].find(s=>/المحتوى/.test(s.querySelector(".setTitle").textContent)); if (!sec || sec.querySelector('[data-q2="timing"]')) return;
+    const sec = [...document.querySelectorAll("#set2 .set2Sec")].find(s=>/المحتوى|القرّاء والتنزيل/.test(s.querySelector(".setTitle").__ar||s.querySelector(".setTitle").textContent)); if (!sec || sec.querySelector('[data-q2="timing"]')) return;
     const grp = sec.querySelector(".set2Grp");
     const mk = (k, c, t, s, fn, id)=>{ const b = document.createElement("button"); b.type = "button"; b.className = "setRow set2Row"; b.dataset.q2 = id; b.dataset.kw = t+" توقيت كلمات قارئ مساهم ضبط"; b.innerHTML = tile2(k, c)+'<span class="tx"><b>'+t+'</b><small>'+s+'</small></span><span class="chev">‹</span>'; b.onclick = fn; grp.appendChild(b); };
     mk("timer", "teal", "ضبط توقيت القرّاء", "اضبط كلمات القارئ لتتلوّن وتنقسم بدقة", ()=>TIMING.open(), "timing");

@@ -47,23 +47,24 @@ const COUNTS = (function(){
   let all = LS2.get(KA, null) || {v:{}, t:0};
   const seen = new Set(LS2.get(KS, []));
   const pend = ()=> LS2.get(KQ, {}) || {};
-  function add(id, k){
-    if (!id) return; const key = k==="shares" ? "s" : "v";
-    const q = pend(), x = q[id] || (q[id] = {}); x[key] = (x[key]||0) + 1; LS2.set(KQ, q);
+  const KEY = k => k==="shares" ? "s" : k==="saves" ? "f" : "v", IDX = k => k==="shares" ? 1 : k==="saves" ? 2 : 0;
+  function add(id, k, d){
+    if (!id) return; const key = KEY(k);
+    const q = pend(), x = q[id] || (q[id] = {}); x[key] = (x[key]||0) + (d==null ? 1 : d); LS2.set(KQ, q);
     if (key==="v" && !seen.has(id)){ seen.add(id); LS2.set(KS, [...seen].slice(-3000)); }
     paint(id);
   }
-  function extra(id, k){ const i = k==="shares" ? 1 : 0, c = all.v && all.v[id], p = pend()[id]; return (c ? c[i]||0 : 0) + (p ? p[k==="shares" ? "s" : "v"]||0 : 0); }
+  function extra(id, k){ const c = all.v && all.v[id], p = pend()[id]; return (c ? c[IDX(k)]||0 : 0) + (p ? p[KEY(k)]||0 : 0); }
   let sending = false;
   async function flush(keep){
     if (sending) return; const q = pend(), ids = Object.keys(q); if (!ids.length) return;
     sending = true;
     try{
       const r = await fetch(W+"/c/add", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({d:q}), keepalive:!!keep});
-      if (r.ok){ const now = pend(); for (const id of ids){ const a = now[id], b = q[id]; if (!a) continue; a.v = (a.v||0) - (b.v||0); a.s = (a.s||0) - (b.s||0); if (a.v <= 0 && a.s <= 0) delete now[id]; }
+      if (r.ok){ const now = pend(); for (const id of ids){ const a = now[id], b = q[id]; if (!a) continue; a.v = (a.v||0) - (b.v||0); a.s = (a.s||0) - (b.s||0); a.f = (a.f||0) - (b.f||0); if (a.v <= 0 && a.s <= 0 && !a.f) delete now[id]; }
         LS2.set(KQ, now);
         // ما أُرسل يبقى ظاهراً حتى يصل في السجل الواحد
-        for (const id of ids){ const c = all.v[id] || (all.v[id] = [0, 0]); c[0] += q[id].v||0; c[1] += q[id].s||0; } all.mine = (all.mine||0) + 1; LS2.set(KA, all); }
+        for (const id of ids){ const c = all.v[id] || (all.v[id] = [0, 0, 0]); c[0] += q[id].v||0; c[1] += q[id].s||0; c[2] = (c[2]||0) + (q[id].f||0); } all.mine = (all.mine||0) + 1; LS2.set(KA, all); }
     }catch(e){}
     sending = false;
   }
@@ -73,7 +74,7 @@ const COUNTS = (function(){
   }
   function paint(id){
     document.querySelectorAll(id ? '.reel2[data-vid="'+CSS.escape(id)+'"] .rViews small' : ".reel2 .rViews small").forEach(s=>{ const a = s.closest(".reel2"), v = a && a.__v; if (v) s.textContent = REEL2.fmtN((v.views||0) + extra(v.id, "views")); });
-    try{ window.dispatchEvent(new Event("qccounts")); }catch(e){}
+    try{ window.dispatchEvent(new CustomEvent("qccounts", {detail:id||null})); }catch(e){}
   }
   setInterval(()=>flush(false), EVERY);
   setInterval(load, 60*1000); setTimeout(load, 2500);
@@ -83,7 +84,7 @@ const COUNTS = (function(){
   const hook = ()=>{ const F = window.QCFB; if (F && F.bump && !F.bump.__c){ const f = async (vid, key)=>{ if (key==="views" || key==="shares") add(vid, key); }; f.__c = 1; F.bump = f; } };
   let n = 0; const t = setInterval(()=>{ hook(); if (++n > 60) clearInterval(t); }, 1000); hook();
   window.addEventListener("qcfb", hook); window.addEventListener("qc2fb", hook);
-  return {add, extra, flush, load, seen, views:id=>extra(id, "views"), shares:id=>extra(id, "shares")};
+  return {add, extra, flush, load, seen, views:id=>extra(id, "views"), shares:id=>extra(id, "shares"), saves:id=>extra(id, "saves")};
 })();
 
 /* ================== «مقطع اليوم»: يختاره المطوّر، فيظهر أولاً لكل من يفتح «المقاطع» ذلك اليوم ================== */
