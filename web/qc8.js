@@ -74,13 +74,31 @@ const REC = n => I ? I.reciter(n) : n;
 const V = document.createElement("video");
 V.playsInline = true; V.setAttribute("playsinline", ""); V.setAttribute("webkit-playsinline", ""); V.muted = true; V.loop = true; V.preload = "auto"; V.className = "niV";
 let vClip = null, vMute = false;
+/* [5.24] صوت المقدمة: نفس تلاوة الإعلان، كل صفحة من موضعها، وإن طال البقاء في الصفحة تعود تلاوتها من أولها */
+const SEG = [0, 17.75, 44, 61, 73.75, 87.25, 97.5, 109.5, 125.75, 145.5, 154.5, 159.6];
+const BG = new Audio(); BG.preload = "auto"; BG.setAttribute("playsinline", "");
+let bgSrc = false, own = false, autoOff = false;
+function bgOn(){ return snd && !own; }
+// موضع كل صفحة في الإعلان (بحسب نوع الصفحة، لا رقمها، فبعض الصفحات قد تغيب)
+const AD = ["niHero","niSync","niUpl","niMean","niDes","niBg","niSz","niWatch","niMore","niEnd"];
+function segI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (let k = 0; k < AD.length; k++) if (st.classList.contains(AD[k])) return k; return Math.min(cur, SEG.length-2); }
+function bgGo(){
+  if (!bgOn() || !isOpen){ try{ BG.pause(); }catch(e){} return; }
+  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a"; }
+  const a = SEG[segI()];
+  const set = ()=>{ try{ BG.currentTime = a; }catch(e){} };
+  if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true});
+  const p = BG.play(); if (p && p.catch) p.catch(()=>{ autoOff = true; setSnd(false); });
+}
+BG.addEventListener("timeupdate", ()=>{ const i = segI(); if (BG.currentTime >= SEG[i+1] - 0.08 || BG.currentTime < SEG[i] - 1) try{ BG.currentTime = SEG[i]; }catch(e){} });
+BG.addEventListener("ended", ()=>{ if (bgOn() && isOpen) bgGo(); });
 function mount(slot, clip, mute){
   if (!slot || !clip) return false;
   vMute = !!mute;
   if (V.parentNode!==slot) slot.insertBefore(V, slot.firstChild);
   if (vClip!==clip){ vClip = clip; if (clip.th) V.poster = clip.th; else V.removeAttribute("poster"); V.src = clip.url; }
   const sy = slot.querySelector(".niSy"); if (sy) sy.remove();
-  V.muted = !snd || vMute; const p = V.play();
+  V.muted = !snd || vMute || bgOn(); const p = V.play();
   // إن منع النظام الصوت بلا ضغطة: يعمل المقطع صامتاً ويعود زر «اضغط لتسمع»
   if (p && p.catch) p.catch(()=>{ if (!V.muted){ setSnd(false); const p2 = V.play(); if (p2 && p2.catch) p2.catch(()=>{}); } });
   slot.classList.add("has"); return true;
@@ -88,7 +106,7 @@ function mount(slot, clip, mute){
 function vStop(){ try{ V.pause(); }catch(e){} }
 function synth(slot){ if (slot && !slot.querySelector(".niSy")) slot.insertAdjacentHTML("beforeend", '<div class="niSy"><b>'+AY.W.slice(6).join(" ")+'</b><span>'+AY.tf+'</span></div>'); }
 function setSnd(on){
-  snd = !!on; V.muted = !snd || vMute;
+  snd = !!on; V.muted = !snd || vMute || bgOn(); bgGo();
   const b = q("#niSnd"); if (b){ b.innerHTML = snd ? IC.sndOn : IC.sndOff; b.classList.toggle("on", snd); b.setAttribute("aria-label", snd ? T("Turn sound off") : T("Turn sound on")); }
   el.classList.toggle("snd", snd);
   const P = PG[cur]; if (P && P.onSnd) P.onSnd();
@@ -127,7 +145,7 @@ const PG = [
   stopAu(){ const s = this.st; if (s.au){ try{ s.au.pause(); s.au.removeAttribute("src"); s.au.load(); }catch(e){} s.au = null; } },
   async start(){ const s = this.st, me = ++s.run, T = await this.tm(s.rec); if (me!==s.run || PG[cur]!==this) return;
     this.stopAu(); s.T = T; s.t0 = performance.now(); s.end = T[T.length-1]/100;
-    if (snd){ try{ const a = new Audio("https://everyayah.com/data/"+s.rec+"/"+String(AY.s).padStart(3, "0")+String(AY.a).padStart(3, "0")+".mp3"); s.au = a;
+    if (snd && own){ try{ const a = new Audio("https://everyayah.com/data/"+s.rec+"/"+String(AY.s).padStart(3, "0")+String(AY.a).padStart(3, "0")+".mp3"); s.au = a;
         a.onended = ()=>{ if (s.au===a) later(()=>{ if (PG[cur]===this && s.au===a) this.start(); }, 1300); };
         const p = a.play(); if (p && p.catch) p.catch(()=>{ if (s.au===a) s.au = null; s.t0 = performance.now(); }); }catch(e){ s.au = null; } } },
   tick(){ const s = this.st, T = s.T; if (!T) return; const au = s.au;
@@ -137,8 +155,8 @@ const PG = [
     if (!au && t > s.end + 1.3) s.t0 = performance.now(); },
   enter(){ if (!window.__niHold) this.start(); every(()=>this.tick(), 50); },
   onSnd(){ this.start(); },
-  leave(){ this.st.run++; this.stopAu(); },
-  init(){ qa(".niRec").forEach(b=>b.onclick = ()=>{ qa(".niRec").forEach(x=>x.classList.toggle("on", x===b)); this.st.rec = b.dataset.f; if (!snd) setSnd(true); else this.start(); }); } },
+  leave(){ this.st.run++; this.stopAu(); own = false; },
+  init(){ qa(".niRec").forEach(b=>b.onclick = ()=>{ qa(".niRec").forEach(x=>x.classList.toggle("on", x===b)); this.st.rec = b.dataset.f; own = true; try{ BG.pause(); }catch(e){} if (!snd) setSnd(true); else this.start(); }); } },
 /* — تلاوتك أنت: ترفع صوتاً أو فيديو، والتطبيق يستخرج الصوت ويعرف الآيات ويوقّت الكلمات */
 { html: ()=>'<div class="niStage niUpl"><div class="niFile pp" style="--d:.15s"><i>'+IC.sndOn+'</i><span><b>'+T("My recitation")+'</b><small>MP3 · MP4 · M4A</small></span><em class="niWv">'+Array.from({length:22}, (_, i)=>'<u style="--h:'+(25+((i*37)%70))+'%;--d:'+(-((i*0.13)%1.1)).toFixed(2)+'s"></u>').join("")+'</em></div>'
     + '<ol class="niPipe">'+[[T("Extracts the audio"), T("From an audio or video file")], [T("Recognizes the verses you recited"), T("Surah {name} · {n}", {name:I ? I.surah(20, "طه") : "طه", n:AR(25)+"–"+AR(28)})], [T("Times every word"), T("And splits the verses at your pauses")], [T("The chroma is ready"), T("In minutes")]].map(r=>'<li><i></i><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span></li>').join("")+'</ol></div>'
@@ -291,23 +309,25 @@ function go(i){
   qa(".niBars i").forEach((b, k)=>b.classList.toggle("on", k <= cur));
   q(".niCnt").textContent = AR(cur+1) + " / " + AR(PG.length);
   const nx = q("#niNext"); nx.querySelector("span").textContent = cur===PG.length-1 ? T("Start now") : T("Next"); nx.classList.toggle("last", cur===PG.length-1);
-  vMute = false; try{ PG[cur].enter(); }catch(e){}
+  vMute = false; own = false; try{ PG[cur].enter(); }catch(e){}
+  bgGo();
   every(plTick, 250);
 }
 function open(){
   build(); isOpen = true; el.classList.add("show"); document.documentElement.classList.remove("ni0");
-  setSnd(false); PG.find(p=>p.k==="watch").st.c = null; go(0);
+  autoOff = false; setSnd(true); PG.find(p=>p.k==="watch").st.c = null; go(0);
+  el.addEventListener("pointerdown", e=>{ if (autoOff && !snd && !e.target.closest("#niSnd")){ autoOff = false; setSnd(true); } }, {capture:true});
   if (!clips) loadClips().then(L=>{ clips = L; choose(); if (isOpen && PG[cur].vid) go(cur); }).catch(()=>{ clips = null; });
 }
 function close(){
   if (!el) return;
   clearT(); const P = PG[cur]; if (P && P.leave) P.leave();
-  vStop(); try{ V.removeAttribute("src"); V.load(); }catch(e){} vClip = null;
+  vStop(); try{ V.removeAttribute("src"); V.load(); }catch(e){} vClip = null; try{ BG.pause(); }catch(e){}
   el.classList.remove("show"); isOpen = false; document.documentElement.classList.remove("ni0");
   try{ localStorage.setItem(LSK, "1"); }catch(e){}
   if (onClose){ const f = onClose; onClose = null; setTimeout(f, 300); }
 }
-window.INTRO8 = {open, close, go:i=>go(i), snd:b=>setSnd(b), pg:()=>PG[cur], v:V, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
+window.INTRO8 = {bg:()=>[BG.paused, +BG.currentTime.toFixed(2), BG.src.split("/").pop()], open, close, go:i=>go(i), snd:b=>setSnd(b), pg:()=>PG[cur], v:V, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
 let seen = false; try{ seen = localStorage.getItem(LSK)==="1"; }catch(e){}
 if (!seen) open(); else document.documentElement.classList.remove("ni0");
 })();

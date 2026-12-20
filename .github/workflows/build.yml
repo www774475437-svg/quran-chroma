@@ -64,7 +64,7 @@ jobs:
           mkdir -p android/app/src/main/assets
           cp -r web/. android/app/src/main/assets/
           # توقيت القرّاء يُجلب من الموقع عند أول استعمال ثم يُحفظ، فلا يُضمّن في التطبيق (أخفّ بكثير)
-          rm -rf android/app/src/main/assets/timings
+          rm -rf android/app/src/main/assets/timings android/app/src/main/assets/intro-bg.m4a
       - name: بناء APK
         run: gradle -p android assembleRelease bundleRelease --no-daemon --stacktrace
       - name: تجهيز الملف
