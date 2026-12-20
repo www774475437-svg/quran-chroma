@@ -88,7 +88,8 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
 }
 
 final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
-    private var appleReply: ((Any?, String?) -> Void)?
+    private var appleReply: ReplyOnce?
+    private var appleCtl: ASAuthorizationController?
     private var webSession: ASWebAuthenticationSession?
     private var web: WKWebView!
     private var mover: OldDataMover?
@@ -353,34 +354,37 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             }
         case "apple":
             // تسجيل الدخول بحساب Apple: يرجع رمز الهوية ليتحقق منه Firebase
+            // كل ردّ يُرسل مرة واحدة فقط، وإلا يتعطل التطبيق
             let hashed = (body["nonce"] as? String) ?? ""
-            appleReply?(["error": "cancelled"], nil)
-            appleReply = replyHandler
+            appleReply?.send(["error": "cancelled"])
+            appleReply = ReplyOnce(replyHandler)
             let req = ASAuthorizationAppleIDProvider().createRequest()
             req.requestedScopes = [.fullName, .email]
             req.nonce = hashed
             let c = ASAuthorizationController(authorizationRequests: [req])
             c.delegate = self
             c.presentationContextProvider = self
+            appleCtl = c
             c.performRequests()
         case "google":
             // الدخول بحساب جوجل: جوجل يمنعه من صفحة مضمّنة، فتُفتح صفحة الدخول من الموقع في متصفح النظام وتعود برمز الهوية
             guard let str = body["url"] as? String, let u = URL(string: str), u.scheme == "https", u.host == "chromaquran.com" else {
                 replyHandler(["error": "bad"], nil); return
             }
-            webSession?.cancel()
+            let once = ReplyOnce(replyHandler)
+            if let old = webSession { webSession = nil; old.cancel() }
             let ses = ASWebAuthenticationSession(url: u, callbackURLScheme: "qcauth") { [weak self] cb, err in
                 DispatchQueue.main.async {
                     self?.webSession = nil
-                    if let f = cb?.fragment, !f.isEmpty { replyHandler(["token": f], nil); return }
+                    if let f = cb?.fragment, !f.isEmpty { once.send(["token": f]); return }
                     let code = (err as NSError?)?.code ?? 0
-                    replyHandler(["error": code == ASWebAuthenticationSessionError.canceledLogin.rawValue ? "cancelled" : "failed:\(code)"], nil)
+                    once.send(["error": code == ASWebAuthenticationSessionError.canceledLogin.rawValue ? "cancelled" : "failed:\(code)"])
                 }
             }
             ses.presentationContextProvider = self
             ses.prefersEphemeralWebBrowserSession = false
             webSession = ses
-            if !ses.start() { webSession = nil; replyHandler(["error": "nostart"], nil) }
+            if !ses.start() { webSession = nil; once.send(["error": "nostart"]) }
         case "theme":
             let l = (body["light"] as? Bool) ?? false
             if l != lightPage { lightPage = l; setNeedsStatusBarAppearanceUpdate() }
@@ -412,22 +416,28 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         }
     }
 
-    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { view.window ?? ASPresentationAnchor() }
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { anchor() }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor() }
+    private func anchor() -> ASPresentationAnchor {
+        if let w = view.window { return w }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        if let w = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) ?? scenes.first?.windows.first { return w }
+        return ASPresentationAnchor()
+    }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
               let tokData = cred.identityToken, let tok = String(data: tokData, encoding: .utf8) else {
-            appleReply?(["error": "notoken"], nil); appleReply = nil; return
+            appleReply?.send(["error": "notoken"]); appleReply = nil; appleCtl = nil; return
         }
         var name = ""
         if let n = cred.fullName { name = [n.givenName, n.familyName].compactMap { $0 }.joined(separator: " ") }
-        appleReply?(["token": tok, "name": name], nil); appleReply = nil
+        appleReply?.send(["token": tok, "name": name]); appleReply = nil; appleCtl = nil
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let code = (error as NSError).code
-        appleReply?(["error": code == ASAuthorizationError.canceled.rawValue ? "cancelled" : "failed:\(code)"], nil); appleReply = nil
+        appleReply?.send(["error": code == ASAuthorizationError.canceled.rawValue ? "cancelled" : "failed:\(code)"]); appleReply = nil; appleCtl = nil
     }
 
     private func closeSave() {
@@ -513,4 +523,11 @@ final class OldDataMover: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { web = nil; done = nil }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { web = nil; done = nil }
+}
+
+/// يضمن أن الردّ على الصفحة يُرسل مرة واحدة فقط (إرساله مرتين يوقف التطبيق)
+final class ReplyOnce {
+    private var f: ((Any?, String?) -> Void)?
+    init(_ f: @escaping (Any?, String?) -> Void) { self.f = f }
+    func send(_ v: Any?) { guard let g = f else { return }; f = nil; g(v, nil) }
 }
