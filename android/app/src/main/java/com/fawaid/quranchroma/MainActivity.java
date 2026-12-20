@@ -77,7 +77,14 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return loader.shouldInterceptRequest(request.getUrl());
+                WebResourceResponse r = loader.shouldInterceptRequest(request.getUrl());
+                // أنواع لا يعرفها أندرويد وحده: ملفات الوحدات (mjs) ومحرّك التعرّف على التلاوة (wasm)
+                if (r != null) {
+                    String p = request.getUrl().getPath();
+                    if (p != null && p.endsWith(".mjs")) r.setMimeType("text/javascript");
+                    else if (p != null && p.endsWith(".wasm")) r.setMimeType("application/wasm");
+                }
+                return r;
             }
 
             @Override

@@ -2,7 +2,9 @@
    يعمل كله على جهاز المستخدم: لا يُرسل الصوت إلى أي مكان.
    النموذج: asr-quran-ctc2-a75 (نموذج «تبيان القرآن» نفسه)، والطريقة هي طريقة tool/word_timing.py */
 window.ASR = (function(){
-  const ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  // المحرّك والنموذج داخل التطبيق نفسه، فيعمل بلا إنترنت من أول مرة؛ والموقع يجلب النموذج من GitHub إن لم يجده
+  const ORT_BASE = new URL("lib/ort/", location.href).href;
+  const MODEL_LOCAL = "asr/model.int8.onnx";
   const MODEL_URL = "https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/asr/model.int8.onnx", MODEL_BYTES = 18850806;
   const CACHE = "qc-asr-v1";
   const TOK = ["", "ء","ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"," "];
@@ -15,7 +17,8 @@ window.ASR = (function(){
   let sess = null, Q = null;
 
   /* ---------- التنزيل مرة واحدة ثم الحفظ على الجهاز ---------- */
-  async function fetchKeep(url, total, onP){
+  async function fetchKeep(url, total, onP, local){
+    if (local){ try{ const r = await fetch(local); if (r.ok){ const u = new Uint8Array(await r.arrayBuffer()); if (u.length===total || !total){ onP && onP(1); return u; } } }catch(e){} }
     let c = null; try{ c = await caches.open(CACHE); const h = await c.match(url); if (h) return new Uint8Array(await h.arrayBuffer()); }catch(e){}
     const r = await fetch(url); if (!r.ok) throw new Error("HTTP "+r.status);
     const rd = r.body && r.body.getReader ? r.body.getReader() : null; let u;
@@ -31,7 +34,7 @@ window.ASR = (function(){
     if (!window.ort) await script(ORT_BASE+"ort.wasm.min.js");
     ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = ORT_BASE; ort.env.logLevel = "error";
     const wasm = await fetchKeep(ORT_BASE+"ort-wasm-simd-threaded.wasm", 11246032, p=>onP(p*0.37)); ort.env.wasm.wasmBinary = wasm.buffer;
-    const m = await fetchKeep(MODEL_URL, MODEL_BYTES, p=>onP(0.37+p*0.63));
+    const m = await fetchKeep(MODEL_URL, MODEL_BYTES, p=>onP(0.37+p*0.63), MODEL_LOCAL);
     if (m.length !== MODEL_BYTES){ try{ (await caches.open(CACHE)).delete(MODEL_URL); }catch(e){} throw new Error("ملف النموذج ناقص"); }
     return sess = await ort.InferenceSession.create(m, {executionProviders:["wasm"], graphOptimizationLevel:"all"});
   }
@@ -201,5 +204,5 @@ window.ASR = (function(){
     const ay = items.filter(i=>i.kind==="ayah");
     return {surah:L.surah, from:ay[0].num, to:ay[ay.length-1].num, ist:L.ist, bas:L.bas, cov:L.cov, conf:ay.reduce((a, i)=>a+i.conf, 0)/ay.length, items};
   }
-  return {recognize, _t:{fbank, norm}};
+  return {recognize, load, _t:{fbank, norm}};
 })();

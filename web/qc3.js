@@ -444,11 +444,12 @@ const REP3 = {async open(){
    لا يرفض شيئاً وحده: إن اشتبه أُرسل المقطع إلى «قيد المراجعة». نموذج YAMNet الصغير (4 م.ب) يعمل على الجهاز ولا يُرسل الصوت إلى أي مكان.
    القياس (docs/music-check.md): 76 تلاوة لعشرين قارئاً لم يُشتبه في أيٍّ منها؛ والموسيقى الواضحة تحت التلاوة تُكشف غالباً، والخافتة جداً قد تمرّ. */
 window.MUSIC3 = (function(){
-  const VER = "0.10.14", CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@"+VER;
+  const VER = "0.10.14", CDN = new URL("lib/mediapipe", location.href).href; // داخل التطبيق: يعمل بلا إنترنت
   const MODEL = "https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/asr/yamnet.tflite";
   const MUSIC = 132, T_MEAN = 0.40, T_FRAC = 0.33; // رقم صنف «Music» في YAMNet، والحدّان من القياس
   const R = new WeakMap(); let clsP = null;
   async function modelBytes(){
+    if (!window.__qcMusicModel) try{ const l = await fetch("asr/yamnet.tflite"); if (l.ok) return new Uint8Array(await l.arrayBuffer()); }catch(e){}
     const url = window.__qcMusicModel || MODEL; let c = null;
     try{ c = await caches.open("qc-asr-v1"); const h = await c.match(url); if (h) return new Uint8Array(await h.arrayBuffer()); }catch(e){}
     const r = await fetch(url); if (!r.ok) throw new Error("model "+r.status); const u = new Uint8Array(await r.arrayBuffer());

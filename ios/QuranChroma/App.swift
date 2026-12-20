@@ -41,7 +41,7 @@ final class LocalFiles: NSObject, WKURLSchemeHandler {
     static let scheme = "qclocal"
     static let start = URL(string: "qclocal://app/index.html")!
     private static let types: [String: String] = [
-        "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+        "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "mjs": "text/javascript; charset=utf-8", "onnx": "application/octet-stream", "tflite": "application/octet-stream", "css": "text/css; charset=utf-8",
         "json": "application/json; charset=utf-8", "webmanifest": "application/manifest+json", "txt": "text/plain; charset=utf-8",
         "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "svg": "image/svg+xml", "webp": "image/webp",
         "woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "otf": "font/otf",

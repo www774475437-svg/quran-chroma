@@ -50,8 +50,9 @@ const COUNTS = (function(){
   const KEY = k => k==="shares" ? "s" : k==="saves" ? "f" : "v", IDX = k => k==="shares" ? 1 : k==="saves" ? 2 : 0;
   function add(id, k, d){
     if (!id) return; const key = KEY(k);
+    // المشاهدة تُحسب مرة واحدة لكل شخص في كل مقطع، مهما فتحه بعد ذلك
+    if (key==="v"){ if (seen.has(id)) return; seen.add(id); LS2.set(KS, [...seen].slice(-3000)); }
     const q = pend(), x = q[id] || (q[id] = {}); x[key] = (x[key]||0) + (d==null ? 1 : d); LS2.set(KQ, q);
-    if (key==="v" && !seen.has(id)){ seen.add(id); LS2.set(KS, [...seen].slice(-3000)); }
     paint(id);
   }
   function extra(id, k){ const c = all.v && all.v[id], p = pend()[id]; return (c ? c[IDX(k)]||0 : 0) + (p ? p[KEY(k)]||0 : 0); }

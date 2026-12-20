@@ -3661,7 +3661,7 @@ async function recognizeUpload(){
   rcgPaint("model", 0); rcgOverlay().classList.add("show");
   let r = null;
   try{
-    if (!window.ASR) await new Promise((res, rej)=>{ const s = document.createElement("script"); s.src = "asr.js?v=1"; s.onload = res; s.onerror = ()=>rej(new Error("asr.js")); document.head.appendChild(s); });
+    if (!window.ASR) await new Promise((res, rej)=>{ const s = document.createElement("script"); s.src = "asr.js?v=2"; s.onload = res; s.onerror = ()=>rej(new Error("asr.js")); document.head.appendChild(s); });
     r = await ASR.recognize(uploadBuf, (st, p)=>{ if (!gone()) rcgPaint(st, p); }, gone);
   }catch(e){ if (gone()) return; console.warn("asr:", e); return manual(navigator.onLine===false ? "التعرّف التلقائي يحتاج الإنترنت أول مرة. اختر السورة والآيات بنفسك الآن." : "تعذّر التعرّف التلقائي على هذا الجهاز. اختر السورة والآيات بنفسك ثم اسحب الخطوط لضبطها."); }
   if (gone()) return;
@@ -7462,11 +7462,11 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=71"></script>
-<script src="qc3.js?v=16"></script>
+<script src="qc2.js?v=72"></script>
+<script src="qc3.js?v=17"></script>
 <script src="qc4.js?v=13"></script>
 <script src="qc5.js?v=4"></script>
-<script src="qc6.js?v=7"></script>
+<script src="qc6.js?v=9"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
 <script src="i18n-intro.js?v=1"></script>
