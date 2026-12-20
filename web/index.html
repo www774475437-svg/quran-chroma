@@ -1975,16 +1975,20 @@ async function altAudioUrls(edition, surah){
    يُجلب من الملف الجزء المطلوب فقط (طلب نطاق بايتات)، فلا تُحمَّل السورة الطويلة كلها. */
 const MQ_API = "https://mp3quran.net/api/v3/";
 let timedReads = null;
+/* قرّاء صوتهم محفوظ عندنا (Cloudflare R2) وتوقيت آياتهم من الموقع نفسه، لا من MP3Quran */
+const OWN_READS = [{id:90001, name:"يحيى الحجوري", rewaya:"حفص عن عاصم", base:"https://quran-align.www774475437.workers.dev/a/hajuri/", own:"rt/hajuri/"}];
+const withOwn = l => l.concat(OWN_READS.filter(o=>!l.some(r=>r.id===o.id)));
+const timingUrl = (read, s) => read.own ? read.own + pad3(s) + ".json" : MQ_API+"ayat_timing?surah="+s+"&read="+read.id;
 const normName = s => String(s||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g,"");
 async function loadTimedReads(){
   if (timedReads) return timedReads;
   let j = null;
-  try { const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && Date.now()-c.t < 7*864e5 && c.l && c.l.length) j = c.l; } catch(e){}
+  try { const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && Date.now()-c.t < 7*864e5 && c.l && c.l.length) j = c.l.filter(r=>!r.own); } catch(e){}
   if (!j){
     let raw;
     try{ raw = await fetchWithRetry(MQ_API+"ayat_timing/reads", "json", 2); }
     catch(e){ // بلا إنترنت: القائمة القديمة المحفوظة تكفي
-      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = c.l; }catch(_){}
+      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = withOwn(c.l.filter(r=>!r.own)); }catch(_){}
       throw e;
     }
     const list = Array.isArray(raw) ? raw : (raw.reads || raw.data || []);
@@ -1998,7 +2002,7 @@ async function loadTimedReads(){
     if (!j.length) throw new Error("قائمة التلاوات المتصلة فارغة");
     try { localStorage.setItem("qc_reads", JSON.stringify({t:Date.now(), l:j})); } catch(e){}
   }
-  return timedReads = j;
+  return timedReads = withOwn(j);
 }
 /* التلاوة المتصلة للقارئ نفسه إن وُجدت */
 function timedFor(rec, reads){
@@ -2016,7 +2020,7 @@ function timedFor(rec, reads){
 const timingCache = new Map();
 async function loadTiming(read, surah){
   const key = read.id+"|"+surah; if (timingCache.has(key)) return timingCache.get(key);
-  const raw = await fetchWithRetry(MQ_API+"ayat_timing?surah="+surah+"&read="+read.id, "json", 2);
+  const raw = await fetchWithRetry(timingUrl(read, surah), "json", 2);
   const list = Array.isArray(raw) ? raw : (raw.data || raw.timing || []);
   const out = list.map(m=>({a:+m.ayah, s:+m.start_time, e:+m.end_time})).filter(x=>isFinite(x.a)&&isFinite(x.s)&&isFinite(x.e)&&x.e>x.s);
   if (!out.length) throw new Error("لا يوجد توقيت لهذه السورة");
@@ -3920,6 +3924,7 @@ const WT_FOLDERS = new Set(["Alafasy_128kbps","Abdurrahmaan_As-Sudais_192kbps","
    صوتهم يبقى متصلاً كما هو بلا أي قصّ؛ المضاف هو التوقيت وحده */
 const WT_MEAS = [ // بترتيب ظهورهم في القائمة؛ ay: قيست ملفاته آيةً بآية أيضاً
   {read:102, file:"mq102", rec:"Maher_AlMuaiqly_64kbps"},
+  {read:90001, file:"mq90001"},
   {read:92, file:"Yasser_Ad-Dussary_128kbps", rec:"Yasser_Ad-Dussary_128kbps", ay:1},
   {read:81, file:"mq81", rec:"Fares_Abbad_64kbps"},
   {read:137, file:"mq137"},
@@ -5835,7 +5840,7 @@ const DL = (function(){
     if (!precise && (useTimed || S.continuous!==false) && !custom){
       try{
         const reads = await loadTimedReads(), read = S.timedId ? reads.find(r=>r.id===S.timedId) : timedFor(rec, reads);
-        if (read){ out.add(read.base + pad3(s) + ".mp3"); out.add(MQ_API+"ayat_timing?surah="+s+"&read="+read.id); cont = true; }
+        if (read){ out.add(read.base + pad3(s) + ".mp3"); out.add(timingUrl(read, s)); cont = true; }
       }catch(e){}
     }
     if (!cont){
@@ -7457,10 +7462,10 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=70"></script>
+<script src="qc2.js?v=71"></script>
 <script src="qc3.js?v=16"></script>
 <script src="qc4.js?v=13"></script>
-<script src="qc5.js?v=3"></script>
+<script src="qc5.js?v=4"></script>
 <script src="qc6.js?v=7"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
