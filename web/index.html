@@ -6020,6 +6020,15 @@ const MK = (function(){
 })();
 async function doExport(o){
   if (exporting) return;
+  if (window.TibyanHost){
+    const mx = AYAH_COUNTS[S.surah-1];
+    if (S.from === 1 && S.to === mx && mx > 10){
+      const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+      tipToast("صناعة السورة كاملة تطول، فهي في تطبيق «القرآن كروما» نفسه" + (ios ? " — يُفتح لك الآن في المتجر" : ""));
+      if (ios) setTimeout(()=>{ location.href = "https://apps.apple.com/app/id6840540132"; }, 1400);
+      return;
+    }
+  }
   MK.show();
   try { await doExportCore(o); }
   finally { if (!MK.done) MK.hide(); }
@@ -6757,6 +6766,9 @@ function cxPaintActs(force){
     key = "clean|"+(S.autoSplit?1:0)+"|"+pr.key;
     hint = S.autoSplit ? "تُقسَّم كل آية إلى عبارات قصيرة عند وقفات القارئ" : "الآيات كاملة بلا تقسيم";
     html = MODES;
+    /* «تصميم السورة كاملة»: من أول السورة إلى آخرها بضغطة، بدل تحديد الآيات واحدة واحدة */
+    { const mx = AYAH_COUNTS[S.surah-1]; key += "|R"+S.from+"-"+S.to;
+      if (S.from !== 1 || S.to !== mx) html += B("fullSurah", "تصميم السورة كاملة", false, "pri"); }
   }
   else if (sel && sel.type==="cut" && cxCutItem(sel) >= 0){
     const k = cxCutItem(sel), it = pr.items[k], W = wordsOf(cutBaseOf(sel.an).verse), w = (W[sel.i]||"").replace(/[ۖ-ۛ]/g, "");
@@ -6803,6 +6815,13 @@ cxActs.addEventListener("click", e=>{
   { const t = e.target.closest('button[data-a="tools"]'); if (t){ CX.tools = !CX.tools; try{ localStorage.setItem("qc_cxTools", CX.tools ? "1" : "0"); }catch(x){} try{ hap("tap"); }catch(x){} cxPaintActs(true); return; } }
   const b = e.target.closest("button[data-a]"); if (!b || b.disabled || !project) return;
   const a = b.dataset.a, sel = CX.sel;
+  if (a==="fullSurah"){
+    const mx = AYAH_COUNTS[S.surah-1];
+    S.from = 1; S.to = mx; saveSettings(); syncUI(); onRangeChange(); try{ paintSum(true); }catch(x){}
+    try{ hap("select"); }catch(x){}
+    tipToast("صارت السورة كاملة في التصميم ✓ — "+toAr(mx)+" آية");
+    cxPaintActs(true); return;
+  }
   if (a==="smart"){
     // التقسيم الذكي: يقسّم كل الآيات وحده عند وقفات القارئ وعلامات الوقف (والتراجع ↶ يعيد ما كان)
     // ضغطة: آية بآية كاملة. ضغطة ثانية: يرجع التقسيم الذكي كما هو تماماً (والتراجع ↶ يعيد تعديلاتك اليدوية)
