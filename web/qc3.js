@@ -512,7 +512,7 @@ const BAN3 = (function(){
   const blocksPublish = ()=> !!live();
   const blocksApp = ()=>{ const b = live(); return !!(b && b.scope==="app"); };
   const until = b => b.until ? "حتى "+new Date(b.until).toLocaleDateString("ar") : "حتى يُرفع";
-  function contact(){ const f = FB2(), b = acct(); if (b && b.noMsg){ tipToast("مراسلتك لنا موقوفة"); return; } if (!f || !f.user){ tipToast("سجّل الدخول لتراسلنا"); return; } QC2.contact && QC2.contact("report"); }
+  function contact(){ const f = FB2(), b = acct(); if (b && b.noMsg){ tipToast("مراسلتك لنا موقوفة"); return; } if (!f || !f.user){ WELC.open("سجّل الدخول لتراسلنا، ويصلك الرد في التطبيق."); return; } QC2.contact && QC2.contact("report"); }
   function explain(){
     const b = live(); if (!b) return;
     ACT.open([["mail", "راسلنا لعرض مشكلتك", contact]], "حسابك موقوف عن النشر "+until(b)+(b.why ? " — السبب: "+b.why : "")+". تستطيع التصميم والحفظ في هاتفك كما تشاء.");
@@ -524,7 +524,7 @@ const BAN3 = (function(){
     if (!w){ w = document.createElement("div"); w.id = "banWall"; document.body.appendChild(w); }
     const a = acct();
     w.innerHTML = '<div class="bw"><img alt="" src="icon-192.png" width="84" height="84" style="border-radius:22px"><h2>أُوقف استعمال التطبيق</h2><p>'+(dev && !a ? "أُوقف هذا الجهاز" : "أُوقف حسابك")+' '+until(b)+'.</p>'+(b.why ? '<p>السبب: '+q3esc(b.why)+'</p>' : '')+((a && a.noMsg) ? '' : '<button type="button" class="btn primary">راسلنا لعرض مشكلتك</button>')+'</div>';
-    const bt = w.querySelector("button"); if (bt) bt.onclick = ()=>{ const f = FB2(); if (!f || !f.user){ tipToast("سجّل الدخول بحسابك لتراسلنا"); w.style.display = "none"; try{ openProfile("mine"); }catch(e){} setTimeout(()=>{ w.style.display = ""; }, 60000); return; } w.style.display = "none"; QC2.contact && QC2.contact("report"); const iv = setInterval(()=>{ if (!document.querySelector(".q2Page.show")){ clearInterval(iv); w.style.display = ""; } }, 1500); };
+    const bt = w.querySelector("button"); if (bt) bt.onclick = ()=>{ const f = FB2(); if (!f || !f.user){ WELC.open("سجّل الدخول بحسابك لتراسلنا."); return; } w.style.display = "none"; QC2.contact && QC2.contact("report"); const iv = setInterval(()=>{ if (!document.querySelector(".q2Page.show")){ clearInterval(iv); w.style.display = ""; } }, 1500); };
   }
   async function check(){
     const f = FB2(); if (!f || !f.devBanOf) return;

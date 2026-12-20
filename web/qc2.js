@@ -934,7 +934,7 @@ const REEL2 = (function(){
     async function toggleLike(force){
       const F = FB2(); const on = force!=null ? force : !liked.has(vid);
       if (on===liked.has(vid)) return;
-      if (!F || !F.user){ tipToast("سجّل الدخول ليُحسب إعجابك"); openProfile("mine"); return; }
+      if (!F || !F.user){ WELC.open("سجّل الدخول ليُحسب إعجابك. بضغطة واحدة بحساب Apple أو جوجل، وتبقى في مكانك."); return; }
       if (on) liked.add(vid); else liked.delete(vid); count += on ? 1 : -1; saveLiked(); paintLike(); vib2(on ? [5, 30, 8] : 5);
       likeB.classList.remove("pop", "unpop"); void likeB.offsetWidth; likeB.classList.add(on ? "pop" : "unpop");
       LIKES["p"+v.num] = on; try{ localStorage.setItem("qc_likes", JSON.stringify(LIKES)); }catch(e){}
@@ -1375,7 +1375,7 @@ function chatPage(tu, title, staffSide, kind){
 }
 QC2.contact = function(kind){
   const F = FB2();
-  if (!F || !F.user){ tipToast("سجّل الدخول أولاً ليصلك ردّ المطوّر"); QC2.accountPage ? QC2.accountPage() : openProfile("mine"); return; }
+  if (!F || !F.user){ WELC.open("سجّل الدخول ليصلك ردّ المطوّر. بضغطة واحدة بحساب Apple أو جوجل."); return; }
   if (F.banState && F.banState() && F.banState().noMsg){ tipToast("مراسلتك للمطوّر موقوفة"); return; }
   chatPage(F.user.uid, kind==="report" ? "إبلاغ عن مشكلة" : "راسلنا", false, kind);
 };
@@ -1910,7 +1910,7 @@ const TIMING = (function(){
 /* ================== [١٥] ساهم في توقيت القرّاء ================== */
 QC2.contribAsk = async function(){
   const F = FB2();
-  if (!F || !F.user){ tipToast("سجّل الدخول أولاً"); QC2.accountPage && QC2.accountPage(); return; }
+  if (!F || !F.user){ WELC.open("سجّل الدخول أولاً، بضغطة واحدة بحساب Apple أو جوجل."); return; }
   if (F.isContrib && F.isContrib()){ TIMING.open(); return; }
   const st = F.contribState ? F.contribState() : "";
   if (st==="wait"){ tipToast("طلبك وصل وينتظر موافقة المطوّر — يصلك الردّ في «راسل المطوّر»"); return; }
@@ -2005,7 +2005,7 @@ const PIC = (function(){
   const pend = ()=> LS2.get(K, null);
   async function flow(kind){
     const F = FB2();
-    if (!F || !F.user){ tipToast("سجّل الدخول أولاً لتغيّر صورتك"); QC2.accountPage && QC2.accountPage(); return; }
+    if (!F || !F.user){ WELC.open("سجّل الدخول لتضع صورتك."); return; }
     let left = 2; try{ left = await F.picLeft(); }catch(e){}
     if (left < 0){ tipToast("أُوقف تغيير الصور في حسابك لتكرار المخالفة"); return; }
     if (left === 0){ tipToast("استعملت تغييريك اليوم، جرّب غداً"); return; }
@@ -2106,7 +2106,7 @@ qcTry("profile3", ()=>{
     g.innerHTML = ""; g.className = "pfGrid pfGrid2"; empty.style.display = "none";
     const say = (t, btn)=>{ empty.style.display = ""; empty.innerHTML = '<div class="pf3Empty">'+esc2(t)+'</div>'; if (btn){ const b = document.createElement("button"); b.type = "button"; b.className = "btn primary"; b.style.marginTop = "12px"; b.textContent = btn[0]; b.onclick = btn[1]; empty.firstChild.appendChild(b); } };
     if (mode==="mine"){
-      if (!F || !F.user){ say("سجّل الدخول لتظهر هنا مقاطعك المنشورة باسمك.", ["تسجيل الدخول", ()=>QC2.accountPage && QC2.accountPage()]); return; }
+      if (!F || !F.user){ say("سجّل الدخول لتظهر هنا مقاطعك المنشورة باسمك.", ["تسجيل الدخول", ()=>WELC.open("سجّل الدخول لتظهر هنا مقاطعك المنشورة باسمك.")]); return; }
       say("جاري التحميل…");
       try{ MY = await F.myPosts(); }catch(e){ say("تعذّر التحميل، تحقق من الإنترنت."); return; }
       if (pfMode!==mode) return;
@@ -2185,7 +2185,7 @@ const REEL3 = (function(){
   const F = ()=>window.QCFB || null;
   const me = ()=>{ const f = F(); return f && f.user ? f.user.uid : null; };
   const recKey2 = r => String(r||"").trim();
-  const needLogin = msg => { tipToast(msg || "سجّل الدخول أولاً"); try{ openProfile("mine"); }catch(e){} };
+  const needLogin = msg => { try{ WELC.open(msg || "سجّل الدخول أولاً"); }catch(e){ tipToast(msg || "سجّل الدخول أولاً"); } };
 
   /* ١) الخلفية المموّهة: لوحة صغيرة تُرسم من إطار المقطع، وتُكبَّر مموّهة خلفه */
   function blur(a, meta){

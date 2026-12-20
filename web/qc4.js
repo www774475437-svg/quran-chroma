@@ -215,7 +215,8 @@ const FORUM = (function(){
   }
   function paintBar(){
     if (!page) return; const b = page.body, no = cannot(), why = $q(".fWhy", b), inn = $q(".fIn", b), re = $q(".fRe", b);
-    why.hidden = !no; why.textContent = no || ""; inn.style.display = no ? "none" : "";
+    why.hidden = !no; why.textContent = no || "";
+    { const x = f(), out = !x || !x.user; why.onclick = out ? ()=>WELC.open("ادخل بحسابك لتكتب في المنتدى.") : null; why.style.cursor = out ? "pointer" : ""; if (out) why.textContent = "ادخل بحسابك لتكتب — اضغط هنا"; } inn.style.display = no ? "none" : "";
     $q(".fPic", b).hidden = !canPic();
     re.hidden = !reply; if (reply){ re.innerHTML = I(IC.reply)+'<span>ردّ على <b>'+esc(reply.name)+'</b>: '+esc(String(reply.text||"صورة").slice(0, 60))+'</span><button type="button" aria-label="إلغاء">'+I(IC.x)+'</button>'; $q("button", re).onclick = ()=>{ reply = null; paintBar(); }; }
   }
@@ -277,7 +278,7 @@ const FORUM = (function(){
       items.push(["", has ? "أزلها من محفوظاتي" : "حفظ", ()=>{ let L = savedL(); if (has) L = L.filter(z=>z.id!==m.id); else L.push({id:m.id, uid:m.uid, name:m.name||"", text:String(m.text).slice(0, 500), at:N(m.at)}); js("qc_fsaved", L.slice(-200)); toast(has ? "أُزيلت من محفوظاتك" : "حُفظت. تجدها في قائمة المنتدى ← «محفوظاتي»."); }]); }
     items.push(["", "صفحة صاحبها", ()=>{ try{ PUB.open(m.uid, m.name); }catch(e){} }]);
     if (!mine){
-      items.push(["", "بلاغ", async ()=>{ if (!x.user){ toast("ادخل بحسابك أولاً"); return; } const why = await ACT.choose("ما المخالفة؟", ["إساءة أو سبّ", "كلام بغير علم في الدين", "إعلان أو طلب مال", "رابط أو رقم هاتف", "سبب آخر"]); if (!why) return; try{ await x.fPushU("sus", Object.assign({why:"بلاغ: "+why, rep:me()}, m)); toast("وصل بلاغك إلى المشرفين."); }catch(e){ toast("تعذّر الإرسال."); } }, "red"]);
+      items.push(["", "بلاغ", async ()=>{ if (!x.user){ WELC.open("ادخل بحسابك لترسل البلاغ."); return; } const why = await ACT.choose("ما المخالفة؟", ["إساءة أو سبّ", "كلام بغير علم في الدين", "إعلان أو طلب مال", "رابط أو رقم هاتف", "سبب آخر"]); if (!why) return; try{ await x.fPushU("sus", Object.assign({why:"بلاغ: "+why, rep:me()}, m)); toast("وصل بلاغك إلى المشرفين."); }catch(e){ toast("تعذّر الإرسال."); } }, "red"]);
       items.push(["", "احجب صاحبها", ()=>{ const b = blockedBy(); if (!b.some(z=>z.uid===m.uid)) b.push({uid:m.uid, name:m.name}); js("qc_fblock", b); toast("حُجب. ترفع الحجب من قائمة المنتدى ← «من حجبتهم»."); paint(false); }]);
     }
     if (mine || isMod()) items.push(["", "حذف الرسالة", async ()=>{ let why = ""; if (!mine){ why = (prompt("سبب الحذف (يراه المطوّر في السجل):", "") || "").trim(); if (!why) return; } else if (!confirm("حذف رسالتك؟")) return; toast((await remove(m, why)) ? "حُذفت." : "تعذّر الحذف."); }, "red"]);

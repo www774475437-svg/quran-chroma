@@ -5469,6 +5469,7 @@ window.addEventListener("qcfb", ()=>{ if (document.body.dataset.tab==="p-reels" 
 $("reelsPublish").addEventListener("click", async ()=>{
   const F = window.QCFB;
   if (F && F.user){ const left = await F.left(); tipToast(left ? "اختر مقطعاً من «مقاطعي» واضغط «انشره في القرآن كروما» — بقي لك اليوم "+toAr(left) : "وصلت حدّ اليوم: عشرة مقاطع في اليوم"); }
+  if (!F || !F.user){ WELC.open("لتنشر مقاطعك سجّل الدخول مرة واحدة، فتظهر باسمك ورقمك."); return; }
   openProfile("mine");
 });
 /* الحساب والصفحة الشخصية: اسم ورقم محليان، وإحصاءات حقيقية من الإعجابات */
@@ -7455,9 +7456,9 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=68"></script>
-<script src="qc3.js?v=15"></script>
-<script src="qc4.js?v=12"></script>
+<script src="qc2.js?v=69"></script>
+<script src="qc3.js?v=16"></script>
+<script src="qc4.js?v=13"></script>
 <script src="qc5.js?v=3"></script>
 <script src="qc6.js?v=7"></script>
 <script src="qc7.js?v=3"></script>
