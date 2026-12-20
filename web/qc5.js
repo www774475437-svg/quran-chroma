@@ -40,7 +40,7 @@ async function urls(v, s){
   const c = under(patch(v), ()=>{ const rec = RECITERS[S.reciter] || RECITERS[0]; return {rec, folder:rec.folder, timedId:S.timedId, precise:preciseOn(), meas:measOn() ? measFolder() : null, cont:S.continuous!==false, tu:textApiUrl(s), eds:[S.tafsir, S.trans], bas:!!S.addBasmala}; });
   const out = new Set(["quran/"+s+".json", "texts/"+s+".json", "align/"+s+".json"]); if (c.tu) out.add(c.tu);
   for (const ed of c.eds) if (ed){ out.add("align-ai/"+ed+"/"+s+".json"); out.add(ALIGN_CLOUD+"/align-ai/"+ed+"/"+s+".json"); }
-  if (c.meas) out.add("timings/"+c.meas+".bin");
+  if (c.meas) out.add(TBASE+"timings/"+c.meas+".bin");
   let cont = false;
   if (!c.precise && (c.timedId || c.cont)){
     try{
@@ -52,7 +52,7 @@ async function urls(v, s){
     if (c.timedId) throw new Error("تعذّر الوصول إلى هذه التلاوة، تحقق من الإنترنت");
     for (let a=1; a<=AYAH_COUNTS[s-1]; a++) out.add("https://everyayah.com/data/"+c.folder+"/"+pad3(s)+pad3(a)+".mp3");
     if (c.bas && s!==1 && s!==9) out.add("https://everyayah.com/data/"+c.folder+"/001001.mp3");
-    if (c.precise) out.add("timings/"+c.folder+"/"+s+".json");
+    if (c.precise) out.add(TBASE+"timings/"+c.folder+"/"+s+".json");
   }
   return [...out];
 }

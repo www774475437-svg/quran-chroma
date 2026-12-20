@@ -123,7 +123,7 @@ const PG = [
     + '<div class="niHint rv" style="--d:.9s">'+T("Tap a reciter's name to hear the verse in his voice")+'</div></div>'
     + head(2, T("Timing"), T("Every word at its moment"), T("{n} reciters, and each word lights up the moment the reciter says it. No manual adjusting.", {n:AR(typeof RECITERS!=="undefined" ? RECITERS.length : 40)})),
   st:{rec:RECS[0][0], au:null, t0:0, run:0},
-  async tm(f){ if (!TM[f]){ try{ const j = await (await fetch("timings/"+f+"/"+AY.s+".json")).json(); TM[f] = j[AY.a]; }catch(e){} } return TM[f] || TM[RECS[0][0]]; },
+  async tm(f){ if (!TM[f]){ try{ const j = await (await tfetch("timings/"+f+"/"+AY.s+".json")).json(); TM[f] = j[AY.a]; }catch(e){} } return TM[f] || TM[RECS[0][0]]; },
   stopAu(){ const s = this.st; if (s.au){ try{ s.au.pause(); s.au.removeAttribute("src"); s.au.load(); }catch(e){} s.au = null; } },
   async start(){ const s = this.st, me = ++s.run, T = await this.tm(s.rec); if (me!==s.run || PG[cur]!==this) return;
     this.stopAu(); s.T = T; s.t0 = performance.now(); s.end = T[T.length-1]/100;

@@ -83,14 +83,14 @@ if(window.TibyanHost)d.classList.add("tbHost");if(L.getItem("qc_look")==="tibyan
 else{var t=L.getItem("qc_theme")||"auto";if(t==="light"||t==="paper"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");if(t==="paper")d.classList.add("paper");}})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
-@font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Bold.ttf) format("truetype");font-weight:700 800;font-display:swap}
-@font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Poppins";src:url(fonts/Poppins-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
-@font-face{font-family:"Share Tech Mono";src:url(fonts/ShareTechMono-Regular.ttf) format("truetype");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Michroma";src:url(fonts/Michroma-Regular.ttf) format("truetype");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Amiri";src:url(fonts/Amiri-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Amiri";src:url(fonts/Amiri-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Bold.woff2) format("woff2");font-weight:700 800;font-display:swap}
+@font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Poppins";src:url(fonts/Poppins-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Share Tech Mono";src:url(fonts/ShareTechMono-Regular.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Michroma";src:url(fonts/Michroma-Regular.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Amiri";src:url(fonts/Amiri-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Amiri";src:url(fonts/Amiri-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 
 @font-face{font-family:"KFGQPC Hafs";src:url("fonts/hafs.18.woff2") format("woff2");font-display:block}
 :root{
@@ -1679,6 +1679,15 @@ function hap(kind){
 }
 
 const OFF = "qc-offline-v1";
+/* ملفات توقيت القرّاء لا تُضمّن في التطبيق (تصغير حجمه): تُجلب من الموقع أول مرة ثم تُحفظ في الجهاز */
+const TBASE = /^(chromaquran\.com|www\.chromaquran\.com|localhost|127\.0\.0\.1)$/.test(location.hostname) ? "" : "https://chromaquran.com/";
+async function tfetch(p){
+  const u = TBASE + p;
+  try{ if (window.caches){ const m = await (await caches.open(OFF)).match(u); if (m) return m; } }catch(e){}
+  const r = await fetch(u);
+  if (r.ok && TBASE){ try{ if (window.caches) await (await caches.open(OFF)).put(u, r.clone()); }catch(e){} }
+  return r;
+}
 async function offlineHit(url, type){
   try{ if (!window.caches) return null; const r = await (await caches.open(OFF)).match(url); if (!r) return null; return type==="json" ? await r.json() : await r.arrayBuffer(); }
   catch(e){ return null; }
@@ -3948,11 +3957,11 @@ async function loadWT(folder, surah){
   const k = folder+"|"+surah; if (wtCache.has(k)) return wtCache.get(k);
   let d = {};
   if (WT_FILE.has(folder)){
-    try { const r = await fetch("timings/"+folder+".bin"); if (!r.ok) throw new Error("HTTP "+r.status);
+    try { const r = await tfetch("timings/"+folder+".bin"); if (!r.ok) throw new Error("HTTP "+r.status);
       unpackWT(new Uint8Array(await r.arrayBuffer())).forEach((x, i)=> wtCache.set(folder+"|"+(i+1), x)); return wtCache.get(k) || d;
     } catch(e){ console.warn("wt:", e); return d; }
   }
-  try { const r = await fetch("timings/"+folder+"/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
+  try { const r = await tfetch("timings/"+folder+"/"+surah+".json"); if (r.ok) d = await r.json(); } catch(e){}
   wtCache.set(k, d); return d;
 }
 /* توقيت القارئ كله مضغوطاً في ملف واحد (tool/pack_timing.py) ← لكل سورة: {الآية:[الكلمة، بداية، نهاية…]، r: ما أُعيد، c: موضع الآية في التلاوة المتصلة، x: ما اختلف تسجيله فيها} */
@@ -5819,7 +5828,7 @@ const DL = (function(){
     for (const ed of [S.tafsir, S.trans]){ out.add("align-ai/"+ed+"/"+s+".json"); out.add(ALIGN_CLOUD+"/align-ai/"+ed+"/"+s+".json"); }
     const rec = RECITERS[S.reciter] || RECITERS[0], custom = (S.customFolder||"").trim(), folder = custom || rec.folder;
     const useTimed = !!S.timedId && !custom, precise = preciseOn();
-    if (measOn()) out.add("timings/"+measFolder()+".bin");
+    if (measOn()) out.add(TBASE+"timings/"+measFolder()+".bin");
     let cont = false;
     if (!precise && (useTimed || S.continuous!==false) && !custom){
       try{
@@ -5831,7 +5840,7 @@ const DL = (function(){
       if (useTimed && S.timedNoAyah) throw new Error("هذه التلاوة غير متاحة الآن، تحقق من الإنترنت");
       for (let a=1; a<=AYAH_COUNTS[s-1]; a++) out.add("https://everyayah.com/data/"+folder+"/"+pad3(s)+pad3(a)+".mp3");
       if (S.addBasmala && s!==1 && s!==9) out.add("https://everyayah.com/data/"+folder+"/001001.mp3");
-      if (precise) out.add("timings/"+folder+"/"+s+".json");
+      if (precise) out.add(TBASE+"timings/"+folder+"/"+s+".json");
     }
     return [...out];
   }
@@ -7441,12 +7450,12 @@ async function loadAlFix(s){
 <script src="qc2.js?v=68"></script>
 <script src="qc3.js?v=15"></script>
 <script src="qc4.js?v=12"></script>
-<script src="qc5.js?v=2"></script>
+<script src="qc5.js?v=3"></script>
 <script src="qc6.js?v=7"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
 <script src="i18n-intro.js?v=1"></script>
-<script src="qc8.js?v=4"></script>
+<script src="qc8.js?v=5"></script>
 <script src="i18n-app-data.js?v=5"></script>
 <script src="i18n-app.js?v=3"></script>
 <script src="qc9.js?v=2"></script>
