@@ -6371,10 +6371,18 @@ function cxDraw(){
     if (it.kind==="ayah" && (!it.part || it.part===1) && w > 34){
       // رقم الآية: شارة صغيرة أنيقة كعلامة المصحف (حلقة رفيعة ورقم عثماني)
       const n = it.an || it.num; const bx = Math.min(xr, W) - 15, by = L.top + 14;
-      g.fillStyle = light ? "#ffffff" : "#1c1c1e"; g.beginPath(); g.arc(bx, by, 10.5, 0, Math.PI*2); g.fill();
-      g.lineWidth = 1.4; g.strokeStyle = light ? "#8a5e24" : "#d2b27a"; g.stroke();
-      g.lineWidth = .7; g.beginPath(); g.arc(bx, by, 8, 0, Math.PI*2); g.stroke();
-      g.fillStyle = light ? "#8a5e24" : "#d2b27a"; g.font = '700 11px "Amiri","Noto Naskh Arabic",serif'; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle";
+      // شارة التطبيق البيضاء (علامة الآية بتاجها وجناحيها) والرقم بالذهبي
+      const gold = light ? "#a8792c" : "#e0bd78", R = 10;
+      g.save();
+      g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 4; g.shadowOffsetY = 1;
+      g.fillStyle = "#ffffff"; g.strokeStyle = "#ffffff"; g.lineCap = "round";
+      g.beginPath(); g.arc(bx, by, R, 0, Math.PI*2); g.fill();
+      g.lineWidth = 1.5;
+      for (const dx of [-0.32, 0, 0.32]){ g.beginPath(); g.arc(bx + dx*R*0.9, by - R*1.2 + Math.abs(dx)*R*0.12, R*0.13, 0, Math.PI*2); g.stroke(); }
+      for (const side of [-1, 1]){ g.beginPath(); g.moveTo(bx + side*R*1.0, by - R*0.35); g.quadraticCurveTo(bx + side*R*1.34, by, bx + side*R*1.0, by + R*0.35); g.stroke(); }
+      g.restore();
+      g.lineWidth = .7; g.strokeStyle = gold; g.globalAlpha = .55; g.beginPath(); g.arc(bx, by, R*0.8, 0, Math.PI*2); g.stroke(); g.globalAlpha = 1;
+      g.fillStyle = gold; g.font = '700 11.5px "Amiri","Noto Naskh Arabic",serif'; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText(toArQ(n), bx, by + 1);
     }
     // الترجمة والتفسير تحت كل عبارة
