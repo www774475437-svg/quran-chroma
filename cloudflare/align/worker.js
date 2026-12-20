@@ -508,7 +508,8 @@ async function runTgQueue(env) {
   }
 }
 // تشغيل المقطع: يدعم طلب جزء من الملف (Range) ليعمل في الآيفون
-async function vServe(req, env, key) {
+async function vServe(req, env, key, ct) {
+  ct = ct || 'video/mp4';
   const rg = (req.headers.get('range') || '').match(/bytes=(\d*)-(\d*)/);
   if (rg) {
     const head = await env.ALIGN.head(key);
@@ -518,11 +519,11 @@ async function vServe(req, env, key) {
     let b = rg[1] === '' ? size - 1 : rg[2] === '' ? size - 1 : Math.min(+rg[2], size - 1);
     if (a > b || a >= size) return new Response('', { status: 416, headers: { ...VCORS, 'content-range': `bytes */${size}` } });
     const o = await env.ALIGN.get(key, { range: { offset: a, length: b - a + 1 } });
-    return new Response(o.body, { status: 206, headers: { ...VCORS, 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': String(b - a + 1), 'cache-control': 'public, max-age=31536000, immutable' } });
+    return new Response(o.body, { status: 206, headers: { ...VCORS, 'content-type': ct, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': String(b - a + 1), 'cache-control': 'public, max-age=31536000, immutable' } });
   }
   const o = await env.ALIGN.get(key);
   if (!o) return new Response('not found', { status: 404, headers: VCORS });
-  return new Response(o.body, { headers: { ...VCORS, 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-length': String(o.size), 'cache-control': 'public, max-age=31536000, immutable' } });
+  return new Response(o.body, { headers: { ...VCORS, 'content-type': ct, 'accept-ranges': 'bytes', 'content-length': String(o.size), 'cache-control': 'public, max-age=31536000, immutable' } });
 }
 
 // ===== عدّادات المشاهدات والمشاركات: كل هاتف يرسل دفعته كل دقيقتين، والخادم يجمع ما وصله من الجميع ويكتبه مرة واحدة في سجل واحد =====
@@ -640,6 +641,20 @@ export default {
     }
     const sm = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{6,40})(\.jpg)?$/);
     if (sm) return sm[2] ? sImg(env, sm[1]) : sPage(env, url, sm[1]);
+    // تلاوات القرّاء المحفوظة هنا (مثل الشيخ يحيى الحجوري): /a/<القارئ>/<السورة>.mp3
+    if (url.pathname.startsWith('/a/')) {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
+      const key = 'audio/' + decodeURIComponent(url.pathname.slice(3));
+      if (!/^audio\/[a-z0-9-]+\/\d{3}\.mp3$/.test(key)) return new Response('not found', { status: 404, headers: VCORS });
+      // الرفع بمفتاح الرفع الخاص (AUDIO_UPLOAD_KEY في إعدادات الـ Worker) فقط
+      if (req.method === 'PUT') {
+        if (!env.AUDIO_UPLOAD_KEY || req.headers.get('x-upload-key') !== env.AUDIO_UPLOAD_KEY) return new Response('no', { status: 403, headers: VCORS });
+        const buf = await req.arrayBuffer();
+        await env.ALIGN.put(key, buf, { httpMetadata: { contentType: 'audio/mpeg', cacheControl: 'public, max-age=31536000, immutable' } });
+        return new Response(JSON.stringify({ ok: true, key, size: buf.byteLength }), { headers: { ...VCORS, 'content-type': 'application/json' } });
+      }
+      return vServe(req, env, key, 'audio/mpeg');
+    }
     if (url.pathname.startsWith('/v/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/v/up') return vUpload(req, env, url);
