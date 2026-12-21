@@ -1403,7 +1403,7 @@ const MOD = (function(){
         + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["repn","flag","orange","حدّ البلاغات","بعد كم بلاغ يُخفى المقطع وحده حتى تراجعه", !A], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["held","timer","orange","قيد المراجعة","مقاطع بصوت أصحابها لم يتعرّف التطبيق أنها قرآن", !can("hide")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
         + sec("المشرفون", "#2e8b57", [["staff","shield","green","المشرفون وصلاحياتهم","إضافة مشرف، وقوالب الصلاحيات", !A], ["modlog","timer","teal","سجلّ المشرفين","كل ما فعله كل مشرف، مع البحث", !can("modlog")], ["modchat","chat","blue","رسائل المشرفين","حديث المطوّر والمشرفين فيما بينهم", false]])
         + sec("المحتوى والتوقيت", "#2d6fd6", [["chal","trophy","orange","التحدّي","آية يصمّم لها الجميع، والأكثر إعجاباً أولاً، بمدة تحدّدها", !can("chal")], ["timing","timer","blue","ضبط توقيت القرّاء","اضبط قارئاً كلمة كلمة وانشره للجميع", !f.isContrib()], ["contrib","hands","purple","طلبات المساهمين","من طلب المساهمة في توقيت القرّاء", !can("contrib")], ["badges","star","gold","الشارات وأصحابها","التوثيق والأوسمة", !can("badges")]])
-        + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
+        + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["notes","bell","gold","تذكيرات الجوال","رسالة تصل إلى جوالات الجميع في وقتها، وتفتح قارئاً أو صفحة", !A], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
       r.body.querySelectorAll(".hubRow").forEach(b=>b.onclick = ()=>{ vib2(4); open(b.dataset.k); });
       const kb = r.body.querySelector(".killBtn");
       if (kb){ const paint = on=>{ kb.textContent = on ? "أعِد المشرفين" : "أوقف الجميع"; kb.classList.toggle("on", on); }; f.staffAllState().then(paint); kb.onclick = async ()=>{ const on = !kb.classList.contains("on"); if (on && !confirm("إيقاف صلاحيات كل المشرفين الآن؟")) return; try{ await f.staffAllOff(on); paint(on); tipToast(on ? "أُوقف كل المشرفين" : "رجعت صلاحيات المشرفين"); }catch(e){ tipToast("تعذّر"); } }; }
@@ -1474,6 +1474,7 @@ const MOD = (function(){
   }
   function open(k){
     const f = F();
+    if (k==="notes"){ if (window.NOTES) NOTES.dev(); return; }
     if (k==="chal") return chal();
     if (k==="msgs") return inbox();
     if (k==="pics") return pics();
@@ -1705,7 +1706,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.28.2";
+QC2.VERSION = "5.29.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

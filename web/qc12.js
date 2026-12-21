@@ -276,3 +276,114 @@ new MutationObserver(()=>{
       const t = setInterval(()=>{ const c = RLISTEN.cur; if ((c && c.s===s) || ++n > 40){ clearInterval(t); if (c && c.s===s) WATCH.open(); } }, 150); }, true);
   });
 }).observe(document.body, {childList:true, subtree:true});
+
+/* ---------- ٤) تذكيرات تصل إلى الجوال (آيفون وسامسونج) في وقتها، بلا خادم: يجدولها التطبيق نفسه كلما فُتح ----------
+   «صمّم بصوت ناصر القطامي»، «تحدّي الليلة»، «شاهد سورة الكهف»، «لم تُكمل تصميمك»… والضغط عليها يفتح ما فيها.
+   وما يكتبه المطوّر في خانته («تذكيرات الجوال») يصل إلى الجميع حين يفتحون التطبيق ثم يأتيهم في وقته. */
+const NOTES = (function(){
+  const KO = "qc_notes_on", KM = "qc_notes_map", KA = "qc_nask";
+  const ios = ()=> !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), and = ()=> !!(window.QCBridge && QCBridge.notifSet);
+  const native = ()=> ios() || and();
+  const on = ()=> localStorage.getItem(KO)!=="0";
+  const REC_POOL = ["ناصر القطامي", "ماهر المعيقلي", "فارس عباد", "ياسر الدوسري", "يحيى الحجوري", "سعد الغامدي", "عبد الله الجهني", "أحمد العجمي", "إدريس أبكر", "خالد الجليل"];
+  const post = (op, extra)=> new Promise(res=>{ try{ const r = webkit.messageHandlers.qc.postMessage(Object.assign({op}, extra||{})); if (r && r.then) r.then(res, ()=>res(false)); else res(false); }catch(e){ res(false); } });
+  async function ask(){ if (!native()) return false; if (ios()) return await post("notifAsk"); try{ return QCBridge.notifAsk(); }catch(e){ return false; } }
+  // الوقت: الثامنة مساءً تقريباً كل يومين، والدقائق تختلف قليلاً حتى لا تأتي الرسائل كلها في الدقيقة نفسها
+  function slot(dayOff, h){ const d = new Date(); d.setDate(d.getDate() + dayOff); d.setHours(h, 3 + ((d.getDate()*7) % 40), 0, 0); return d.getTime(); }
+  async function build(){
+    const out = [], day = Math.floor(Date.now()/86400000);
+    const add = (k, t, b, link, at)=>{ out.push({id:"n"+day+"_"+k, t, b, link, at}); };
+    // ١) ما يكتبه المطوّر للجميع
+    let meta = null; try{ const f = window.QCFB || (typeof FB2==="function" && FB2()); if (f && f.appMeta) meta = await f.appMeta(); }catch(e){}
+    const dev = (meta && Array.isArray(meta.notes) ? meta.notes : []).filter(n=>n && n.t && (!n.until || n.until > Date.now())).slice(0, 4);
+    dev.forEach((n, i)=> add("d"+i, n.t, n.b || "", n.link || "", Math.max(Date.now() + 3600000, +n.at || slot(i ? i*2 : 0, 20))));
+    // ٢) التحدّي القائم
+    let ch = null; try{ if (typeof CHAL!=="undefined") ch = await CHAL.active(); }catch(e){}
+    if (ch && ch.end > Date.now() + 86400000) add("c", "تحدّي الليلة: "+(ch.title || "تحدّي"), "صمّم مقطعاً لسورة "+SURAH_NAMES[ch.surah-1]+" من الآية "+toAr(ch.from)+" إلى "+toAr(ch.to)+"، وانشره في التحدّي.", "chal", slot(1, 20));
+    // ٣) تصميم لم يكتمل (صمّم ولم يُنشئ بعد)
+    try{ const last = +localStorage.getItem("qc_lastEdit") || 0, made = +localStorage.getItem("qc_lastMade") || 0; if (last > made && Date.now() - last < 5*86400000) add("u", "لم تُكمل تصميمك", "سورة "+SURAH_NAMES[S.surah-1]+" تنتظرك في «القرآن كروما». اضغط «إنشاء» ليُحفظ المقطع.", "design", slot(1, 21)); }catch(e){}
+    // ٤) تذكيرات متنوعة لأسبوعين
+    const r0 = Math.floor(day/2) % REC_POOL.length;
+    const pool = [
+      k=>{ const n = REC_POOL[(r0 + k) % REC_POOL.length]; return ["صمّم بصوت "+n, "اختر آيات تحبها، وكل كلمة تتلوّن مع صوت "+n+".", "rec:"+n]; },
+      ()=>["مقاطع جديدة في «المقاطع»", "شاهد ما صنعه الناس من آيات بأصوات القرّاء، وانشر مقطعك.", "reels"],
+      k=>{ const n = REC_POOL[(r0 + k + 3) % REC_POOL.length]; return ["شاهد سورة الكهف بصوت "+n, "السورة كاملة فوق خلفية جميلة، واحفظها فيديو إن شئت.", "watch:"+n+":18"]; },
+      ()=>["مقطع اليوم", "مقطع اختير لك اليوم في «المقاطع».", "reels"],
+      k=>{ const n = REC_POOL[(r0 + k + 6) % REC_POOL.length]; return ["آية بصوت "+n, "مقطع قرآني في دقيقة: الآية والتفسير والترجمة بصوته.", "rec:"+n]; },
+    ];
+    for (let k = 0; k < 7; k++){ const dOff = 2 + k*2, dow = new Date(slot(dOff, 20)).getDay();
+      const [t, b, link] = dow===4 ? pool[2](k) : pool[[0, 1, 3, 4][k % 4]](k); // سورة الكهف ليلة الجمعة وحدها
+      add("p"+k, t, b, link, slot(dOff, dow===4 ? 21 : 20)); }
+    return out.sort((a, b)=>a.at - b.at).slice(0, 30);
+  }
+  async function schedule(){
+    if (!native()) return;
+    const items = on() ? await build() : [];
+    const map = {}; items.forEach(x=>map[x.id] = x.link); try{ const old = JSON.parse(localStorage.getItem(KM) || "{}"); Object.keys(old).slice(-40).forEach(k=>{ if (!(k in map)) map[k] = old[k]; }); localStorage.setItem(KM, JSON.stringify(map)); }catch(e){}
+    const send = items.map(x=>({id:x.id, t:x.t, b:x.b, at:x.at}));
+    if (ios()) await post("notifSet", {items:send}); else try{ QCBridge.notifSet(JSON.stringify(send)); }catch(e){}
+  }
+  // فتح ما في التذكير
+  let lastOpen = "";
+  function go(id){
+    if (!id || id===lastOpen) return; lastOpen = id; setTimeout(()=>{ lastOpen = ""; }, 4000);
+    let link = ""; try{ link = (JSON.parse(localStorage.getItem(KM) || "{}"))[id] || ""; }catch(e){}
+    try{ if (window.INTRO8 && INTRO8.isOpen) INTRO8.close && INTRO8.close(); }catch(e){}
+    try{ qcClosePages(); }catch(e){}
+    const m = /^(rec|watch):([^:]+)(?::(\d+))?$/.exec(link);
+    if (m){ showTab("p-reels"); setTimeout(()=>{ try{ REC.open(m[2]); }catch(e){}
+        if (m[1]==="watch") setTimeout(()=>{ const t = document.querySelector('.rlTabs [data-t="watch"]'); if (t) t.click(); setTimeout(()=>{ const row = document.querySelector('.rlList .setRow[data-s="'+(+m[3]||18)+'"]'); if (row) row.click(); }, 500); }, 900);
+      }, 300); return; }
+    if (link==="chal"){ try{ REELTABS.set("chal"); }catch(e){} showTab("p-reels"); return; }
+    if (link==="reels"){ showTab("p-reels"); return; }
+    if (/^https:\/\//.test(link)){ try{ window.open(link, "_blank"); }catch(e){} return; }
+    showTab("p-ayat");
+  }
+  const _qa = window.qcAction; window.qcAction = function(a){ if (/^note_/.test(String(a||""))) return go(String(a).slice(5)); return _qa && _qa.apply(this, arguments); };
+  // إذن الإشعارات أول مرة: بعد المقدمة، بكلمة تشرح لماذا
+  function firstAsk(){
+    if (!native() || localStorage.getItem(KA)) return;
+    if (window.INTRO8 && INTRO8.isOpen) return setTimeout(firstAsk, 4000);
+    localStorage.setItem(KA, "1");
+    ask().then(()=>schedule());
+  }
+  function start(){
+    try{ if (and() && QCBridge.takeNote){ const n = QCBridge.takeNote(); if (n) setTimeout(()=>go(n), 1200); } }catch(e){}
+    setTimeout(firstAsk, 6000);
+    setTimeout(schedule, 9000);
+    document.addEventListener("visibilitychange", ()=>{ if (document.hidden) schedule(); else try{ if (and() && QCBridge.takeNote){ const n = QCBridge.takeNote(); if (n) go(n); } }catch(e){} });
+    // «لم تُكمل تصميمك»: متى عدّل آخر مرة، ومتى أنشأ آخر مقطع
+    document.addEventListener("click", e=>{ const t = e.target; if (!t.closest) return; if (t.closest("#p-ayat, .edStrip, .edSheet, .panel")) try{ localStorage.setItem("qc_lastEdit", String(Date.now())); }catch(x){} if (t.closest("#hdrMake")) try{ localStorage.setItem("qc_lastMade", String(Date.now())); }catch(x){} }, true);
+  }
+  // خانة المطوّر: رسالة لكل الجوالات
+  function dev(){
+    const f = window.QCFB || (typeof FB2==="function" && FB2()); if (!f || !f.setAppMeta) return;
+    PAGE2.open("تذكيرات الجوال", async r=>{
+      r.body.innerHTML = '<div class="card"><h3>رسالة تصل إلى جوالات الجميع</h3>'
+        + '<label class="f">العنوان</label><input type="text" class="nT" placeholder="مثلاً: نزل توقيت جديد لناصر القطامي">'
+        + '<label class="f">النص</label><input type="text" class="nB" placeholder="سطر قصير يشرح">'
+        + '<label class="f">عند الضغط يفتح</label><select class="nL"><option value="">التصميم</option><option value="reels">المقاطع</option><option value="chal">التحدّي</option><option value="rec">صفحة قارئ</option><option value="watch">مشاهدة سورة بصوت قارئ</option></select>'
+        + '<input type="text" class="nR" placeholder="اسم القارئ كما في التطبيق" style="margin-top:8px" hidden><input type="number" class="nS" placeholder="رقم السورة" min="1" max="114" style="margin-top:8px" hidden>'
+        + '<label class="f">متى (اتركه فارغاً: هذا المساء)</label><input type="datetime-local" class="nAt">'
+        + '<button type="button" class="btn primary nGo">أرسل للجميع</button>'
+        + '<div class="hint">تصل الرسالة إلى من يفتح التطبيق من الآن حتى موعدها، ثم تأتيه على جواله في وقتها. وتبقى أربعة أيام بعده لمن تأخر.</div></div><div class="setTitle">المرسلة</div><div class="setGroup nList"></div>';
+      const L = r.body.querySelector(".nL"), R = r.body.querySelector(".nR"), Sn = r.body.querySelector(".nS");
+      L.onchange = ()=>{ R.hidden = !/rec|watch/.test(L.value); Sn.hidden = L.value!=="watch"; };
+      let notes = []; try{ const m = await f.appMeta(); notes = (m && Array.isArray(m.notes)) ? m.notes : []; }catch(e){}
+      const paint = ()=>{ const g = r.body.querySelector(".nList"); g.innerHTML = notes.length ? "" : '<div class="hint" style="padding:12px">لا شيء بعد.</div>';
+        notes.forEach((n, i)=>{ const row = document.createElement("div"); row.className = "setRow"; row.innerHTML = '<span class="tx"><b></b><small></small></span><button type="button" class="chip">حذف</button>'; row.querySelector("b").textContent = n.t; row.querySelector("small").textContent = (n.b||"") + " · " + new Date(n.at).toLocaleString("ar");
+          row.querySelector("button").onclick = async ()=>{ notes.splice(i, 1); try{ await f.setAppMeta({notes}); paint(); }catch(e){ tipToast("تعذّر"); } }; g.appendChild(row); }); };
+      paint();
+      r.body.querySelector(".nGo").onclick = async ()=>{
+        const t = r.body.querySelector(".nT").value.trim(), b = r.body.querySelector(".nB").value.trim(); if (!t){ tipToast("اكتب العنوان"); return; }
+        let link = L.value; if (link==="rec" || link==="watch"){ const n = R.value.trim(); if (!n){ tipToast("اكتب اسم القارئ"); return; } link += ":"+n + (link==="watch" ? ":"+(+Sn.value || 18) : ""); }
+        const v = r.body.querySelector(".nAt").value, at = v ? new Date(v).getTime() : slot(0, 20) < Date.now() + 3600000 ? slot(1, 20) : slot(0, 20);
+        notes = notes.filter(n=>n.until > Date.now()).concat([{t, b, link, at, until:at + 4*86400000}]).slice(-6);
+        try{ await f.setAppMeta({notes}); tipToast("أُرسلت ✓ تصل في وقتها"); paint(); schedule(); }catch(e){ tipToast("تعذّر الإرسال"); }
+      };
+    });
+  }
+  setTimeout(start, 500);
+  return {schedule, ask, go, dev, on, set:v=>{ localStorage.setItem(KO, v ? "1" : "0"); schedule(); }, native};
+})();
+window.NOTES = NOTES;

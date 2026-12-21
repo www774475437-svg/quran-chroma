@@ -43,6 +43,10 @@ function special(g, sec, grp, repaint){
       w.innerHTML = tile2("moon", "navy")+'<span class="tx"><b>إطفاء الشاشة بعد التوقف</b></span><select style="width:auto;min-width:112px">'+AWAKE.OPTS.map(m=>'<option value="'+m+'">'+AWAKE.lab(m)+'</option>').join("")+'</select>';
       const sl = w.querySelector("select"); sl.value = String(AWAKE.min()); sl.onchange = ()=>{ AWAKE.setMin(+sl.value); tapH("select"); };
       grp.appendChild(w); }
+    if (window.NOTES && NOTES.native()){ const n = document.createElement("label"); n.className = "setRow sw switch set3Sw";
+      n.innerHTML = tile2("bell", "orange")+'<span class="tx"><b>تذكيرات على الجوال</b></span><input type="checkbox"'+(NOTES.on() ? " checked" : "")+'>';
+      n.querySelector("input").onchange = e=>{ NOTES.set(e.target.checked); if (e.target.checked) NOTES.ask(); tapH("select"); };
+      grp.appendChild(n); }
     return;
   }
   if (g.apps){

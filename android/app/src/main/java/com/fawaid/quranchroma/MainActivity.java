@@ -133,12 +133,25 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+        takeNoteFrom(getIntent());
+    }
+
+    /** الضغط على تذكير: يُحفظ رقمه، والصفحة تأخذه فتفتح ما فيه */
+    private volatile String pendingNote = null;
+    private void takeNoteFrom(Intent intent) {
+        if (intent == null) return;
+        String n = intent.getStringExtra("qc_note");
+        if (n != null && n.matches("[A-Za-z0-9_-]{1,40}")) {
+            pendingNote = n; intent.removeExtra("qc_note");
+            if (web != null) web.evaluateJavascript("window.qcAction && qcAction('note_" + n + "')", null);
+        }
     }
 
     /** العودة من صفحة الدخول بحساب جوجل في المتصفح: qcauth://g#رمز_الهوية */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        takeNoteFrom(intent);
         Uri u = intent == null ? null : intent.getData();
         if (u == null || !"qcauth".equals(u.getScheme())) return;
         String t = u.getFragment();
@@ -243,6 +256,50 @@ public class MainActivity extends Activity {
             }
             return "";
         }
+
+        /** التذكيرات: إذن الإشعارات (أندرويد ١٣ فما بعد) */
+        @JavascriptInterface
+        public boolean notifAsk() {
+            if (Build.VERSION.SDK_INT >= 33) {
+                if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED) return true;
+                runOnUiThread(() -> { try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77); } catch (Exception e) { } });
+                return false;
+            }
+            return true;
+        }
+
+        /** جدول التذكيرات: [{id,t,b,at(ms)}] — يُلغى القديم ويُجدوَل الجديد */
+        @JavascriptInterface
+        public boolean notifSet(String json) {
+            try {
+                android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+                android.content.SharedPreferences sp = getSharedPreferences("qc_notes", MODE_PRIVATE);
+                for (String old : sp.getString("ids", "").split(",")) {
+                    if (old.isEmpty()) continue;
+                    Intent i = new Intent(MainActivity.this, NoteReceiver.class);
+                    am.cancel(android.app.PendingIntent.getBroadcast(MainActivity.this, old.hashCode(), i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+                }
+                org.json.JSONArray a = new org.json.JSONArray(json);
+                StringBuilder ids = new StringBuilder();
+                long now = System.currentTimeMillis();
+                for (int k = 0; k < a.length() && k < 40; k++) {
+                    org.json.JSONObject o = a.getJSONObject(k);
+                    String id = o.optString("id"); long at = o.optLong("at");
+                    if (id.isEmpty() || at < now + 30000) continue;
+                    Intent i = new Intent(MainActivity.this, NoteReceiver.class);
+                    i.putExtra("id", id); i.putExtra("t", o.optString("t")); i.putExtra("b", o.optString("b"));
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, id.hashCode(), i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                    if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi); else am.set(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                    ids.append(id).append(',');
+                }
+                sp.edit().putString("ids", ids.toString()).apply();
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        /** رقم التذكير الذي فُتح به التطبيق (مرة واحدة) */
+        @JavascriptInterface
+        public String takeNote() { String n = pendingNote; pendingNote = null; return n == null ? "" : n; }
 
         /** إبقاء الشاشة مضاءة أثناء المشاهدة والاستماع */
         @JavascriptInterface

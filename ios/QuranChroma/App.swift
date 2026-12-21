@@ -6,12 +6,13 @@ import Photos
 import AVFoundation
 import AuthenticationServices
 import StoreKit
+import UserNotifications
 
 private let siteURL = URL(string: "https://chromaquran.com/")!   // للروابط الخارجية ولنقل إعدادات النسخ القديمة فقط
 private let bg = UIColor(red: 0.071, green: 0.067, blue: 0.055, alpha: 1)
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication,
@@ -24,8 +25,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         w.rootViewController = vc
         w.makeKeyAndVisible()
         window = w
+        UNUserNotificationCenter.current().delegate = self
         if let item = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem { vc.runAction(item.type) ; return false }
         return true
+    }
+
+    /// التذكير يظهر ولو كان التطبيق مفتوحاً، والضغط عليه يفتح ما فيه داخل التطبيق
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if #available(iOS 14.0, *) { completionHandler([.banner, .sound]) } else { completionHandler([.alert, .sound]) }
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let id = (response.notification.request.content.userInfo["a"] as? String) ?? ""
+        if id.range(of: "^[A-Za-z0-9_-]{1,40}$", options: .regularExpression) != nil {
+            (window?.rootViewController as? WebVC)?.runAction("note.note_" + id)
+        }
+        completionHandler()
     }
 
     /// الضغط المطوّل على أيقونة التطبيق: «ابحث عن آية»، «اختر الآيات»، «فيديو للنشر»، «المقاطع»
@@ -389,6 +405,30 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             let l = (body["light"] as? Bool) ?? false
             if l != lightPage { lightPage = l; setNeedsStatusBarAppearanceUpdate() }
             replyHandler(true, nil)
+        case "notifAsk":
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                DispatchQueue.main.async { replyHandler(ok, nil) }
+            }
+        case "notifSet":
+            // جدول التذكيرات: يُلغى القديم كله ثم يُجدوَل الجديد (حتى ٤٠)
+            let c = UNUserNotificationCenter.current()
+            c.getPendingNotificationRequests { reqs in
+                c.removePendingNotificationRequests(withIdentifiers: reqs.map { $0.identifier }.filter { $0.hasPrefix("qcn-") })
+                let items = (body["items"] as? [[String: Any]]) ?? []
+                let now = Date().timeIntervalSince1970
+                for it in items.prefix(40) {
+                    guard let id = it["id"] as? String, let at = (it["at"] as? NSNumber)?.doubleValue else { continue }
+                    let secs = at / 1000 - now
+                    if secs < 30 { continue }
+                    let ct = UNMutableNotificationContent()
+                    ct.title = (it["t"] as? String) ?? "القرآن كروما"
+                    ct.body = (it["b"] as? String) ?? ""
+                    ct.sound = .default
+                    ct.userInfo = ["a": id]
+                    c.add(UNNotificationRequest(identifier: "qcn-" + id, content: ct, trigger: UNTimeIntervalNotificationTrigger(timeInterval: secs, repeats: false)))
+                }
+                DispatchQueue.main.async { replyHandler(true, nil) }
+            }
         case "awake":
             // إبقاء الشاشة مضاءة أثناء المشاهدة والاستماع (ثم تُترك للقفل بعد مدة يختارها الشخص)
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false

@@ -156,3 +156,7 @@ html:not(.light) .wSeg button.on{background:#3a3a3c}
 .rlBox.rlWatch .setRow .dmN{display:none}
 #hdrMake.pulse{animation:mkPulse .8s ease-in-out 3}
 @keyframes mkPulse{50%{transform:scale(1.12);box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 30%,transparent)}}
+
+/* اسم الناشر تحت المقطع: أبيض مائل إلى الصفرة قليلاً */
+.reel2 .rWho b{color:#f6e3b4}
+html.light .reel2.land .rWho b{color:#7a5218 !important}
