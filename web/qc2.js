@@ -337,10 +337,11 @@ const TPL2 = (function(){
       t.querySelectorAll(".mv button").forEach(b=>b.onclick = e=>{ e.stopPropagation(); move(id, +b.dataset.m); });
       t.onclick = ()=>{ if (editMode) return; selId = id; use(id); };
     }
-    if (!list.length) grid.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:18px 0">'+(cat==="saved" ? "لم تحفظ قالباً بعد. اضغط 🔖 على أي قالب." : cat==="mine" ? "لا قوالب لك بعد. اضغط «قالب جديد»." : "لا توجد نتيجة")+'</div>';
+    if (!list.length) grid.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:18px 0">'+(cat==="saved" ? "لم تحفظ قالباً بعد. اضغط 🔖 على أي قالب." : cat==="mine" ? "لا قوالب لك بعد. صمّم كما تحب ثم اضغط «أضف قالبي الحالي»." : "لا توجد نتيجة")+'</div>';
     const bar = root.querySelector(".tplBar");
-    bar.innerHTML = (selId && !editMode ? '<button type="button" class="glass" data-a="edit">✏️ تعديل «'+esc2(nameOf(selId))+'»</button><button type="button" class="glass" data-a="dup">＋ إضافة نسخة منه</button>' : '')
-      + '<button type="button" class="glass pri" data-a="new">＋ قالب جديد</button><button type="button" class="glass'+(editMode ? " on" : "")+'" data-a="order">'+(editMode ? "✓ تم الترتيب" : "↕ ترتيب")+'</button>';
+    bar.innerHTML = '<button type="button" class="glass pri" data-a="new">＋ أضف قالبي الحالي</button>'
+      + (selId && !editMode ? '<button type="button" class="glass" data-a="edit">تعديل «'+esc2(nameOf(selId))+'»</button><button type="button" class="glass" data-a="dup">＋ نسخة منه</button>' : '')
+      + '<button type="button" class="glass'+(editMode ? " on" : "")+'" data-a="order">'+(editMode ? "تم الترتيب" : "ترتيب")+'</button>';
     bar.querySelectorAll("button").forEach(b=>b.onclick = ()=>act(b.dataset.a));
   }
   function move(id, d){ const o = ids(), i = o.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; ORD = o; save(); paint(); vib2(4); }
@@ -348,7 +349,7 @@ const TPL2 = (function(){
     if (isUser(id)){
       const before = Object.assign({}, S);
       const u = U.find(t=>t.id===id), set = u.set||{};
-      for (const k of NEW_TPL_KEYS) if (!(k in set)) S[k] = DEFAULTS[k];
+      for (const k of TPL_RESET) if (!(k in set)) S[k] = DEFAULTS[k];
       for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
       if (u.rec!=null && u.rec!==""){ if (String(u.rec).indexOf("t:")===0) S.timedId = +String(u.rec).slice(2)||0; else { S.reciter = +u.rec||0; S.timedId = 0; } }
       S.template = id; saveSettings(); syncUI(); try{ fillReciters(); }catch(e){}
@@ -1706,7 +1707,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.29.3";
+QC2.VERSION = "5.30.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

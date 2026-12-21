@@ -387,3 +387,16 @@ const NOTES = (function(){
   return {schedule, ask, go, dev, on, set:v=>{ localStorage.setItem(KO, v ? "1" : "0"); schedule(); }, native};
 })();
 window.NOTES = NOTES;
+
+/* ---------- ٥) السحب لا يُحسب ضغطة في أي مكان: إذا تحرّك الإصبع أكثر من قليل ثم رُفع، لا يُفتح ما تحته ---------- */
+(function(){
+  let x0 = 0, y0 = 0, moved = false, endAt = 0;
+  document.addEventListener("touchstart", e=>{ const t = e.touches[0]; if (!t || e.touches.length > 1) return; x0 = t.clientX; y0 = t.clientY; moved = false; }, {capture:true, passive:true});
+  document.addEventListener("touchmove", e=>{ const t = e.touches[0]; if (t && !moved && Math.hypot(t.clientX - x0, t.clientY - y0) > 10) moved = true; }, {capture:true, passive:true});
+  document.addEventListener("touchend", ()=>{ endAt = Date.now(); }, {capture:true, passive:true});
+  document.addEventListener("click", e=>{
+    if (!moved || Date.now() - endAt > 450) return;
+    const t = e.target; if (t && t.closest && t.closest('input[type="range"], canvas, .tl, .tlWrap, .edTl')) return; // أدوات تعمل بالسحب نفسها
+    e.stopPropagation(); e.preventDefault(); moved = false;
+  }, true);
+})();

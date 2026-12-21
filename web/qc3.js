@@ -873,7 +873,7 @@ qcTry("reelWatch", ()=>{
         blessed.add(v);
         if (REELPLAY.active===a){ if (v.paused && !a.classList.contains("paused")){ const p = v.play(); if (p && p.catch) p.catch(()=>{}); } continue; }
         const was = v.muted; v.muted = true; const p = v.play();
-        const stop = ()=>{ if (REELPLAY.active!==a){ try{ v.pause(); v.currentTime = 0; }catch(e){} v.muted = was; } }; // صار هو الظاهر قبل أن يعود الطلب: لا يُعاد كتمه (كان سبب انقطاع الصوت)
+        const stop = ()=>{ if (REELPLAY.active!==a){ try{ v.pause(); }catch(e){} v.muted = was; } }; // لا يُعاد المقطع إلى أوله: يكمل من حيث وقف // صار هو الظاهر قبل أن يعود الطلب: لا يُعاد كتمه (كان سبب انقطاع الصوت)
         if (p && p.then) p.then(stop).catch(()=>{ blessed.delete(v); if (REELPLAY.active!==a) v.muted = was; }); else stop();
       }
     }catch(e){}

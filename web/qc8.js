@@ -89,16 +89,15 @@ function bgOn(){ return snd && !own; }
 // موضع كل صفحة في الإعلان (بحسب نوع الصفحة، لا رقمها، فبعض الصفحات قد تغيب)
 const AD = ["niHero","niSync","niUpl","niMean","niDes","niBg","niSz","niWatch","niMore","niEnd"];
 function segI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (let k = 0; k < AD.length; k++) if (st.classList.contains(AD[k])) return k; return Math.min(cur, SEG.length-2); }
+/* صوت المقدمة تلاوة واحدة كاملة: تمشي من أولها إلى آخرها مهما قُلّبت الصفحات أو رُجع إليها، ولا تعيد إلا إذا انتهت */
+let bgStarted = false;
 function bgGo(){
   if (!bgOn() || !isOpen){ try{ BG.pause(); }catch(e){} return; }
   if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=4"; }
-  const a = SEG[segI()];
-  const set = ()=>{ try{ BG.currentTime = a; }catch(e){} };
-  if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true});
-  const p = BG.play(); if (p && p.catch) p.catch(()=>{ autoOff = true; setSnd(false); });
+  if (!bgStarted){ bgStarted = true; const set = ()=>{ try{ if (BG.currentTime < SEG[0]) BG.currentTime = SEG[0]; }catch(e){} }; if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true}); }
+  if (BG.paused){ const p = BG.play(); if (p && p.catch) p.catch(()=>{ autoOff = true; setSnd(false); }); }
 }
-BG.addEventListener("timeupdate", ()=>{ const i = segI(); if (BG.currentTime >= SEG[i+1] - 0.08 || BG.currentTime < SEG[i] - 1) try{ BG.currentTime = SEG[i]; }catch(e){} });
-BG.addEventListener("ended", ()=>{ if (bgOn() && isOpen) bgGo(); });
+BG.addEventListener("ended", ()=>{ try{ BG.currentTime = SEG[0]; }catch(e){} if (bgOn() && isOpen){ const p = BG.play(); if (p && p.catch) p.catch(()=>{}); } });
 function mount(slot, clip, mute){
   if (!slot || !clip) return false;
   vMute = !!mute;
@@ -156,7 +155,7 @@ const PG = [
     else { t = v.currentTime || 0; if (t >= this.D - 0.05){ try{ v.currentTime = 0; }catch(e){} } }
     if (v.paused){ const p = v.play(); if (p && p.catch) p.catch(()=>{}); }
     q(".niFrBar i").style.width = Math.min(100, t/this.D*100)+"%"; },
-  enter(){ const v = q(".niSyV"); if (v){ v.muted = true; try{ v.currentTime = 0; }catch(e){} const p = v.play(); if (p && p.catch) p.catch(()=>{}); } every(()=>this.tick(), 120); },
+  enter(){ const v = q(".niSyV"); if (v){ v.muted = true; const p = v.play(); /* يكمل من حيث وقف */ if (p && p.catch) p.catch(()=>{}); } every(()=>this.tick(), 120); },
   onSnd(){ },
   leave(){ const v = q(".niSyV"); if (v) try{ v.pause(); }catch(e){} },
   init(){ } },
@@ -202,16 +201,16 @@ const PG = [
     + '<div class="niPop pp niTool" style="--d:1.2s">'+T("Zoom · Dim · Speed · Trim")+'</div></div>'
     + head(4, T("Backgrounds"), T("A background for every verse"), T("Add photos and clips from your phone and arrange them, then zoom, dim or trim each one on its own.")),
   st:{i:0, t0:0, ok:false},
-  show(i){ const s = this.st; s.i = i; s.t0 = performance.now();
-    qa(".niBgL > *").forEach((e, k)=>{ e.classList.toggle("on", k===i); if (e.tagName==="VIDEO"){ if (k===i){ try{ e.currentTime = 0; }catch(x){} const p = e.play(); if (p && p.catch) p.catch(()=>{}); } } });
+  show(i, keep){ const s = this.st; s.i = i; if (!keep) s.t0 = performance.now();
+    qa(".niBgL > *").forEach((e, k)=>{ e.classList.toggle("on", k===i); if (e.tagName==="VIDEO"){ if (k===i){ if (!keep) try{ e.currentTime = 0; }catch(x){} const p = e.play(); if (p && p.catch) p.catch(()=>{}); } } });
     const r = BGR[i]; q(".niBgT b").textContent = r[0]; q(".niBgT span").textContent = r[1];
     const t = q(".niBgT"); t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
     qa(".niTl[data-i]").forEach((b, k)=>b.classList.toggle("on", k===i)); },
   enter(){ const s = this.st, ph = q(".niBgPh"), H = Math.max(160, ph.parentNode.clientHeight - 112);
     ph.style.height = H+"px"; ph.style.width = Math.round(H*9/16)+"px"; ph.style.setProperty("--pw", Math.round(H*9/16)+"px");
     const L = q(".niBgL"); if (!L.children.length){ L.innerHTML = BGS.map(b=>b.v ? '<video muted playsinline loop preload="auto" poster="'+BGB+'/v/'+b.id+'_t.jpg" src="'+BGB+'/v/'+b.id+'.mp4"></video>' : '<img alt="" src="'+BGB+'/'+b.id+'.jpg">').join(""); L.querySelectorAll("video").forEach(v=>{ v.muted = true; v.setAttribute("playsinline", ""); }); }
-    this.show(0);
-    every(()=>{ const k = (performance.now() - s.t0)/SLIDE; q(".niBgBar i").style.width = Math.min(100, ((s.i + Math.min(1, k))/BGS.length)*100)+"%"; if (k >= 1) this.show((s.i + 1) % BGS.length); }, 60); },
+    if (s.ok){ s.t0 = performance.now() - (s.k||0)*SLIDE; this.show(s.i, true); } else { s.ok = true; this.show(0); } // يكمل من حيث وقف
+    every(()=>{ const k = (performance.now() - s.t0)/SLIDE; s.k = k; q(".niBgBar i").style.width = Math.min(100, ((s.i + Math.min(1, k))/BGS.length)*100)+"%"; if (k >= 1) this.show((s.i + 1) % BGS.length); }, 60); },
   leave(){ qa(".niBgL video").forEach(v=>{ try{ v.pause(); }catch(e){} }); },
   init(){ qa(".niTl[data-i]").forEach(b=>b.onclick = ()=>this.show(+b.dataset.i)); } },
 /* ٥ — المقاسات */

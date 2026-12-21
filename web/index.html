@@ -2012,7 +2012,7 @@ async function loadTimedReads(){
     let raw;
     try{ raw = await fetchWithRetry(MQ_API+"ayat_timing/reads", "json", 2); }
     catch(e){ // بلا إنترنت: القائمة القديمة المحفوظة تكفي
-      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = withOwn(c.l.filter(r=>!r.own)); }catch(_){}
+      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = withOwn(c.l.filter(r=>!r.own && !(/ماهر/.test(r.name) && typeof READ_KIND!=="undefined" && READ_KIND[r.id]==="المصحف المعلّم"))); }catch(_){}
       throw e;
     }
     const list = Array.isArray(raw) ? raw : (raw.reads || raw.data || []);
@@ -2026,6 +2026,8 @@ async function loadTimedReads(){
     if (!j.length) throw new Error("قائمة التلاوات المتصلة فارغة");
     try { localStorage.setItem("qc_reads", JSON.stringify({t:Date.now(), l:j})); } catch(e){}
   }
+  // طلبه: «ماهر المعيقلي (المصحف المعلّم)» لا يظهر في القائمة
+  j = j.filter(r=>!(/ماهر/.test(r.name) && typeof READ_KIND!=="undefined" && READ_KIND[r.id]==="المصحف المعلّم"));
   return timedReads = withOwn(j);
 }
 /* التلاوة المتصلة للقارئ نفسه إن وُجدت */
@@ -7084,8 +7086,12 @@ document.addEventListener("DOMContentLoaded", function(){
   const want = el => el && el.tagName==="SELECT" && NAMES[el.id] && !el.disabled;
   const stop = e=>{ const el = e.target; if (!want(el)) return; e.preventDefault(); el.blur(); if (e.type!=="touchstart") open(el); };
   document.addEventListener("mousedown", stop, true);
-  document.addEventListener("touchstart", e=>{ if (want(e.target)) e.preventDefault(); }, {capture:true, passive:false});
-  document.addEventListener("touchend", e=>{ const el = e.target; if (want(el)){ e.preventDefault(); if (!cur && !custom) open(el); } }, {capture:true, passive:false});
+  // السحب فوق القائمة لا يفتحها: تُفتح بلمسة فقط (لم يتحرك الإصبع)، فتتحرك اللوحة وتُسحب بحرّية
+  let tsX = 0, tsY = 0, tsT = 0, tsEl = null;
+  document.addEventListener("touchstart", e=>{ const t = e.touches[0]; if (!t) return; tsX = t.clientX; tsY = t.clientY; tsT = Date.now(); tsEl = want(e.target) ? e.target : null; }, {capture:true, passive:true});
+  document.addEventListener("touchend", e=>{ const el = e.target; if (!want(el)) return; e.preventDefault(); const t = e.changedTouches[0];
+    const moved = !t || Math.hypot(t.clientX - tsX, t.clientY - tsY) > 10 || Date.now() - tsT > 700 || tsEl!==el;
+    if (!moved && !cur && !custom) open(el); }, {capture:true, passive:false});
   document.addEventListener("keydown", e=>{ const el = e.target; if (want(el) && (e.key==="Enter" || e.key===" " || e.key==="ArrowDown")){ e.preventDefault(); open(el); } }, true);
   window.openPicker = open;
 });
@@ -7325,7 +7331,9 @@ TEMPLATES.reel = {aspect:"9:16", showTafsir:false, showTrans:true, fTrans:"Share
 TEMPLATES.wa   = {aspect:"9:16", showTafsir:true, showTrans:false, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#000000", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 const NEW_TPL_KEYS = ["order","posV","posT","posR","markShape","offV","offT","offR"];
-const TPL_KEYS = ["order","posV","posT","posR","offV","offT","offR","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit"];
+const TPL_KEYS = ["order","posV","posT","posR","offV","offT","offR","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit","showSN","snY","snC","snS","showRN","rnY","rnC","rnF","rnS"];
+/* اختيار قالب يغيّر التصميم كله (الخطوط والألوان ولون الكلمة المقروءة والمقاسات والأماكن)، لا التفسير والترجمة وحدهما؛ ويبقى ما يخص الشخص: المقاس ولغة التفسير والترجمة */
+const TPL_RESET = TPL_KEYS.filter(k=>!["aspect","tafsir","trans"].includes(k));
 let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
 try{ const c = JSON.parse(localStorage.getItem("qc_cfg")||"null"); if (c && typeof c==="object") CFG = Object.assign(CFG, c); }catch(e){}
 function tplIds(){ const ids = Object.keys(TPL_NAMES); for (const k in (CFG.sets||{})) if (!ids.includes(k)) ids.push(k);
@@ -7336,7 +7344,7 @@ function tplName(id){ return (CFG.names && CFG.names[id]) || TPL_NAMES[id] || id
 async function applyTpl(id){
   const before = Object.assign({}, S);
   const set = Object.assign({}, TEMPLATES[id]||{}, (CFG.sets && CFG.sets[id])||{});
-  for (const k of NEW_TPL_KEYS) if (!(k in set)) S[k] = DEFAULTS[k]; // القوالب القديمة: ترتيب النصوص ومكانها وعلامة الآية كالافتراضي
+  for (const k of TPL_RESET) if (!(k in set)) S[k] = DEFAULTS[k]; // ما لم يذكره القالب يرجع إلى أصله، فيصير المقطع مثل صورة القالب تماماً
   for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
   const rc = CFG.recs && CFG.recs[id];
   if (rc!=null && rc!==""){ if (String(rc).indexOf("t:")===0) S.timedId = +String(rc).slice(2) || 0; else { S.reciter = +rc || 0; S.timedId = 0; } }
@@ -7537,19 +7545,19 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=81"></script>
-<script src="qc3.js?v=18"></script>
+<script src="qc2.js?v=82"></script>
+<script src="qc3.js?v=19"></script>
 <script src="qc4.js?v=13"></script>
 <script src="qc5.js?v=4"></script>
 <script src="qc6.js?v=11"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
 <script src="i18n-intro.js?v=1"></script>
-<script src="qc8.js?v=15"></script>
+<script src="qc8.js?v=16"></script>
 <script src="i18n-app-data.js?v=6"></script>
 <script src="i18n-app.js?v=3"></script>
 <script src="qc9.js?v=2"></script>
-<script src="qc12.js?v=3"></script>
+<script src="qc12.js?v=4"></script>
 <script src="qc10.js?v=6"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
@@ -7701,6 +7709,6 @@ try{
   <label class="setSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><input id="pkFind" type="search" placeholder="ابحث…" autocomplete="off"></label>
   <div class="pkChips" id="pkChips" hidden></div>
   <div class="pkList" id="pkList"></div>
-<link rel="stylesheet" href="qc11.css?v=3">
+<link rel="stylesheet" href="qc11.css?v=4">
 </body>
 </html>

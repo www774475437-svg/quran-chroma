@@ -160,3 +160,53 @@ html:not(.light) .wSeg button.on{background:#3a3a3c}
 /* اسم الناشر تحت المقطع: أبيض مائل إلى الصفرة قليلاً */
 .reel2 .rWho b{color:#f6e3b4}
 html.light .reel2.land .rWho b{color:#7a5218 !important}
+.tplBar button.pri{flex:1 1 100%;min-height:48px;font-size:15px}
+
+/* ---------- لوحات المصمّم مرتبة مثل «تبيان القرآن»: قوائم مجمّعة، صفوف كاملة العرض بمقاس واحد ---------- */
+.edSheet .card{background:transparent;border:none;box-shadow:none;padding:0;margin:0 0 18px}
+.edSheet .card > h3{font-size:13px;font-weight:800;color:var(--muted);margin:0 6px 8px;letter-spacing:0}
+.edSheet .colors{display:flex;flex-direction:column;gap:0;border-radius:18px;overflow:hidden;background:var(--panel)}
+html:not(.light) .edSheet .colors{background:rgba(255,255,255,.06)}
+.edSheet .colors label{min-height:52px;border:none;border-radius:0;background:transparent;padding:0 16px;font-size:15.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.edSheet .colors label + label{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent)}
+.edSheet .colors input[type=color]{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--text) 16%,transparent);padding:0;background:none;overflow:hidden;-webkit-appearance:none;appearance:none}
+.edSheet .colors input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.edSheet .colors input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+.edSheet .presets{gap:14px;margin:0 4px 12px;justify-content:flex-start}
+.edSheet .preset{width:40px;height:40px;border-radius:50%;border:2px solid color-mix(in srgb,var(--text) 14%,transparent)}
+.edSheet .preset.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--accent);border-color:transparent}
+.edSheet #resetColors{width:100%;min-height:48px;margin-top:12px !important;border-radius:999px;background:var(--panel);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);color:var(--accent);font-weight:800}
+.edSheet select,.edSheet input[type=text],.edSheet input[type=number]{min-height:48px;font-size:15px}
+.edSheet label.f{font-size:13px;font-weight:800;color:var(--muted);margin:12px 6px 6px;display:block}
+.edSheet .chips{gap:8px}
+.edSheet .chip{min-height:40px;padding:0 16px;font-weight:700}
+.edSheet .rangeRow{min-height:48px}
+.edSheet .hint{font-size:12.5px;line-height:1.6;margin:8px 6px 0}
+/* لا يُقصّ شيء في أسفل اللوحة */
+.edSheet .edBody,.edSheet .edScroll{padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important}
+.edSheet input[type=color]{width:34px;height:34px;border-radius:50%;border:2px solid color-mix(in srgb,var(--text) 16%,transparent);padding:0;background:none;overflow:hidden;-webkit-appearance:none;appearance:none;vertical-align:middle}
+.edSheet input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.edSheet input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+
+/* حركة أيقونتي «القرآن» و«المقاطع» عند الضغط، بلطف «للنشر» و«الإعدادات» */
+nav.tabs svg.nv[data-k="navApp"].nAnim .ga{animation:nvMedal .62s cubic-bezier(.34,1.4,.5,1) !important}
+@keyframes nvMedal{0%{transform:none}30%{transform:rotate(-16deg) scale(.9)}62%{transform:rotate(9deg) scale(1.1)}82%{transform:rotate(-3deg) scale(1.02)}100%{transform:none}}
+nav.tabs svg.nv[data-k="reels"].nAnim .ga{animation:nvCard .56s cubic-bezier(.34,1.35,.5,1) !important}
+@keyframes nvCard{0%{transform:none}35%{transform:translateY(2px) rotate(-9deg) scale(.88)}68%{transform:translateY(-2px) rotate(5deg) scale(1.1)}100%{transform:none}}
+
+/* ---------- صفحة القارئ مرتبة مثل «تبيان القرآن» ---------- */
+.rlActs .btn.rlDesign{border-radius:999px !important;background:var(--accent) !important;color:var(--onaccent) !important;border:none !important;min-height:50px;font-size:15.5px;box-shadow:0 8px 20px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+.rlTabs{background:var(--tbChip,#e9e9ee) !important;border-radius:999px !important;padding:4px !important;margin:16px 4px 12px !important;gap:2px !important}
+.rlTabs button{border-radius:999px !important;padding:9px 0 !important;font-size:15px;color:var(--muted)}
+.rlTabs button.on{background:var(--panel) !important;color:var(--accent) !important;box-shadow:0 1px 6px rgba(0,0,0,.12) !important}
+html:not(.light) .rlTabs button.on{background:#3a3a3c !important}
+.rlBox .rlHint{display:none}
+.rlAuto{background:var(--panel) !important;border-radius:18px !important;min-height:56px;padding:8px 16px !important;margin:0 0 12px !important}
+html:not(.light) .rlAuto{background:rgba(255,255,255,.06) !important}
+.rlAuto b{font-size:15px}.rlAuto small{font-size:12px !important}
+.rlBox .rlList{border-radius:18px;overflow:hidden}
+.rlBox .rlList .setRow{min-height:60px}
+.rlAuto input{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:999px;background:color-mix(in srgb,var(--text) 18%,transparent);border:none;position:relative;cursor:pointer;transition:background .2s;margin:0}
+.rlAuto input::after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+.rlAuto input:checked{background:var(--accent)}
+.rlAuto input:checked::after{transform:translateX(-20px)}
