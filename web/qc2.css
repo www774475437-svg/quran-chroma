@@ -2067,3 +2067,7 @@ html.i18nLtr :is(input[type=search],input[type=text],input:not([type]),textarea)
 .niTl img{width:100%;height:100%;object-fit:cover;display:block}
 .niTl .niTlV{position:absolute;bottom:3px;left:4px;font-style:normal;font-size:8px;color:#fff}
 .niBg .niTool{top:auto;bottom:24%;left:0}
+.niBgT b{font-size:calc(var(--pw,220px)*.135)}
+.niBgT span{font-size:calc(var(--pw,220px)*.058)}
+.niBgSn{font-size:calc(var(--pw,220px)*.16)}
+@media (max-height:700px){ .niBg .niTool{display:none} }

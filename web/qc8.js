@@ -214,7 +214,7 @@ const PG = [
     const t = q(".niBgT"); t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
     qa(".niTl[data-i]").forEach((b, k)=>b.classList.toggle("on", k===i)); },
   enter(){ const s = this.st, ph = q(".niBgPh"), H = Math.max(160, ph.parentNode.clientHeight - 112);
-    ph.style.height = H+"px"; ph.style.width = Math.round(H*9/16)+"px";
+    ph.style.height = H+"px"; ph.style.width = Math.round(H*9/16)+"px"; ph.style.setProperty("--pw", Math.round(H*9/16)+"px");
     const L = q(".niBgL"); if (!L.children.length){ L.innerHTML = BGS.map(b=>b.v ? '<video muted playsinline loop preload="auto" poster="'+BGB+'/v/'+b.id+'_t.jpg" src="'+BGB+'/v/'+b.id+'.mp4"></video>' : '<img alt="" src="'+BGB+'/'+b.id+'.jpg">').join(""); L.querySelectorAll("video").forEach(v=>{ v.muted = true; v.setAttribute("playsinline", ""); }); }
     this.show(0);
     every(()=>{ const k = (performance.now() - s.t0)/SLIDE; q(".niBgBar i").style.width = Math.min(100, ((s.i + Math.min(1, k))/BGS.length)*100)+"%"; if (k >= 1) this.show((s.i + 1) % BGS.length); }, 60); },
