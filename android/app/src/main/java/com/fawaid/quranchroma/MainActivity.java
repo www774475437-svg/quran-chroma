@@ -244,6 +244,17 @@ public class MainActivity extends Activity {
             return "";
         }
 
+        /** إبقاء الشاشة مضاءة أثناء المشاهدة والاستماع */
+        @JavascriptInterface
+        public void awake(boolean on) {
+            runOnUiThread(() -> {
+                try {
+                    if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } catch (Exception e) { }
+            });
+        }
+
         /** اهتزاز خفيف: tap للأزرار، success عند انتهاء الحفظ، publish عند النشر */
         @JavascriptInterface
         public void haptic(String kind) {

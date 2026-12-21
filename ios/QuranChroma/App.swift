@@ -389,6 +389,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             let l = (body["light"] as? Bool) ?? false
             if l != lightPage { lightPage = l; setNeedsStatusBarAppearanceUpdate() }
             replyHandler(true, nil)
+        case "awake":
+            // إبقاء الشاشة مضاءة أثناء المشاهدة والاستماع (ثم تُترك للقفل بعد مدة يختارها الشخص)
+            UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false
+            replyHandler(true, nil)
         case "haptic":
             // اهتزاز خفيف مثل الآيفون: نقرة للأزرار، ونمط مختلف عند انتهاء الحفظ والنشر
             switch (body["kind"] as? String) ?? "tap" {

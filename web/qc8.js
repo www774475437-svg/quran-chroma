@@ -36,6 +36,10 @@ const RECS = [["Nasser_Alqatami_128kbps", "ناصر القطامي"], ["Maher_Al
 const TM = {"Maher_AlMuaiqly_64kbps":[1,0,81,2,81,157,3,157,300,4,300,470,5,470,534,6,534,683,1,683,771,2,771,852,3,852,992,4,992,1157,5,1157,1221,6,1221,1371,7,1371,1418,8,1418,1480,9,1480,1541,10,1541,1685,11,1685,1849],
   "Nasser_Alqatami_128kbps":[1,13,132,2,132,243,3,243,424,4,424,739,5,739,825,6,825,1026,7,1056,1113,8,1113,1196,9,1196,1281,10,1281,1458,11,1458,1814,7,1814,1880,8,1880,1964,9,1964,2047,10,2047,2195,11,2195,2539],
   "Alafasy_128kbps":[1, 6, 143, 2, 144, 262, 3, 263, 471, 4, 472, 662, 5, 663, 754, 6, 755, 1089, 7, 1090, 1153, 8, 1154, 1253, 9, 1254, 1335, 10, 1336, 1550, 11, 1551, 1795]};
+/* صفحة الخلفيات: أربع خلفيات حقيقية (مكتبة «تبيان القرآن») لأربع آيات من طه، كل واحدة ١٫٧٥ ثانية = ٧ ثوانٍ */
+const BGB = "https://raw.githubusercontent.com/www774475437-svg/smart-mushaf/watch-bg", SLIDE = 1750;
+const BGS = [{id:"vforest1", v:1}, {id:"night1"}, {id:"mosque2"}, {id:"sea2"}];
+const BGR = [["قَالَ رَبِّ ٱشۡرَحۡ لِي صَدۡرِي ٢٥", "قال موسى: رب وسِّع لي صدري،"], ["وَيَسِّرۡ لِيٓ أَمۡرِي ٢٦", "وسَهِّل لي أمري،"], ["وَٱحۡلُلۡ عُقۡدَةٗ مِّن لِّسَانِي ٢٧", "وأطلق لساني بفصيح المنطق؛"], ["يَفۡقَهُواْ قَوۡلِي ٢٨", "ليفهموا كلامي."]];
 /* عبارات صفحة المعنى: طه ١٠ مقسّمة عند وقفاتها */
 const ROWS = [["إِذۡ رَءَا نَارٗا فَقَالَ لِأَهۡلِهِ", "حين رأى في الليل نارًا موقدة فقال لأهله:", "When he saw a fire and said to his family,"],
   ["ٱمۡكُثُوٓاْ إِنِّيٓ ءَانَسۡتُ نَارٗا", "انتظروا لقد أبصرت نارًا،", "“Stay here; indeed, I have perceived a fire;"],
@@ -198,23 +202,24 @@ const PG = [
     every(()=>{ if (!s.auto) return; const [g, i] = seq[s.n % seq.length]; s.n++; this.pick(qa('.niDc [data-g="'+g+'"]')[i]); }, 1150); },
   leave(){},
   init(){ qa(".niDc [data-g]").forEach(b=>b.onclick = ()=>{ this.st.auto = false; this.pick(b); }); } },
-/* ٤ — الخلفيات: مقطع طولي حقيقي، وشريط يلتقط خلفياته */
-{ vid:1, html: ()=>'<div class="niStage niBg"><div class="niPh"><div class="niSlot"></div></div>'
-    + '<div class="niStrip">'+[0,1,2,3,4].map(i=>'<button type="button" class="niTl" data-i="'+i+'"><canvas width="96" height="96"></canvas><b>'+AR(i+1)+'</b></button>').join("")+'<span class="niTl add">'+IC.plus+'</span></div>'
+/* ٤ — الخلفيات: مقطع قصير (٧ ثوانٍ) بخلفيات حقيقية من الطبيعة والمساجد، لكل آية خلفيتها، والشريط تحته هو خلفياته */
+{ html: ()=>'<div class="niStage niBg"><div class="niPh niBgPh"><div class="niBgL"></div><div class="niBgDim"></div><div class="niBgSn">'+String.fromCodePoint(0xE020)+String.fromCodePoint(0xE000)+'</div><div class="niBgT"><b></b><span></span></div><div class="niBgBar"><i></i></div><em class="niBgSec">٧ ث</em></div>'
+    + '<div class="niStrip">'+BGS.map((b, i)=>'<button type="button" class="niTl got" data-i="'+i+'"><img alt="" src="'+BGB+(b.v ? "/v/" : "/")+b.id+'_t.jpg">'+(b.v ? '<i class="niTlV">▶</i>' : '')+'<b>'+AR(i+1)+'</b></button>').join("")+'<span class="niTl add">'+IC.plus+'</span></div>'
     + '<div class="niPop pp niTool" style="--d:1.2s">'+T("Zoom · Dim · Speed · Trim")+'</div></div>'
     + head(4, T("Backgrounds"), T("A background for every verse"), T("Add photos and clips from your phone and arrange them, then zoom, dim or trim each one on its own.")),
-  st:{i:0, N:5},
-  seek(i){ const s = this.st, d = V.duration || (vClip && vClip.dur) || 0; s.i = i; s.at = performance.now(); if (d){ try{ V.currentTime = Math.min(d - 1, d*(i + 0.35)/s.N); }catch(e){} } qa(".niTl[data-i]").forEach((b, k)=>b.classList.toggle("on", k===i)); },
-  enter(){ const slot = q(".niBg .niSlot"), c = pick.port, ph = q(".niPh"), H = Math.max(160, ph.parentNode.clientHeight - 112), r = c ? Math.min(1, c.w/c.h) : 9/16;
-    ph.style.height = H+"px"; ph.style.width = Math.round(H*Math.max(r, 9/16))+"px";
-    if (!c){ synth(slot); q(".niStrip").hidden = true; return; }
-    q(".niStrip").hidden = false; mount(slot, c, true); const s = this.st; s.i = 0; s.at = performance.now(); let first = true;
-    every(()=>{ if (V.readyState < 2 || V.seeking) return; if (first){ first = false; this.seek(0); return; }
-      const b = q('.niTl[data-i="'+s.i+'"]'), cv = b.querySelector("canvas"), since = performance.now() - s.at;
-      if (since > 500 && !b.classList.contains("got")){ try{ const vw = V.videoWidth, vh = V.videoHeight, m = Math.min(vw, vh); cv.getContext("2d").drawImage(V, (vw-m)/2, (vh-m)/2, m, m, 0, 0, 96, 96); b.classList.add("got"); }catch(e){} }
-      if (since > 2300) this.seek((s.i+1) % s.N); }, 180); },
-  leave(){},
-  init(){ qa(".niTl[data-i]").forEach(b=>b.onclick = ()=>this.seek(+b.dataset.i)); } },
+  st:{i:0, t0:0, ok:false},
+  show(i){ const s = this.st; s.i = i; s.t0 = performance.now();
+    qa(".niBgL > *").forEach((e, k)=>{ e.classList.toggle("on", k===i); if (e.tagName==="VIDEO"){ if (k===i){ try{ e.currentTime = 0; }catch(x){} const p = e.play(); if (p && p.catch) p.catch(()=>{}); } } });
+    const r = BGR[i]; q(".niBgT b").textContent = r[0]; q(".niBgT span").textContent = r[1];
+    const t = q(".niBgT"); t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
+    qa(".niTl[data-i]").forEach((b, k)=>b.classList.toggle("on", k===i)); },
+  enter(){ const s = this.st, ph = q(".niBgPh"), H = Math.max(160, ph.parentNode.clientHeight - 112);
+    ph.style.height = H+"px"; ph.style.width = Math.round(H*9/16)+"px";
+    const L = q(".niBgL"); if (!L.children.length){ L.innerHTML = BGS.map(b=>b.v ? '<video muted playsinline loop preload="auto" poster="'+BGB+'/v/'+b.id+'_t.jpg" src="'+BGB+'/v/'+b.id+'.mp4"></video>' : '<img alt="" src="'+BGB+'/'+b.id+'.jpg">').join(""); L.querySelectorAll("video").forEach(v=>{ v.muted = true; v.setAttribute("playsinline", ""); }); }
+    this.show(0);
+    every(()=>{ const k = (performance.now() - s.t0)/SLIDE; q(".niBgBar i").style.width = Math.min(100, ((s.i + Math.min(1, k))/BGS.length)*100)+"%"; if (k >= 1) this.show((s.i + 1) % BGS.length); }, 60); },
+  leave(){ qa(".niBgL video").forEach(v=>{ try{ v.pause(); }catch(e){} }); },
+  init(){ qa(".niTl[data-i]").forEach(b=>b.onclick = ()=>this.show(+b.dataset.i)); } },
 /* ٥ — المقاسات */
 { html: ()=>'<div class="niStage niSz"><div class="niSzBox"><div class="niSzF"><div><b>'+AY.W.slice(6).join(" ")+'</b><span>'+AY.tf+'</span></div><em></em></div></div>'
     + '<div class="niSzSeg">'+[["9:16", T("Vertical"), T("Reels and TikTok")], ["1:1", T("Square"), T("Posts")], ["16:9", T("Landscape"), T("YouTube")]].map((r, i)=>'<button type="button" class="pp'+(i ? "" : " on")+'" style="--d:'+(0.35+i*0.09).toFixed(2)+'s" data-r="'+r[0]+'"><b>'+r[1]+'</b><small>'+r[2]+'</small></button>').join("")+'</div>'

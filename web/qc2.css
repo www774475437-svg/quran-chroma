@@ -2048,3 +2048,22 @@ html.i18nLtr :is(input[type=search],input[type=text],input:not([type]),textarea)
 .niSync .niSyTr{font-weight:500;font-size:12px;margin-top:4px}
 .niSync .niSyTf{margin-top:10px;font-size:10.5px;color:#ffe14a}
 @media (max-height:700px){ .niSync .niWs{font-size:19px;line-height:1.7} .niSync .niSyTr{font-size:10.5px;line-height:1.35} .niSync .niSyTf{font-size:9.5px;margin-top:6px} .niSync .niFr{padding:28px 12px 12px} }
+/* صفحة الخلفيات في المقدمة: مقطع قصير بخلفيات حقيقية */
+.niBgPh{background:#000}
+.niBgL > *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease;transform:scale(1.04)}
+.niBgL > img.on{opacity:1;animation:niKB 1.9s ease-out both}
+.niBgL > video.on{opacity:1}
+@keyframes niKB{from{transform:scale(1.12)}to{transform:scale(1.03)}}
+.niBgDim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.38) 55%,rgba(0,0,0,.5))}
+.niBgSn{position:absolute;top:7%;left:0;right:0;text-align:center;font-family:"SurahNames";font-size:30px;color:#fff;direction:ltr;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+.niBgT{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);text-align:center;color:#fff}
+.niBgT b{display:block;font-family:"KFGQPC Hafs","Amiri Quran",serif;font-weight:400;font-size:25px;line-height:1.8;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.niBgT span{display:block;margin-top:6px;font:700 12px/1.6 "Tajawal",system-ui;color:#ffe14a;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.niBgT.in{animation:niTin .45s ease both}
+@keyframes niTin{from{opacity:0;transform:translateY(calc(-50% + 8px))}to{opacity:1;transform:translateY(-50%)}}
+.niBgBar{position:absolute;left:10px;right:10px;bottom:10px;height:3px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.niBgBar i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
+.niBgSec{position:absolute;top:10px;left:10px;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.4);border-radius:999px;padding:2px 8px}
+.niTl img{width:100%;height:100%;object-fit:cover;display:block}
+.niTl .niTlV{position:absolute;bottom:3px;left:4px;font-style:normal;font-size:8px;color:#fff}
+.niBg .niTool{top:auto;bottom:24%;left:0}
