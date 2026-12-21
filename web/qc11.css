@@ -1,0 +1,65 @@
+/* القرآن كروما — مظهر «تبيان القرآن» (ديسمبر ٢٠٢٦)
+   ألوان تبيان نفسها: رمادي الآيفون الهادئ في الفاتح، وأسود عميق في الليلي، والبنّي الذهبي للإجراء والاختيار.
+   والنوافذ زجاج بلوري يطفو داخل حواف الشاشة بزوايا مستديرة كلها، مثل تبيان.
+   لا يغيّر مكان أي زر ولا ترتيبه: ألوان ومواد وحواف فقط، ويُحمَّل آخر الأنماط. */
+
+:root:not(.tb){
+  --bg:#000000; --panel:#161618; --panel2:#232326; --line:#38383a; --text:#f4f1ea; --muted:#a1a1a6;
+  --accent:#d2b27a; --copper:#d2b27a; --onaccent:#1a150c; --accentC:rgba(210,178,122,.16); --onAccentC:#e8cf9c;
+  --tbInk:#f2f2f2; --tbOnInk:#000;
+  --tbGlass1:rgba(42,42,46,.88); --tbGlass2:rgba(28,28,31,.90); --tbEdge:rgba(255,255,255,.14);
+  --tbChip:#2c2c2e; --tbShadow:0 10px 30px rgba(0,0,0,.4);
+}
+html.light:not(.tb){
+  --bg:#f2f2f7; --panel:#ffffff; --panel2:#e9e9ee; --line:#d1d1d6; --text:#1c1810; --muted:#6e6e73;
+  --accent:#8a5e24; --copper:#8a5e24; --onaccent:#ffffff; --accentC:rgba(138,94,36,.11); --onAccentC:#6e4a14;
+  --tbInk:#1f1b14; --tbOnInk:#fff;
+  --tbGlass1:rgba(251,251,253,.90); --tbGlass2:rgba(242,242,247,.92); --tbEdge:rgba(255,255,255,.85);
+  --tbChip:#e9e9ee; --tbShadow:0 10px 30px rgba(0,0,0,.12);
+}
+html.light.paper:not(.tb){--tbGlass1:rgba(255,253,248,.92);--tbGlass2:rgba(244,236,220,.92);--tbChip:#efe7d7}
+
+/* ---------- النوافذ الصاعدة من الأسفل: زجاج يطفو داخل الحواف (مثل تبيان) ---------- */
+:root:not(.tb) .q2Sheet,:root:not(.tb) .actSheet,:root:not(.tb) .aspSheet{
+  left:8px !important;right:8px !important;bottom:8px !important;border-radius:34px !important;
+  background:linear-gradient(180deg,var(--tbGlass1),var(--tbGlass2)) !important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.6) !important;backdrop-filter:blur(30px) saturate(1.6) !important;
+  border:1px solid var(--tbEdge) !important;box-shadow:var(--tbShadow) !important;
+  max-height:calc(88vh - 8px);padding-bottom:max(6px,env(safe-area-inset-bottom)) !important;
+  transform:translateY(calc(100% + 16px));
+}
+:root:not(.tb) .q2Sheet.show,:root:not(.tb) .actSheet.show,:root:not(.tb) .aspSheet.show{transform:none}
+:root:not(.tb) .q2Sheet .grab,:root:not(.tb) .actSheet .grab{width:38px !important;height:5px !important;border-radius:3px !important;background:color-mix(in srgb,var(--text) 22%,transparent) !important;margin:9px auto 7px !important}
+:root:not(.tb) .q2Scrim{background:rgba(0,0,0,.22)}
+
+/* قائمة الخيارات: مجموعات بيضاء مستديرة على الزجاج، وعنوان صغير فوق كل مجموعة */
+:root:not(.tb) .actSheet .actT{font-size:13.5px;font-weight:800;color:var(--muted);padding:0 18px 8px}
+:root:not(.tb) .actSheet .actList{margin:4px 12px 10px !important;border-radius:20px !important;background:color-mix(in srgb,var(--panel) 72%,transparent) !important;overflow:hidden}
+html:not(.light):not(.tb) .actSheet .actList{background:rgba(255,255,255,.06) !important}
+:root:not(.tb) .actSheet .actRow{min-height:52px;padding:11px 16px !important;font-size:16px;font-weight:700}
+:root:not(.tb) .actSheet .actRow + .actRow{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 8%,transparent)}
+:root:not(.tb) .actSheet .actRow .ico2,:root:not(.tb) .actSheet .actRow .actIco{width:32px !important;height:32px !important;border-radius:50% !important;background:color-mix(in srgb,var(--text) 7%,transparent) !important;color:var(--text) !important}
+:root:not(.tb) .actSheet .actRow.red,:root:not(.tb) .actSheet .actRow.red span{color:#d0594e !important}
+:root:not(.tb) .actSheet .actRow.red .ico2{background:rgba(208,89,78,.12) !important;color:#d0594e !important}
+.actGT{margin:6px 28px 2px;font-size:12.5px;font-weight:800;color:var(--muted);text-align:start}
+:root:not(.tb) .actSheet .actX{margin:2px 12px 8px !important;border-radius:999px !important;min-height:52px;background:color-mix(in srgb,var(--panel) 72%,transparent) !important;font-weight:800;color:var(--text)}
+html:not(.light):not(.tb) .actSheet .actX{background:rgba(255,255,255,.08) !important}
+
+/* ---------- الأزرار: كبسولات مثل تبيان ---------- */
+:root:not(.tb) .btn{border-radius:999px !important;min-height:48px;font-weight:800}
+:root:not(.tb) .btn.primary{background:var(--accent) !important;border-color:var(--accent) !important;color:var(--onaccent) !important;box-shadow:none}
+:root:not(.tb) .chip{border-radius:999px;background:var(--tbChip);border-color:transparent;color:var(--text)}
+:root:not(.tb) .chip.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+:root:not(.tb) .seg{border-radius:999px;background:var(--tbChip);border-color:transparent}
+:root:not(.tb) .seg button{border-radius:999px}
+:root:not(.tb) .seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+html:not(.light):not(.tb) .seg button.on{background:#48484a;color:#fff}
+:root:not(.tb) .switch input:checked{background:var(--accent) !important;border-color:var(--accent) !important}
+:root:not(.tb) input[type=range]{accent-color:var(--accent)}
+
+/* زر «إنشاء» في الأعلى: بنّي تبيان الذهبي بدل الأخضر، مع لمعته */
+:root:not(.tb) #hdrMake{background:linear-gradient(145deg,#c9a24a,#8a5e24) !important;color:#fff !important;box-shadow:0 6px 16px -6px rgba(138,94,36,.6) !important}
+html:not(.light):not(.tb) #hdrMake{background:linear-gradient(145deg,#e2c68c,#b8913f) !important;color:#1a150c !important}
+
+/* الحقول: حواف أنعم وخلفية هادئة */
+:root:not(.tb) select,:root:not(.tb) input[type=text],:root:not(.tb) input[type=number],:root:not(.tb) textarea{border-radius:14px;background:var(--panel2);border-color:transparent}

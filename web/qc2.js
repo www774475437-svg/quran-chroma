@@ -976,18 +976,23 @@ const REEL2 = (function(){
   }
   /* القائمة: إبلاغ ونسخ رابط وتنزيل وصفحة الناشر — وللمشرف: إخفاء وحظر */
   function menu(v, a, url, where){
-    const F = FB2(), canHide = F && F.can && F.can("hide"), canBan = F && F.can && F.can("ban"), mine = F && F.user && F.user.uid===v.uid;
+    const F = FB2(), canHide = F && F.can && F.can("hide"), canBan = F && F.can && F.can("ban"), canFix = F && F.can && F.can("fix"), mine = F && F.user && F.user.uid===v.uid;
+    // مجموعة لكل نوع: ما يفعله الشخص بالمقطع، ثم ما يخصّه هو، ثم الإشراف وحده تحت عنوانه
     const items = [
-      ["flag", "إبلاغ عن هذا المقطع", ()=>reportFlow(v), "red"],
-      ["person", "صفحة الناشر: "+(v.author||"…"), ()=>PUB.open(v.uid, v.author)],
-      ["download", "تنزيل المقطع", ()=>{ if (url) DLREEL.go(v, url); }],
+      ["share", "مشاركة", ()=>share(v, url, where)],
       ["link", "نسخ الرابط", async ()=>{ try{ await navigator.clipboard.writeText(appLink(v)); FB2() && FB2().bump && FB2().bump(v.id, "shares"); tipToast("تم نسخ الرابط ✓"); }catch(e){} }],
-      ["eyeoff", "لا يهمّني — أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
+      ["download", "تنزيل المقطع", ()=>{ if (url) DLREEL.go(v, url); }],
+      ["person", "صفحة الناشر: "+(v.author||"…"), ()=>PUB.open(v.uid, v.author)],
+      ["-", "", "me"],
+      ["eyeoff", "لا يهمّني، أخفِه عني", ()=>{ const h = LS2.get("qc2_nothx", []); h.push(v.id); LS2.set("qc2_nothx", h.slice(-500)); a.remove(); tipToast("لن يظهر لك هذا المقطع"); }]
     ];
-    if (canHide) items.push(["eyeoff", "إخفاؤه عن الجميع (إشراف)", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
-    if (F && F.can && F.can("fix")) items.push(["cut", "تعديل المقطع وتصحيح تقسيمه (إشراف)", ()=>FIX3.start(v), "blue"]);
-    if (canBan && !mine) items.push(["flag", "حظر الناشر عن النشر (إشراف)", ()=>MOD.banFlow(v.uid, v.author), "red"]);
+    if (!mine) items.push(["flag", "إبلاغ عن هذا المقطع", ()=>reportFlow(v), "red"]);
     if (mine) items.push(["trash", "حذف مقطعي", async ()=>{ if (!confirm("حذف مقطعك من المقاطع؟")) return; try{ await F.deletePost(v); a.remove(); }catch(e){ tipToast("تعذّر الحذف"); } }, "red"]);
+    const isAdm = F && F.isAdmin && F.isAdmin();
+    if (canHide || canFix || (canBan && !mine) || isAdm) items.push(["-", "الإشراف", "mod"]);
+    if (canFix) items.push(["cut", "تعديل المقطع وتصحيح تقسيمه", ()=>FIX3.start(v), "blue"]);
+    if (canHide) items.push(["eyeoff", "إخفاؤه عن الجميع", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
+    if (canBan && !mine) items.push(["flag", "حظر الناشر عن النشر", ()=>MOD.banFlow(v.uid, v.author), "red"]);
     ACT.open(items, where);
   }
   async function reportFlow(v){
@@ -1127,8 +1132,13 @@ const ACT = (function(){
   function open(items, title){
     ensure();
     sh.innerHTML = '<div class="grab"></div>'+(title ? '<div class="actT">'+esc2(title)+'</div>' : '')+'<div class="actList"></div><button type="button" class="actX">إلغاء</button>';
-    const L = sh.querySelector(".actList");
-    for (const [ic, t, fn, col, on] of items){ const b = document.createElement("button"); b.type = "button"; b.className = "actRow"+(col==="red" ? " red" : "")+(on ? " on" : "");
+    let L = sh.querySelector(".actList");
+    for (const [ic, t, fn, col, on] of items){
+      // فاصل مجموعة: ["-", "عنوان"] يبدأ مجموعة جديدة (مثل قوائم الآيفون)، وعنوانها صغير فوقها
+      if (ic==="-"){ if (!L.children.length) { if (t){ L.insertAdjacentHTML("beforebegin", '<div class="actGT">'+esc2(t)+'</div>'); L.dataset.g = fn || ""; } continue; }
+        if (t) L.insertAdjacentHTML("afterend", '<div class="actGT">'+esc2(t)+'</div>');
+        const n = document.createElement("div"); n.className = "actList"; n.dataset.g = fn || ""; (L.nextElementSibling && L.nextElementSibling.classList.contains("actGT") ? L.nextElementSibling : L).after(n); L = n; continue; }
+      const b = document.createElement("button"); b.type = "button"; b.className = "actRow"+(col==="red" ? " red" : "")+(on ? " on" : "");
       const icon = !ic ? "" : (typeof ICF!=="undefined" && ICF[ic] && !col) ? '<span class="actIco">'+svgF(ic)+'</span>' : tile2(ic, col || "gray");
       b.innerHTML = icon+'<span>'+esc2(t)+'</span>'+(on ? '<span class="actCk">'+svgL("check")+'</span>' : ''); b.onclick = ()=>{ close(); setTimeout(fn, 180); }; L.appendChild(b); }
     sh.querySelector(".actX").onclick = close;
@@ -1695,7 +1705,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.26.0";
+QC2.VERSION = "5.27.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */

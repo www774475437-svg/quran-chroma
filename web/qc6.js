@@ -165,10 +165,11 @@ qcTry("rmore6", ()=>{
     const b = e.target.closest && e.target.closest(".reel2 .rMore"); if (!b) return;
     const a = b.closest(".reel2"), v = a && (a.__v || (FEED.items||[]).find(x=>x.id===a.dataset.vid)); if (!v) return;
     setTimeout(()=>{
-      const L = document.querySelector(".actSheet.show .actList"); if (!L || L.querySelector(".r6")) return;
-      const F = window.QCFB, add = (ic, col, t, fn)=>{ const r = document.createElement("button"); r.type = "button"; r.className = "actRow r6"; r.innerHTML = tile2(ic, col)+'<span>'+esc2(t)+'</span>'; r.onclick = ()=>{ ACT.close(); setTimeout(fn, 180); }; L.insertBefore(r, L.firstChild); };
+      const L = document.querySelector(".actSheet.show .actList"); if (!L || document.querySelector(".actSheet.show .r6")) return;
+      const LM = document.querySelector('.actSheet.show .actList[data-g="mod"]') || L;
+      const F = window.QCFB, add = (ic, col, t, fn, into)=>{ const r = document.createElement("button"); r.type = "button"; r.className = "actRow r6"; r.innerHTML = tile2(ic, col)+'<span>'+esc2(t)+'</span>'; r.onclick = ()=>{ ACT.close(); setTimeout(fn, 180); }; const T = into || L; T.insertBefore(r, T.firstChild); };
       if (F && F.user && F.user.uid===v.uid && v.num){ const on = PINS.mine().includes(+v.num); add("pin", "gold", on ? "إلغاء التثبيت من أعلى صفحتي" : "تثبيت في أعلى صفحتي", ()=>PINS.toggle(v)); }
-      if (F && F.isAdmin && F.isAdmin()){ const c = COTD.item(), on = !!(c && c.id===v.id); add("day", "green", on ? "إزالته من «مقطع اليوم»" : "اجعله «مقطع اليوم»", ()=>COTD.set(v, !on)); }
+      if (F && F.isAdmin && F.isAdmin()){ const c = COTD.item(), on = !!(c && c.id===v.id); add("day", "green", on ? "إزالته من «مقطع اليوم»" : "اجعله «مقطع اليوم»", ()=>COTD.set(v, !on), LM); }
     }, 40);
   }, true);
 });
@@ -570,7 +571,7 @@ qcTry("recOwn", ()=>{
 /* ================== رابط المشاركة: صفحة فيها بطاقة واتساب (صورة من المقطع واسم السورة) ثم المقطع نفسه ================== */
 qcTry("share6", ()=>{
   const W = "https://quran-align.www774475437.workers.dev";
-  REEL2.appLink = v => v && v.id ? W+"/s/"+encodeURIComponent(v.id) : "https://chromaquran.com/";
+  REEL2.appLink = v => "https://chromaquran.com/" + (v && v.id ? "?v="+encodeURIComponent(v.id) : ""); // الرابط باسم القرآن كروما وحده
   REEL2.share = async function(v, url, where){
     const link = REEL2.appLink(v);
     try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+(where||""), url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ الرابط ✓"); } COUNTS.add(v.id, "shares"); }catch(e){}
