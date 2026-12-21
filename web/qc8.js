@@ -82,7 +82,7 @@ const V = document.createElement("video");
 V.playsInline = true; V.setAttribute("playsinline", ""); V.setAttribute("webkit-playsinline", ""); V.muted = true; V.loop = true; V.preload = "auto"; V.className = "niV";
 let vClip = null, vMute = false;
 /* [5.24] صوت المقدمة: نفس تلاوة الإعلان، كل صفحة من موضعها، وإن طال البقاء في الصفحة تعود تلاوتها من أولها */
-const SEG = [0, 17.75, 44.9, 61.9, 74.65, 88.15, 98.4, 110.4, 126.65, 146.4, 155.4, 160.5]; // صفحة التوقيت صارت مقطع فارس عباد (٢٧٫١٥ ث)
+const SEG = [1.15, 17.75, 44.9, 61.9, 74.65, 88.15, 98.4, 110.4, 126.65, 146.4, 155.4, 160.5]; // صفحة التوقيت صارت مقطع فارس عباد (٢٧٫١٥ ث)
 const BG = new Audio(); BG.preload = "auto"; BG.setAttribute("playsinline", "");
 let bgSrc = false, own = false, autoOff = false;
 function bgOn(){ return snd && !own; }
@@ -140,6 +140,8 @@ const PG = [
     plSize(pl, c, Math.max(150, pl.parentNode.clientHeight - 30));
     if (c){ mount(slot, c); const w = q(".niWho"); w.innerHTML = '<u>'+esc((c.author||"م").trim().charAt(0))+'</u><span><b>'+esc(title(c))+'</b><small>'+esc(c.reciter ? T("Recited by {name}", {name:REC(c.reciter)}) : c.author)+'</small></span>'; w.hidden = false;
       const cv = q(".niAmb"), cx = cv.getContext("2d"); every(()=>{ if (V.readyState >= 2){ try{ cx.drawImage(V, 0, 0, 32, 18); cv.classList.add("on"); }catch(e){} } }, 160);
+      // مقطع الإعلان نفسه (طه بصوت الطبلاوي): الصورة تتبع صوت المقدمة، فيبدأ معاً من «وَيَسِّرۡ لِيٓ أَمۡرِي»
+      if (/طه/.test(title(c)) && /الطبلاوي/.test(c.reciter||"")) every(()=>{ if (!bgOn() || BG.paused || BG.currentTime >= SEG[1]) return; const want = BG.currentTime + 3.08; if (V.readyState >= 1 && Math.abs((V.currentTime||0) - want) > 0.35) try{ V.currentTime = want; }catch(e){} }, 200);
     } else { synth(slot); q(".niWho").hidden = true; } },
   leave(){} },
 /* ٢ — التوقيت: مقطع حقيقي صُنع بالتطبيق (سورة النجم بصوت فارس عباد)، صوته في موسيقى المقدمة نفسها فيبقى متزامناً */
