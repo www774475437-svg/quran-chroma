@@ -31,10 +31,10 @@ const IC = {
 /* ---------- الآية التي تُتلى في صفحة التوقيت: الرعد ٢٨ ---------- */
 const AY = {s:13, a:28, name:"سورة الرعد · ٢٨", W:["ٱلَّذِينَ", "ءَامَنُواْ", "وَتَطۡمَئِنُّ", "قُلُوبُهُم", "بِذِكۡرِ", "ٱللَّهِۗ", "أَلَا", "بِذِكۡرِ", "ٱللَّهِ", "تَطۡمَئِنُّ", "ٱلۡقُلُوبُ"],
   tf:"ألا بطاعة الله وذكره تسكن القلوب وتستأنس.", tf2:"ويهدي الذين تسكن قلوبهم بتوحيد الله وذكره فتطمئن، ألا بطاعة الله وذكره وثوابه تسكن القلوب وتستأنس.", tr2:"Those who have believed and whose hearts are assured by the remembrance of Allah. Unquestionably, by the remembrance of Allah hearts are assured.", tr:"Unquestionably, by the remembrance of Allah hearts are assured."};
-const RECS = [["Maher_AlMuaiqly_64kbps", "ماهر المعيقلي"], ["Fares_Abbad_64kbps", "فارس عباد"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
-/* توقيت كلمات الآية من تسجيل القارئ نفسه (نموذج تبيان)، وماهر يعيد أول الآية فيُتابَع في الإعادة أيضاً */
+const RECS = [["Maher_AlMuaiqly_64kbps", "ماهر المعيقلي"], ["Nasser_Alqatami_128kbps", "ناصر القطامي"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
+/* توقيت كلمات الآية من تسجيل القارئ نفسه (نموذج تبيان)، وماهر يعيد أول الآية والقطامي آخرها، فيُتابَع التلوين في الإعادة أيضاً */
 const TM = {"Maher_AlMuaiqly_64kbps":[1,0,81,2,81,157,3,157,300,4,300,470,5,470,534,6,534,683,1,683,771,2,771,852,3,852,992,4,992,1157,5,1157,1221,6,1221,1371,7,1371,1418,8,1418,1480,9,1480,1541,10,1541,1685,11,1685,1849],
-  "Fares_Abbad_64kbps":[1,1,93,2,93,176,3,176,362,4,362,519,5,519,589,6,589,852,7,868,917,8,917,989,9,989,1061,10,1061,1238,11,1238,1448],
+  "Nasser_Alqatami_128kbps":[1,13,132,2,132,243,3,243,424,4,424,739,5,739,825,6,825,1026,7,1056,1113,8,1113,1196,9,1196,1281,10,1281,1458,11,1458,1814,7,1814,1880,8,1880,1964,9,1964,2047,10,2047,2195,11,2195,2539],
   "Alafasy_128kbps":[1, 6, 143, 2, 144, 262, 3, 263, 471, 4, 472, 662, 5, 663, 754, 6, 755, 1089, 7, 1090, 1153, 8, 1154, 1253, 9, 1254, 1335, 10, 1336, 1550, 11, 1551, 1795]};
 /* عبارات صفحة المعنى: طه ١٠ مقسّمة عند وقفاتها */
 const ROWS = [["إِذۡ رَءَا نَارٗا فَقَالَ لِأَهۡلِهِ", "حين رأى في الليل نارًا موقدة فقال لأهله:", "When he saw a fire and said to his family,"],
@@ -87,7 +87,7 @@ const AD = ["niHero","niSync","niUpl","niMean","niDes","niBg","niSz","niWatch","
 function segI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (let k = 0; k < AD.length; k++) if (st.classList.contains(AD[k])) return k; return Math.min(cur, SEG.length-2); }
 function bgGo(){
   if (!bgOn() || !isOpen){ try{ BG.pause(); }catch(e){} return; }
-  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a"; }
+  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=2"; }
   const a = SEG[segI()];
   const set = ()=>{ try{ BG.currentTime = a; }catch(e){} };
   if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true});
@@ -139,7 +139,7 @@ const PG = [
     } else { synth(slot); q(".niWho").hidden = true; } },
   leave(){} },
 /* ٢ — التوقيت: كل كلمة تتلوّن مع صوت القارئ */
-{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(13, "الرعد") : "الرعد", n:AR(28)})+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+' <b class="niNo">٢٨</b></div><div class="niSyTf">'+AY.tf2+'</div><div class="niSyTr">'+AY.tr2+'</div><div class="niFrBar"><i></i></div></div>'
+{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(13, "الرعد") : "الرعد", n:AR(28)})+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+' <b class="niNo">٢٨</b></div><div class="niSyTr">'+AY.tr2+'</div><div class="niSyTf">'+AY.tf2+'</div><div class="niFrBar"><i></i></div></div>'
     + '<div class="niRecs">'+RECS.map((r, i)=>'<button type="button" class="niRec pp'+(i ? "" : " on")+'" style="--d:'+(0.45+i*0.09).toFixed(2)+'s" data-f="'+r[0]+'">'+REC(r[1])+'</button>').join("")+'</div>'
     + '<div class="niHint rv" style="--d:.9s">'+T("Tap a reciter's name to hear the verse in his voice")+'</div></div>'
     + head(2, T("Timing"), T("Every word at its moment"), T("{n} reciters, and each word lights up the moment the reciter says it. No manual adjusting.", {n:AR(typeof RECITERS!=="undefined" ? RECITERS.length : 40)})),
