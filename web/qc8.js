@@ -82,7 +82,7 @@ const V = document.createElement("video");
 V.playsInline = true; V.setAttribute("playsinline", ""); V.setAttribute("webkit-playsinline", ""); V.muted = true; V.loop = true; V.preload = "auto"; V.className = "niV";
 let vClip = null, vMute = false;
 /* [5.24] صوت المقدمة: نفس تلاوة الإعلان، كل صفحة من موضعها، وإن طال البقاء في الصفحة تعود تلاوتها من أولها */
-const SEG = [0, 17.75, 44, 61, 73.75, 87.25, 97.5, 109.5, 125.75, 145.5, 154.5, 159.6];
+const SEG = [0, 17.75, 44.9, 61.9, 74.65, 88.15, 98.4, 110.4, 126.65, 146.4, 155.4, 160.5]; // صفحة التوقيت صارت مقطع فارس عباد (٢٧٫١٥ ث)
 const BG = new Audio(); BG.preload = "auto"; BG.setAttribute("playsinline", "");
 let bgSrc = false, own = false, autoOff = false;
 function bgOn(){ return snd && !own; }
@@ -91,7 +91,7 @@ const AD = ["niHero","niSync","niUpl","niMean","niDes","niBg","niSz","niWatch","
 function segI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (let k = 0; k < AD.length; k++) if (st.classList.contains(AD[k])) return k; return Math.min(cur, SEG.length-2); }
 function bgGo(){
   if (!bgOn() || !isOpen){ try{ BG.pause(); }catch(e){} return; }
-  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=3"; }
+  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=4"; }
   const a = SEG[segI()];
   const set = ()=>{ try{ BG.currentTime = a; }catch(e){} };
   if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true});
@@ -142,30 +142,22 @@ const PG = [
       const cv = q(".niAmb"), cx = cv.getContext("2d"); every(()=>{ if (V.readyState >= 2){ try{ cx.drawImage(V, 0, 0, 32, 18); cv.classList.add("on"); }catch(e){} } }, 160);
     } else { synth(slot); q(".niWho").hidden = true; } },
   leave(){} },
-/* ٢ — التوقيت: كل كلمة تتلوّن مع صوت القارئ */
-{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(13, "الرعد") : "الرعد", n:AR(28)})+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+' <b class="niNo">٢٨</b></div><div class="niSyTr">'+AY.tr2+'</div><div class="niSyTf">'+AY.tf2+'</div><div class="niFrBar"><i></i></div></div>'
-    + '<div class="niRecs">'+RECS.map((r, i)=>'<button type="button" class="niRec pp'+(i ? "" : " on")+'" style="--d:'+(0.45+i*0.09).toFixed(2)+'s" data-f="'+r[0]+'">'+REC(r[1])+'</button>').join("")+'</div>'
-    + '<div class="niHint rv" style="--d:.9s">'+T("Tap a reciter's name to hear the verse in his voice")+'</div></div>'
+/* ٢ — التوقيت: مقطع حقيقي صُنع بالتطبيق (سورة النجم بصوت فارس عباد)، صوته في موسيقى المقدمة نفسها فيبقى متزامناً */
+{ html: ()=>'<div class="niStage niSync"><div class="niFr niSyF"><video class="niSyV" muted playsinline preload="auto" src="'+(typeof TBASE!=="undefined" ? TBASE : "")+'intro-sync.mp4"></video><div class="niFrBar"><i></i></div></div>'
+    + '<div class="niRecs"><span class="niRec on pp" style="--d:.45s">'+REC("فارس عباد")+'</span></div>'
+    + '<div class="niHint rv" style="--d:.9s">'+T("Surah {name} · {n}", {name:I ? I.surah(53, "النجم") : "النجم", n:AR(1)+"–"+AR(8)})+' · '+T("Real clip made with the app")+'</div></div>'
     + head(2, T("Timing"), T("Every word at its moment"), T("{n} reciters, and each word lights up the moment the reciter says it. No manual adjusting.", {n:AR(typeof RECITERS!=="undefined" ? RECITERS.length : 40)})),
-  st:{rec:RECS[0][0], au:null, t0:0, run:0},
-  async tm(f){ if (!TM[f]){ try{ const j = await (await tfetch("timings/"+f+"/"+AY.s+".json")).json(); TM[f] = j[AY.a]; }catch(e){} } return TM[f] || TM[RECS[0][0]]; },
-  stopAu(){ const s = this.st; if (s.au){ try{ s.au.pause(); s.au.removeAttribute("src"); s.au.load(); }catch(e){} s.au = null; } },
-  async start(){ const s = this.st, me = ++s.run, T = await this.tm(s.rec); if (me!==s.run || PG[cur]!==this) return;
-    this.stopAu(); s.T = T; s.t0 = performance.now(); s.end = Math.max(...T.filter((x, i)=>i%3===2))/100;
-    if (snd && own){ try{ const a = new Audio("https://everyayah.com/data/"+s.rec+"/"+String(AY.s).padStart(3, "0")+String(AY.a).padStart(3, "0")+".mp3"); s.au = a;
-        a.onended = ()=>{ if (s.au===a) later(()=>{ if (PG[cur]===this && s.au===a) this.start(); }, 1300); };
-        const p = a.play(); if (p && p.catch) p.catch(()=>{ if (s.au===a) s.au = null; s.t0 = performance.now(); }); }catch(e){ s.au = null; } } },
-  tick(){ const s = this.st, T = s.T; if (!T) return; const au = s.au;
-    const t = au ? (au.currentTime||0) : (performance.now() - s.t0)/1000;
-    // آخر كلمة بدأت: ما قبلها مقروء، وهي المضيئة، وما بعدها لم يُقرأ (فإن أعاد القارئ أول الآية عاد التلوين معه)
-    let kc = 0, ke = 0; for (let i=0;i<T.length;i+=3){ if (T[i+1]/100 <= t){ kc = T[i]; ke = T[i+2]/100; } else break; }
-    qa(".niWs i").forEach((w, k)=>{ const n = k+1; w.className = !kc ? "" : n < kc ? "dn" : n===kc ? (t >= ke ? "dn" : "hl") : ""; });
-    q(".niFrBar i").style.width = Math.min(100, t/s.end*100) + "%";
-    if (!au && t > s.end + 1.3) s.t0 = performance.now(); },
-  enter(){ if (!window.__niHold) this.start(); every(()=>this.tick(), 50); },
-  onSnd(){ this.start(); },
-  leave(){ this.st.run++; this.stopAu(); own = false; },
-  init(){ qa(".niRec").forEach(b=>b.onclick = ()=>{ qa(".niRec").forEach(x=>x.classList.toggle("on", x===b)); this.st.rec = b.dataset.f; own = true; try{ BG.pause(); }catch(e){} if (!snd) setSnd(true); else this.start(); }); } },
+  st:{t0:0}, D:27.15,
+  tick(){ const v = q(".niSyV"); if (!v) return;
+    // مع الصوت: الفيديو يتبع موسيقى المقدمة (فيها تلاوته)؛ وبلا صوت: يعمل وحده ويعيد من أوله
+    let t; if (snd && !BG.paused && BG.currentTime >= SEG[1] - 0.2 && BG.currentTime < SEG[2]){ t = Math.max(0, BG.currentTime - SEG[1]); if (Math.abs((v.currentTime||0) - t) > 0.35) try{ v.currentTime = t; }catch(e){} }
+    else { t = v.currentTime || 0; if (t >= this.D - 0.05){ try{ v.currentTime = 0; }catch(e){} } }
+    if (v.paused){ const p = v.play(); if (p && p.catch) p.catch(()=>{}); }
+    q(".niFrBar i").style.width = Math.min(100, t/this.D*100)+"%"; },
+  enter(){ const v = q(".niSyV"); if (v){ v.muted = true; try{ v.currentTime = 0; }catch(e){} const p = v.play(); if (p && p.catch) p.catch(()=>{}); } every(()=>this.tick(), 120); },
+  onSnd(){ },
+  leave(){ const v = q(".niSyV"); if (v) try{ v.pause(); }catch(e){} },
+  init(){ } },
 /* — تلاوتك أنت: ترفع صوتاً أو فيديو، والتطبيق يستخرج الصوت ويعرف الآيات ويوقّت الكلمات */
 { html: ()=>'<div class="niStage niUpl"><div class="niFile pp" style="--d:.15s"><i>'+IC.sndOn+'</i><span><b>'+T("My recitation")+'</b><small>MP3 · MP4 · M4A</small></span><em class="niWv">'+Array.from({length:22}, (_, i)=>'<u style="--h:'+(25+((i*37)%70))+'%;--d:'+(-((i*0.13)%1.1)).toFixed(2)+'s"></u>').join("")+'</em></div>'
     + '<ol class="niPipe">'+[[T("Extracts the audio"), T("From an audio or video file")], [T("Recognizes the verses you recited"), T("Surah {name} · {n}", {name:I ? I.surah(20, "طه") : "طه", n:AR(25)+"–"+AR(28)})], [T("Times every word"), T("And splits the verses at your pauses")], [T("The chroma is ready"), T("In minutes")]].map(r=>'<li><i></i><span><b>'+r[0]+'</b><small>'+r[1]+'</small></span></li>').join("")+'</ol></div>'
