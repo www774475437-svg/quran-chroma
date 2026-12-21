@@ -30,9 +30,12 @@ const IC = {
 
 /* ---------- الآية التي تُتلى في صفحة التوقيت: الرعد ٢٨ ---------- */
 const AY = {s:13, a:28, name:"سورة الرعد · ٢٨", W:["ٱلَّذِينَ", "ءَامَنُواْ", "وَتَطۡمَئِنُّ", "قُلُوبُهُم", "بِذِكۡرِ", "ٱللَّهِۗ", "أَلَا", "بِذِكۡرِ", "ٱللَّهِ", "تَطۡمَئِنُّ", "ٱلۡقُلُوبُ"],
-  tf:"ألا بطاعة الله وذكره تسكن القلوب وتستأنس.", tr:"Unquestionably, by the remembrance of Allah hearts are assured."};
-const RECS = [["Alafasy_128kbps", "مشاري العفاسي"], ["Abdurrahmaan_As-Sudais_192kbps", "عبد الرحمن السديس"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
-const TM = {"Alafasy_128kbps":[1, 6, 143, 2, 144, 262, 3, 263, 471, 4, 472, 662, 5, 663, 754, 6, 755, 1089, 7, 1090, 1153, 8, 1154, 1253, 9, 1254, 1335, 10, 1336, 1550, 11, 1551, 1795]};
+  tf:"ألا بطاعة الله وذكره تسكن القلوب وتستأنس.", tf2:"ويهدي الذين تسكن قلوبهم بتوحيد الله وذكره فتطمئن، ألا بطاعة الله وذكره وثوابه تسكن القلوب وتستأنس.", tr2:"Those who have believed and whose hearts are assured by the remembrance of Allah. Unquestionably, by the remembrance of Allah hearts are assured.", tr:"Unquestionably, by the remembrance of Allah hearts are assured."};
+const RECS = [["Maher_AlMuaiqly_64kbps", "ماهر المعيقلي"], ["Fares_Abbad_64kbps", "فارس عباد"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
+/* توقيت كلمات الآية من تسجيل القارئ نفسه (نموذج تبيان)، وماهر يعيد أول الآية فيُتابَع في الإعادة أيضاً */
+const TM = {"Maher_AlMuaiqly_64kbps":[1,0,81,2,81,157,3,157,300,4,300,470,5,470,534,6,534,683,1,683,771,2,771,852,3,852,992,4,992,1157,5,1157,1221,6,1221,1371,7,1371,1418,8,1418,1480,9,1480,1541,10,1541,1685,11,1685,1849],
+  "Fares_Abbad_64kbps":[1,1,93,2,93,176,3,176,362,4,362,519,5,519,589,6,589,852,7,868,917,8,917,989,9,989,1061,10,1061,1238,11,1238,1448],
+  "Alafasy_128kbps":[1, 6, 143, 2, 144, 262, 3, 263, 471, 4, 472, 662, 5, 663, 754, 6, 755, 1089, 7, 1090, 1153, 8, 1154, 1253, 9, 1254, 1335, 10, 1336, 1550, 11, 1551, 1795]};
 /* عبارات صفحة المعنى: طه ١٠ مقسّمة عند وقفاتها */
 const ROWS = [["إِذۡ رَءَا نَارٗا فَقَالَ لِأَهۡلِهِ", "حين رأى في الليل نارًا موقدة فقال لأهله:", "When he saw a fire and said to his family,"],
   ["ٱمۡكُثُوٓاْ إِنِّيٓ ءَانَسۡتُ نَارٗا", "انتظروا لقد أبصرت نارًا،", "“Stay here; indeed, I have perceived a fire;"],
@@ -136,7 +139,7 @@ const PG = [
     } else { synth(slot); q(".niWho").hidden = true; } },
   leave(){} },
 /* ٢ — التوقيت: كل كلمة تتلوّن مع صوت القارئ */
-{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(13, "الرعد") : "الرعد", n:AR(28)})+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+'</div><div class="niFrBar"><i></i></div></div>'
+{ html: ()=>'<div class="niStage niSync"><div class="niFr"><span class="niFrT">'+T("Surah {name} · {n}", {name:I ? I.surah(13, "الرعد") : "الرعد", n:AR(28)})+'</span><div class="niWs">'+AY.W.map(w=>'<i>'+w+'</i>').join(" ")+' <b class="niNo">٢٨</b></div><div class="niSyTf">'+AY.tf2+'</div><div class="niSyTr">'+AY.tr2+'</div><div class="niFrBar"><i></i></div></div>'
     + '<div class="niRecs">'+RECS.map((r, i)=>'<button type="button" class="niRec pp'+(i ? "" : " on")+'" style="--d:'+(0.45+i*0.09).toFixed(2)+'s" data-f="'+r[0]+'">'+REC(r[1])+'</button>').join("")+'</div>'
     + '<div class="niHint rv" style="--d:.9s">'+T("Tap a reciter's name to hear the verse in his voice")+'</div></div>'
     + head(2, T("Timing"), T("Every word at its moment"), T("{n} reciters, and each word lights up the moment the reciter says it. No manual adjusting.", {n:AR(typeof RECITERS!=="undefined" ? RECITERS.length : 40)})),
@@ -144,13 +147,15 @@ const PG = [
   async tm(f){ if (!TM[f]){ try{ const j = await (await tfetch("timings/"+f+"/"+AY.s+".json")).json(); TM[f] = j[AY.a]; }catch(e){} } return TM[f] || TM[RECS[0][0]]; },
   stopAu(){ const s = this.st; if (s.au){ try{ s.au.pause(); s.au.removeAttribute("src"); s.au.load(); }catch(e){} s.au = null; } },
   async start(){ const s = this.st, me = ++s.run, T = await this.tm(s.rec); if (me!==s.run || PG[cur]!==this) return;
-    this.stopAu(); s.T = T; s.t0 = performance.now(); s.end = T[T.length-1]/100;
+    this.stopAu(); s.T = T; s.t0 = performance.now(); s.end = Math.max(...T.filter((x, i)=>i%3===2))/100;
     if (snd && own){ try{ const a = new Audio("https://everyayah.com/data/"+s.rec+"/"+String(AY.s).padStart(3, "0")+String(AY.a).padStart(3, "0")+".mp3"); s.au = a;
         a.onended = ()=>{ if (s.au===a) later(()=>{ if (PG[cur]===this && s.au===a) this.start(); }, 1300); };
         const p = a.play(); if (p && p.catch) p.catch(()=>{ if (s.au===a) s.au = null; s.t0 = performance.now(); }); }catch(e){ s.au = null; } } },
   tick(){ const s = this.st, T = s.T; if (!T) return; const au = s.au;
     const t = au ? (au.currentTime||0) : (performance.now() - s.t0)/1000;
-    qa(".niWs i").forEach((w, k)=>{ const a = T[k*3+1]/100, b = T[k*3+2]/100; w.className = t >= b ? "dn" : t >= a ? "hl" : ""; });
+    // آخر كلمة بدأت: ما قبلها مقروء، وهي المضيئة، وما بعدها لم يُقرأ (فإن أعاد القارئ أول الآية عاد التلوين معه)
+    let kc = 0, ke = 0; for (let i=0;i<T.length;i+=3){ if (T[i+1]/100 <= t){ kc = T[i]; ke = T[i+2]/100; } else break; }
+    qa(".niWs i").forEach((w, k)=>{ const n = k+1; w.className = !kc ? "" : n < kc ? "dn" : n===kc ? (t >= ke ? "dn" : "hl") : ""; });
     q(".niFrBar i").style.width = Math.min(100, t/s.end*100) + "%";
     if (!au && t > s.end + 1.3) s.t0 = performance.now(); },
   enter(){ if (!window.__niHold) this.start(); every(()=>this.tick(), 50); },

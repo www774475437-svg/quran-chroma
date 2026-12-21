@@ -2035,3 +2035,9 @@ html.i18n[data-lang=bn] body{font-family:"Tajawal","Noto Sans Bengali","Hind Sil
 /* [5.20] لغات تُكتب من اليسار: كل فقرة تأخذ اتجاه كلماتها، فتبقى النقطة في آخر الجملة ويبدأ السطر من اليسار، والتصميم نفسه لا يتغير */
 html.i18nLtr :is(p,div,span,b,strong,small,em,i,h1,h2,h3,h4,button,label,li,a,option,summary){unicode-bidi:plaintext}
 html.i18nLtr :is(input[type=search],input[type=text],input:not([type]),textarea){direction:ltr}
+/* صفحة «التوقيت» في المقدمة: الآية بتصميم القالب الأصلي (التفسير بالأصفر ثم الترجمة) */
+.niSync .niFr{padding:32px 14px 16px}
+.niSync .niWs{font-size:clamp(20px,6vw,26px);line-height:1.8}
+.niSyTf{margin-top:4px;font:700 12px/1.55 "Tajawal",system-ui;color:#f5c518}
+.niSyTr{margin-top:3px;font:500 10.5px/1.45 "Poppins","Inter",system-ui;color:rgba(255,255,255,.86);direction:ltr}
+.niNo{font-weight:400;color:#fff;font-size:.9em}
