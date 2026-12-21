@@ -31,7 +31,7 @@ const IC = {
 /* ---------- الآية التي تُتلى في صفحة التوقيت: الرعد ٢٨ ---------- */
 const AY = {s:13, a:28, name:"سورة الرعد · ٢٨", W:["ٱلَّذِينَ", "ءَامَنُواْ", "وَتَطۡمَئِنُّ", "قُلُوبُهُم", "بِذِكۡرِ", "ٱللَّهِۗ", "أَلَا", "بِذِكۡرِ", "ٱللَّهِ", "تَطۡمَئِنُّ", "ٱلۡقُلُوبُ"],
   tf:"ألا بطاعة الله وذكره تسكن القلوب وتستأنس.", tf2:"ويهدي الذين تسكن قلوبهم بتوحيد الله وذكره فتطمئن، ألا بطاعة الله وذكره وثوابه تسكن القلوب وتستأنس.", tr2:"Those who have believed and whose hearts are assured by the remembrance of Allah. Unquestionably, by the remembrance of Allah hearts are assured.", tr:"Unquestionably, by the remembrance of Allah hearts are assured."};
-const RECS = [["Maher_AlMuaiqly_64kbps", "ماهر المعيقلي"], ["Nasser_Alqatami_128kbps", "ناصر القطامي"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
+const RECS = [["Nasser_Alqatami_128kbps", "ناصر القطامي"], ["Maher_AlMuaiqly_64kbps", "ماهر المعيقلي"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
 /* توقيت كلمات الآية من تسجيل القارئ نفسه (نموذج تبيان)، وماهر يعيد أول الآية والقطامي آخرها، فيُتابَع التلوين في الإعادة أيضاً */
 const TM = {"Maher_AlMuaiqly_64kbps":[1,0,81,2,81,157,3,157,300,4,300,470,5,470,534,6,534,683,1,683,771,2,771,852,3,852,992,4,992,1157,5,1157,1221,6,1221,1371,7,1371,1418,8,1418,1480,9,1480,1541,10,1541,1685,11,1685,1849],
   "Nasser_Alqatami_128kbps":[1,13,132,2,132,243,3,243,424,4,424,739,5,739,825,6,825,1026,7,1056,1113,8,1113,1196,9,1196,1281,10,1281,1458,11,1458,1814,7,1814,1880,8,1880,1964,9,1964,2047,10,2047,2195,11,2195,2539],
@@ -87,7 +87,7 @@ const AD = ["niHero","niSync","niUpl","niMean","niDes","niBg","niSz","niWatch","
 function segI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (let k = 0; k < AD.length; k++) if (st.classList.contains(AD[k])) return k; return Math.min(cur, SEG.length-2); }
 function bgGo(){
   if (!bgOn() || !isOpen){ try{ BG.pause(); }catch(e){} return; }
-  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=2"; }
+  if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=3"; }
   const a = SEG[segI()];
   const set = ()=>{ try{ BG.currentTime = a; }catch(e){} };
   if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true});

@@ -2041,3 +2041,10 @@ html.i18nLtr :is(input[type=search],input[type=text],input:not([type]),textarea)
 .niSyTf{margin-top:6px;font:700 10.5px/1.55 "Tajawal",system-ui;color:#f5c518}
 .niSyTr{margin-top:2px;font:500 11.5px/1.45 "Poppins","Inter",system-ui;color:#fff;direction:ltr}
 .niNo{font-weight:400;color:#fff;font-size:.9em}
+
+/* صفحة «التوقيت»: مثل مقاطع التطبيق — كل الآية بيضاء، والكلمة المقروءة الآن بالأخضر، ثم الترجمة، ثم التفسير بالأصفر الصغير */
+.niSync .niWs{color:#fff}
+.niSync .niWs i.hl{color:#5fe0a0;text-shadow:none}
+.niSync .niSyTr{font-weight:500;font-size:12px;margin-top:4px}
+.niSync .niSyTf{margin-top:10px;font-size:10.5px;color:#ffe14a}
+@media (max-height:700px){ .niSync .niWs{font-size:19px;line-height:1.7} .niSync .niSyTr{font-size:10.5px;line-height:1.35} .niSync .niSyTf{font-size:9.5px;margin-top:6px} .niSync .niFr{padding:28px 12px 12px} }
