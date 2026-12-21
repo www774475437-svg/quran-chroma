@@ -83,6 +83,7 @@ if(window.TibyanHost)d.classList.add("tbHost");if(L.getItem("qc_look")==="tibyan
 else{var t=L.getItem("qc_theme")||"auto";if(t==="light"||t==="paper"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");if(t==="paper")d.classList.add("paper");}})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
+@font-face{font-family:"SurahNames";src:url(fonts/SurahNames.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Tajawal";src:url(fonts/Tajawal-Bold.woff2) format("woff2");font-weight:700 800;font-display:swap}
 @font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -1172,6 +1173,27 @@ html.tbHost header h1, html.tbHost header .dev{display:none}
       <select id="markShape" data-preview="marker"></select>
       <div class="hint">العلامة بشكل واحد مهما كان خط الآيات. الافتراضي علامة المصحف العثماني.</div>
     </div>
+    <div class="card" id="namesCard">
+      <h3>اسم السورة واسم القارئ</h3>
+      <div class="chips">
+        <button class="chip" data-toggle="showSN">اسم السورة</button>
+        <button class="chip" data-toggle="showRN">اسم القارئ</button>
+      </div>
+      <div class="nmRow" data-k="sn">
+        <label class="f">اسم السورة: مكانه وحجمه ولونه (خطه خط «تبيان القرآن»)</label>
+        <div class="rangeRow"><span>أعلى</span><input type="range" id="snY" min="3" max="97" step="1"><span>أسفل</span></div>
+        <div class="rangeRow"><span>أصغر</span><input type="range" id="snS" min="50" max="180" step="5"><span>أكبر</span></div>
+        <div class="nmCols" data-for="snC"></div>
+      </div>
+      <div class="nmRow" data-k="rn">
+        <label class="f">اسم القارئ: خطه ومكانه ولونه</label>
+        <select id="rnF"></select>
+        <input type="text" id="rnText" placeholder="الاسم يُؤخذ من القارئ المختار، أو اكتب غيره" style="margin-top:8px">
+        <div class="rangeRow"><span>أعلى</span><input type="range" id="rnY" min="3" max="97" step="1"><span>أسفل</span></div>
+        <div class="rangeRow"><span>أصغر</span><input type="range" id="rnS" min="50" max="180" step="5"><span>أكبر</span></div>
+        <div class="nmCols" data-for="rnC"></div>
+      </div>
+    </div>
     <div class="card">
       <h3>التفسير (باللون الأصفر)</h3>
       <select id="tafsirSel">
@@ -1635,7 +1657,9 @@ const DEFAULTS = {
   aspect:"16:9", position:"center", order:"vtr", posV:"", posT:"", posR:"",
   cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", cHi:"#3ee08f", hiWord:false,
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
-  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgRot:0, offV:0, offT:0, offR:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true
+  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgRot:0, offV:0, offT:0, offR:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true,
+  /* اسم السورة بخط «تبيان القرآن» (خطه ثابت؛ يُغيَّر مكانه ولونه وحجمه) واسم القارئ تحت (يُغيَّر خطه) */
+  showSN:false, snY:9, snC:"#ffffff", snS:100, showRN:false, rnY:93, rnC:"#ffffff", rnF:"QC Ruqaa", rnS:100, rnText:""
 };
 let QC_FRESH = false; try{ QC_FRESH = !localStorage.getItem("qc_settings"); }catch(e){}
 let S = Object.assign({}, DEFAULTS);
@@ -2725,8 +2749,37 @@ function drawFrame(ctx, W, H, t, items, total){
       const oy = clamp(+S["off"+b.k.toUpperCase()] || 0, -45, 45)/100*H;
       b.draw(y + oy); TXB[b.k==="v" ? "verse" : b.k==="t" ? "tafsir" : "trans"] = [y + oy, y + oy + b.h, txW(b.k)]; y += b.h; });
   }
+  drawNames(ctx, W, H);
   // أماكن النصوص في المعاينة: ليُكبَّر كل نص أو يُصغَّر بإصبعين حين يُلمس
   if (ctx===pctx) window.__TXB = TXB;
+  ctx.restore();
+}
+
+/* اسم السورة (خط أسماء السور الذي في «تبيان القرآن»: كلمة «سورة» واسمها رسماً واحداً) واسم القارئ */
+function snGlyph(n){ return String.fromCodePoint(0xE000 + parseInt(String(n), 16)); }
+function recNameNow(){
+  if ((S.rnText||"").trim()) return S.rnText.trim();
+  if (S.audioMode==="upload") return "";
+  const o = document.querySelector("#reciter option:checked"); let n = o ? o.textContent : ((RECITERS[S.reciter]||{}).name || "");
+  return String(n).split(" — ")[0].replace(/^★\s*/, "").replace(/\s*✓.*$/, "").trim();
+}
+function drawNames(ctx, W, H){
+  const u = Math.min(W, H);
+  ctx.save(); ctx.globalAlpha = 1; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  if (S.showSN && S.surah){
+    const px = Math.round(u*0.095*(+S.snS||100)/100);
+    ctx.font = px+'px "SurahNames"'; ctx.direction = "ltr"; ctx.fillStyle = S.snC || "#fff";
+    ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = px*0.18;
+    ctx.fillText(snGlyph(S.surah) + snGlyph(0), W/2, H*clamp(+S.snY||9, 3, 97)/100);
+    ctx.shadowBlur = 0;
+  }
+  const rn = S.showRN ? recNameNow() : "";
+  if (rn){
+    const px = Math.round(u*0.045*(+S.rnS||100)/100);
+    ctx.font = '700 '+px+'px "'+(S.rnF || "QC Ruqaa")+'", "Tajawal", sans-serif'; ctx.direction = "rtl"; ctx.fillStyle = S.rnC || "#fff";
+    ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = px*0.2;
+    ctx.fillText(rn, W/2, H*clamp(+S.rnY||93, 3, 97)/100);
+  }
   ctx.restore();
 }
 
@@ -2748,7 +2801,7 @@ function sizePreview(){
 /* ---------------- الخطوط ---------------- */
 async function ensureFonts(){
   if (!document.fonts || !document.fonts.load) return;
-  const fams = [[S.fVerse,"normal"],[S.fTafsir,"bold"],[S.fTrans,"500"],["Amiri","bold"],["Amiri","normal"],["Noto Naskh Arabic","500"],[HAFS,"normal"]];
+  const fams = [[S.fVerse,"normal"],[S.fTafsir,"bold"],[S.fTrans,"500"],["SurahNames","normal"],[S.rnF||"QC Ruqaa","bold"],["Amiri","bold"],["Amiri","normal"],["Noto Naskh Arabic","500"],[HAFS,"normal"]];
   const sample = "بسم الله الرحمن الرحيم Abc ١٢٣";
   try { await Promise.race([Promise.all(fams.map(([f,w])=>document.fonts.load(w+" 40px \""+f+"\"", sample))), sleep(4000)]); } catch(e){}
 }
@@ -7482,10 +7535,10 @@ async function loadAlFix(s){
 </script>
 <script src="mushaf.js?v=1"></script>
 <script src="qc2.js?v=74"></script>
-<script src="qc3.js?v=17"></script>
+<script src="qc3.js?v=18"></script>
 <script src="qc4.js?v=13"></script>
 <script src="qc5.js?v=4"></script>
-<script src="qc6.js?v=10"></script>
+<script src="qc6.js?v=11"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
 <script src="i18n-intro.js?v=1"></script>
@@ -7494,6 +7547,7 @@ async function loadAlFix(s){
 <script src="i18n-app.js?v=3"></script>
 <script src="qc9.js?v=2"></script>
 <script src="qc10.js?v=4"></script>
+<script src="qc12.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};

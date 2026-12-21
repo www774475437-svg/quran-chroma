@@ -873,8 +873,8 @@ qcTry("reelWatch", ()=>{
         blessed.add(v);
         if (REELPLAY.active===a){ if (v.paused && !a.classList.contains("paused")){ const p = v.play(); if (p && p.catch) p.catch(()=>{}); } continue; }
         const was = v.muted; v.muted = true; const p = v.play();
-        const stop = ()=>{ if (REELPLAY.active!==a){ try{ v.pause(); v.currentTime = 0; }catch(e){} } v.muted = was; };
-        if (p && p.then) p.then(stop).catch(()=>{ blessed.delete(v); v.muted = was; }); else stop();
+        const stop = ()=>{ if (REELPLAY.active!==a){ try{ v.pause(); v.currentTime = 0; }catch(e){} v.muted = was; } }; // صار هو الظاهر قبل أن يعود الطلب: لا يُعاد كتمه (كان سبب انقطاع الصوت)
+        if (p && p.then) p.then(stop).catch(()=>{ blessed.delete(v); if (REELPLAY.active!==a) v.muted = was; }); else stop();
       }
     }catch(e){}
   }

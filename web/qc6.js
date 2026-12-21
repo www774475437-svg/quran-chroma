@@ -735,3 +735,28 @@ qcTry("pvSheet", ()=>{
   const watch = ()=> document.querySelectorAll(".edSheet").forEach(s=>{ if (!s.__pvw){ s.__pvw = 1; mo.observe(s, {attributes:true, attributeFilter:["class"]}); } });
   watch(); setTimeout(watch, 1500); setTimeout(watch, 4000);
 });
+
+/* ================== صوت مقطع واحد فقط في صفحة المقاطع ==================
+   كان الصوت ينقطع أحياناً أو يُسمع قارئ مقطع آخر: مقطع غير الظاهر يبدأ (تجهيز مسبق، أو لمسة أذنت له، أو مقطع رُفع من الصفحة وهو يعمل).
+   فكل مقطع يُعرف من حين يُبنى، وأي مقطع يبدأ وهو ليس الظاهر يُكتم ويوقف فوراً، ويُراجع ذلك كل ثانية ما دامت الصفحة مفتوحة. */
+qcTry("oneSound6", ()=>{
+  const ALL = new Set();
+  const _b = REEL2.build; REEL2.build = function(){ const a = _b.apply(this, arguments); try{ const v = a.querySelector("video"); if (v) ALL.add(v); }catch(e){} return a; };
+  document.querySelectorAll(".reel2 video").forEach(v=>ALL.add(v));
+  const isActive = v => { const a = v.closest && v.closest(".reel2"); return !!(a && a.isConnected && REELPLAY.active===a); };
+  const hush = v => { try{ v.muted = true; v.pause(); }catch(e){} };
+  document.addEventListener("play", e=>{
+    const v = e.target; if (!(v instanceof HTMLVideoElement) || !v.closest || !v.closest(".reel2")) return;
+    ALL.add(v);
+    if (!v.closest("#feed, .feedN")) return;                  // مقاطع الصفحات الأخرى (الناشر، المعاينة) لها شأنها
+    if (!isActive(v)) hush(v);
+    else ALL.forEach(x=>{ if (x!==v && !x.paused) hush(x); }); // الظاهر وحده يُسمع
+  }, true);
+  setInterval(()=>{
+    ALL.forEach(v=>{
+      if (!v.isConnected){ if (!v.paused) hush(v); if (v.paused) ALL.delete(v); return; }
+      if (!v.paused && v.closest("#feed, .feedN") && !isActive(v)) hush(v);
+      if (!v.paused && document.body.dataset.tab!=="p-reels" && v.closest("#p-reels")) hush(v);
+    });
+  }, 1000);
+});
