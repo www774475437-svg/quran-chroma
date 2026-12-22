@@ -324,7 +324,8 @@ const LISTEN = (function(){
     if (resume && document.body.dataset.tab==="p-reels"){ const a = document.querySelector("#feed .reel2"); try{ const t = list[idx] && document.querySelector('#feed .reel2[data-vid="'+CSS.escape(list[idx].id)+'"]'); (t || a) && (t || a).scrollIntoView({block:"start"}); }catch(e){} }
   }
   function pause(){ if (au && !au.paused) au.pause(); }
-  return {start, stop, pause, ui, get on(){ return on; }};
+  /* el/next/prev: لجسر ساعة أبل (qcw.js) */
+  return {start, stop, pause, ui, get on(){ return on; }, el:()=>au, next:()=>go(idx + 1), prev:()=>go(idx - 1)};
 })();
 const AUTONEXT = (function(){
   const on = ()=> LS2.get("qc_autonext", 0)===1;
@@ -346,7 +347,7 @@ const SLEEP = (function(){
     if (min) t = setTimeout(fire, min*60000);
     RMENU.dot(); try{ LISTEN.ui(); }catch(e){}
   }
-  function fire(){ until = 0; try{ if (LISTEN.on) LISTEN.pause(); }catch(e){} try{ REELPLAY.pauseAll(); document.querySelectorAll("video").forEach(v=>{ try{ v.pause(); }catch(e){} }); }catch(e){} tipToast("انتهى مؤقت النوم — توقف الصوت"); RMENU.dot(); }
+  function fire(){ until = 0; try{ if (LISTEN.on) LISTEN.pause(); }catch(e){} try{ const a = window.RLISTEN && RLISTEN.el(); if (a && !a.paused) a.pause(); }catch(e){} try{ REELPLAY.pauseAll(); document.querySelectorAll("video").forEach(v=>{ try{ v.pause(); }catch(e){} }); }catch(e){} tipToast("انتهى مؤقت النوم — توقف الصوت"); RMENU.dot(); }
   setInterval(()=>{ if (until && LISTEN.on) LISTEN.ui(); }, 30000);
   return {set, left:()=> until ? Math.max(0, until - Date.now()) : 0, get on(){ return !!until; }};
 })();

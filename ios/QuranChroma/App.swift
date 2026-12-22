@@ -123,6 +123,21 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
         installWeb()
 
+        // ساعة أبل: أوامر الساعة تُنفَّذ في الصفحة (QCWATCH في web/qcw.js)، وحال الاستماع يُرسل إليها
+        PhoneWatchLink.shared.run = { [weak self] cmd, n in
+            try? AVAudioSession.sharedInstance().setActive(true)
+            self?.web?.evaluateJavaScript("window.QCWATCH && QCWATCH.cmd('\(cmd)', \(n))", completionHandler: nil)
+        }
+        PhoneWatchLink.shared.ask = { [weak self] done in
+            guard let web = self?.web else { done([:]); return }
+            web.evaluateJavaScript("window.QCWATCH ? JSON.stringify(QCWATCH.state()) : ''") { v, _ in
+                guard let str = v as? String, let d = str.data(using: .utf8),
+                      let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { done([:]); return }
+                done(o)
+            }
+        }
+        PhoneWatchLink.shared.start()
+
         // الصوت: بعد مكالمة أو سيري أو صوت تطبيق آخر، أو عند الرجوع للتطبيق، يُعاد تفعيل جلسة الصوت وتُوقَظ الصفحة
         // (بدونه قد يعلق صوت الصفحة فيتجمّد التشغيل)
         let nc = NotificationCenter.default
@@ -429,6 +444,10 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                 }
                 DispatchQueue.main.async { replyHandler(true, nil) }
             }
+        case "watch":
+            // حال الاستماع من الصفحة، يُرسل إلى ساعة أبل إن وُجدت
+            if let st = body["s"] as? [String: Any] { PhoneWatchLink.shared.send(st) }
+            replyHandler(true, nil)
         case "awake":
             // إبقاء الشاشة مضاءة أثناء المشاهدة والاستماع (ثم تُترك للقفل بعد مدة يختارها الشخص)
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false
