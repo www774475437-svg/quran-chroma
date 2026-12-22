@@ -35,7 +35,12 @@ def verses_of(s):
     if not os.path.exists(mp): get(mp3_of(s),mp)
     Y=load(mp); D=len(Y)/16000; V=json.load(open(f'{ROOT}/web/quran/{s}.json',encoding='utf8'))
     WV=[words(v) for v in V]; T={}; cur=0.0; a=0; miss=[]
-    pace=D/max(1,sum(len(w) for w in WV)); CH=10**6 if D<=600 else 60   # سورة قصيرة: تُسمع كلها مرة واحدة
+    # verses the recording itself lacks (<R>.absent_ok, lines «surah:from-to»): not looked for, so the search is not lost after them
+    skip=set(); ok=f'/home/claude/work/{R}.absent_ok'
+    for ln in (open(ok) if os.path.exists(ok) else []):
+        if ln.strip() and int(ln.split(':')[0])==s: lo,hi=ln.split(':')[1].split('-'); skip|=set(range(int(lo)-1,int(hi)))
+    seq=[k for k in range(len(V)) if k not in skip]
+    pace=D/max(1,sum(len(WV[k]) for k in seq)); CH=10**6 if D<=600 else 60   # سورة قصيرة: تُسمع كلها مرة واحدة
     G=wgrid(Y)      # the model listens to the whole surah once; every search below reuses what it heard
     def run(g,st,en):
         i0=int(st*100); i1=min(int(en*100),len(G)-SH); x=Y[i0*160:i1*160]; W=[]; own=[]
@@ -48,10 +53,10 @@ def verses_of(s):
             k=own[q[0]]; u,v=got.get(k,(9e9,0)); got[k]=(min(u,q[1]),max(v,q[2])); cf.setdefault(k,[]).append(q[3])
         return got,{k:sum(v)/len(v) for k,v in cf.items()}
     moved=set()
-    while a<len(V):
+    while a<len(seq):
         g=[]; n=0
-        while a+len(g)<len(V) and (n<CH or len(g)<2): n+=len(WV[a+len(g)]); g.append(a+len(g))
-        last=g[-1]==len(V)-1; span=n*pace*1.25+6
+        while a+len(g)<len(seq) and (n<CH or len(g)<2): n+=len(WV[seq[a+len(g)]]); g.append(seq[a+len(g)])
+        last=g[-1]==seq[-1]; span=n*pace*1.25+6
         for grow in (1,1.4,2):
             b=min(D,cur+span*grow); got,cf=run(g,cur,b)
             keep=[k for k in g if k in got]
@@ -63,9 +68,10 @@ def verses_of(s):
                 gg,cc=run([g[0]],t,min(D,t+L))
                 if g[0] in gg and cc[g[0]]>best[0]: best=(cc[g[0]],t+gg[g[0]][0])
                 t+=L/3
-            print(json.dumps({'s':s,'lost_at':a+1,'cur':round(cur),'found':round(best[1]) if best[1] is not None else None,'conf':round(best[0],2)}),flush=True)
+            print(json.dumps({'s':s,'lost_at':g[0]+1,'cur':round(cur),'found':round(best[1]) if best[1] is not None else None,'conf':round(best[0],2)}),flush=True)
             if best[0]>=.5: cur=max(0,best[1]-.4); continue
-        acc=g if (last or b>=D-.5) else g[:-1]
+        # the batch's last verse is kept only in the surah's last batch: a cut that ran to the end of the recording holds later verses too, and would stretch it over them
+        acc=g if last else g[:-1]
         if not acc: acc=g[:1]
         for k in acc:
             if k in got and cf.get(k,0)>=.4: T[k+1]=(cur+got[k][0],cur+got[k][1])
@@ -74,14 +80,14 @@ def verses_of(s):
         if nxt is not None and nxt in got and cf.get(nxt,0)>=.4: cur=max(cur,cur+got[nxt][0]-.4)
         elif acc and acc[-1] in got: cur=cur+got[acc[-1]][1]-.2
         a+=len(acc)
-        if CH<10**6: print(json.dumps({'s':s,'to':a,'at':round(cur),'cf':[round(cf.get(k,0),2) for k in acc]}),flush=True)
+        if CH<10**6: print(json.dumps({'s':s,'to':acc[-1]+1,'at':round(cur),'cf':[round(cf.get(k,0),2) for k in acc]}),flush=True)
     # آية لم تُسمع: بين جارتيها
     for k in sorted(miss):
         p=T.get(k-1,(0,0))[1]; nx=min([T[j][0] for j in T if j>k] or [D]); T[k]=(p,nx)
     out=[{'ayah':k,'start_time':int(max(0,T[k][0]-.15)*1000),'end_time':int((T[k][1]+.15)*1000)} for k in sorted(T)]
     for p,q in zip(out,out[1:]):     # a verse ends where the next begins: a later repeat of its words is not its end
         if q['start_time']>p['start_time']: p['end_time']=min(p['end_time'],q['start_time']+300)
-    json.dump(out,open(tj,'w')); print(json.dumps({'s':s,'found':len(V)-len(miss),'of':len(V),'miss':miss[:10],'audio':round(D)}),flush=True)
+    json.dump(out,open(tj,'w')); print(json.dumps({'s':s,'found':len(seq)-len(miss),'of':len(V),'miss':miss[:10],'audio':round(D)}),flush=True)
 def stage():
     """الملفات الدائمة تُربط حيث تبحث عنها أدوات القياس (وهي تحذف نسختها بعد العمل)"""
     for f in sorted(os.listdir(f'{W0}/t')):
