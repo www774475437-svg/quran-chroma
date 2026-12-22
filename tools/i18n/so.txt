@@ -340,9 +340,9 @@
 340: ⭐ Kuwa la jecel yahay
 341: ＋ Qaab cusub
 342: 🎞️ Muuqaal
-343: 💡 Talada maanta
-344: 📁 Dooro muuqaal kroma (asal madow)
-345: 📁 Dooro fayl cod ama muuqaal ah
+343: Talada maanta
+344: Dooro muuqaal kroma (asal madow)
+345: Dooro fayl cod ama muuqaal ah
 346: 🖼️ Sawir
 347: Muuqaal
 348: Sawir

@@ -208,7 +208,7 @@ const WATCH = (function(){
       + '<div class="wScroll"><div class="wStage"><div class="wDim"></div><div class="wSn"></div><div class="wMid"><div class="wV"></div><div class="wTf"></div></div><div class="wFoot"><span class="wRec"></span><span class="wBrand">القرآن كروما</span></div></div>'
       + '<div class="wBarRow"><span class="wT1"></span><input type="range" class="wSeek" min="0" max="1000" value="0"><span class="wT0"></span></div>'
       + '<div class="wHead"><h2 class="wTitle"></h2><div class="wSub"></div></div>'
-      + '<div class="wCtl"><button type="button" data-a="ps" aria-label="السورة السابقة">'+svgL("next")+'</button><button type="button" data-a="b10" aria-label="رجوع ١٠ ثوانٍ">−١٠</button><button type="button" class="wPP" data-a="pp" aria-label="تشغيل"></button><button type="button" data-a="f10" aria-label="تقديم ١٠ ثوانٍ">+١٠</button><button type="button" data-a="ns" aria-label="السورة التالية">'+svgL("next")+'</button></div>'
+      + '<div class="wCtl"><button type="button" data-a="ps" aria-label="السورة السابقة">'+svgL("next")+'</button><button type="button" data-a="b10" aria-label="رجوع 10 ثوانٍ">−10</button><button type="button" class="wPP" data-a="pp" aria-label="تشغيل"></button><button type="button" data-a="f10" aria-label="تقديم 10 ثوانٍ">+10</button><button type="button" data-a="ns" aria-label="السورة التالية">'+svgL("next")+'</button></div>'
       + '<div class="wActs"><button type="button" class="wDo" data-a="edit">'+svgL("tpl")+'<span>صمّمه وعدّله</span></button><button type="button" class="wDo pri" data-a="save">'+svgL("download")+'<span>احفظه فيديو</span></button></div>'
       + '<h3 class="wH">النماذج</h3><div class="wTpl"></div>'
       + '<h3 class="wH">التالي</h3><div class="wNext"></div><div style="height:40px"></div></div>';
@@ -285,7 +285,9 @@ const NOTES = (function(){
   const ios = ()=> !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), and = ()=> !!(window.QCBridge && QCBridge.notifSet);
   const native = ()=> ios() || and();
   const on = ()=> localStorage.getItem(KO)!=="0";
-  const REC_POOL = ["ناصر القطامي", "ماهر المعيقلي", "فارس عباد", "ياسر الدوسري", "يحيى الحجوري", "سعد الغامدي", "عبد الله الجهني", "أحمد العجمي", "إدريس أبكر", "خالد الجليل"];
+  // القرّاء الذين يُذكَّر بهم: الموجودون فعلاً في قائمة التطبيق فقط، حتى لا يفتح التذكير قارئاً لا تلاوة له هنا
+  const REC_WISH = ["ناصر القطامي", "ماهر المعيقلي", "فارس عباد", "ياسر الدوسري", "سعد الغامدي", "عبد الله الجهني", "مشاري راشد العفاسي", "أحمد بن علي العجمي", "عبد الرحمن السديس", "سعود الشريم", "محمد صديق المنشاوي", "عبد الباسط عبد الصمد", "محمود خليل الحصري"];
+  const REC_POOL = (()=>{ let have = []; try{ const base = RECITERS.map(r=>String(r.name||"").split("(")[0].split(" — ")[0].trim()); have = REC_WISH.filter(n=>base.includes(n)); }catch(e){} return have.length >= 3 ? have : ["ماهر المعيقلي"]; })();
   const post = (op, extra)=> new Promise(res=>{ try{ const r = webkit.messageHandlers.qc.postMessage(Object.assign({op}, extra||{})); if (r && r.then) r.then(res, ()=>res(false)); else res(false); }catch(e){ res(false); } });
   async function ask(){ if (!native()) return false; if (ios()) return await post("notifAsk"); try{ return QCBridge.notifAsk(); }catch(e){ return false; } }
   // الوقت: الثامنة مساءً تقريباً كل يومين، والدقائق تختلف قليلاً حتى لا تأتي الرسائل كلها في الدقيقة نفسها
@@ -332,7 +334,12 @@ const NOTES = (function(){
     try{ qcClosePages(); }catch(e){}
     const m = /^(rec|watch):([^:]+)(?::(\d+))?$/.exec(link);
     if (m){ showTab("p-reels"); setTimeout(()=>{ try{ REC.open(m[2]); }catch(e){}
-        if (m[1]==="watch") setTimeout(()=>{ const t = document.querySelector('.rlTabs [data-t="watch"]'); if (t) t.click(); setTimeout(()=>{ const row = document.querySelector('.rlList .setRow[data-s="'+(+m[3]||18)+'"]'); if (row) row.click(); }, 500); }, 900);
+        // ينتظر ظهور تبويب «مشاهدة» ثم صف السورة (قد يتأخران مع شبكة بطيئة) بدل مهلة ثابتة
+        if (m[1]==="watch"){ const want = +m[3] || 18; let n = 0, tab = false; const iv = setInterval(()=>{
+            if (++n > 60){ clearInterval(iv); return; }
+            if (!tab){ const t = document.querySelector('.rlTabs [data-t="watch"]'); if (t){ tab = true; if (!t.classList.contains("on")) t.click(); } return; }
+            const row = document.querySelector('.rlList .setRow[data-s="'+want+'"]'); if (row){ clearInterval(iv); row.click(); }
+          }, 200); }
       }, 300); return; }
     if (link==="chal"){ try{ REELTABS.set("chal"); }catch(e){} showTab("p-reels"); return; }
     if (link==="reels"){ showTab("p-reels"); return; }

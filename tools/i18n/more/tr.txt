@@ -5,22 +5,22 @@
 18: Videodan ses çıkarılıyor…
 33: Ayetler ve tefsir getiriliyor…
 36: Tilavet yükleniyor…
-39: ⚠️ Cihazınızda ses durdu. Devam etmek için ▶'e dokunun.
+39: Cihazınızda ses durdu. Devam etmek için ▶'e dokunun.
 40: İnternete veya siteye ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.
 41: Bu kârinin bu ayetlerdeki tilavetini bulamadım. Başka bir kâri deneyin.
 47: Video oluşturuluyor… sayfayı kapatmayın
 48: Oluşturuluyor…
 49: Oluşturma sırasında cihazınızda ses durdu. «Oluştur»a tekrar dokunun.
-52: 💾 İndirilenlere kaydet
-53: 💾 Fotoğraflar'a kaydet
-54: 💾 Galeriye kaydet
+52: İndirilenlere kaydet
+53: Fotoğraflar'a kaydet
+54: Galeriye kaydet
 55: Video kaydedildi ✓
-56: ⚠️ Video kaydedilemedi; tekrar deneyin.
+56: Video kaydedilemedi; tekrar deneyin.
 57: Oluşturma tamamlandı ✓
 58: Video hazır ✓ «Videoyu indir»e dokunun
 66: Paylaşılacak video
 67: Kapat ✕
-68: 💾 Kaydet
+68: Kaydet
 69: ↗ Paylaş
 70: Sil
 73: Video indirmesi başladı ✓
@@ -34,7 +34,7 @@
 84: Ayetin başı kesiliyorsa besmele ekleyin
 85: Klibin başına besmele eklendi ✓ — istemeyen «Kesme araçları»ndan kırpabilir
 89: Dosyadan ses çıkarılıyor…
-91: ⚠️ Bu dosyadan ses çıkarılamadı. Sessiz ya da desteklenmeyen biçimde olabilir. MP3, M4A veya MP4 dosyası deneyin.
+91: Bu dosyadan ses çıkarılamadı. Sessiz ya da desteklenmeyen biçimde olabilir. MP3, M4A veya MP4 dosyası deneyin.
 92: Atla — ayetleri kendim seçeceğim
 93: Sureyi ve ayetleri seçin, sonra her ayeti ayarlamak için çizgileri sürükleyin
 94: İlk kez kontrol ediliyor…
@@ -119,9 +119,9 @@
 253: Yapılamadı
 254: Henüz hiç klip paylaşmadınız.
 255: ⏳ İnceleniyor
-256: ⚠️ Kabul edilmedi
-257: ⬆ Paylaşılıyor…
-258: ⚠️ Paylaşılmadı
+256: Kabul edilmedi
+257: Paylaşılıyor…
+258: Paylaşılmadı
 259: Henüz klip yok. «Paylaş» sekmesinde bir klip yapın, buraya otomatik kaydedilir.
 260: ♥ Beğen
 261: Henüz klip yok.

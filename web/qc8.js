@@ -29,7 +29,7 @@ const IC = {
 };
 
 /* ---------- الآية التي تُتلى في صفحة التوقيت: الرعد ٢٨ ---------- */
-const AY = {s:13, a:28, name:"سورة الرعد · ٢٨", W:["ٱلَّذِينَ", "ءَامَنُواْ", "وَتَطۡمَئِنُّ", "قُلُوبُهُم", "بِذِكۡرِ", "ٱللَّهِۗ", "أَلَا", "بِذِكۡرِ", "ٱللَّهِ", "تَطۡمَئِنُّ", "ٱلۡقُلُوبُ"],
+const AY = {s:13, a:28, name:"سورة الرعد · 28", W:["ٱلَّذِينَ", "ءَامَنُواْ", "وَتَطۡمَئِنُّ", "قُلُوبُهُم", "بِذِكۡرِ", "ٱللَّهِۗ", "أَلَا", "بِذِكۡرِ", "ٱللَّهِ", "تَطۡمَئِنُّ", "ٱلۡقُلُوبُ"],
   tf:"ألا بطاعة الله وذكره تسكن القلوب وتستأنس.", tf2:"ويهدي الذين تسكن قلوبهم بتوحيد الله وذكره فتطمئن، ألا بطاعة الله وذكره وثوابه تسكن القلوب وتستأنس.", tr2:"Those who have believed and whose hearts are assured by the remembrance of Allah. Unquestionably, by the remembrance of Allah hearts are assured.", tr:"Unquestionably, by the remembrance of Allah hearts are assured."};
 const RECS = [["Nasser_Alqatami_128kbps", "ناصر القطامي"], ["Maher_AlMuaiqly_64kbps", "ماهر المعيقلي"], ["Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"], ["Saood_ash-Shuraym_128kbps", "سعود الشريم"]];
 /* توقيت كلمات الآية من تسجيل القارئ نفسه (نموذج تبيان)، وماهر يعيد أول الآية والقطامي آخرها، فيُتابَع التلوين في الإعادة أيضاً */
@@ -81,7 +81,7 @@ const REC = n => I ? I.reciter(n) : n;
 const V = document.createElement("video");
 V.playsInline = true; V.setAttribute("playsinline", ""); V.setAttribute("webkit-playsinline", ""); V.muted = true; V.loop = true; V.preload = "auto"; V.className = "niV";
 let vClip = null, vMute = false;
-/* [5.24] صوت المقدمة: نفس تلاوة الإعلان، كل صفحة من موضعها، وإن طال البقاء في الصفحة تعود تلاوتها من أولها */
+/* صوت المقدمة: تلاوات الإعلان نفسها في ملف واحد (intro-bg.m4a) */
 const SEG = [1.15, 17.75, 44.9, 61.9, 74.65, 88.15, 98.4, 110.4, 126.65, 146.4, 155.4, 160.5]; // صفحة التوقيت صارت مقطع فارس عباد (٢٧٫١٥ ث)
 const BG = new Audio(); BG.preload = "auto"; BG.setAttribute("playsinline", "");
 let bgSrc = false, own = false, autoOff = false;
@@ -89,15 +89,26 @@ function bgOn(){ return snd && !own; }
 // موضع كل صفحة في الإعلان (بحسب نوع الصفحة، لا رقمها، فبعض الصفحات قد تغيب)
 const AD = ["niHero","niSync","niUpl","niMean","niDes","niBg","niSz","niWatch","niMore","niEnd"];
 function segI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (let k = 0; k < AD.length; k++) if (st.classList.contains(AD[k])) return k; return Math.min(cur, SEG.length-2); }
-/* صوت المقدمة تلاوة واحدة كاملة: تمشي من أولها إلى آخرها مهما قُلّبت الصفحات أو رُجع إليها، ولا تعيد إلا إذا انتهت */
-let bgStarted = false;
+/* [5.31] صوت المقدمة يتبع قارئ الصفحة. في الملف أربع تلاوات متتابعة، ولكل تلاوة صفحاتها:
+   - الانتقال إلى صفحة بقارئ آخر ينقل الصوت إليه فوراً، من أول تلاوته.
+   - التقليب بين صفحات القارئ نفسه لا يقطع تلاوته ولا يعيدها.
+   - الرجوع إلى قارئ سبق يبدأ تلاوته من أولها.
+   - وإن طال البقاء أعاد تلاوته حين تنتهي. */
+const REC_SEG = [[1.15, 17.72], [17.75, 44.88], [44.95, 117.3], [117.56, 160.45]];
+const PG_REC = {niHero:0, niSync:1, niUpl:2, niMean:2, niDes:2, niBg:2, niSz:2, niWatch:3, niMore:3, niEnd:3};
+let bgRec = -1, bgLoopT = 0;
+function recI(){ const st = el && el.querySelector(".niP.on .niStage"); if (st) for (const k in PG_REC) if (st.classList.contains(k)) return PG_REC[k]; return 0; }
+function bgSeek(t){ const set = ()=>{ try{ BG.currentTime = t; }catch(e){} }; if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true}); }
 function bgGo(){
   if (!bgOn() || !isOpen){ try{ BG.pause(); }catch(e){} return; }
   if (!bgSrc){ bgSrc = true; BG.src = (typeof TBASE!=="undefined" ? TBASE : "") + "intro-bg.m4a?v=4"; }
-  if (!bgStarted){ bgStarted = true; const set = ()=>{ try{ if (BG.currentTime < SEG[0]) BG.currentTime = SEG[0]; }catch(e){} }; if (BG.readyState >= 1) set(); else BG.addEventListener("loadedmetadata", set, {once:true}); }
+  const r = recI();
+  if (r !== bgRec){ bgRec = r; bgSeek(REC_SEG[r][0]); }
   if (BG.paused){ const p = BG.play(); if (p && p.catch) p.catch(()=>{ autoOff = true; setSnd(false); }); }
+  // كل تلاوة تدور داخل حدّيها: إذا بلغت آخرها عادت إلى أولها
+  if (!bgLoopT) bgLoopT = setInterval(()=>{ if (!isOpen || bgRec < 0 || BG.paused || BG.seeking) return; const s = REC_SEG[bgRec], t = BG.currentTime; if (t >= s[1] - 0.04 || t < s[0] - 0.6){ try{ BG.currentTime = s[0]; }catch(e){} } }, 40);
 }
-BG.addEventListener("ended", ()=>{ try{ BG.currentTime = SEG[0]; }catch(e){} if (bgOn() && isOpen){ const p = BG.play(); if (p && p.catch) p.catch(()=>{}); } });
+BG.addEventListener("ended", ()=>{ if (bgRec >= 0){ try{ BG.currentTime = REC_SEG[bgRec][0]; }catch(e){} } if (bgOn() && isOpen){ const p = BG.play(); if (p && p.catch) p.catch(()=>{}); } });
 function mount(slot, clip, mute){
   if (!slot || !clip) return false;
   vMute = !!mute;
@@ -196,7 +207,7 @@ const PG = [
   leave(){},
   init(){ qa(".niDc [data-g]").forEach(b=>b.onclick = ()=>{ this.st.auto = false; this.pick(b); }); } },
 /* ٤ — الخلفيات: مقطع قصير (٧ ثوانٍ) بخلفيات حقيقية من الطبيعة والمساجد، لكل آية خلفيتها، والشريط تحته هو خلفياته */
-{ html: ()=>'<div class="niStage niBg"><div class="niPh niBgPh"><div class="niBgL"></div><div class="niBgDim"></div><div class="niBgSn">'+String.fromCodePoint(0xE020)+String.fromCodePoint(0xE000)+'</div><div class="niBgT"><b></b><span></span></div><div class="niBgBar"><i></i></div><em class="niBgSec">٧ ث</em></div>'
+{ html: ()=>'<div class="niStage niBg"><div class="niPh niBgPh"><div class="niBgL"></div><div class="niBgDim"></div><div class="niBgSn">'+String.fromCodePoint(0xE020)+String.fromCodePoint(0xE000)+'</div><div class="niBgT"><b></b><span></span></div><div class="niBgBar"><i></i></div><em class="niBgSec">7 ث</em></div>'
     + '<div class="niStrip">'+BGS.map((b, i)=>'<button type="button" class="niTl got" data-i="'+i+'"><img alt="" src="'+BGB+(b.v ? "/v/" : "/")+b.id+'_t.jpg">'+(b.v ? '<i class="niTlV">▶</i>' : '')+'<b>'+AR(i+1)+'</b></button>').join("")+'<span class="niTl add">'+IC.plus+'</span></div>'
     + '<div class="niPop pp niTool" style="--d:1.2s">'+T("Zoom · Dim · Speed · Trim")+'</div></div>'
     + head(4, T("Backgrounds"), T("A background for every verse"), T("Add photos and clips from your phone and arrange them, then zoom, dim or trim each one on its own.")),
@@ -325,12 +336,12 @@ function open(){
 function close(){
   if (!el) return;
   clearT(); const P = PG[cur]; if (P && P.leave) P.leave();
-  vStop(); try{ V.removeAttribute("src"); V.load(); }catch(e){} vClip = null; try{ BG.pause(); }catch(e){}
+  vStop(); try{ V.removeAttribute("src"); V.load(); }catch(e){} vClip = null; try{ BG.pause(); }catch(e){} bgRec = -1;
   el.classList.remove("show"); isOpen = false; document.documentElement.classList.remove("ni0");
   try{ localStorage.setItem(LSK, "1"); }catch(e){}
   if (onClose){ const f = onClose; onClose = null; setTimeout(f, 300); }
 }
-window.INTRO8 = {bg:()=>[BG.paused, +BG.currentTime.toFixed(2), BG.src.split("/").pop()], open, close, go:i=>go(i), snd:b=>setSnd(b), pg:()=>PG[cur], v:V, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
+window.INTRO8 = {bg:t=>{ if (typeof t==="number"){ try{ BG.currentTime = t; }catch(e){} } return [BG.paused, +BG.currentTime.toFixed(2), BG.src.split("/").pop(), bgRec]; }, open, close, go:i=>go(i), snd:b=>setSnd(b), pg:()=>PG[cur], v:V, get isOpen(){ return isOpen; }, set onClose(f){ onClose = f; }};
 let seen = false; try{ seen = localStorage.getItem(LSK)==="1"; }catch(e){}
 if (!seen) open(); else document.documentElement.classList.remove("ni0");
 })();

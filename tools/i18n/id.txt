@@ -340,9 +340,9 @@
 340: ⭐ Favorit
 341: ＋ Templat baru
 342: 🎞️ Video
-343: 💡 Saran hari ini
-344: 📁 Pilih video kroma (latar hitam)
-345: 📁 Pilih berkas audio atau video
+343: Saran hari ini
+344: Pilih video kroma (latar hitam)
+345: Pilih berkas audio atau video
 346: 🖼️ Foto
 347: Video
 348: Foto

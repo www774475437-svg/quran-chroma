@@ -13,7 +13,7 @@ const tap = k => { try{ hap(k || "tap"); }catch(e){} };
 const K = "qc_dl2";
 const map = ()=>{ try{ return JSON.parse(localStorage.getItem(K)||"{}") || {}; }catch(e){ return {}; } };
 const setMap = m=>{ try{ localStorage.setItem(K, JSON.stringify(m)); }catch(e){} };
-const MB = mb => (+mb||0) < 1 ? "أقل من ١ ميغابايت" : ar(Math.round(+mb))+" ميغابايت";
+const MB = mb => (+mb||0) < 1 ? "أقل من 1 ميغابايت" : ar(Math.round(+mb))+" ميغابايت";
 
 /* القارئ يُعرَف بقيمته في قائمة القرّاء: "t:<رقم>" للتلاوة المتصلة، أو رقمه في قائمة «آية بآية» */
 function patch(v){ return String(v).startsWith("t:") ? {audioMode:"reciter", customFolder:"", timedId:+String(v).slice(2), timedNoAyah:false} : {audioMode:"reciter", customFolder:"", reciter:+v, timedId:0, timedNoAyah:false}; }
@@ -235,7 +235,7 @@ function openReciter(v){
         b.classList.toggle("on", x.k==="ok");
         if (x.k==="ok"){ have++; mb += +x.mb || 0; } if (x.k==="run" || x.k==="wait") busy++;
       });
-      $q(".dmSum", r.body).textContent = have ? ar(have)+" من ١١٤ على جهازك"+" · "+MB(mb) : "";
+      $q(".dmSum", r.body).textContent = have ? ar(have)+" من 114 على جهازك"+" · "+MB(mb) : "";
       const ab = $q(".dmAllB", r.body); ab.innerHTML = busy ? '<span>إيقاف التنزيل</span>' : have===114 ? '<span>القرآن كله على جهازك ✓</span>' : IC.dl+'<span>تحميل الكل</span>';
       ab.dataset.m = busy ? "stop" : have===114 ? "done" : "all";
       $q(".dmDelAll", r.body).hidden = !have || !!busy;

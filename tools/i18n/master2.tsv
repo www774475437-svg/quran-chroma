@@ -3,8 +3,8 @@
 اختر السورة والآيات والقارئ، وصمّم الخط والألوان والخلفية، ثم انشر مقطعك للجميع.	Choose the surah, verses and reciter, design the font, colours and background, then share your clip with everyone.
 حالة التقسيم	Splitting status
 قياس القارئ	Reciter timing
-رجوع ٥ ثوانٍ	Back 5 seconds
-تقدّم ٥ ثوانٍ	Forward 5 seconds
+رجوع 5 ثوانٍ	Back 5 seconds
+تقدّم 5 ثوانٍ	Forward 5 seconds
 اختر السورة والآيات ثم اضغط ▶ للمعاينة.	Choose the surah and verses, then tap ▶ to preview.
 ★ المفضّلة	★ Favourites
 مجوّد	Mujawwad
@@ -12,7 +12,7 @@
 تقسيم الآيات الطويلة تلقائياً عند الوقفات	Split long verses automatically at pauses
 تقسيم دقيق: كل عبارة في شاشة (للقرّاء المدعومين)	Precise splitting: each phrase on its own screen (for supported reciters)
 التقسيم الدقيق متاح الآن مع: العفاسي، السديس، الشريم، الشاطري، هاني الرفاعي، المنشاوي (مرتل)، الطبلاوي، عبد الباسط (مرتل ومجود)، الحصري. مع غيرهم تُقسم الآية عند وقفات القارئ، وتضبطها بيدك من «محرر التقسيم».	Precise splitting is now available with: Alafasy, Al-Sudais, Al-Shuraim, Al-Shatri, Hani Ar-Rifai, Al-Minshawi (Murattal), Al-Tablawi, Abdul Basit (Murattal and Mujawwad), Al-Husary. With others, the verse is split at the reciter's pauses, and you adjust it by hand in the “Split editor”.
-💡 القرّاء هنا هم قرّاء «المصحف الذكي». «تلاوة متصلة» تخرج طبيعية بلا وصلات.	💡 The reciters here are those of “Smart Mushaf”. “Continuous recitation” comes out natural, with no joins.
+القرّاء هنا هم قرّاء «المصحف الذكي». «تلاوة متصلة» تخرج طبيعية بلا وصلات.	The reciters here are those of “Smart Mushaf”. “Continuous recitation” comes out natural, with no joins.
 تنزيل السورة للعمل بلا إنترنت ‹	Download the surah to work offline ›
 إذا كتبت اسماً هنا يستخدمه التطبيق بدل القارئ المختار.	If you type a name here, the app uses it instead of the chosen reciter.
 جاري استخراج الصوت من الفيديو…	Extracting the audio from the video…
@@ -36,12 +36,12 @@
 جاري تحميل التلاوة…	Loading the recitation…
 اختر ملف الصوت أولاً	First choose the audio file
 قسّم الآيات أولاً (تلقائي أو يدوي)	Split the verses first (automatically or by hand)
-⚠️ توقّف الصوت في جهازك. اضغط ▶ للمتابعة.	⚠️ Audio stopped on your device. Tap ▶ to continue.
+توقّف الصوت في جهازك. اضغط ▶ للمتابعة.	Audio stopped on your device. Tap ▶ to continue.
 تعذّر الاتصال بالإنترنت أو بالموقع. تأكد من الاتصال وحاول مرة أخرى.	Couldn't reach the internet or the site. Check the connection and try again.
 لم أجد تلاوة هذا القارئ لهذه الآيات. جرّب قارئاً آخر.	I couldn't find this reciter's recitation of these verses. Try another reciter.
 تقدّم	Forward
 كم ثانية يقدّم ويرجع؟	How many seconds to skip forward and back?
-⚠️ متصفحك لا يدعم صناعة الفيديو. استخدم Chrome أو Safari حديثاً.	⚠️ Your browser can't make videos. Use an up-to-date Chrome or Safari.
+متصفحك لا يدعم صناعة الفيديو. استخدم Chrome أو Safari حديثاً.	Your browser can't make videos. Use an up-to-date Chrome or Safari.
 تم الإيقاف.	Stopped.
 الصناعة السريعة أخرجت فيديو ناقصاً، تُعاد بالطريقة العادية…	Fast making produced an incomplete video; making it again the normal way…
 جاري صناعة الفيديو… لا تغلق الصفحة	Making the video… don't close the page
@@ -49,11 +49,11 @@
 توقّف الصوت في جهازك أثناء الصناعة. اضغط «إنشاء» مرة أخرى.	Audio stopped on your device while making. Tap “Create” again.
 لم يسجّل المتصفح الفيديو. حدّث الصفحة وحاول مرة أخرى، أو جرّب جودة 720p أو متصفح Chrome.	The browser didn't record the video. Refresh the page and try again, or try 720p quality or Chrome.
 جاري تجهيز الملف…	Preparing the file…
-💾 حفظ في التنزيلات	💾 Save to Downloads
-💾 حفظ في الصور	💾 Save to Photos
-💾 حفظ في المعرض	💾 Save to Gallery
+حفظ في التنزيلات	Save to Downloads
+حفظ في الصور	Save to Photos
+حفظ في المعرض	Save to Gallery
 تم حفظ الفيديو ✓	Video saved ✓
-⚠️ تعذّر حفظ الفيديو، حاول مرة أخرى.	⚠️ Couldn't save the video; please try again.
+تعذّر حفظ الفيديو، حاول مرة أخرى.	Couldn't save the video; please try again.
 اكتملت الصناعة ✓	Making finished ✓
 تم صناعة الفيديو ✓ اضغط «تحميل الفيديو»	The video is made ✓ Tap “Download the video”
 ترميز الفيديو غير مدعوم	Video encoding not supported
@@ -65,11 +65,11 @@
 صوت الملف لم يُتحقق منه	The file's audio wasn't verified
 فيديو للنشر	Video to post
 إغلاق ✕	Close ✕
-💾 حفظ	💾 Save
+حفظ	Save
 ↗ مشاركة	↗ Share
 حذف	Delete
 النشر يُظهر المقطع للعامة في «المقاطع» وفي قناة تيليجرام برقم تسلسلي. لكل شخص مقطعان في اليوم.	Posting shows the clip to the public in “Clips” and on the Telegram channel with a serial number. Each person can post two clips a day.
-⚠️ تعذّر حفظ الفيديو.	⚠️ Couldn't save the video.
+تعذّر حفظ الفيديو.	Couldn't save the video.
 بدأ تحميل الفيديو ✓	The video download has started ✓
 المشاركة غير متاحة في هذا المتصفح، استعمل «حفظ».	Sharing isn't available in this browser; use “Save”.
 خدمة النشر غير متاحة الآن، تحقق من الإنترنت.	The posting service isn't available now; check the internet.
@@ -80,7 +80,7 @@
 اضغط مرة أخرى للحذف	Tap again to delete
 وصل مقطعك للمراجعة — يظهر للناس بعد قبوله	Your clip is under review — people will see it once it's accepted
 جاري الحفظ…	Saving…
-⬛ سيُصنع فيديو كروما بخلفية سوداء. لفيديو بخلفية: افتح «للنشر» من الشريط السفلي، ثم اختر صورة أو فيديو من «الخلفية».	⬛ A chroma video with a black background will be made. For a video with a background: open “Post” from the bottom bar, then choose a photo or video from “Background”.
+سيُصنع فيديو كروما بخلفية سوداء. لفيديو بخلفية: افتح «للنشر» من الشريط السفلي، ثم اختر صورة أو فيديو من «الخلفية».	A chroma video with a black background will be made. For a video with a background: open “Post” from the bottom bar, then choose a photo or video from “Background”.
 إن انقطع أول الآية فأضف البسملة	If the start of the verse is cut, add the Basmala
 أُضيفت البسملة في أول المقطع ✓ — ومن لا يريدها يقصّها من «أدوات القصّ»	The Basmala was added at the start of the clip ✓ — anyone who doesn't want it can trim it in “Trim tools”
 الاستعاذة	Isti'adha
@@ -88,7 +88,7 @@
 آية	Verse
 جاري استخراج الصوت من الملف…	Extracting the audio from the file…
 الملف كبير، قد يأخذ وقتاً…	The file is large; it may take a while…
-⚠️ تعذّر استخراج الصوت من هذا الملف. قد يكون بلا صوت أو بصيغة غير مدعومة. جرّب ملف MP3 أو M4A أو MP4.	⚠️ Couldn't extract the audio from this file. It may have no sound or an unsupported format. Try an MP3, M4A or MP4 file.
+تعذّر استخراج الصوت من هذا الملف. قد يكون بلا صوت أو بصيغة غير مدعومة. جرّب ملف MP3 أو M4A أو MP4.	Couldn't extract the audio from this file. It may have no sound or an unsupported format. Try an MP3, M4A or MP4 file.
 تخطٍّ، سأختار الآيات بنفسي	Skip — I'll choose the verses myself
 اختر السورة والآيات، ثم اسحب الخطوط لضبط كل آية	Choose the surah and verses, then drag the lines to set each verse
 فحص لأول مرة…	Checking for the first time…
@@ -150,11 +150,11 @@
 تظهر أول 80 آية، أضف كلمة أخرى لتضييق البحث.	The first 80 verses are shown; add another word to narrow the search.
 البحث في الآيات	Search the verses
 اسم السورة، أو كلمة من الآية، أو 2:255	Surah name, a word from the verse, or 2:255
-⚠️ تعذّر فتح فيديو الخلفية. جرّب ملف MP4.	⚠️ Couldn't open the background video. Try an MP4 file.
-⚠️ تعذّر فتح الصورة.	⚠️ Couldn't open the photo.
+تعذّر فتح فيديو الخلفية. جرّب ملف MP4.	Couldn't open the background video. Try an MP4 file.
+تعذّر فتح الصورة.	Couldn't open the photo.
 صوت فيديو الخلفية يُحذف تلقائياً، ويبقى صوت التلاوة فقط.	The background video's sound is removed automatically; only the recitation remains.
 التقسيم الذكي	Smart splitting
-يقسّم التطبيق كل آية وحده إلى عبارات قصيرة (نحو ٤ إلى ٦ كلمات) عند وقفات القارئ وعلامات الوقف، فلا تظهر على الشاشة آية طويلة. وتعدّله كما تريد من «التقسيم الذاتي».	The app splits each verse by itself into short phrases (about 4 to 6 words) at the reciter's pauses and the stop marks, so no long verse shows on screen. You can change it as you like in “Manual splitting”.
+يقسّم التطبيق كل آية وحده إلى عبارات قصيرة (نحو 4 إلى 6 كلمات) عند وقفات القارئ وعلامات الوقف، فلا تظهر على الشاشة آية طويلة. وتعدّله كما تريد من «التقسيم الذاتي».	The app splits each verse by itself into short phrases (about 4 to 6 words) at the reciter's pauses and the stop marks, so no long verse shows on screen. You can change it as you like in “Manual splitting”.
 التقسيم الذاتي	Manual splitting
 تقسّم بيدك: تظهر الفواصل البيضاء ووقفات القارئ الذهبية. اضغط الفاصل مرة ليتحدد ثم اسحبه.	Split by hand: the white dividers and the reciter's golden pauses appear. Tap a divider once to select it, then drag it.
 ضبط دقيق	Fine tuning
@@ -216,10 +216,10 @@
 زمرّد	Emerald
 جاري تجهيز فيديو الكروما…	Preparing the chroma video…
 (بلا صوت)	(no sound)
-⚠️ تعذّر فتح فيديو الكروما. جرّب ملف MP4.	⚠️ Couldn't open the chroma video. Try an MP4 file.
+تعذّر فتح فيديو الكروما. جرّب ملف MP4.	Couldn't open the chroma video. Try an MP4 file.
 أيقونة	Icon
 تم تغيير الأيقونة ✓ قد تحتاج ثوانيَ لتظهر في الشاشة الرئيسية.	Icon changed ✓ It may take a few seconds to show on the home screen.
-⚠️ تعذّر تغيير الأيقونة.	⚠️ Couldn't change the icon.
+تعذّر تغيير الأيقونة.	Couldn't change the icon.
 تم اختيار الأيقونة ✓ أضف الموقع إلى الشاشة الرئيسية لتظهر بها.	Icon chosen ✓ Add the site to your home screen to see it.
 اختر الأيقونة التي تظهر للتطبيق في جوالك.	Choose the icon the app shows on your phone.
 ⌄ إظهار المعاينة	⌄ Show the preview
@@ -253,9 +253,9 @@
 تعذّر	Couldn't do it
 لم تنشر أي مقطع بعد.	You haven't posted any clip yet.
 ⏳ قيد المراجعة	⏳ Under review
-⚠️ لم يُقبل	⚠️ Not accepted
-⬆ يُنشر الآن…	⬆ Posting now…
-⚠️ لم يُنشر	⚠️ Not posted
+لم يُقبل	Not accepted
+يُنشر الآن…	Posting now…
+لم يُنشر	Not posted
 لا توجد مقاطع بعد. اصنع مقطعاً من تبويب «للنشر» فيُحفظ هنا تلقائياً.	No clips yet. Make a clip in the “Post” tab and it's saved here automatically.
 ♥ أعجبني	♥ Like
 لا توجد مقاطع بعد.	No clips yet.
@@ -271,7 +271,7 @@
 لاحقاً	Later
 حُفظ اسمك ✓	Your name was saved ✓
 البريد غير صحيح	The email isn't valid
-كلمة المرور قصيرة (٦ أحرف على الأقل)	The password is too short (at least 6 characters)
+كلمة المرور قصيرة (6 أحرف على الأقل)	The password is too short (at least 6 characters)
 هذا البريد مسجّل من قبل، اضغط دخول	This email is already registered; tap Sign in
 البريد أو كلمة المرور غير صحيحة	The email or password is wrong
 تعذّر تنفيذ الطلب	Couldn't complete the request
@@ -290,7 +290,7 @@
 تم حذف حسابك ومنشوراتك.	Your account and posts were deleted.
 لأمانك: سجّل الخروج ثم ادخل من جديد، ثم احذف الحساب مباشرة.	For your safety: sign out, sign in again, then delete the account right away.
 تعذّر حذف الحساب. حاول لاحقاً أو راسلنا.	Couldn't delete the account. Try later or contact us.
-⚠️ ارجع إلى الصفحة! صناعة الفيديو تحتاج أن تبقى الصفحة ظاهرة.	⚠️ Come back to the page! Making the video needs the page to stay visible.
+ارجع إلى الصفحة! صناعة الفيديو تحتاج أن تبقى الصفحة ظاهرة.	Come back to the page! Making the video needs the page to stay visible.
 ميغابايت	MB
 هذا المتصفح لا يدعم التنزيل بلا إنترنت.	This browser doesn't support offline downloads.
 أُوقف التنزيل. ما تم حفظه يعمل بلا إنترنت.	Downloading stopped. What was saved works offline.
@@ -400,14 +400,14 @@
 سجّل الدخول أولاً	Sign in first
 وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً	You've reached today's limit: ten clips a day; you can post again tomorrow
 جاري أخذ رقم الفيديو…	Getting the video number…
-المقطع أكبر من ٤٠ ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.	The clip is larger than 40 MB. Make it in 720 quality or shorter.
+المقطع أكبر من 40 ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.	The clip is larger than 40 MB. Make it in 720 quality or shorter.
 جاري رفع المقطع…	Uploading the clip…
 انقطع الاتصال أثناء الرفع	The connection was lost while uploading
 جاري الإرسال إلى قناة تيليجرام…	Sending to the Telegram channel…
 فاتح	Light
 ورقي	Paper
 داكن	Dark
-لم تحفظ قالباً بعد. اضغط 🔖 على أي قالب.	You haven't saved a template yet. Tap 🔖 on any template.
+لم تحفظ قالباً بعد. اضغط علامة الحفظ على أي قالب.	You haven't saved a template yet. Tap the bookmark on any template.
 لا قوالب لك بعد. اضغط «قالب جديد».	You have no templates yet. Tap “New template”.
 لا توجد نتيجة	No result
 ＋ إضافة نسخة منه	＋ Add a copy of it
@@ -673,7 +673,7 @@
 التطبيق على هاتفك — أسرع وأجمل	The app on your phone — faster and nicer
 حمّل التطبيق على هاتفك	Get the app on your phone
 وصلت حدّ الرفع اليومي في الخادم — جرّب غداً	The server's daily upload limit has been reached — try tomorrow
-المقطع أكبر من ٤٠ ميغابايت	The clip is larger than 40 MB
+المقطع أكبر من 40 ميغابايت	The clip is larger than 40 MB
 هذا المقطع قديم، ليس معه آياته	This clip is old; it doesn't carry its verses
 أضف صورتك أو فيديوك خلف الآيات، ثم اضغط «إنشاء»	Add your photo or video behind the verses, then tap “Create”
 مقاطع بالقالب نفسه	Clips with the same template
@@ -771,7 +771,7 @@
 لكل آية خلفية	A background for each verse
 زر فوق الأدوات: كل آية لها صورتها أو مقطعها، والتي بعدها لها غيرها. أو لكل جزء، أو بالترتيب على طول الفيديو.	A button above the tools: each verse has its own photo or clip, and the next one has another. Or one per part, or in order along the video.
 إبطاء فيديو الخلفية وقصّه	Slow down and trim the background video
-لكل فيديو في الخلفيات: السرعة (×٠٫٧٥ و×٠٫٥ و×٠٫٢٥) والقصّ من أوله أو آخره.	For every video in the backgrounds: the speed (×0.75, ×0.5 and ×0.25) and trimming from its start or end.
+لكل فيديو في الخلفيات: السرعة (×0.75 و×0.5 و×0.25) والقصّ من أوله أو آخره.	For every video in the backgrounds: the speed (×0.75, ×0.5 and ×0.25) and trimming from its start or end.
 الأسود أسود خالص	Black is pure black
 خلفية القالب الذهبي صارت سوداء تماماً مثل الجوانب.	The golden template's background became fully black, like the sides.
 زر الخطوط الثلاثة في «المقاطع»	The three-lines button in “Clips”
@@ -783,7 +783,7 @@
 تفسير آيات المقطع	Tafsir of the clip's verses
 تفسير الآيات التي تُتلى الآن، من الميسّر أو السعدي أو ابن كثير أو غيرها، والمقطع مستمر خلفه.	The tafsir of the verses being recited now, from Al-Muyassar, As-Sa'di, Ibn Kathir or others, while the clip keeps playing behind it.
 البحث بالسورة أو الآية	Search by surah or verse
-اكتب «طه ٢٥» أو كلمات من الآية، فتظهر كل المقاطع التي فيها، من كل القرّاء.	Type “Taha 25” or words from the verse, and all the clips with it appear, from all reciters.
+اكتب «طه 25» أو كلمات من الآية، فتظهر كل المقاطع التي فيها، من كل القرّاء.	Type “Taha 25” or words from the verse, and all the clips with it appear, from all reciters.
 ما لم تره أولاً	What you haven't seen first
 تظهر لك المقاطع الجديدة عليك أولاً، وما شاهدته يتأخر إلا الرائج. واضغط «لك» وأنت فيها لترجع إلى الأعلى وتحدّث.	Clips new to you appear first, and what you've watched comes later unless it's trending. Tap “For you” while in it to go back to the top and refresh.
 مقطع اليوم	Clip of the day
@@ -832,7 +832,7 @@
 أدوات القصّ في زر واحد	Trim tools in one button
 التقسيم الذكي والذاتي والقصّ والضبط الدقيق تظهر حين تضغط «أدوات القصّ».	Smart and manual splitting, cutting and fine tuning appear when you tap “Trim tools”.
 زرّا التقديم والرجوع	Forward and back buttons
-شكل واحد أوضح، واضغط مطوّلاً لتختار ٥ أو ١٠ أو ٢٠ ثانية (أو من الإعدادات).	One clearer shape; press and hold to choose 5, 10 or 20 seconds (or in Settings).
+شكل واحد أوضح، واضغط مطوّلاً لتختار 5 أو 10 أو 20 ثانية (أو من الإعدادات).	One clearer shape; press and hold to choose 5, 10 or 20 seconds (or in Settings).
 المقاطع تبدأ أسرع	Clips start faster
 الدخول بضغطة واحدة	One-tap sign-in
 بحساب Apple أو جوجل فقط، بلا كلمة مرور. ومن له حساب قديم بالبريد يدخل به من السطر الصغير.	With an Apple or Google account only, no password. Anyone with an old email account signs in with it from the small line.
@@ -938,7 +938,7 @@ SIL Open Font License وترخيص مجمع الملك فهد	SIL Open Font Lice
 سيُحفظ في الصور تلقائياً	It will be saved to Photos automatically
 كل الإعدادات	All settings
 تأكد من اتصال الشبكة	Check the network connection
-أقل من ١ ميغابايت	Less than 1 MB
+أقل من 1 ميغابايت	Less than 1 MB
 توقيت كل كلمة مقيس	Every word's timing measured
 تلاوة	Recitation
 تعذّر الوصول إلى هذه التلاوة، تحقق من الإنترنت	Couldn't reach this recitation; check the internet
@@ -1011,7 +1011,7 @@ SIL Open Font License وترخيص مجمع الملك فهد	SIL Open Font Lice
 تعذّر جلب التفسير، تحقق من الإنترنت	Couldn't fetch the tafsir; check the internet
 هذا المقطع بلا آيات معروفة	This clip has no known verses
 ابحث في المقاطع	Search the clips
-مثال: «طه ٢٥» أو «الكهف» أو «رب اشرح لي صدري». تظهر كل المقاطع المنشورة التي فيها الآية، من كل القرّاء، ولو كانت في وسط المقطع.	Example: “Taha 25”, “Al-Kahf” or “Rabbi ishrah li sadri”. All published clips with the verse appear, from all reciters, even if it's in the middle of the clip.
+مثال: «طه 25» أو «الكهف» أو «رب اشرح لي صدري». تظهر كل المقاطع المنشورة التي فيها الآية، من كل القرّاء، ولو كانت في وسط المقطع.	Example: “Taha 25”, “Al-Kahf” or “Rabbi ishrah li sadri”. All published clips with the verse appear, from all reciters, even if it's in the middle of the clip.
 تحقق من الإنترنت	Check the internet
 تعذّر البحث، تحقق من الإنترنت	Couldn't search; check the internet
 جاري البحث عن الآية…	Searching for the verse…
@@ -1019,9 +1019,9 @@ SIL Open Font License وترخيص مجمع الملك فهد	SIL Open Font Lice
 اختر الآية التي تقصدها:	Choose the verse you mean:
 التقليب التلقائي مفعّل ✓	Auto-advance is on ✓
 أُغلق التقليب التلقائي	Auto-advance turned off
-١٥ دقيقة	15 minutes
-٣٠ دقيقة	30 minutes
-٤٥ دقيقة	45 minutes
+15 دقيقة	15 minutes
+30 دقيقة	30 minutes
+45 دقيقة	45 minutes
 مؤقت النوم: يتوقف الصوت بعد…	Sleep timer: the audio stops after…
 سيتوقف الصوت بعد	The audio will stop after
 أُغلق مؤقت النوم	Sleep timer turned off
@@ -1182,4 +1182,31 @@ SIL Open Font License وترخيص مجمع الملك فهد	SIL Open Font Lice
 إخفاؤه عن الجميع	Hide it from everyone
 حظر الناشر عن النشر	Ban the publisher from posting
 حذف مقطعي	Delete my clip
-٧ ث	7 s
+7 ث	7 s
+مظهر واحد مثل «تبيان القرآن»	One look, like “Tibyan Al-Quran”
+الأزرار والمفاتيح والمنزلقات وأشرطة الاختيار والأوراق الصاعدة بشكل واحد في كل الصفحات، فاتحاً وليلياً.	Buttons, switches, sliders, tab strips and sheets share one shape on every page, in light and dark.
+الصفحات تفتح في مكانها	Pages open in place
+تكبر الصفحة وتتضح بدل أن تدخل من الجانب. واسحب من حافة الشاشة لترجع، فتتبع الصفحة إصبعك.	A page grows into view instead of sliding in from the side. Swipe from the screen edge to go back and the page follows your finger.
+صوت المقدمة يتبع قارئ الصفحة	The intro sound follows the page's reciter
+إذا قلبت إلى صفحة بقارئ آخر انتقل الصوت إليه فوراً، وإن رجعت إليه بدأ من أوله.	Move to a page with another reciter and the sound switches to him at once; go back and he starts from the beginning.
+«مشاهدة» من صفحة القارئ	“Watch” from the reciter's page
+السورة كاملة على خلفية حقيقية، وتحفظها فيديو أو تفتحها في المصمّم لتعدّلها.	The whole surah over a real background. Save it as a video or open it in the designer to edit.
+اسم السورة واسم القارئ في الفيديو	Surah name and reciter name in the video
+من لوحة «النص»: اسم السورة بخط المصحف في الأعلى، واسم القارئ في الأسفل بالخط واللون الذي تختاره.	From the “Text” panel: the surah name in Mushaf script at the top, and the reciter's name at the bottom in the font and colour you choose.
+صور ومقاطع حقيقية في لوحة «الخلفية»، تضغط إحداها فتصير خلف الآيات.	Real photos and clips in the “Background” panel. Tap one and it goes behind the verses.
+القالب يغيّر كل شيء	A template changes everything
+الخط والألوان والأحجام وتلوين الكلمة، لا التفسير والترجمة وحدهما. وزر «أضف قالبي الحالي» في أول القوالب.	Font, colours, sizes and word highlighting, not only tafsir and translation. And “Add my current template” comes first in the templates.
+الشاشة لا تنطفئ وأنت تشاهد	The screen stays on while you watch
+تبقى مضاءة ما دام المقطع يعمل، وخمس دقائق بعد توقفه. والمدة من الإعدادات.	It stays lit while a clip plays, and for five minutes after it stops. Change the time in Settings.
+تذكيرات على الجوال	Reminders on your phone
+تذكير بتحدّي الأسبوع، وبتصميم لم تكمله، وبقارئ جديد. الضغط عليه يفتح مكانه في التطبيق.	A reminder of the weekly challenge, an unfinished design, or a new reciter. Tapping it opens the right place in the app.
+الأرقام 1 2 3	Numbers as 1 2 3
+في كل الصفحات والمقدمة، بشكل واحد واضح.	On every page and in the intro, in one clear form.
+أُضيف إلى المفضلة	Added to favourites
+سيُصنع فيديو جاهز للنشر بالخلفية التي اخترتها (فيديو).	A ready-to-share video will be made with the background you chose (video).
+سيُصنع فيديو جاهز للنشر بالخلفية التي اخترتها (صورة).	A ready-to-share video will be made with the background you chose (photo).
+المزيد في الأسفل	More below
+— آية بآية	— verse by verse
+＋ أضف قالبي الحالي	＋ Add my current template
+ترتيب	Arrange
+＋ نسخة منه	＋ A copy of it

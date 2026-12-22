@@ -337,7 +337,7 @@ const TPL2 = (function(){
       t.querySelectorAll(".mv button").forEach(b=>b.onclick = e=>{ e.stopPropagation(); move(id, +b.dataset.m); });
       t.onclick = ()=>{ if (editMode) return; selId = id; use(id); };
     }
-    if (!list.length) grid.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:18px 0">'+(cat==="saved" ? "لم تحفظ قالباً بعد. اضغط 🔖 على أي قالب." : cat==="mine" ? "لا قوالب لك بعد. صمّم كما تحب ثم اضغط «أضف قالبي الحالي»." : "لا توجد نتيجة")+'</div>';
+    if (!list.length) grid.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:18px 0">'+(cat==="saved" ? "لم تحفظ قالباً بعد. اضغط علامة الحفظ على أي قالب." : cat==="mine" ? "لا قوالب لك بعد. صمّم كما تحب ثم اضغط «أضف قالبي الحالي»." : "لا توجد نتيجة")+'</div>';
     const bar = root.querySelector(".tplBar");
     bar.innerHTML = '<button type="button" class="glass pri" data-a="new">＋ أضف قالبي الحالي</button>'
       + (selId && !editMode ? '<button type="button" class="glass" data-a="edit">تعديل «'+esc2(nameOf(selId))+'»</button><button type="button" class="glass" data-a="dup">＋ نسخة منه</button>' : '')
@@ -1465,7 +1465,7 @@ const MOD = (function(){
           const live = c.start <= Date.now() && c.end > Date.now() && !c.off;
           const row = document.createElement("div"); row.className = "setRow"; row.style.cssText = "display:flex;align-items:center;gap:10px";
           row.innerHTML = '<span class="tx" style="flex:1"><b></b><small></small></span>'+(live ? '<button type="button" class="btn small" style="width:auto">إنهاء الآن</button>' : '');
-          row.querySelector("b").textContent = (live ? "🟢 " : "")+(c.title||"تحدّي"); row.querySelector("small").textContent = CHAL.where(c)+" · "+(live ? CHAL.left(c) : "انتهى");
+          row.querySelector("b").textContent = (live ? "● " : "")+(c.title||"تحدّي"); row.querySelector("small").textContent = CHAL.where(c)+" · "+(live ? CHAL.left(c) : "انتهى");
           const b = row.querySelector("button"); if (b) b.onclick = async ()=>{ if (!confirm("إنهاء التحدّي الآن؟")) return; try{ await f.chalSave(c.id, {end:Date.now(), off:true}); paint(); }catch(e){ tipToast("تعذّر"); } };
           L.appendChild(row);
         }
@@ -1669,8 +1669,8 @@ const MOD = (function(){
       const n = x=> x==null ? "—" : toAr(x);
       const box = (t, rows)=>'<div class="stBox"><b class="stT2">'+t+'</b>'+rows.map(([a, b, c])=>'<div class="stR"><span>'+a+'</span><b'+(c ? ' style="color:'+c+'"' : '')+'>'+b+'</b></div>').join("")+'</div>';
       r.body.innerHTML = '<div class="stBig"><small>كل التحميلات (أندرويد)</small><b>'+n(s.apk)+'</b></div>'
-        + box("أصحاب الحسابات", [["كل من سجّل", n(s.users)], ["دخلوا اليوم", n(s.d1), "#2e8b57"], ["دخلوا هذا الأسبوع", n(s.d7)], ["دخلوا آخر ٣٠ يوماً", n(s.d30)]])
-        + box("سجّلوا حديثاً", [["اليوم", n(s.j1), "#d9541e"], ["هذا الأسبوع", n(s.j7)], ["آخر ٣٠ يوماً", n(s.j30)]])
+        + box("أصحاب الحسابات", [["كل من سجّل", n(s.users)], ["دخلوا اليوم", n(s.d1), "#2e8b57"], ["دخلوا هذا الأسبوع", n(s.d7)], ["دخلوا آخر 30 يوماً", n(s.d30)]])
+        + box("سجّلوا حديثاً", [["اليوم", n(s.j1), "#d9541e"], ["هذا الأسبوع", n(s.j7)], ["آخر 30 يوماً", n(s.j30)]])
         + '<div class="stBox" id="st3Box"><b class="stT2">التصميم والنشر</b><div class="stR"><span>جاري الحساب…</span><b></b></div></div>'
         + '<div class="stBox" id="st3Seen"><b class="stT2">دخلوا اليوم</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + '<div class="stBox" id="st3Top"><b class="stT2">أكثر الناشرين</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
@@ -1682,11 +1682,11 @@ const MOD = (function(){
     const f = F();
     PAGE2.open("إعلان للجميع", async r=>{
       const a = (await f.announce()) || {};
-      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">سطر قصير يظهر أعلى التطبيق لكل من يفتحه، ويغلقه كل شخص لنفسه.</div><textarea class="anT" maxlength="160" rows="3" placeholder="نص الإعلان"></textarea><small class="hint anC">٠/١٦٠</small>'
+      r.body.innerHTML = '<div class="hint q2g" style="margin:0 2px 10px">سطر قصير يظهر أعلى التطبيق لكل من يفتحه، ويغلقه كل شخص لنفسه.</div><textarea class="anT" maxlength="160" rows="3" placeholder="نص الإعلان"></textarea><small class="hint anC">0/160</small>'
         + '<label class="f">مدة بقائه</label><div class="tplCats anD">'+[["1","يوم"],["3","ثلاثة أيام"],["7","أسبوع"],["0","حتى أغلقه"]].map(([v, n])=>'<button type="button" data-v="'+v+'">'+n+'</button>').join("")+'</div>'
         + '<label class="f">متى يبدأ</label><div class="tplCats anS">'+[["0","الآن"],["1","غداً"],["2","بعد يومين"]].map(([v, n])=>'<button type="button" data-v="'+v+'">'+n+'</button>').join("")+'</div>'
         + '<div class="setGroup"><div class="setRow sw"><span class="tx"><b>الإعلان ظاهر</b></span><input type="checkbox" class="anOn"'+(a.on ? " checked" : "")+'></div></div><button type="button" class="btn primary anSave" style="margin-top:14px">حفظ</button>';
-      const ta = r.body.querySelector(".anT"); ta.value = a.t || ""; const cnt = ()=>{ r.body.querySelector(".anC").textContent = toAr(ta.value.length)+"/١٦٠"; }; ta.oninput = cnt; cnt();
+      const ta = r.body.querySelector(".anT"); ta.value = a.t || ""; const cnt = ()=>{ r.body.querySelector(".anC").textContent = toAr(ta.value.length)+"/160"; }; ta.oninput = cnt; cnt();
       let dur = "3", st = "0"; const pick = (sel, v, set)=>{ r.body.querySelectorAll(sel+" button").forEach(b=>{ b.classList.toggle("on", b.dataset.v===v); b.onclick = ()=>{ set(b.dataset.v); pick(sel, b.dataset.v, set); }; }); };
       pick(".anD", dur, v=>dur = v); pick(".anS", st, v=>st = v);
       r.body.querySelector(".anSave").onclick = async ()=>{ const on = r.body.querySelector(".anOn").checked, from = Date.now() + (+st)*86400000; try{ await f.setAnnounce(on && ta.value.trim() ? {on:true, t:ta.value.trim(), from, until: +dur ? from + (+dur)*86400000 : 0, id:Date.now()} : null); tipToast("حُفظ ✓"); r.close(); }catch(e){ tipToast("تعذّر الحفظ"); } };
@@ -1707,7 +1707,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.30.4";
+QC2.VERSION = "5.31.0";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2144,7 +2144,7 @@ qcTry("profile3", ()=>{
         t.insertAdjacentHTML("beforeend", '<span class="gT">'+esc2(it.cap||"")+'</span><span class="gS"><span>'+fmt(it.dur||0)+'</span>'+(it.pubState==="pending" ? '<span>يُنشر الآن…</span>' : '<span>'+svgL("draft")+'مسودّة</span>')+'</span>');
         t.onclick = ()=> libOpen(it); g.appendChild(t);
       }
-      const h = document.createElement("div"); h.className = "hint q2g pf3Hint"; h.textContent = "افتح المقطع واضغط «نشر للمجتمع» لينتقل إلى «مقاطعي». تُحفظ المسودّات على هذا الجهاز (آخر ٢٤)."; g.after(h); setTimeout(()=>{ if (pfMode!=="draft") h.remove(); }, 0);
+      const h = document.createElement("div"); h.className = "hint q2g pf3Hint"; h.textContent = "افتح المقطع واضغط «نشر للمجتمع» لينتقل إلى «مقاطعي». تُحفظ المسودّات على هذا الجهاز (آخر 24)."; g.after(h); setTimeout(()=>{ if (pfMode!=="draft") h.remove(); }, 0);
       return;
     }
   }
@@ -2492,7 +2492,7 @@ const USECLIP = {
 const NTF = (function(){
   let unread = 0;
   const badges = new Set();
-  function paintBadges(){ for (const b of badges){ if (!b.isConnected){ badges.delete(b); continue; } b.textContent = unread > 9 ? "٩+" : toAr(unread); b.hidden = !unread; } }
+  function paintBadges(){ for (const b of badges){ if (!b.isConnected){ badges.delete(b); continue; } b.textContent = unread > 9 ? "9+" : toAr(unread); b.hidden = !unread; } }
   /* عدد الجديد: قراءة واحدة (عدّ)، مرة كل ثلاث ساعات على الأكثر أو عند الطلب — كما في «منتقيات الشعر» */
   async function poll(force){ const f = F2(); if (!f || !f.user) { unread = 0; paintBadges(); return; }
     try{ const k = "qc_ntf_"+f.user.uid, c = LS2.get(k, null); if (!force && c && Date.now() - c.at < 3*3600000){ unread = c.n; paintBadges(); return; }

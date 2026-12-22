@@ -42,7 +42,7 @@ const FORUM = (function(){
   const who = ()=>{ const w = String(state.who || "dev"); return (w!=="dev" && N(state.openUntil) <= NOW()) ? "dev" : w; };
   const open = ()=> who()!=="dev";
   const visible = ()=> isMod() || (!!state.who && state.hidden!==true);   // لا يظهر لأحد حتى يفتحه المطوّر أول مرة ثم يُظهره
-  const DEF_RULES = "١. الكلام بأدب واحترام، فلا سبّ ولا سخرية من أحد.\n٢. موضوع المنتدى القرآن وتلاوته وتصميم مقاطعه وما يخص التطبيق.\n٣. لا يُتكلَّم في تفسير آية أو حكم شرعي بغير علم، ومن نقل فلينسب إلى مصدره.\n٤. لا يُنشر ما يخالف الشرع، ولا موسيقى ولا صور ذوات الأرواح.\n٥. من نشر رابطاً خارجياً أو رقم هاتفه حُظر.\n٦. لا إعلانات، ولا يُطلب مال ولا تبرعات.\n٧. لا جدال ولا خصومات، ومن اختلف مع أخيه فبالحسنى.\n٨. لا تكرّر الرسالة الواحدة.\n٩. لا تُنشر معلومات شخصية، لا لك ولا لغيرك.\n١٠. من رأى مخالفة فليضغط «بلاغ» ولا يردّ عليها بنفسه.\n١١. قرار المشرف يُحترم، ومن عنده اعتراض فليراسل المطوّر.\n١٢. من خالف نُبّه، فإن عاد أُوقف، فإن عاد حُظر.";
+  const DEF_RULES = "1. الكلام بأدب واحترام، فلا سبّ ولا سخرية من أحد.\n2. موضوع المنتدى القرآن وتلاوته وتصميم مقاطعه وما يخص التطبيق.\n3. لا يُتكلَّم في تفسير آية أو حكم شرعي بغير علم، ومن نقل فلينسب إلى مصدره.\n4. لا يُنشر ما يخالف الشرع، ولا موسيقى ولا صور ذوات الأرواح.\n5. من نشر رابطاً خارجياً أو رقم هاتفه حُظر.\n6. لا إعلانات، ولا يُطلب مال ولا تبرعات.\n7. لا جدال ولا خصومات، ومن اختلف مع أخيه فبالحسنى.\n8. لا تكرّر الرسالة الواحدة.\n9. لا تُنشر معلومات شخصية، لا لك ولا لغيرك.\n10. من رأى مخالفة فليضغط «بلاغ» ولا يردّ عليها بنفسه.\n11. قرار المشرف يُحترم، ومن عنده اعتراض فليراسل المطوّر.\n12. من خالف نُبّه، فإن عاد أُوقف، فإن عاد حُظر.";
   const rules = ()=> String(state.rules || DEF_RULES);
 
   /* نظرة خفيفة عند فتح التطبيق: حالة المنتدى فقط (قراءة واحدة كل ثلاث ساعات على الأكثر) */
@@ -119,7 +119,7 @@ const FORUM = (function(){
     if (who()!=="all") return "الكتابة الآن للمشرفين فقط.";
     if (N(notes.frozenUntil) > NOW()) return "حسابك مجمَّد في المنتدى، ويُرفع بعد "+left(N(notes.frozenUntil) - NOW())+".";
     const nd = N(state.newbieDays); if (nd > 0){ let born = 0; try{ born = Date.parse(x.user.metadata.creationTime) || 0; }catch(e){} if (born && NOW() - born < nd*DAY) return "العضو الجديد يقرأ فقط في أيامه الأولى ("+ar(nd)+" يوم)، ثم تنفتح له الكتابة."; }
-    if (state.roOn){ const h = new Date().getHours(), a = N(state.roFrom), b = state.roTo==null ? 6 : N(state.roTo); const inside = a <= b ? (h >= a && h < b) : (h >= a || h < b); if (inside) return "المنتدى للقراءة فقط من "+ar(a)+":٠٠ إلى "+ar(b)+":٠٠، ثم تنفتح الكتابة."; }
+    if (state.roOn){ const h = new Date().getHours(), a = N(state.roFrom), b = state.roTo==null ? 6 : N(state.roTo); const inside = a <= b ? (h >= a && h < b) : (h >= a || h < b); if (inside) return "المنتدى للقراءة فقط من "+ar(a)+":00 إلى "+ar(b)+":00، ثم تنفتح الكتابة."; }
     const lim = limitOf(me()); if (lim > 0 && myToday() >= lim) return "بلغتَ حدّ اليوم: "+ar(lim)+" رسالة. اكتب غداً إن شاء الله.";
     return null;
   }
@@ -165,7 +165,7 @@ const FORUM = (function(){
     const note = freeze ? "جُمِّد حسابك في المنتدى خمس ساعات لتكرار إرسال رابط خارجي أو رقم هاتف. إن تكرر ذلك فقد تُحظر." : "خالفتَ قواعد المنتدى بإرسال رابط خارجي أو رقم هاتف، فلم تُرسل رسالتك. إن كررتَ ذلك جُمِّد حسابك.";
     notes = Object.assign({}, notes, {strikes:n, frozenUntil:until});
     try{ await x.fNotesSet(me(), {strikes:n, frozenUntil:until, name:x.user.displayName || ""}); }catch(e){}
-    log(freeze ? "تجميد تلقائي ٥ ساعات" : "تنبيه تلقائي", me(), x.user.displayName, "رابط أو رقم هاتف");
+    log(freeze ? "تجميد تلقائي 5 ساعات" : "تنبيه تلقائي", me(), x.user.displayName, "رابط أو رقم هاتف");
     return note;
   }
   function log(act, uid, name, why){ const x = f(); try{ x.fPushU("log", {at:NOW(), by:me(), byName:(x.user && x.user.displayName) || "", act, uid:uid||"", name:name||"", why:String(why||"").slice(0, 200)}).catch(()=>{}); }catch(e){} }
@@ -292,11 +292,11 @@ const FORUM = (function(){
     const done = ok => toast(ok ? "تم." : "تعذّر ذلك. تحقّق من الإنترنت أو من صلاحيتك.");
     items.push(["", "تنبيه خاص (لا يراه غيره)", async ()=>{ const t = (prompt("نص التنبيه:", "") || "").trim(); if (!t) return; try{ await x.fNotesSet(uid, {name, notes:(n.notes || []).concat([{t, at:NOW(), by:me()}]).slice(-20)}); log("تنبيه", uid, name, t); done(true); }catch(e){ done(false); } }]);
     items.push(["", frozen ? "رفع التجميد" : "تجميده مدة", async ()=>{ let until = 0, why = "";
-      if (!frozen){ const c = await ACT.choose("مدة التجميد", ["ساعة", "٥ ساعات", "٢٤ ساعة", "٣ أيام", "٧ أيام"]); if (!c) return; until = NOW() + ({"ساعة":1, "٥ ساعات":5, "٢٤ ساعة":24, "٣ أيام":72, "٧ أيام":168}[c])*3600000; why = (prompt("سبب التجميد (يصله في رسالة خاصة):", "") || "").trim(); }
+      if (!frozen){ const c = await ACT.choose("مدة التجميد", ["ساعة", "5 ساعات", "24 ساعة", "3 أيام", "7 أيام"]); if (!c) return; until = NOW() + ({"ساعة":1, "5 ساعات":5, "24 ساعة":24, "3 أيام":72, "7 أيام":168}[c])*3600000; why = (prompt("سبب التجميد (يصله في رسالة خاصة):", "") || "").trim(); }
       try{ const up = {name, frozenUntil:until}; if (why) up.notes = (n.notes || []).concat([{t:"جُمِّد حسابك في المنتدى: "+why, at:NOW(), by:me()}]).slice(-20); await x.fNotesSet(uid, up); log(frozen ? "رفع التجميد" : "تجميد", uid, name, why); done(true); }catch(e){ done(false); } }]);
     items.push(["", n.review ? "رفع المراقبة" : "مراقبته: رسائله تمرّ على المشرف أولاً", async ()=>{ try{ await x.fNotesSet(uid, {name, review:!n.review}); log(n.review ? "رفع المراقبة" : "مراقبة", uid, name, ""); done(true); }catch(e){ done(false); } }]);
     items.push(["", flag ? "رفع علامة «مخالف»" : "علامة «مخالف» (يراها الإشراف فقط)", async ()=>{ try{ const fl = Object.assign({}, staffDoc.flag || {}); if (flag) delete fl[uid]; else fl[uid] = name || true; await x.fSet("staff", {flag:fl}); staffDoc.flag = fl; paint(false); done(true); }catch(e){ done(false); } }]);
-    if (isDev()) items.push(["", "حدّه اليومي: "+(limitOf(uid) ? ar(limitOf(uid))+" رسالة" : "بلا حدّ")+(((state.limits||{})[uid])!=null ? " (خاص به)" : ""), async ()=>{ const v = prompt("كم رسالة يرسل "+(name||"")+" في اليوم؟ (٠ بلا حدّ، واتركها فارغة للعودة إلى حدّ الجميع)", ""); if (v===null) return; const lim = Object.assign({}, state.limits || {}); if (String(v).trim()==="") delete lim[uid]; else lim[uid] = Math.max(0, parseInt(digits(v), 10) || 0); try{ await x.fSet("state", {limits:lim}); state.limits = lim; done(true); }catch(e){ done(false); } }]);
+    if (isDev()) items.push(["", "حدّه اليومي: "+(limitOf(uid) ? ar(limitOf(uid))+" رسالة" : "بلا حدّ")+(((state.limits||{})[uid])!=null ? " (خاص به)" : ""), async ()=>{ const v = prompt("كم رسالة يرسل "+(name||"")+" في اليوم؟ (0 بلا حدّ، واتركها فارغة للعودة إلى حدّ الجميع)", ""); if (v===null) return; const lim = Object.assign({}, state.limits || {}); if (String(v).trim()==="") delete lim[uid]; else lim[uid] = Math.max(0, parseInt(digits(v), 10) || 0); try{ await x.fSet("state", {limits:lim}); state.limits = lim; done(true); }catch(e){ done(false); } }]);
     items.push(["", banned ? "رفع الحظر عنه" : "حظره من المنتدى", async ()=>{ let why = ""; if (!banned){ why = (prompt("سبب الحظر:", "") || "").trim(); if (!why) return; } const b = (state.banned || []).filter(z=>z!==uid); if (!banned) b.push(uid); try{ await x.fSet("state", {banned:b}); state.banned = b; log(banned ? "رفع الحظر" : "حظر من المنتدى", uid, name, why); try{ x.log && x.log(banned ? "منتدى: رفع حظر" : "منتدى: حظر", name, {why}); }catch(e){} done(true); }catch(e){ done(false); } }, "red"]);
     ACT.open(items, "إدارة: "+(name || "عضو")+(N(n.strikes) ? " · إنذارات "+ar(N(n.strikes)) : ""));
   }
@@ -330,15 +330,15 @@ const FORUM = (function(){
     PAGE2.open("إشراف المنتدى", r=>{
       const row = (id, t, s, on)=>'<button type="button" class="setRow" data-a="'+id+'"><span class="tx"><b>'+esc(t)+'</b>'+(s ? '<small>'+esc(s)+'</small>' : '')+'</span>'+(on!=null ? '<span class="fSw'+(on ? " on" : "")+'"></span>' : '<span class="chev">‹</span>')+'</button>';
       const draw = ()=>{
-        const W = {all:"الجميع", staff:"المشرفون فقط", dev:"أنا وحدي (مغلق)"}, G = {0:"بلا فاصل", 30:"٣٠ ثانية", 50:"٥٠ ثانية", 60:"دقيقة", 120:"دقيقتان", 300:"٥ دقائق", 600:"١٠ دقائق"};
+        const W = {all:"الجميع", staff:"المشرفون فقط", dev:"أنا وحدي (مغلق)"}, G = {0:"بلا فاصل", 30:"30 ثانية", 50:"50 ثانية", 60:"دقيقة", 120:"دقيقتان", 300:"5 دقائق", 600:"10 دقائق"};
         let h = '<div class="setTitle">المراجعة</div><div class="setGroup">'+row("pending", "بانتظار الموافقة", "رسائل من وُضعوا تحت المراقبة")+row("sus", "مشكوك فيها والبلاغات", "أُرسلت وفيها رقم طويل أو كلمة من القائمة، أو بلّغ عنها عضو")+row("log", "سجلّ التنبيهات والحظر", "من نُبّه أو جُمّد أو حُظر، ومن فعل ذلك، ولماذا")+row("flags", "المعلَّمون «مخالف»", "")+'</div>'
           + '<div class="setTitle">المحتوى</div><div class="setGroup">'+row("pin", "الرسالة المثبّتة", state.pin || "لا شيء")+row("rules", "قواعد المنتدى", "من عدّلها وافق الأعضاء عليها من جديد")+row("words", "كلمات تُعرض في «مشكوك فيها»", state.words || "لا كلمات")+'</div>';
         if (isDev()) h += '<div class="setTitle">التحكم (للمطوّر وحده)</div><div class="setGroup">'
           + row("who", "من يستطيع الإرسال", W[who()] + (open() && state.auto!==false ? " · يُغلق بعد "+left(N(state.openUntil) - NOW()) : ""))
-          + row("auto", "يُغلق الإرسال تلقائياً بعد ٢٤ ساعة", "إن نسيته مفتوحاً رجع إليك وحدك حتى تفتحه", state.auto!==false)
+          + row("auto", "يُغلق الإرسال تلقائياً بعد 24 ساعة", "إن نسيته مفتوحاً رجع إليك وحدك حتى تفتحه", state.auto!==false)
           + row("hidden", "إخفاء المنتدى عن الجميع", "لا يراه إلا أنت والمشرفون", state.hidden===true)
           + row("newbie", "العضو الجديد يقرأ فقط في أيامه الأولى", N(state.newbieDays) ? ar(N(state.newbieDays))+" يوم. اضغط لتغيير العدد" : "مطفأ. اضغط لتحديد عدد الأيام")
-          + row("ro", "ساعات «للقراءة فقط»", state.roOn ? "تُقفل الكتابة كل يوم من "+ar(N(state.roFrom))+":٠٠ إلى "+ar(state.roTo==null ? 6 : N(state.roTo))+":٠٠ بساعة جوال العضو. المشرفون يكتبون دائماً." : "مطفأة", !!state.roOn)
+          + row("ro", "ساعات «للقراءة فقط»", state.roOn ? "تُقفل الكتابة كل يوم من "+ar(N(state.roFrom))+":00 إلى "+ar(state.roTo==null ? 6 : N(state.roTo))+":00 بساعة جوال العضو. المشرفون يكتبون دائماً." : "مطفأة", !!state.roOn)
           + row("maint", "وضع الصيانة", "يقفل الكتابة مؤقتاً، ويرى القرّاء رسالتك بدلها", !!state.maint)
           + row("gap", "الفاصل بين رسالتين للعضو", G[N(state.gap)] || ar(N(state.gap))+" ثانية")
           + row("limit", "الحدّ اليومي لكل عضو", N(state.dayLimit) ? ar(N(state.dayLimit))+" رسالة" : "بلا حدّ")
@@ -358,11 +358,11 @@ const FORUM = (function(){
         if (a==="who"){ const c = await ACT.choose("من يستطيع الإرسال", ["الجميع", "المشرفون فقط", "أنا وحدي (مغلق)"]); if (!c) return; const w = c==="الجميع" ? "all" : c==="المشرفون فقط" ? "staff" : "dev"; save({who:w, openUntil:w==="dev" ? 0 : NOW() + (state.auto===false ? 3650*DAY : DAY)}); }
         if (a==="auto"){ const on = state.auto===false; save({auto:on, openUntil:who()==="dev" ? 0 : NOW() + (on ? DAY : 3650*DAY)}); }
         if (a==="hidden") save({hidden:state.hidden!==true});
-        if (a==="newbie"){ const v = prompt("كم يوماً يقرأ العضو الجديد فقط؟ (٠ لإطفائه)", String(N(state.newbieDays))); if (v!==null) save({newbieDays:Math.max(0, parseInt(digits(v), 10) || 0)}); }
-        if (a==="ro"){ if (state.roOn) return save({roOn:false}); const a1 = prompt("تُقفل الكتابة من الساعة (٠ إلى ٢٣):", String(N(state.roFrom) || 0)); if (a1===null) return; const b1 = prompt("وتنفتح الساعة (٠ إلى ٢٣):", String(state.roTo==null ? 6 : N(state.roTo))); if (b1===null) return; save({roOn:true, roFrom:Math.min(23, Math.max(0, parseInt(digits(a1), 10) || 0)), roTo:Math.min(23, Math.max(0, parseInt(digits(b1), 10) || 0))}); }
+        if (a==="newbie"){ const v = prompt("كم يوماً يقرأ العضو الجديد فقط؟ (0 لإطفائه)", String(N(state.newbieDays))); if (v!==null) save({newbieDays:Math.max(0, parseInt(digits(v), 10) || 0)}); }
+        if (a==="ro"){ if (state.roOn) return save({roOn:false}); const a1 = prompt("تُقفل الكتابة من الساعة (0 إلى 23):", String(N(state.roFrom) || 0)); if (a1===null) return; const b1 = prompt("وتنفتح الساعة (0 إلى 23):", String(state.roTo==null ? 6 : N(state.roTo))); if (b1===null) return; save({roOn:true, roFrom:Math.min(23, Math.max(0, parseInt(digits(a1), 10) || 0)), roTo:Math.min(23, Math.max(0, parseInt(digits(b1), 10) || 0))}); }
         if (a==="maint"){ if (state.maint) return save({maint:false}); const t = prompt("رسالة الصيانة للقرّاء:", state.maintMsg || "نرتّب بعض الأشياء، ونعود قريباً إن شاء الله."); if (t!==null) save({maint:true, maintMsg:t.trim().slice(0, 200)}); }
-        if (a==="gap"){ const L = ["بلا فاصل", "٣٠ ثانية", "٥٠ ثانية", "دقيقة", "دقيقتان", "٥ دقائق", "١٠ دقائق"], V = [0, 30, 50, 60, 120, 300, 600]; const c = await ACT.choose("الفاصل بين رسالتين للعضو", L); if (c) save({gap:V[L.indexOf(c)]}); }
-        if (a==="limit"){ const v = prompt("كم رسالة يرسل كل عضو في اليوم؟ (٠ بلا حدّ)", String(N(state.dayLimit))); if (v!==null) save({dayLimit:Math.max(0, parseInt(digits(v), 10) || 0)}); }
+        if (a==="gap"){ const L = ["بلا فاصل", "30 ثانية", "50 ثانية", "دقيقة", "دقيقتان", "5 دقائق", "10 دقائق"], V = [0, 30, 50, 60, 120, 300, 600]; const c = await ACT.choose("الفاصل بين رسالتين للعضو", L); if (c) save({gap:V[L.indexOf(c)]}); }
+        if (a==="limit"){ const v = prompt("كم رسالة يرسل كل عضو في اليوم؟ (0 بلا حدّ)", String(N(state.dayLimit))); if (v!==null) save({dayLimit:Math.max(0, parseInt(digits(v), 10) || 0)}); }
       });
     });
   }
@@ -439,7 +439,7 @@ const DEVCARD = (function(){
   function usage(){
     PAGE2.open("استهلاك Firebase", r=>{
       const R = (a, b)=>'<div class="setRow flat" style="cursor:default"><span class="tx"><b>'+a+'</b></span><b style="color:var(--accent)">'+b+'</b></div>';
-      r.body.innerHTML = '<div class="setTitle">المجاني في اليوم</div><div class="setGroup">'+R("القراءات", "٥٠٬٠٠٠")+R("الكتابات", "٢٠٬٠٠٠")+R("الحذف", "٢٠٬٠٠٠")+R("التخزين", "١ جيجا")+'</div>'
+      r.body.innerHTML = '<div class="setTitle">المجاني في اليوم</div><div class="setGroup">'+R("القراءات", "50,000")+R("الكتابات", "20,000")+R("الحذف", "20,000")+R("التخزين", "1 جيجا")+'</div>'
         + '<div class="hint" style="margin:12px 6px;line-height:1.9">يتجدد العدّ كل يوم قرابة منتصف الليل بتوقيت المحيط الهادئ. إن بلغ الاستهلاك الحد توقفت القراءة والكتابة حتى اليوم التالي. الأرقام الحقيقية عند Google وحده، ولا يستطيع التطبيق قراءتها.</div>'
         + '<a class="btn primary" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/quran-chroma/firestore/databases/-default-/usage">افتح أرقام اليوم عند Google</a>';
     });

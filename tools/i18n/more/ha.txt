@@ -5,22 +5,22 @@
 18: Ana fitar da sauti daga bidiyo…
 33: Ana kawo ayoyi da tafsiri…
 36: Ana loda karatu…
-39: ⚠️ Sauti ya tsaya a na'urarka. Taɓa ▶ don ci gaba.
+39: Sauti ya tsaya a na'urarka. Taɓa ▶ don ci gaba.
 40: Ba a iya isa intanet ko shafin ba. Duba haɗin kuma ka sake gwadawa.
 41: Ban sami karatun wannan makaranci na waɗannan ayoyi ba. Gwada wani makaranci.
 47: Ana ƙirƙirar bidiyo… kada ka rufe shafin
 48: Ana ƙirƙira…
 49: Sauti ya tsaya yayin ƙirƙira. Sake taɓa «Ƙirƙira».
-52: 💾 Ajiye a Saukarwa
-53: 💾 Ajiye a Hotuna
-54: 💾 Ajiye a Gallery
+52: Ajiye a Saukarwa
+53: Ajiye a Hotuna
+54: Ajiye a Gallery
 55: An ajiye bidiyon ✓
-56: ⚠️ Ba a iya ajiye bidiyon ba; sake gwadawa.
+56: Ba a iya ajiye bidiyon ba; sake gwadawa.
 57: An gama ƙirƙira ✓
 58: Bidiyon ya kammala ✓ Taɓa «Sauke bidiyo»
 66: Bidiyo don wallafawa
 67: Rufe ✕
-68: 💾 Ajiye
+68: Ajiye
 69: ↗ Raba
 70: Goge
 73: An fara sauke bidiyon ✓
@@ -34,7 +34,7 @@
 84: Idan farkon aya yana yankewa, ƙara Basmala
 85: An ƙara Basmala a farkon bidiyo ✓ — wanda ba ya so zai iya yanke ta a «Kayan yanke»
 89: Ana fitar da sauti daga fayil…
-91: ⚠️ Ba a iya fitar da sauti daga wannan fayil ba. Wataƙila babu sauti ko tsarinsa ba a tallafa ba. Gwada fayil ɗin MP3, M4A ko MP4.
+91: Ba a iya fitar da sauti daga wannan fayil ba. Wataƙila babu sauti ko tsarinsa ba a tallafa ba. Gwada fayil ɗin MP3, M4A ko MP4.
 92: Tsallake — zan zaɓi ayoyin da kaina
 93: Zaɓi sura da ayoyi, sannan ka ja layukan don daidaita kowace aya
 94: Ana dubawa a karon farko…
@@ -119,9 +119,9 @@
 253: Ba a iya ba
 254: Har yanzu ba ka wallafa bidiyo ba.
 255: ⏳ Ana dubawa
-256: ⚠️ Ba a karɓa ba
-257: ⬆ Ana wallafawa…
-258: ⚠️ Ba a wallafa ba
+256: Ba a karɓa ba
+257: Ana wallafawa…
+258: Ba a wallafa ba
 259: Babu bidiyo tukuna. Yi bidiyo a shafin «Wallafa», za a ajiye shi a nan kai tsaye.
 260: ♥ So
 261: Babu bidiyo tukuna.

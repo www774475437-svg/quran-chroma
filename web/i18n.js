@@ -20,7 +20,7 @@ function detect(){
   return "en";
 }
 let cur = detect();
-const DIG = {ar:"٠١٢٣٤٥٦٧٨٩", fa:"۰۱۲۳۴۵۶۷۸۹", bn:"০১২৩৪৫৬৭৮৯"};
+const DIG = {fa:"۰۱۲۳۴۵۶۷۸۹", bn:"০১২৩৪৫৬৭৮৯"}; // العربية: أرقام الواجهة 1 2 3 كما في التطبيق كله
 function meta(c){ return LANGS.find(l=>l[0]===(c||cur)) || LANGS[1]; }
 /* الأرقام بخط اللغة: عربية مشرقية للعربية والكردية، فارسية للفارسية والأردية والبشتو، بنغالية للبنغالية، وغربية لغيرها */
 function num(n){ const d = DIG[meta()[3]]; const s = String(n==null ? "" : n); return d ? s.replace(/\d/g, x=>d[+x]) : s; }

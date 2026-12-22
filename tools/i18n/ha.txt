@@ -340,9 +340,9 @@
 340: ⭐ Waɗanda aka fi so
 341: ＋ Sabon samfuri
 342: 🎞️ Bidiyo
-343: 💡 Shawarar yau
-344: 📁 Zaɓi bidiyon kroma (baƙin bango)
-345: 📁 Zaɓi fayil ɗin sauti ko bidiyo
+343: Shawarar yau
+344: Zaɓi bidiyon kroma (baƙin bango)
+345: Zaɓi fayil ɗin sauti ko bidiyo
 346: 🖼️ Hoto
 347: Bidiyo
 348: Hoto

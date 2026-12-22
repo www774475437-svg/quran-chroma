@@ -340,9 +340,9 @@
 340: ⭐ Favoriler
 341: ＋ Yeni şablon
 342: 🎞️ Video
-343: 💡 Günün önerisi
-344: 📁 Kroma video seç (siyah arka plan)
-345: 📁 Ses veya video dosyası seç
+343: Günün önerisi
+344: Kroma video seç (siyah arka plan)
+345: Ses veya video dosyası seç
 346: 🖼️ Fotoğraf
 347: Video
 348: Fotoğraf

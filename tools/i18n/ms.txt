@@ -340,9 +340,9 @@
 340: ⭐ Kegemaran
 341: ＋ Templat baharu
 342: 🎞️ Video
-343: 💡 Cadangan hari ini
-344: 📁 Pilih video kroma (latar hitam)
-345: 📁 Pilih fail audio atau video
+343: Cadangan hari ini
+344: Pilih video kroma (latar hitam)
+345: Pilih fail audio atau video
 346: 🖼️ Foto
 347: Video
 348: Foto

@@ -263,7 +263,7 @@ try{
     const r = await new Promise((res, rej)=>{ const x = new XMLHttpRequest(); x.open("POST", "https://quran-align.www774475437.workers.dev/v/up?num="+key+"&notg=1"); x.setRequestHeader("authorization", "Bearer "+tok); x.setRequestHeader("content-type", "video/mp4");
       x.upload.onprogress = e=>{ if (e.lengthComputable && onP) onP(e.loaded/e.total); }; x.onload = ()=>res(x); x.onerror = ()=>rej(new Error("انقطع الاتصال أثناء الرفع")); x.send(blob); });
     if (r.status===429) throw new Error("وصلت حدّ الرفع اليومي في الخادم — جرّب غداً");
-    if (r.status===413) throw new Error("المقطع أكبر من ٤٠ ميغابايت");
+    if (r.status===413) throw new Error("المقطع أكبر من 40 ميغابايت");
     if (r.status<200 || r.status>=300) throw new Error("رفع المقطع: "+r.status);
     return JSON.parse(r.responseText);
   };

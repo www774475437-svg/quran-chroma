@@ -5,22 +5,22 @@
 18: Mengambil suara dari video…
 33: Memuat ayat dan tafsir…
 36: Memuat bacaan…
-39: ⚠️ Suara berhenti di perangkat Anda. Ketuk ▶ untuk melanjutkan.
+39: Suara berhenti di perangkat Anda. Ketuk ▶ untuk melanjutkan.
 40: Tidak dapat terhubung ke internet atau situs. Periksa koneksi dan coba lagi.
 41: Bacaan qari ini untuk ayat-ayat tersebut tidak ditemukan. Coba qari lain.
 47: Membuat video… jangan tutup halaman
 48: Membuat…
 49: Suara berhenti saat pembuatan. Ketuk «Buat» lagi.
-52: 💾 Simpan ke Unduhan
-53: 💾 Simpan ke Foto
-54: 💾 Simpan ke Galeri
+52: Simpan ke Unduhan
+53: Simpan ke Foto
+54: Simpan ke Galeri
 55: Video tersimpan ✓
-56: ⚠️ Video gagal disimpan; coba lagi.
+56: Video gagal disimpan; coba lagi.
 57: Pembuatan selesai ✓
 58: Video sudah jadi ✓ Ketuk «Unduh video»
 66: Video untuk diunggah
 67: Tutup ✕
-68: 💾 Simpan
+68: Simpan
 69: ↗ Bagikan
 70: Hapus
 73: Unduhan video dimulai ✓
@@ -34,7 +34,7 @@
 84: Jika awal ayat terpotong, tambahkan Basmalah
 85: Basmalah ditambahkan di awal klip ✓ — yang tidak ingin bisa memotongnya di «Alat potong»
 89: Mengambil suara dari berkas…
-91: ⚠️ Suara tidak bisa diambil dari berkas ini. Mungkin tanpa suara atau formatnya tidak didukung. Coba berkas MP3, M4A, atau MP4.
+91: Suara tidak bisa diambil dari berkas ini. Mungkin tanpa suara atau formatnya tidak didukung. Coba berkas MP3, M4A, atau MP4.
 92: Lewati — saya pilih ayat sendiri
 93: Pilih surah dan ayat, lalu seret garis untuk mengatur tiap ayat
 94: Memeriksa pertama kali…
@@ -119,9 +119,9 @@
 253: Gagal
 254: Anda belum mengunggah klip apa pun.
 255: ⏳ Sedang ditinjau
-256: ⚠️ Tidak diterima
-257: ⬆ Mengunggah…
-258: ⚠️ Tidak terunggah
+256: Tidak diterima
+257: Mengunggah…
+258: Tidak terunggah
 259: Belum ada klip. Buat klip di tab «Unggah», dan akan tersimpan di sini otomatis.
 260: ♥ Suka
 261: Belum ada klip.

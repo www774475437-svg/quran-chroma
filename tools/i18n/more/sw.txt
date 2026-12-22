@@ -5,22 +5,22 @@
 18: Inatoa sauti kutoka kwenye video…
 33: Inaleta aya na tafsiri ya maana…
 36: Inapakia usomaji…
-39: ⚠️ Sauti imesimama kwenye kifaa chako. Gusa ▶ kuendelea.
+39: Sauti imesimama kwenye kifaa chako. Gusa ▶ kuendelea.
 40: Imeshindwa kufikia intaneti au tovuti. Angalia muunganisho kisha jaribu tena.
 41: Sikupata usomaji wa msomaji huyu kwa aya hizi. Jaribu msomaji mwingine.
 47: Inaunda video… usifunge ukurasa
 48: Inaunda…
 49: Sauti ilisimama wakati wa kuunda. Gusa «Unda» tena.
-52: 💾 Hifadhi kwenye Vipakuliwa
-53: 💾 Hifadhi kwenye Picha
-54: 💾 Hifadhi kwenye Matunzio
+52: Hifadhi kwenye Vipakuliwa
+53: Hifadhi kwenye Picha
+54: Hifadhi kwenye Matunzio
 55: Video imehifadhiwa ✓
-56: ⚠️ Imeshindwa kuhifadhi video; jaribu tena.
+56: Imeshindwa kuhifadhi video; jaribu tena.
 57: Uundaji umekamilika ✓
 58: Video iko tayari ✓ Gusa «Pakua video»
 66: Video ya kuchapisha
 67: Funga ✕
-68: 💾 Hifadhi
+68: Hifadhi
 69: ↗ Shiriki
 70: Futa
 73: Upakuaji wa video umeanza ✓
@@ -34,7 +34,7 @@
 84: Ikiwa mwanzo wa aya unakatika, ongeza Basmala
 85: Basmala imeongezwa mwanzoni mwa klipu ✓ — asiyeitaka anaweza kuikata kwenye «Zana za kukata»
 89: Inatoa sauti kutoka kwenye faili…
-91: ⚠️ Imeshindwa kutoa sauti kutoka faili hili. Huenda halina sauti au muundo wake hautumiki. Jaribu faili la MP3, M4A au MP4.
+91: Imeshindwa kutoa sauti kutoka faili hili. Huenda halina sauti au muundo wake hautumiki. Jaribu faili la MP3, M4A au MP4.
 92: Ruka — nitachagua aya mwenyewe
 93: Chagua sura na aya, kisha buruta mistari kurekebisha kila aya
 94: Inakagua mara ya kwanza…
@@ -119,9 +119,9 @@
 253: Imeshindwa
 254: Bado hujachapisha klipu yoyote.
 255: ⏳ Inakaguliwa
-256: ⚠️ Haikukubaliwa
-257: ⬆ Inachapisha…
-258: ⚠️ Haikuchapishwa
+256: Haikukubaliwa
+257: Inachapisha…
+258: Haikuchapishwa
 259: Bado hakuna klipu. Tengeneza klipu kwenye kichupo cha «Chapisha», nayo itahifadhiwa hapa yenyewe.
 260: ♥ Penda
 261: Bado hakuna klipu.

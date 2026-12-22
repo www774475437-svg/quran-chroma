@@ -5,22 +5,22 @@
 18: Codka waa laga soo saarayaa muuqaalka…
 33: Aayadaha iyo tafsiirka waa la keenayaa…
 36: Akhrinta waa la soo rarayaa…
-39: ⚠️ Codku wuu istaagay qalabkaaga. Taabo ▶ si aad u sii wadato.
+39: Codku wuu istaagay qalabkaaga. Taabo ▶ si aad u sii wadato.
 40: Lama gaari karin internetka ama bogga. Hubi xiriirka oo mar kale isku day.
 41: Ma helin akhrinta akhriyahan ee aayadahan. Isku day akhriye kale.
 47: Muuqaalka waa la samaynayaa… ha xirin bogga
 48: Waa la samaynayaa…
 49: Codku wuu istaagay intii la samaynayay. Mar kale taabo «Samee».
-52: 💾 Ku keydi Soo dejinta
-53: 💾 Ku keydi Sawirada
-54: 💾 Ku keydi Gallery
+52: Ku keydi Soo dejinta
+53: Ku keydi Sawirada
+54: Ku keydi Gallery
 55: Muuqaalka waa la keydiyay ✓
-56: ⚠️ Muuqaalka lama keydin karin; mar kale isku day.
+56: Muuqaalka lama keydin karin; mar kale isku day.
 57: Samayntu way dhammaatay ✓
 58: Muuqaalku waa diyaar ✓ Taabo «Soo deji muuqaalka»
 66: Muuqaal la daabacayo
 67: Xir ✕
-68: 💾 Keydi
+68: Keydi
 69: ↗ Wadaag
 70: Tirtir
 73: Soo dejinta muuqaalka waa bilaabatay ✓
@@ -34,7 +34,7 @@
 84: Haddii bilowga aayaddu go'ayo, ku dar Bismillaah
 85: Bismillaah waxaa lagu daray bilowga muuqaalka ✓ — qofkii aan rabin wuu ka goyn karaa «Qalabka goynta»
 89: Codka waa laga soo saarayaa faylka…
-91: ⚠️ Codka lagama soo saari karin faylkan. Waxaa laga yaabaa inuusan cod lahayn ama qaabkiisu aan la taageerin. Isku day fayl MP3, M4A ama MP4 ah.
+91: Codka lagama soo saari karin faylkan. Waxaa laga yaabaa inuusan cod lahayn ama qaabkiisu aan la taageerin. Isku day fayl MP3, M4A ama MP4 ah.
 92: Ka bood — aayadaha anigaa dooranaya
 93: Dooro suuradda iyo aayadaha, kadib jiid xariiqyada si aad aayad kasta u hagaajiso
 94: Markii ugu horreysay waa la hubinayaa…
@@ -119,9 +119,9 @@
 253: Lama samayn karin
 254: Weli ma aadan daabicin wax muuqaal ah.
 255: ⏳ Dib u eegis ayuu ku jiraa
-256: ⚠️ Lama aqbalin
-257: ⬆ Waa la daabacayaa…
-258: ⚠️ Lama daabicin
+256: Lama aqbalin
+257: Waa la daabacayaa…
+258: Lama daabicin
 259: Weli muuqaal ma jiro. Ka samee muuqaal qaybta «Daabac», si toos ah ayuu halkan ugu keydsamaa.
 260: ♥ Jeclaysi
 261: Weli muuqaal ma jiro.

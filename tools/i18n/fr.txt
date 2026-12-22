@@ -340,9 +340,9 @@
 340: ⭐ Favoris
 341: ＋ Nouveau modèle
 342: 🎞️ Vidéo
-343: 💡 Suggestion du jour
-344: 📁 Choisir une vidéo chroma (fond noir)
-345: 📁 Choisir un fichier audio ou vidéo
+343: Suggestion du jour
+344: Choisir une vidéo chroma (fond noir)
+345: Choisir un fichier audio ou vidéo
 346: 🖼️ Photo
 347: Vidéo
 348: Photo

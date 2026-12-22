@@ -340,9 +340,9 @@
 340: ⭐ Vipendwa
 341: ＋ Kiolezo kipya
 342: 🎞️ Video
-343: 💡 Pendekezo la leo
-344: 📁 Chagua video ya kroma (mandharinyuma nyeusi)
-345: 📁 Chagua faili la sauti au video
+343: Pendekezo la leo
+344: Chagua video ya kroma (mandharinyuma nyeusi)
+345: Chagua faili la sauti au video
 346: 🖼️ Picha
 347: Video
 348: Picha

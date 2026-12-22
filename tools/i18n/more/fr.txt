@@ -5,22 +5,22 @@
 18: Extraction du son de la vidéo…
 33: Chargement des versets et du tafsir…
 36: Chargement de la récitation…
-39: ⚠️ Le son s'est arrêté sur votre appareil. Touchez ▶ pour continuer.
+39: Le son s'est arrêté sur votre appareil. Touchez ▶ pour continuer.
 40: Impossible de joindre internet ou le site. Vérifiez la connexion et réessayez.
 41: Je n'ai pas trouvé la récitation de ces versets par ce récitateur. Essayez-en un autre.
 47: Création de la vidéo… ne fermez pas la page
 48: Création…
 49: Le son s'est arrêté pendant la création. Touchez « Créer » de nouveau.
-52: 💾 Enregistrer dans Téléchargements
-53: 💾 Enregistrer dans Photos
-54: 💾 Enregistrer dans la Galerie
+52: Enregistrer dans Téléchargements
+53: Enregistrer dans Photos
+54: Enregistrer dans la Galerie
 55: Vidéo enregistrée ✓
-56: ⚠️ Impossible d'enregistrer la vidéo ; réessayez.
+56: Impossible d'enregistrer la vidéo ; réessayez.
 57: Création terminée ✓
 58: La vidéo est prête ✓ Touchez « Télécharger la vidéo »
 66: Vidéo à publier
 67: Fermer ✕
-68: 💾 Enregistrer
+68: Enregistrer
 69: ↗ Partager
 70: Supprimer
 73: Le téléchargement de la vidéo a commencé ✓
@@ -34,7 +34,7 @@
 84: Si le début du verset est coupé, ajoutez la Basmala
 85: La Basmala a été ajoutée au début du clip ✓ — qui n'en veut pas peut la couper dans « Outils de coupe »
 89: Extraction du son du fichier…
-91: ⚠️ Impossible d'extraire le son de ce fichier. Il est peut-être muet ou dans un format non pris en charge. Essayez un fichier MP3, M4A ou MP4.
+91: Impossible d'extraire le son de ce fichier. Il est peut-être muet ou dans un format non pris en charge. Essayez un fichier MP3, M4A ou MP4.
 92: Passer — je choisirai les versets moi-même
 93: Choisissez la sourate et les versets, puis faites glisser les lignes pour caler chaque verset
 94: Première vérification…
@@ -119,9 +119,9 @@
 253: Impossible
 254: Vous n'avez encore publié aucun clip.
 255: ⏳ En vérification
-256: ⚠️ Refusé
-257: ⬆ Publication…
-258: ⚠️ Non publié
+256: Refusé
+257: Publication…
+258: Non publié
 259: Aucun clip pour l'instant. Créez un clip dans l'onglet « Publier » et il sera enregistré ici automatiquement.
 260: ♥ J'aime
 261: Aucun clip pour l'instant.

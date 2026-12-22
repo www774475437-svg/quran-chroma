@@ -431,7 +431,7 @@ const CSRCH = (function(){
   function open(){
     PAGE2.open("ابحث في المقاطع", r=>{
       r.body.innerHTML = '<div class="csBox"><input type="search" class="csIn" placeholder="اسم السورة، ومعه رقم الآية إن شئت — أو كلمات من الآية"><button type="button" class="btn primary csGo">ابحث</button></div>'
-        + '<div class="hint csHint">مثال: «طه ٢٥» أو «الكهف» أو «رب اشرح لي صدري». تظهر كل المقاطع المنشورة التي فيها الآية، من كل القرّاء، ولو كانت في وسط المقطع.</div><div class="csPick"></div><div class="csSay hint"></div><div class="pfGrid2 csGrid"></div>';
+        + '<div class="hint csHint">مثال: «طه 25» أو «الكهف» أو «رب اشرح لي صدري». تظهر كل المقاطع المنشورة التي فيها الآية، من كل القرّاء، ولو كانت في وسط المقطع.</div><div class="csPick"></div><div class="csSay hint"></div><div class="pfGrid2 csGrid"></div>';
       const inp = r.body.querySelector(".csIn"), say = r.body.querySelector(".csSay"), grid = r.body.querySelector(".csGrid"), pick = r.body.querySelector(".csPick");
       async function show(s, a){
         pick.innerHTML = ""; grid.innerHTML = ""; say.textContent = "جاري البحث في مقاطع سورة "+SURAH_NAMES[s-1]+"…";
@@ -488,7 +488,7 @@ const RMENU = (function(){
       const act = async ()=>{
         if (k==="listen"){ const want = !LISTEN.on; if (want){ if (!LISTEN.start()){ inp.checked = false; return; } close(); } else LISTEN.stop(true); inp.checked = LISTEN.on; }
         else if (k==="auto"){ const v = !AUTONEXT.on(); AUTONEXT.set(v); inp.checked = v; tipToast(v ? "التقليب التلقائي مفعّل ✓" : "أُغلق التقليب التلقائي"); }
-        else if (k==="sleep"){ const O = [["مغلق", 0], ["١٥ دقيقة", 15], ["٣٠ دقيقة", 30], ["٤٥ دقيقة", 45], ["ساعة", 60]]; close(); const c = await ACT.choose("مؤقت النوم: يتوقف الصوت بعد…", O.map(x=>x[0]), null, SLEEP.on ? null : "مغلق"); if (!c) return; const m = O.find(x=>x[0]===c)[1]; SLEEP.set(m); tipToast(m ? "سيتوقف الصوت بعد "+c+" ✓" : "أُغلق مؤقت النوم"); }
+        else if (k==="sleep"){ const O = [["مغلق", 0], ["15 دقيقة", 15], ["30 دقيقة", 30], ["45 دقيقة", 45], ["ساعة", 60]]; close(); const c = await ACT.choose("مؤقت النوم: يتوقف الصوت بعد…", O.map(x=>x[0]), null, SLEEP.on ? null : "مغلق"); if (!c) return; const m = O.find(x=>x[0]===c)[1]; SLEEP.set(m); tipToast(m ? "سيتوقف الصوت بعد "+c+" ✓" : "أُغلق مؤقت النوم"); }
         else if (k==="tafs"){ close(); setTimeout(()=>TF6.open(curV()), 200); }
         else if (k==="find"){ close(); setTimeout(()=>CSRCH.open(), 200); }
         else if (k==="type"){ close(); const L = [["all","الكل"],["reel","الريلز (طولي)"],["yt","اليوتيوب (عرضي)"],["sq","المربع"]]; const curB = document.querySelector('#reelsType button.on'), curL = (L.find(x=>curB && x[0]===curB.dataset.v) || L[0])[1]; const c = await ACT.choose("نوع المقاطع", L.map(x=>x[1]), ["tpl","reels","src","size"], curL); if (!c) return; const v = L.find(x=>x[1]===c)[0]; const b = document.querySelector('#reelsType button[data-v="'+v+'"]'); if (b) b.click(); }
