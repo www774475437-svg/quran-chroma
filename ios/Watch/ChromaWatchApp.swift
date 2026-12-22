@@ -156,15 +156,18 @@ struct PlayerPage: View {
         Text(l.reciter).font(.caption2).foregroundColor(.secondary).lineLimit(1)
       } else {
         Image(systemName: "headphones").font(.title3).foregroundColor(wGold)
-        Text("شغّل سورة في «القرآن كروما» على الآيفون").font(.footnote).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+        Text("شغّل سورة في «القرآن كروما» على الآيفون").font(.footnote).multilineTextAlignment(.center)
+          .lineLimit(3).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 10)
       }
-      // في العربية: التالي إلى اليسار والسابق إلى اليمين
+      // كأزرار التشغيل المعروفة في كل مكان: السابق يساراً والتالي يميناً، والسهم يدل على عمله
       HStack(spacing: 16) {
-        Button { l.send("next") } label: { Image(systemName: "backward.end.fill").font(.title3) }.buttonStyle(.plain)
+        Button { l.send("previous") } label: { Image(systemName: "backward.end.fill").font(.title3) }
+          .buttonStyle(.plain).accessibilityLabel("السورة السابقة")
         Button { l.send("toggle") } label: {
           Image(systemName: l.has && l.playing ? "pause.circle.fill" : "play.circle.fill").font(.system(size: 46)).foregroundColor(wGold)
-        }.buttonStyle(.plain)
-        Button { l.send("previous") } label: { Image(systemName: "forward.end.fill").font(.title3) }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityLabel(l.has && l.playing ? "إيقاف" : "تشغيل")
+        Button { l.send("next") } label: { Image(systemName: "forward.end.fill").font(.title3) }
+          .buttonStyle(.plain).accessibilityLabel("السورة التالية")
       }
       .environment(\.layoutDirection, .leftToRight)
       .opacity(l.has ? 1 : 0.5)
