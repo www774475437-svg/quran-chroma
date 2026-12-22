@@ -19,15 +19,17 @@ for s in range(1,115):
         done=False
         for v in (a,a-1):          # الآية نفسها، ثم التي قبلها إن كانت هي المتجاوزة
             if v not in T: continue            # no time for this verse in the source
-            W=words(V[v-1]); b,e=T[v]; z=Y[int(max(0,b-.1)*16000):int((e+.1)*16000)]; o,_=align2(z,W)
+            W=words(V[v-1]); b,e=T[v]; z=Y[int(max(0,b-.1)*16000):int((e+.1)*16000)]
+            if len(z)<4000: continue            # nothing to hear there
+            o,_=align2(z,W)
             if {q[0] for q in o}!={k for k in range(len(W)) if norm(W[k])} or min(q[3] for q in o)<.3: continue
             for q in o: q[1]+=max(0,b-.1); q[2]+=max(0,b-.1)
             new=list(pack(W,o)); old=X[str(v)]; X[str(v)]=new
             if X[str(a)][0][1]>=E(X[str(a-1)])-30: done=True; break
             X[str(v)]=old
         if not done and a-1 in T and a in T:               # حدّ الآيتين في المصدر غير دقيق: تُقاسان معاً، فيُعرف الحدّ من الكلمات
-            W1,W2=words(V[a-2]),words(V[a-1]); b,e=T[a-1][0],T[a][1]; k1=len(W1); t=max(0,b-.15); z=Y[int(t*16000):int((e+.15)*16000)]; o,_=align2(z,W1+W2)
-            if {q[0] for q in o}=={k for k,w in enumerate(W1+W2) if norm(w)} and np.mean([q[3] for q in o])>.8:
+            W1,W2=words(V[a-2]),words(V[a-1]); b,e=T[a-1][0],T[a][1]; k1=len(W1); t=max(0,b-.15); z=Y[int(t*16000):int((e+.15)*16000)]; o,_=align2(z,W1+W2) if len(z)>=4000 else ([],None)
+            if o and {q[0] for q in o}=={k for k,w in enumerate(W1+W2) if norm(w)} and np.mean([q[3] for q in o])>.8:
                 for q in o: q[1]+=t; q[2]+=t
                 A=[q for q in o if q[0]<k1]; B=[[q[0]-k1]+q[1:] for q in o if q[0]>=k1]; old=X[str(a-1)],X[str(a)]
                 X[str(a-1)],X[str(a)]=list(pack(W1,A)),list(pack(W2,B)); done=X[str(a)][0][1]>=E(X[str(a-1)])-30
@@ -39,7 +41,7 @@ for s in range(1,115):
                 for k,w in enumerate(words(V[v-1])): WW.append(w); at.append((v,k))
             if not G: continue
             t=max(0,T[G[0]][0]-.1); z=Y[int(t*16000):int((T[G[-1]][1]+.1)*16000)]
-            if len(z)>240*16000: continue
+            if len(z)>240*16000 or len(z)<4000: continue
             o,_=align2(z,WW)
             if {q[0] for q in o}!={k for k,w in enumerate(WW) if norm(w)} or np.mean([q[3] for q in o])<.6: continue
             old={v:X.get(str(v)) for v in G}
