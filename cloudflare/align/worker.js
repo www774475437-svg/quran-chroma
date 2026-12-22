@@ -903,7 +903,9 @@ async function i18nDo(env, st, job, day) {
     if (res.arr || res.bad) { st.model = model; break; }
     if (res.busy) busy = true; // مشغول أو معطّل الآن: يُجرَّب النموذج التالي
     st.lastErr = { model, why: res.why || (res.limit ? 'limit' : 'busy'), at: new Date().toISOString() };
+    (st.errs = st.errs || {})[model] = st.lastErr.why + ' ' + st.lastErr.at.slice(11, 16); // آخر اعتذار لكل نموذج، للتشخيص
   }
+  if (res && res.arr && st.errs) delete st.errs[st.model];
   if (!res || (!res.arr && !res.bad)) {
     // كل النماذج معتذرة: إن كان أحدها مشغولاً فقط نعود بعد دقائق، وإن انتهى حدّ اليوم فبعد ساعتين
     st.stop = Date.now() + (busy ? 5 * 60 * 1000 : 2 * 3600 * 1000); st.why = busy ? 'busy' : 'daily limit';
@@ -920,6 +922,22 @@ async function i18nDo(env, st, job, day) {
   items.forEach((it, i) => {
     if (i18nOk(it[1] || it[2], res.arr[i]) && (!it[3] || res.arr[i].trim().length <= it[3])) { t[it[0]] = res.arr[i].trim(); ok++; } // ما تجاوز الطول المسموح يُترك
   });
+  // ما زاد عن طوله المسموح (اسم التطبيق وسطره في المتجر 30 حرفاً): يُطلب مرة واحدة بصياغة أقصر، وإلا بقي بالإنجليزية
+  const long = items.map((it, i) => ({ it, a: res.arr[i] })).filter((x) => x.it[3] && typeof x.a === 'string' && x.a.trim().length > x.it[3]);
+  if (long.length) {
+    const ask2 = `These ${job.name} texts were written for the app "${idx.app}" and each one is longer than its limit.
+Rewrite each one in ${job.name}: same meaning, natural wording, and at most "max" characters (count every character, spaces included). Drop less important words rather than cutting a word. Keep tags such as <br> and placeholders such as {n}.
+${JSON.stringify(long.map((x) => ({ text: x.a.trim(), en: x.it[1], max: x.it[3] })))}
+
+Return ONLY a JSON array of ${long.length} strings, in the same order.`;
+    const r2 = await i18nAsk(env, st.model, ask2);
+    if (r2.arr && r2.arr.length === long.length) {
+      long.forEach((x, i) => {
+        const v = r2.arr[i];
+        if (i18nOk(x.it[1] || x.it[2], v) && v.trim().length <= x.it[3]) { t[x.it[0]] = v.trim(); ok++; }
+      });
+    }
+  }
   const key = `i18n/${app}/${lang}.json`, piece = JSON.stringify({ s: stream, t });
   let text = '';
   if (!p.fresh) { const o = await env.ALIGN.get(key); if (o) text = await o.text(); }
@@ -960,6 +978,17 @@ async function i18nFetch(url, env) {
     if (!done) await env.ALIGN.put(`i18n/want/${m[1]}/${m[2]}`, '1').catch(() => {}); // يطلبها أحدهم: تُقدَّم في الدور
     return new Response(o ? o.body : '[]', { headers: { ...H, 'x-i18n-done': done ? '1' : '0', 'access-control-expose-headers': 'x-i18n-done' } });
   }
+  // أسماء النماذج المتاحة لمفتاح Gemini (أسماء عامة لا سرّ فيها): لاختيار البدائل الصحيحة حين ينشغل Gemma
+  if (url.pathname === '/i18n/models') {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=300&key=${env.GEMINI_API_KEY}`, { signal: AbortSignal.timeout(15000) });
+      const j = await r.json();
+      const names = (j.models || []).filter((x) => (x.supportedGenerationMethods || []).includes('generateContent')).map((x) => String(x.name || '').replace('models/', ''));
+      return new Response(JSON.stringify({ status: r.status, models: names }), { headers: { ...CORS, 'cache-control': 'public, max-age=600' } });
+    } catch (e) {
+      return new Response(JSON.stringify({ error: 'no answer' }), { status: 502, headers: CORS });
+    }
+  }
   const sm = url.pathname.match(/^\/i18n\/([a-z]+)\/status$/);
   if (sm && I18N_APPS[sm[1]]) {
     const idx = await i18nSrc(sm[1], 'index.json');
@@ -972,7 +1001,7 @@ async function i18nFetch(url, env) {
       const all = (idx.streams.keys || 0) + (idx.streams.app || 0), left = T.keys + T.app - (p ? Math.min(p.keys, T.keys) + Math.min(p.app, T.app) : 0);
       langs[code] = all ? Math.floor((100 * (all - left)) / all) : 100;
     }
-    return new Response(JSON.stringify({ rev: idx.rev, day: st.day, used: st.used || 0, perDay: I18N_PER_DAY, waiting: (st.stop || 0) > Date.now() ? st.why || 'wait' : '', model: st.model || '', lastErr: st.lastErr || null, lastBad: st.lastBad || null, langs }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
+    return new Response(JSON.stringify({ rev: idx.rev, day: st.day, used: st.used || 0, perDay: I18N_PER_DAY, waiting: (st.stop || 0) > Date.now() ? st.why || 'wait' : '', model: st.model || '', lastErr: st.lastErr || null, errs: st.errs || {}, lastBad: st.lastBad || null, langs }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
   }
   return new Response('not found', { status: 404, headers: CORS });
 }
