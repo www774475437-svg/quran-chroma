@@ -228,7 +228,8 @@ def pack(W,o):
     fl=[]
     for k in range(len(W)):
         if k in seen: s,e=round(seen[k][1]*100),round(seen[k][2]*100)
-        else: s=e=round(seen[min(j for j in seen if j>k)][1]*100)       # ۞ is not read: no length
+        elif any(j>k for j in seen): s=e=round(seen[min(j for j in seen if j>k)][1]*100)       # ۞ is not read: no length
+        else: s=e=round(seen[max(seen)][2]*100)       # the last words were not heard: no length, at the end of the last heard word
         fl+=[k+1,s,max(s,e)]
     return fl,rep
 # القارئ نفسه في التلاوة المتصلة (MP3Quran): رقم التلاوة ومجلدها
