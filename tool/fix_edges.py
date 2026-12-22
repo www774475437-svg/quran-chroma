@@ -50,7 +50,9 @@ for s in range(1,115):
             ok=all(X[str(v)][0][1]>=E(X[str(v-1)])-30 for v in range(G[0],G[-1]+2) if str(v) in X and str(v-1) in X)
             if ok: done=True
             else:
-                for v in G: X[str(v)]=old[v]
+                for v in G:
+                    if old[v] is None: X.pop(str(v),None)       # it had no timing before: none is left, not an empty one
+                    else: X[str(v)]=old[v]
         n+=done
         if not done: left.append((s,a,round((E(X[str(a-1)])-X[str(a)][0][1])/100,2)))
     json.dump(d,open(p,'w',encoding='utf8'),separators=(',',':')); shutil.rmtree(f'{CACHE}/{R}/fix',ignore_errors=True)
