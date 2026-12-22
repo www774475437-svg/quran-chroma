@@ -759,6 +759,8 @@ async function vCard(req, env, url) {
 const I18N_APPS = {
   chroma: 'https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/tools/i18n/src/',
   tibyan: 'https://raw.githubusercontent.com/www774475437-svg/smart-mushaf/main/tool/i18n/src/',
+  // نصوص صفحة المتجر وعناوين صوره (tools/i18n/store.py)
+  chromastore: 'https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/tools/i18n/store-src/',
 };
 const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
 const I18N_PER_DAY = 2400; // أقصى طلبات الترجمة في اليوم
@@ -786,7 +788,7 @@ function i18nPrompt(idx, langName, items) {
 Translate each item into ${langName}.
 
 Rules:
-1. Write what a native speaker expects on a button, a title or a short hint in a well-made mobile app: natural, short, correct. Not word for word.
+1. ${idx.rule1 || 'Write what a native speaker expects on a button, a title or a short hint in a well-made mobile app: natural, short, correct. Not word for word.'}
 2. Use the Islamic terms that Muslims who speak this language normally use (Quran, surah, verse/ayah, tafsir, reciter).
 3. Keep exactly as they are: placeholders in braces such as {n} or {name}; HTML tags such as <br> and <b>; symbols such as ✓ · — ← → + and quotation marks; digits.
 4. The app name "${idx.app}" is written the way the name is normally written in this language and its script.
@@ -794,7 +796,7 @@ Rules:
 6. No explanations and no notes.
 
 Input: a JSON array. In each item "en" is the English text and "ar" (when present) is the original Arabic text it was translated from; use both to get the meaning right.
-${JSON.stringify(items.map((x) => (x[2] ? { en: x[1] || undefined, ar: x[2] } : { en: x[1] })))}
+${JSON.stringify(items.map((x) => ({ en: x[1] || undefined, ar: x[2] || undefined, max: x[3] || undefined })))}
 
 Return ONLY a JSON array of ${items.length} strings: the translations, in the same order.`;
 }
@@ -910,7 +912,7 @@ async function i18nDo(env, st, job, day) {
   const t = {};
   let ok = 0;
   items.forEach((it, i) => {
-    if (i18nOk(it[1] || it[2], res.arr[i])) { t[it[0]] = res.arr[i].trim(); ok++; }
+    if (i18nOk(it[1] || it[2], res.arr[i]) && (!it[3] || res.arr[i].trim().length <= it[3])) { t[it[0]] = res.arr[i].trim(); ok++; } // ما تجاوز الطول المسموح يُترك
   });
   const key = `i18n/${app}/${lang}.json`, piece = JSON.stringify({ s: stream, t });
   let text = '';
