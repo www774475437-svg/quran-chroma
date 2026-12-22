@@ -818,15 +818,15 @@ async function i18nAsk(env, model, text) {
       delete body.generationConfig.responseMimeType; // بعض نماذج Gemma لا تقبل وضع JSON
       r = await post();
     }
-  } catch (_) {
-    return { busy: true };
+  } catch (e) {
+    return { busy: true, why: 'no answer' };
   }
   if (r.status === 429) {
     const t = await r.text().catch(() => '');
-    return /PerDay|per day|daily/i.test(t) ? { limit: true } : { busy: true };
+    return /PerDay|per day|daily/i.test(t) ? { limit: true, why: '429 day' } : { busy: true, why: '429 minute' };
   }
-  if (r.status === 404) return { limit: true };
-  if (!r.ok) return r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 408 ? { busy: true } : { bad: 'http ' + r.status };
+  if (r.status === 404) return { limit: true, why: '404 model' };
+  if (!r.ok) return r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 408 ? { busy: true, why: 'http ' + r.status } : { bad: 'http ' + r.status };
   let j;
   try { j = await r.json(); } catch (_) { return { bad: 'cut' }; }
   const txt = (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
@@ -884,14 +884,19 @@ async function i18nDo(env, st, job, day) {
   if (!Array.isArray(chunk)) { p.skip = day; return 'src'; }
   const items = ids.map((i) => chunk[i - c0 * size]).filter(Boolean);
   if (!items.length) { p[stream] += ids.length || 1; return 'empty'; }
-  let res = null;
+  let res = null, busy = false;
+  const ask = i18nPrompt(idx, job.name, items);
   for (const model of I18N_MODELS) {
-    res = await i18nAsk(env, model, i18nPrompt(idx, job.name, items));
-    if (res.arr || res.bad) break;
-    if (res.busy) break;
+    res = await i18nAsk(env, model, ask);
+    if (res.arr || res.bad) { st.model = model; break; }
+    if (res.busy) busy = true; // مشغول أو معطّل الآن: يُجرَّب النموذج التالي
+    st.lastErr = { model, why: res.why || (res.limit ? 'limit' : 'busy'), at: new Date().toISOString() };
   }
-  if (!res || res.limit) { st.stop = Date.now() + 2 * 3600 * 1000; st.why = 'daily limit'; return 'stop'; }
-  if (res.busy) { st.stop = Date.now() + 10 * 60 * 1000; st.why = 'busy'; return 'stop'; }
+  if (!res || (!res.arr && !res.bad)) {
+    // كل النماذج معتذرة: إن كان أحدها مشغولاً فقط نعود بعد دقائق، وإن انتهى حدّ اليوم فبعد ساعتين
+    st.stop = Date.now() + (busy ? 5 * 60 * 1000 : 2 * 3600 * 1000); st.why = busy ? 'busy' : 'daily limit';
+    return 'stop';
+  }
   if (!res.arr || res.arr.length !== items.length) {
     p.bad = (p.bad || 0) + 1;
     st.lastBad = { app, lang, stream, at: new Date().toISOString(), why: res.bad || 'length ' + (res.arr ? res.arr.length : 0) + '/' + items.length };
@@ -955,7 +960,7 @@ async function i18nFetch(url, env) {
       const all = (idx.streams.keys || 0) + (idx.streams.app || 0), left = T.keys + T.app - (p ? Math.min(p.keys, T.keys) + Math.min(p.app, T.app) : 0);
       langs[code] = all ? Math.floor((100 * (all - left)) / all) : 100;
     }
-    return new Response(JSON.stringify({ rev: idx.rev, day: st.day, used: st.used || 0, perDay: I18N_PER_DAY, waiting: (st.stop || 0) > Date.now() ? st.why || 'wait' : '', lastBad: st.lastBad || null, langs }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
+    return new Response(JSON.stringify({ rev: idx.rev, day: st.day, used: st.used || 0, perDay: I18N_PER_DAY, waiting: (st.stop || 0) > Date.now() ? st.why || 'wait' : '', model: st.model || '', lastErr: st.lastErr || null, lastBad: st.lastBad || null, langs }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
   }
   return new Response('not found', { status: 404, headers: CORS });
 }
