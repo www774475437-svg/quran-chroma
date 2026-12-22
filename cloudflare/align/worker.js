@@ -7,6 +7,7 @@
 // خطأ الخادم (503 وأمثاله) لا يُحسب على الآية: ينتظر المسار ثم يعيد، ولا تُترك آية إلا إذا أجاب النموذج جواباً لا يصلح ثلاث مرات.
 //   GET /status                      → الحال: لكل نص كم قُسّم وكم راجعه كل نموذج، وموضع كل مسار
 //   GET /align-ai/index.json         → قائمة النصوص المتاحة وأعدادها (للتطبيقين)
+//   GET /align-ai/prepare/<الإصدار>  → يجهّز نصوص إصدار من مكتبة تبيان (دفعة في كل طلب)
 //   GET /align-ai/<الإصدار>/<س>.json → النتيجة (يقرؤها التطبيق والموقع)
 
 const VERSION = 6;
@@ -757,6 +758,13 @@ export default {
       return new Response('not found', { status: 404, headers: VCORS });
     }
     if (url.pathname === '/status') return new Response(JSON.stringify(await statusJSON(env)), { headers: { ...CORS, 'cache-control': 'public, max-age=30' } });
+    // تجهيز نصوص إصدار من مكتبة تبيان عند الطلب (ما يفعله المسار وحده حين يصل إليه): للفحص، أو لتجهيزها مسبقاً
+    const pm = url.pathname.match(/^\/align-ai\/prepare\/([a-z.]+)$/);
+    if (pm && TB[pm[1]]) {
+      let r;
+      try { r = await ensureSrc(env, pm[1]); } catch (e) { r = 'error ' + String((e && e.message) || e).slice(0, 200); }
+      return new Response(JSON.stringify({ edition: pm[1], result: r, meta: await getJSON(env, `align-src/${pm[1]}/_meta.json`) }), { headers: CORS });
+    }
     if (url.pathname === '/align-ai/index.json') {
       return new Response(JSON.stringify({ format: 'align-ai/<edition>/<surah>.json → {"<ayah>": [text words, then one cut per Arabic word boundary], "_weak": [...], "_l3": [...], "_b3": [...], "_best": [...], "_na": [...]}', verses: 6236, editions: await progress(env), queue: QUEUE }), { headers: { ...CORS, 'cache-control': 'public, max-age=300' } });
     }
