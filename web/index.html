@@ -79,7 +79,11 @@ window.qcImportOld = async function(d){
 <script>try{(function(){var d=document.documentElement,P=new URLSearchParams(location.search),L=localStorage;if(L.getItem('qc_intro1')!=='1')d.classList.add('ni0');
 /* مظهر «تبيان القرآن» حين يُفتح المحرر من داخله: ألوانه وأزراره، ويمكن الرجوع إلى المظهر الأصلي من الإعدادات */
 if(P.get("app")==="tibyan"){L.setItem("qc_host","tibyan");if(!L.getItem("qc_look"))L.setItem("qc_look","tibyan");var ac=P.get("ac");if(/^[0-9a-fA-F]{6}$/.test(ac||""))L.setItem("qc_look_ac","#"+ac);if(P.get("dark"))L.setItem("qc_look_dark",P.get("dark"));}
-if(window.TibyanHost)d.classList.add("tbHost");if(L.getItem("qc_look")==="tibyan"){d.classList.add("tb");d.classList.toggle("light",L.getItem("qc_look_dark")!=="1");var c=L.getItem("qc_look_ac");if(c)d.style.setProperty("--tbAc",c);}
+if(window.TibyanHost)d.classList.add("tbHost");
+/* [5.31.5] داخل «تبيان القرآن» يأخذ المحرر المظهر الجديد نفسه (tbx)، ويتبع «تبيان» في الفاتح والليلي وفي اللون الذي اختاره القارئ هناك */
+if(L.getItem("qc_look")==="tibyan"){d.classList.add("tbx");var dk=L.getItem("qc_look_dark")==="1";d.classList.toggle("light",!dk);var c=L.getItem("qc_look_ac")||"";
+if(/^#[0-9a-fA-F]{6}$/.test(c)&&!/^#(8a5e24|d2b27a)$/i.test(c)){var n=parseInt(c.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,mx=function(t,k){return "rgb("+Math.round(r+(t-r)*k)+","+Math.round(g+(t-g)*k)+","+Math.round(b+(t-b)*k)+")"},st=d.style;
+st.setProperty("--tbAc",c);st.setProperty("--tbAcC","rgba("+r+","+g+","+b+","+(dk?.16:.11)+")");st.setProperty("--tbAcOn",dk?mx(255,.3):mx(0,.2));st.setProperty("--tbAcPale",dk?c:mx(255,.55));d.classList.add("tbAc");window.__tbAc=c;}}
 else{var t=L.getItem("qc_theme")||"auto";if(t==="light"||t==="paper"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))d.classList.add("light");if(t==="paper")d.classList.add("paper");}})()}catch(e){}</script>
 <style>
 /* خطوط مضمّنة داخل التطبيق لتعمل التفاسير والترجمة بلا إنترنت (تُكمّل خطوط Google عند الاتصال) */
@@ -6481,7 +6485,7 @@ function cxDraw(){
   if (pk){
     // مثل «المذكرات الصوتية»: أعمدة رفيعة متساوية بأطراف مستديرة، متناظرة؛ ما مضى أغمق وما بقي أفتح
     const mid = L.yW + L.hw/2, amp = L.hw - 8, tNow = cxT(c, c), BW = 2.2, STEP = 4;
-    const cPlayed = light ? "#8a5e24" : "#d2b27a", cLeft = light ? "rgba(60,50,35,.24)" : "rgba(255,255,255,.28)";
+    const cPlayed = window.__tbAc || (light ? "#8a5e24" : "#d2b27a"), cLeft = light ? "rgba(60,50,35,.24)" : "rgba(255,255,255,.28)";
     for (let x = Math.floor(xa/STEP)*STEP; x < xb; x += STEP){
       const ta = cxT(x + STEP, c), tb = cxT(x, c); if (tb < 0 || ta > total) continue;
       const i0 = Math.max(0, Math.floor(ta*100)), i1 = Math.min(pk.length-1, Math.ceil(tb*100));
@@ -6525,7 +6529,7 @@ function cxDraw(){
     g.fillStyle = light ? "rgba(138,94,36,.12)" : "rgba(210,178,122,.14)"; g.fillRect(xs, L.yW, Math.max(2, xe - xs), L.hw);
     // شارة «وقف» صغيرة واضحة فوق الموجة
     g.font = "800 10px system-ui, sans-serif"; const tw = g.measureText("وقف").width + 12;
-    g.fillStyle = light ? "#8a5e24" : "#d2b27a"; cxRR(g, mx - tw/2, L.yW - 9, tw, 16, 8); g.fill();
+    g.fillStyle = window.__tbAc || (light ? "#8a5e24" : "#d2b27a"); cxRR(g, mx - tw/2, L.yW - 9, tw, 16, 8); g.fill();
     g.fillStyle = light ? "#fff" : "#1f1b14"; g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("وقف", mx, L.yW - 1);
   }
   // الفواصل بين عبارات الآية الواحدة: مقبض أبيض يُسحب
@@ -7553,7 +7557,7 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=91"></script>
+<script src="qc2.js?v=92"></script>
 <script src="qc3.js?v=20"></script>
 <script src="qc4.js?v=14"></script>
 <script src="qc5.js?v=5"></script>
@@ -7567,7 +7571,7 @@ async function loadAlFix(s){
 <script src="qc9.js?v=2"></script>
 <script src="qc12.js?v=5"></script>
 <script src="qc10.js?v=6"></script>
-<script src="qc13.js?v=1"></script>
+<script src="qc13.js?v=2"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7719,6 +7723,6 @@ try{
   <div class="pkChips" id="pkChips" hidden></div>
   <div class="pkList" id="pkList"></div>
 <link rel="stylesheet" href="qc11.css?v=4">
-<link rel="stylesheet" href="qc13.css?v=1">
+<link rel="stylesheet" href="qc13.css?v=2">
 </body>
 </html>

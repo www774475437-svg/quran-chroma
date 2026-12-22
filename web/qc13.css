@@ -289,3 +289,18 @@ html:not(.light):not(.tb) .tipBub{background:rgba(48,48,51,.94) !important}
 :root:not(.tb) .dtA button + button{background:linear-gradient(180deg,var(--tk-soft1),var(--tk-soft2));border:1px solid var(--tk-softEdge);color:var(--text)}
 html.light:not(.tb) .dtA button + button{background:rgba(118,118,128,.12);border-color:transparent;box-shadow:none}
 :root:not(.tb) .reRetry{background:linear-gradient(180deg,rgba(246,244,239,.95),rgba(230,226,218,.88)) !important;border:1px solid rgba(255,255,255,.55) !important;color:#000 !important;border-radius:999px !important;min-height:48px;padding:0 24px !important;font-weight:800;box-shadow:0 5px 16px rgba(0,0,0,.25)}
+
+/* ===================== [5.31.5] داخل «تبيان القرآن» (html.tbx) =====================
+   المظهر الجديد نفسه بلا فرق. الفاتح والليلي يتبعان «تبيان»، فزرّ المظهر وخياره في الإعدادات لا يظهران هناك.
+   وإن اختار القارئ في «تبيان» لوناً غير الذهبي (كحلي، عنّابي، فيروزي…) صار لون التطبيق هنا (html.tbAc). */
+html.tbx:root:root:root #themeBtn{display:none !important}
+html.tbx .setGroup.set3Seg{display:none !important}
+html.tbx .setTitle:has(+ .setGroup.set3Seg){display:none !important}
+html.tbAc:root:root{--accent:var(--tbAc);--copper:var(--tbAc);--accentC:var(--tbAcC);--onAccentC:var(--tbAcOn)}
+html.tbAc:root:root #hdrMake{background:var(--accent) !important;color:var(--onaccent) !important}
+html.tbAc:root:root:root nav.tabs button.on{color:var(--accent) !important}
+html.tbAc.light:root:root:root body.reels2[data-tab="p-reels"]:not(.pgOpen):not(.reelLand) nav.tabs button.on{color:var(--tbAcPale) !important}
+html.tbAc.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs button.on{color:var(--accent) !important}
+html.tbAc.light:root .reel2.land .rLike.on,html.tbAc.light:root .reel2.land .rChip{color:var(--accent) !important}
+html.tbAc.light:root:root:root:root body.reels2.reelLand #p-reels #reelsPublish{color:var(--accent) !important}
+html.tbAc.light:root .reel2.land .rBar i{background:var(--accent) !important}

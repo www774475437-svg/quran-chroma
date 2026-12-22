@@ -16,7 +16,7 @@ const THEME = (function(){
   const mq = matchMedia("(prefers-color-scheme: light)");
   const mode = ()=>{ try{ return localStorage.getItem("qc_theme") || "auto"; }catch(e){ return "auto"; } }; // الأصل: يتبع الجهاز
   function apply(){
-    if (document.documentElement.classList.contains("tb")) return; // مظهر «تبيان» له إعداده
+    if (/(^| )tbx?( |$)/.test(document.documentElement.className)) return; // داخل «تبيان»: الفاتح والليلي يتبعانه
     const m = mode(), paper = m==="paper", light = paper || m==="light" || (m==="auto" && mq.matches);
     document.documentElement.classList.toggle("light", light);
     document.documentElement.classList.toggle("paper", paper);
@@ -1707,7 +1707,7 @@ const MOD = (function(){
 })();
 QC2.devHub = MOD.hub;
 QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); };
-QC2.VERSION = "5.31.4";
+QC2.VERSION = "5.31.5";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
