@@ -1011,7 +1011,7 @@ html.tb header h1 span{color:var(--accent)}
 html.tb #themeBtn{display:none}
 html.tbHost header h1, html.tbHost header .dev{display:none}
 </style>
-<link rel="stylesheet" href="qc2.css?v=49">
+<link rel="stylesheet" href="qc2.css?v=50">
 </head>
 <body data-tab="p-ayat">
 <header>
@@ -3180,7 +3180,10 @@ async function finishExport(blob, type, pr, W, H, publish){
     a.onclick = ev=>{ ev.preventDefault(); saveIt(); };
     if (S.autoSave!==false) setTimeout(saveIt, 250);
     $("shareBtn").style.display="block";
-    $("shareBtn").onclick = async ()=>{ if (await saveIt()){ track("shares"); try{ (NB || QCBridge).share(); }catch(e){} } };
+    $("shareBtn").onclick = async ()=>{ const app = window.__shareApp || ""; window.__shareApp = "";
+      if (await saveIt()){ track("shares"); try{ const B = NB || QCBridge;
+        // مشاركة مباشرة إلى واتساب أو إنستغرام (qc14.js)، وإن لم يعرفها التطبيق القديم فالمشاركة العادية
+        if (app && typeof B.shareTo==="function"){ const r = await B.shareTo(app); if (r===false) B.share(); } else B.share(); }catch(e){} } };
   } else if (navigator.canShare && navigator.canShare({files:[file]})){
     $("shareBtn").style.display="block";
     $("shareBtn").onclick = ()=>{ track("shares"); navigator.share({files:[file], title:name}).catch(()=>{}); };
@@ -3631,7 +3634,7 @@ const PUBQ = {busy:false, async run(){
 setInterval(()=>{ const F = window.QCFB; if (F && F.user && !PUBQ.busy) PUBQ.run(); }, 20000);
 /* جسر نسخة الآيفون: الرسائل ترجع وعداً، وجسر الأندرويد يرجع القيمة مباشرة؛ await تجمع الاثنين */
 const QCI = window.QC_NATIVE || null;
-const NB = QCI ? {begin:(n,m)=>QCI.postMessage({op:"begin",name:n,mime:m}), chunk:d=>QCI.postMessage({op:"chunk",data:d}), finish:()=>QCI.postMessage({op:"finish"}), share:()=>QCI.postMessage({op:"share"})} : null;
+const NB = QCI ? {begin:(n,m)=>QCI.postMessage({op:"begin",name:n,mime:m}), chunk:d=>QCI.postMessage({op:"chunk",data:d}), finish:()=>QCI.postMessage({op:"finish"}), share:()=>QCI.postMessage({op:"share"}), shareTo:a=>QCI.postMessage({op:"shareTo", app:a})} : null;
 async function saveViaBridge(blob, name, type){
   const QCBridge = NB || window.QCBridge;
   blob = await MP4.fix(blob);
@@ -7579,8 +7582,8 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=108"></script>
-<script src="qc3.js?v=20"></script>
+<script src="qc2.js?v=109"></script>
+<script src="qc3.js?v=21"></script>
 <script src="qc4.js?v=14"></script>
 <script src="qc5.js?v=5"></script>
 <script src="qc6.js?v=13"></script>
@@ -7590,14 +7593,15 @@ async function loadAlFix(s){
 <script src="i18n.js?v=5"></script>
 <script src="i18n-intro.js?v=1"></script>
 <script src="qc8.js?v=17"></script>
-<script src="i18n-app-data.js?v=9"></script>
+<script src="i18n-app-data.js?v=10"></script>
 <script src="i18n-more.js?v=1"></script>
-<script src="i18n-app.js?v=5"></script>
+<script src="i18n-app.js?v=6"></script>
 <script src="qc9.js?v=2"></script>
-<script src="qc12.js?v=6"></script>
+<script src="qc12.js?v=7"></script>
 <script src="qc10.js?v=6"></script>
 <script src="qc13.js?v=2"></script>
 <script src="qcw.js?v=1"></script>
+<script src="qc14.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7738,7 +7742,7 @@ try{
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=16"></script>
+<script type="module" src="qc2m.js?v=17"></script>
 </div>
 
 <div id="pickScrim"></div>
@@ -7749,6 +7753,6 @@ try{
   <div class="pkChips" id="pkChips" hidden></div>
   <div class="pkList" id="pkList"></div>
 <link rel="stylesheet" href="qc11.css?v=4">
-<link rel="stylesheet" href="qc13.css?v=3">
+<link rel="stylesheet" href="qc13.css?v=4">
 </body>
 </html>

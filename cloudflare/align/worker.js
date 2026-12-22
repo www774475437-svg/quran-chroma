@@ -766,7 +766,7 @@ const I18N_APPS = {
 // Gemma أولاً (حصّته اليومية واسعة)، ثم نماذج لا يستعملها مسار التقسيم (أسماؤها من /i18n/models: ما يتيحه المفتاح فعلاً)
 const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash', 'gemini-3.6-flash'];
 const I18N_PER_DAY = 5000; // أقصى طلبات الترجمة في اليوم
-const I18N_PER_TICK = 2; // في الدقيقة
+const I18N_PER_TICK = 4; // في الدقيقة
 const I18N_STATE = 'i18n/_state.json';
 const i18nSrcMem = new Map(); // ما قُرئ من المصدر قريباً (يبقى ما بقيت النسخة حيّة)
 async function i18nSrc(app, file) {
@@ -1014,6 +1014,42 @@ async function i18nFetch(url, env) {
   return new Response('not found', { status: 404, headers: CORS });
 }
 
+/* ================== إحصاءات الدخول اليومية (طلبه 2026-12-22): الجهاز والبلد واللغة ==================
+   أعداد مجمّعة فقط: لا يُحفظ عنوان ولا هوية ولا يُطلب إذن الموقع. البلد يعرفه Cloudflare من الاتصال نفسه (request.cf.country).
+   GET /st/open?d=iphone|ipad|android|mac|web&b=<صانع الجهاز>&l=<اللغة>&v=<الإصدار>&n=1(أول فتح)&e=open|made|pub
+   GET /st/get?n=14  أيام مضت، يقرؤها المطوّر من داخل التطبيق */
+const ST_DEV = new Set(['iphone', 'ipad', 'android', 'mac', 'web']);
+async function stOpen(req, url, env) {
+  const q = url.searchParams, day = new Date().toISOString().slice(0, 10);
+  const dev = ST_DEV.has(q.get('d')) ? q.get('d') : 'web';
+  const cc = String((req.cf && req.cf.country) || 'XX').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2) || 'XX';
+  const br = (q.get('b') || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
+  const lg0 = (q.get('l') || '').toLowerCase(), lg = /^[a-z]{2,3}(-[a-z]{2,4})?$/.test(lg0) ? lg0 : '';
+  const ver = (q.get('v') || '').replace(/[^0-9.]/g, '').slice(0, 12);
+  const ev = ['made', 'pub'].includes(q.get('e')) ? q.get('e') : 'open';
+  const key = 'st/' + day + '.json';
+  for (let k = 0; k < 4; k++) {
+    const o = await env.ALIGN.get(key);
+    let j = {};
+    if (o) { try { j = JSON.parse(await o.text()); } catch (_) { j = {}; } }
+    const inc = (m, x) => { if (!x) return; const t = (j[m] = j[m] || {}); if (Object.keys(t).length < 300 || x in t) t[x] = (t[x] || 0) + 1; };
+    if (ev === 'open') {
+      j.n = (j.n || 0) + 1; inc('dev', dev); inc('cc', cc); inc('br', br); inc('lg', lg); inc('ver', ver);
+      if (q.get('n') === '1') { j.nw = (j.nw || 0) + 1; inc('ncc', cc); inc('ndev', dev); }
+    } else { j[ev] = (j[ev] || 0) + 1; inc(ev + 'cc', cc); inc(ev + 'dev', dev); }
+    // كتابة مشروطة بأن الملف لم يتغير منذ قراءته، فلا تضيع زيادة إن تزامن طلبان
+    const r = await env.ALIGN.put(key, JSON.stringify(j), o ? { onlyIf: { etagMatches: o.etag }, httpMetadata: { contentType: 'application/json' } } : { httpMetadata: { contentType: 'application/json' } });
+    if (r) break;
+  }
+  return new Response('{"ok":1}', { headers: { ...CORS, 'cache-control': 'no-store' } });
+}
+async function stGet(url, env) {
+  const n = Math.max(1, Math.min(31, +url.searchParams.get('n') || 14)), days = [];
+  for (let i = 0; i < n; i++) days.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+  const out = await Promise.all(days.map(async (d) => { const j = await getJSON(env, 'st/' + d + '.json'); return Object.assign({ day: d }, j || {}); }));
+  return new Response(JSON.stringify({ days: out }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
+}
+
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
@@ -1022,6 +1058,8 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/i18n/')) return i18nFetch(url, env);
+    if (url.pathname === '/st/open') return stOpen(req, url, env);
+    if (url.pathname === '/st/get') return stGet(url, env);
     if (url.pathname.startsWith('/c/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/c/add') return cAdd(req, env);

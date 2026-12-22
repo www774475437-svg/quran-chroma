@@ -389,6 +389,37 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* مشاركة مباشرة إلى واتساب (ومنه «حالتي») أو إنستغرام؛ وإن لم يكن التطبيق مثبتاً فقائمة المشاركة العادية */
+        @JavascriptInterface
+        public void shareTo(String app) {
+            runOnUiThread(() -> {
+                try {
+                    Uri u = savedUri;
+                    if (u == null) {
+                        toast("احفظ الفيديو أولاً");
+                        return;
+                    }
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType(savedMime);
+                    send.putExtra(Intent.EXTRA_STREAM, u);
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    String pkg = "whatsapp".equals(app) ? "com.whatsapp" : "instagram".equals(app) ? "com.instagram.android" : null;
+                    if (pkg != null) {
+                        try {
+                            send.setPackage(pkg);
+                            startActivity(send);
+                            return;
+                        } catch (Exception notInstalled) {
+                            send.setPackage(null);
+                        }
+                    }
+                    startActivity(Intent.createChooser(send, "مشاركة الفيديو"));
+                } catch (Exception e) {
+                    toast("تعذّرت المشاركة");
+                }
+            });
+        }
+
         private void closeQuietly() {
             try {
                 if (out != null) out.close();

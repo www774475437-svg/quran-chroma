@@ -282,6 +282,8 @@ try{
   };
   /* إحصائيات: من دخلوا اليوم بأسمائهم وأرقامهم، وأكثر الناشرين (من آخر ٣٠٠ مقطع) */
   F.seenSince = async t=>{ const s = await FS.getDocs(FS.query(C("users"), FS.where("seen",">=",t), FS.orderBy("seen","desc"), FS.limit(60))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())); };
+  // أكثر القوالب استعمالاً: المقاطع الأعلى في عدّاد «استعمل هذا القالب» (قراءة واحدة صغيرة)
+  F.topTemplates = async (n)=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.orderBy("tplUses","desc"), FS.limit(n||12))); return vids(s).filter(v=>(v.tplUses||0) > 0); };
   F.topPublishers = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.orderBy("num","desc"), FS.limit(300))); const m = new Map(); s.docs.forEach(d=>{ const x = d.data(); if (!x.uid) return; const o = m.get(x.uid) || {id:x.uid, name:x.author||"", n:0, likes:0}; o.n++; o.likes += x.likes||0; if (!o.name && x.author) o.name = x.author; m.set(x.uid, o); }); return {total:s.size, list:[...m.values()].sort((a,b)=>b.n-a.n).slice(0, 15)}; };
   // أرقام الحساب نفسه (كم صمّم، كم حفظ، كم بصوته، كم نشر): تُكتب كلها في كتابة واحدة مع دفعة الإحصائيات
   /* ===== المنتدى (كما في «منتقيات الشعر»): رسائل كل يوم في سجل واحد، وآخر الرسائل في سجل يُقرأ مرة عند الفتح ===== */

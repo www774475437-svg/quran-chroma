@@ -112,6 +112,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     private let errorBox = UIStackView()
     private var saveHandle: FileHandle?
     private var saveURL: URL?
+    private var savedAssetId: String?      // معرّف المقطع في «الصور» بعد حفظه: يفتح به إنستغرام
 
     /// لون كتابة شريط الحالة يتبع الصفحة: داكن على الصفحة الفاتحة، وأبيض على الداكنة (تخبرنا به الصفحة)
     private var lightPage = false
@@ -376,11 +377,13 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
                     DispatchQueue.main.async { replyHandler("", nil) }
                     return
                 }
+                var assetId: String?
                 PHPhotoLibrary.shared().performChanges({
                     let req = PHAssetCreationRequest.forAsset()
                     req.addResource(with: .video, fileURL: url, options: nil)
+                    assetId = req.placeholderForCreatedAsset?.localIdentifier
                 }, completionHandler: { ok, _ in
-                    DispatchQueue.main.async { replyHandler(ok ? "في تطبيق الصور" : "", nil) }
+                    DispatchQueue.main.async { self.savedAssetId = ok ? assetId : nil; replyHandler(ok ? "في تطبيق الصور" : "", nil) }
                 })
             }
         case "apple":
@@ -473,6 +476,20 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
             vc.popoverPresentationController?.sourceView = view
             present(vc, animated: true)
+            replyHandler(true, nil)
+        case "shareTo":
+            // إنستغرام: يفتح المقطع المحفوظ في «الصور» داخل إنستغرام مباشرة. واتساب وغيره: قائمة المشاركة (لا طريق مباشراً إلى الحالة في الآيفون)
+            guard let url = saveURL else { replyHandler(false, nil); return }
+            let sheet = {
+                let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                vc.popoverPresentationController?.sourceView = self.view
+                self.present(vc, animated: true)
+            }
+            if (body["app"] as? String) == "instagram", let id = savedAssetId,
+               let q = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+               let u = URL(string: "instagram://library?LocalIdentifier=" + q) {
+                UIApplication.shared.open(u, options: [:]) { ok in if !ok { sheet() } }
+            } else { sheet() }
             replyHandler(true, nil)
         default:
             replyHandler(false, nil)

@@ -408,3 +408,34 @@ window.NOTES = NOTES;
     e.stopPropagation(); e.preventDefault(); moved = false;
   }, true);
 })();
+
+/* ================== إحصاء الدخول: الجهاز والبلد واللغة (طلبه 2026-12-22) ==================
+   نداء واحد في اليوم لكل جهاز إلى خادم التطبيق: نوع الجهاز، صانعه إن كان أندرويد، لغة التطبيق، الإصدار.
+   لا اسم ولا رقم ولا معرّف، ولا إذن موقع: البلد يعرفه الخادم من الاتصال نفسه ولا يحفظ إلا العدد. */
+window.GEO9 = (function(){
+  const API = "https://quran-align.www774475437.workers.dev/st/", K = "qc_geoDay";
+  function dev(){
+    const ua = navigator.userAgent || "";
+    if (window.QCBridge) return "android";
+    if (window.QC_NATIVE) return window.QC_MAC ? "mac" : (/iPad/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1)) ? "ipad" : "iphone";
+    return "web";
+  }
+  function brand(){
+    if (!window.QCBridge) return ""; const ua = navigator.userAgent || "";
+    const T = [["samsung", /SM-|SAMSUNG|Galaxy/i], ["xiaomi", /Xiaomi|Redmi|POCO|\bMi \w|\bM2\d{3}/i], ["huawei", /HUAWEI|HONOR/i], ["oppo", /OPPO|CPH\d{4}/i], ["vivo", /vivo|\bV\d{4}[A-Z]?\b/i],
+      ["realme", /realme|RMX\d{4}/i], ["oneplus", /OnePlus/i], ["pixel", /Pixel/i], ["tecno", /TECNO/i], ["infinix", /Infinix/i]];
+    for (const [n, re] of T) if (re.test(ua)) return n; return "other";
+  }
+  const q = e=> "d="+dev()+"&b="+brand()+"&l="+encodeURIComponent((window.I18N && I18N.lang) || "ar")+"&v="+encodeURIComponent(typeof QC2!=="undefined" && QC2.VERSION ? QC2.VERSION : "")+(e ? "&e="+e : "");
+  function open(){
+    try{
+      const d = new Date().toISOString().slice(0, 10); if (localStorage.getItem(K)===d) return;
+      const first = !localStorage.getItem(K); localStorage.setItem(K, d);
+      fetch(API+"open?"+q("")+(first ? "&n=1" : ""), {cache:"no-store", keepalive:true}).catch(()=>{ try{ localStorage.setItem(K, first ? "" : "x"); }catch(e){} });   // لم يصل: يُعاد عند الفتح التالي
+    }catch(e){}
+  }
+  function ev(e){ try{ fetch(API+"open?"+q(e), {cache:"no-store", keepalive:true}).catch(()=>{}); }catch(x){} }
+  async function days(n){ const r = await fetch(API+"get?n="+(n||14), {cache:"no-store"}); if (!r.ok) throw new Error("st "+r.status); return (await r.json()).days || []; }
+  setTimeout(open, 6000);
+  return {open, ev, days, dev, brand};
+})();

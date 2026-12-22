@@ -101,12 +101,20 @@ const MAKE = {
 /* كل ما صُنع بقالب مقطع واحد */
 const TPLV = {open(r, a){
   PAGE2.open(a ? "قالب «"+a+"»" : "مقاطع بالقالب نفسه", async pg=>{
-    pg.body.innerHTML = '<div class="hint" style="text-align:center;margin:6px 0 12px">كل المقاطع التي صُنعت بهذا القالب. افتح أي مقطع لتشاهده أو تنزّله جاهزاً.</div><button type="button" class="btn primary" style="margin:0 0 14px">اصنع مقطعك بهذا القالب</button><div class="pfGrid2"></div>';
+    pg.body.innerHTML = '<div class="hint" style="text-align:center;margin:6px 0 12px">كل المقاطع التي صُنعت بهذا القالب. افتح أي مقطع لتشاهده أو تنزّله جاهزاً.</div><div class="hint tplOwn" style="text-align:center;margin:-6px 0 12px;display:none"></div><button type="button" class="btn primary" style="margin:0 0 14px">اصنع مقطعك بهذا القالب</button><div class="pfGrid2"></div>';
     const f = FB2(), g = pg.body.querySelector(".pfGrid2"), mk = pg.body.querySelector("button"); if (!f || !f.videosFrom) return;
     let list = []; try{ list = await f.videosFrom(r); }catch(e){}
     if (!list.length){ g.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:24px 0">لا توجد مقاطع أخرى بهذا القالب.</div>'; mk.style.display = "none"; return; }
     const root = list.find(v=>v.num===+r) || list[0]; mk.onclick = ()=>{ try{ PAGE2.closeAll ? PAGE2.closeAll() : history.back(); }catch(e){} MAKE.open(root); };
-    for (const v of list) g.appendChild(gridTile(v));
+    // الأصل أولاً وعليه علامته، والقالب يبقى لصاحبه مهما تناقلته المقاطع؛ وعلى كل مقطع اسم ناشره
+    const isRoot = v=> v.num===+r;
+    if (list.some(isRoot)){ const own = pg.body.querySelector(".tplOwn"); own.style.display = ""; own.innerHTML = 'صاحب القالب: <b data-noi18n></b><br>كل من استعمله يُنسب القالب إليه.'; own.querySelector("b").textContent = root.author || a || ("#"+toAr(r)); }
+    for (const v of list.slice().sort((x, y)=> (isRoot(y) - isRoot(x)) || (x.num - y.num))){
+      const t = gridTile(v);
+      if (isRoot(v)) t.insertAdjacentHTML("beforeend", '<span class="gO">الأصل</span>');
+      else if (v.author){ const s2 = document.createElement("span"); s2.className = "gA"; s2.setAttribute("data-noi18n", ""); s2.textContent = v.author; t.appendChild(s2); }
+      g.appendChild(t);
+    }
   });
 }};
 
@@ -410,7 +418,7 @@ const STAT3 = (function(){
 })();
 qcTry("stat3", ()=>{
   // «صمّموا» و«بصوتهم»: عند حفظ كل مقطع جديد في «مقاطعي»
-  const _la = libAdd; libAdd = async function(){ const r = await _la.apply(this, arguments); try{ STAT3.hit("made"); const it = window.__lastLib; if (it && it.own) STAT3.hit("own"); if (it && window.MKN) MKN.add(it); }catch(e){} return r; };
+  const _la = libAdd; libAdd = async function(){ const r = await _la.apply(this, arguments); try{ STAT3.hit("made"); try{ window.GEO9 && GEO9.ev("made"); }catch(e){} const it = window.__lastLib; if (it && it.own) STAT3.hit("own"); if (it && window.MKN) MKN.add(it); }catch(e){} return r; };
   // تُرسل مع دفعة الإعجابات، ومع نشر مقطع
   window.addEventListener("qcpub", e=>{ const d = e.detail || {}; if (d.st==="done" || d.st==="review") STAT3.flush(); });
 });
@@ -424,6 +432,43 @@ const STATX3 = {async fill(body){
   if (sb && f.seenSince){ try{ const t0 = new Date(); t0.setHours(0,0,0,0); const L = await f.seenSince(t0.getTime());
     sb.innerHTML = '<b class="stT2">دخلوا اليوم · '+toAr(L.length)+(L.length>=60 ? "+" : "")+'</b>'; if (!L.length) sb.insertAdjacentHTML("beforeend", '<div class="hint" style="padding:8px 2px">لا أحد بعد.</div>');
     for (const u of L) sb.appendChild(row(u, 'آخر اتصال: '+ago2(u.seen)+' · صمّم '+toAr(u.made||0)+' · نشر '+toAr(u.pubs||0)+((u.own||0) ? ' · بصوته '+toAr(u.own) : ''), "")); }catch(e){ sb.innerHTML = '<b class="stT2">دخلوا اليوم</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; } }
+  // الأجهزة والبلدان واللغات: أعداد مجمّعة من GEO9 (بلا عنوان ولا هوية ولا إذن موقع)، والبلد يعرفه الخادم من الاتصال
+  const db = body.querySelector("#st3Dev"), gb = body.querySelector("#st3Geo");
+  if ((db || gb) && window.GEO9){ try{
+    const D = await GEO9.days(14), t = D[0] || {}, sum = (k, n)=>{ const o = {}; D.slice(0, n).forEach(d=>{ const m = d[k] || {}; for (const x in m) o[x] = (o[x]||0) + m[x]; }); return o; };
+    const top = (o, n)=> Object.entries(o).sort((a, b)=>b[1]-a[1]).slice(0, n), tot = o=> Object.values(o).reduce((a, b)=>a+b, 0);
+    const bar = (name, v, all)=>'<div class="stR"><span>'+q3esc(name)+'</span><b>'+toAr(v)+' <small style="font-weight:600;opacity:.6">'+(all ? toAr(Math.round(100*v/all))+"٪" : "")+'</small></b></div>';
+    const DN = {iphone:"آيفون", ipad:"آيباد", android:"أندرويد", mac:"ماك", web:"الموقع"}, BN = {samsung:"سامسونج", xiaomi:"شاومي", huawei:"هواوي", oppo:"أوبو", vivo:"فيفو", pixel:"بكسل", realme:"ريلمي", oneplus:"ون بلس", tecno:"تكنو", infinix:"إنفينكس", other:"أخرى"};
+    let rn = null; try{ rn = new Intl.DisplayNames(["ar"], {type:"region"}); }catch(e){}
+    const cn = c=>{ if (c==="XX" || c==="T1") return "غير معروف"; try{ return (rn && rn.of(c)) || c; }catch(e){ return c; } };
+    let ln = null; try{ ln = new Intl.DisplayNames(["ar"], {type:"language"}); }catch(e){}
+    const lnm = c=>{ try{ return (ln && ln.of(c==="ckb" ? "ckb" : c==="zht" ? "zh-Hant" : c)) || c; }catch(e){ return c; } };
+    if (db){
+      const d0 = t.dev || {}, a0 = tot(d0), w = sum("dev", 7), aw = tot(w), br = sum("br", 7), lg = sum("lg", 7);
+      db.innerHTML = '<b class="stT2">من أين دخلوا اليوم · '+toAr(t.n||0)+' <small style="font-weight:600;opacity:.6">(جدد: '+toAr(t.nw||0)+')</small></b>'
+        + (a0 ? top(d0, 6).map(([k, v])=>bar(DN[k] || k, v, a0)).join("") : '<div class="hint" style="padding:8px 2px">لا شيء بعد اليوم.</div>')
+        + '<b class="stT2" style="margin-top:10px">آخر 7 أيام · '+toAr(aw)+'</b>' + top(w, 6).map(([k, v])=>bar(DN[k] || k, v, aw)).join("")
+        + (tot(br) ? '<b class="stT2" style="margin-top:10px">أجهزة أندرويد (7 أيام)</b>' + top(br, 6).map(([k, v])=>bar(BN[k] || k, v, tot(br))).join("") : "")
+        + (tot(lg) ? '<b class="stT2" style="margin-top:10px">لغة التطبيق عندهم (7 أيام)</b>' + top(lg, 8).map(([k, v])=>bar(lnm(k), v, tot(lg))).join("") : "")
+        + '<div class="hint" style="margin:6px 2px 0">يُحسب كل جهاز مرة في اليوم. العدّ بدأ مع الإصدار الذي أُضيف فيه هذا القسم.</div>';
+    }
+    if (gb){
+      const c0 = t.cc || {}, c7 = sum("cc", 7), c14 = sum("cc", 14), mk = sum("madecc", 14), nw = sum("ncc", 14);
+      gb.innerHTML = '<b class="stT2">البلدان اليوم</b>' + (tot(c0) ? top(c0, 8).map(([k, v])=>bar(cn(k), v, tot(c0))).join("") : '<div class="hint" style="padding:8px 2px">لا شيء بعد اليوم.</div>')
+        + '<b class="stT2" style="margin-top:10px">أكثر البلدان (آخر 7 أيام)</b>' + (tot(c7) ? top(c7, 12).map(([k, v])=>bar(cn(k), v, tot(c7))).join("") : '<div class="hint" style="padding:8px 2px">لا شيء بعد.</div>')
+        + (tot(mk) ? '<b class="stT2" style="margin-top:10px">أكثر البلدان تصميماً (14 يوماً)</b>' + top(mk, 10).map(([k, v])=>bar(cn(k), v, tot(mk))).join("") : "")
+        + (tot(nw) ? '<b class="stT2" style="margin-top:10px">مستخدمون جدد حسب البلد (14 يوماً)</b>' + top(nw, 10).map(([k, v])=>bar(cn(k), v, tot(nw))).join("") : "")
+        + '<div class="hint" style="margin:6px 2px 0">البلد تقريبي من الاتصال نفسه، بلا إذن الموقع، ولا يُحفظ إلا العدد.</div>';
+    }
+  }catch(e){ if (db) db.innerHTML = '<b class="stT2">من أين دخلوا اليوم</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; if (gb) gb.innerHTML = '<b class="stT2">البلدان</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; } }
+  const tp = body.querySelector("#st3Tpl");
+  if (tp && f.topTemplates){ try{
+    const L = await f.topTemplates(12);
+    tp.innerHTML = '<b class="stT2">أكثر القوالب استعمالاً</b>' + (L.length ? "" : '<div class="hint" style="padding:8px 2px">لم يُستعمل قالب بعد.</div>');
+    for (const v of L){ const d = document.createElement("button"); d.type = "button"; d.className = "stU"; d.style.cssText = "width:100%;border:none;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer";
+      d.innerHTML = '<span class="ibAv">#</span><span class="tx"><b>قالب المقطع '+toAr(v.num||0)+(v.author ? " · "+q3esc(v.author) : "")+'</b><small>'+(v.surah ? "سورة "+q3esc(SURAH_NAMES[v.surah-1]) : "")+'</small></span><b style="margin-inline-start:auto;color:var(--accent)">'+toAr(v.tplUses||0)+' استعمال</b>';
+      d.onclick = ()=>TPLV.open(v.num, v.author); tp.appendChild(d); }
+  }catch(e){ tp.innerHTML = '<b class="stT2">أكثر القوالب استعمالاً</b><div class="hint" style="padding:8px 2px">تعذّر التحميل</div>'; } }
   const tb = body.querySelector("#st3Top");
   if (tb && f.topPublishers){ try{
     let c = null; try{ c = JSON.parse(localStorage.getItem("qc_top3")||"null"); }catch(e){}

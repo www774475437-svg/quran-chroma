@@ -1672,6 +1672,9 @@ const MOD = (function(){
         + box("أصحاب الحسابات", [["كل من سجّل", n(s.users)], ["دخلوا اليوم", n(s.d1), "#2e8b57"], ["دخلوا هذا الأسبوع", n(s.d7)], ["دخلوا آخر 30 يوماً", n(s.d30)]])
         + box("سجّلوا حديثاً", [["اليوم", n(s.j1), "#d9541e"], ["هذا الأسبوع", n(s.j7)], ["آخر 30 يوماً", n(s.j30)]])
         + '<div class="stBox" id="st3Box"><b class="stT2">التصميم والنشر</b><div class="stR"><span>جاري الحساب…</span><b></b></div></div>'
+        + '<div class="stBox" id="st3Dev"><b class="stT2">من أين دخلوا اليوم</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
+        + '<div class="stBox" id="st3Geo"><b class="stT2">البلدان</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
+        + '<div class="stBox" id="st3Tpl"><b class="stT2">أكثر القوالب استعمالاً</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + '<div class="stBox" id="st3Seen"><b class="stT2">دخلوا اليوم</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + '<div class="stBox" id="st3Top"><b class="stT2">أكثر الناشرين</b><div class="hint" style="padding:8px 2px">جاري التحميل…</div></div>'
         + box("المحتوى", [["المقاطع المنشورة", n(s.vids)], ["المشرفون", n(s.staff)], ["المساهمون في التوقيت", n(s.contrib)]])
@@ -1710,7 +1713,7 @@ QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); }
 /* رقم الإصدار على طريقة «تبيان القرآن» (طلبه بالاسم، 2026-12-22): السنة.الشهر.رقم الإصدار في ذلك الشهر.
    مثال: 2026.12.1 ثم 2026.12.2 …، وفي يناير يبدأ 2027.1.1. لا يُرجَع إلى 5.x ولا إلى 1.0.x.
    من هذا السطر تأخذ نسخة الأندرويد (build.yml) ونسخة الآيفون (chroma-ios.yml) رقمهما في المتجر، فلا يُكتب في مكان آخر. */
-QC2.VERSION = "2026.12.14";
+QC2.VERSION = "2026.12.15";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2262,9 +2265,11 @@ const REEL3 = (function(){
     const og = vSrc(v);
     if (og) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="from">'+svgL("apps")+'قالب '+esc2(og.a || ("#"+toAr(og.r)))+'</button>');
     if (v.tpl || v.surah) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip tplUse" data-x="tpl">'+svgL("magic")+'استعمل هذا القالب'+(v.tplUses > 0 ? '<b class="tplN" title="عدد من استعملوا هذا القالب">'+toAr(v.tplUses)+'</b>' : '')+'</button>');
+    // صاحب القالب الأصلي يرى من استعمل قالبه (طلبه 2026-12-22): تفتح صفحة كل المقاطع المصنوعة به
+    if (!og && v.tplUses > 0 && v.num) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip tplWho" data-x="who">'+svgL("apps")+'من استعمله<b class="tplN">'+toAr(v.tplUses)+'</b></button>');
     if (!ch.children.length) return;
     ch.onclick = e=>{ const b = e.target.closest("[data-x]"); if (!b) return; e.stopPropagation(); hap("tap"); const x = b.dataset.x;
-      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else if (x==="from") TPLV.open(og.r, og.a); else TPLUSE.open(v); };
+      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else if (x==="from") TPLV.open(og.r, og.a); else if (x==="who") TPLV.open(v.num, v.author); else TPLUSE.open(v); };
     info.appendChild(ch);
   }
   function enhance(a, v){ try{ blur(a, v); swipe(a, v); extras(a, v); followPlus(a, v); }catch(e){ console.warn("reel3", e); } return a; }
@@ -2612,11 +2617,13 @@ const RATE = (function(){
   const K = "qc_rate", WEEK = 7*86400000;
   try{ if (!localStorage.getItem("qc_first")) localStorage.setItem("qc_first", String(Date.now())); }catch(e){}
   const inIOS = ()=> !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.qc), inAnd = ()=> !!window.QCBridge;
-  async function maybe(){
+  async function maybe(afterClip){
     try{
       if (!inIOS() && !inAnd()) return;
       const first = +localStorage.getItem("qc_first") || Date.now(), st = localStorage.getItem(K) || "";
-      if (Date.now() - first < WEEK || st==="done" || (st.indexOf("later:")===0 && Date.now() < +st.slice(6))) return;
+      // بعد أسبوع من الاستعمال، أو بعد حفظ المقطع الثاني فما بعده (لحظة رضا) إن مضى يومان (طلبه 2026-12-22)
+      if (Date.now() - first < (afterClip===true ? 2*86400000 : WEEK) || st==="done" || (st.indexOf("later:")===0 && Date.now() < +st.slice(6))) return;
+      if (document.querySelector(".rateOv")) return;
       const f = window.QCFB; if (!f || !f.appMeta) return;
       const m = await f.appMeta(); if (!m || !m.rate) return;
       if (inIOS() && !m.iosStore) return; if (inAnd() && !m.androidStore) return;
@@ -2640,6 +2647,7 @@ const RATE = (function(){
     };
   }
   window.addEventListener("qcfb", ()=>setTimeout(maybe, 8000));
+  window.addEventListener("qcsaved", e=>{ try{ const d = e.detail || {}; if (!d.ok || d.again) return; const n = (+localStorage.getItem("qc_savedN") || 0) + 1; localStorage.setItem("qc_savedN", String(n)); if (n >= 2) setTimeout(()=>maybe(true), 3500); }catch(x){} });
   return {maybe, show};
 })();
 
