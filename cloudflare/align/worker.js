@@ -777,7 +777,9 @@ async function i18nSrc(app, file) {
     const r = await fetch(I18N_APPS[app] + file, { signal: AbortSignal.timeout(15000) });
     if (r.ok) v = await r.json();
   } catch (_) {}
-  if (v != null || !hit) i18nSrcMem.set(k, { at: Date.now(), v });
+  // قراءة فاشلة لا تُحفظ إلا نصف دقيقة (كانت تُحفظ خمساً فتُسقط لغات كثيرة معها)
+  if (v != null) i18nSrcMem.set(k, { at: Date.now(), v });
+  else if (!hit) i18nSrcMem.set(k, { at: Date.now() - 4.5 * 60 * 1000, v });
   if (i18nSrcMem.size > 60) i18nSrcMem.delete(i18nSrcMem.keys().next().value);
   return v != null ? v : hit ? hit.v : null;
 }
@@ -872,7 +874,7 @@ async function i18nNext(env, st, day) {
     for (const lang of order) {
       let p = A.p[lang];
       if (!p || p.rev !== idx.rev) p = A.p[lang] = { rev: idx.rev, keys: 0, app: 0, n: 0, fresh: true };
-      if (p.skip === day) continue;
+      if ((p.skipUntil || 0) > Date.now()) continue; // تعذّر جلب مصدرها قبل قليل: تُعاد بعد دقائق، لا في الغد
       const T = i18nTotals(idx, lang);
       const stream = p.keys < T.keys ? 'keys' : p.app < T.app ? 'app' : null;
       if (!stream) {
@@ -889,7 +891,7 @@ async function i18nDo(env, st, job, day) {
   let ids;
   if (job.miss) {
     const list = await i18nSrc(app, `miss-${stream}-${lang}.json`);
-    if (!Array.isArray(list)) { p.skip = day; return 'src'; }
+    if (!Array.isArray(list)) { p.skipUntil = Date.now() + 8 * 60 * 1000; return 'src'; }
     ids = list.slice(p[stream], p[stream] + size);
   } else {
     ids = [];
@@ -898,7 +900,7 @@ async function i18nDo(env, st, job, day) {
   const c0 = Math.floor(ids[0] / size);
   ids = ids.filter((i) => Math.floor(i / size) === c0); // قطعة مصدر واحدة في الطلب
   const chunk = await i18nSrc(app, `${stream}-${c0}.json`);
-  if (!Array.isArray(chunk)) { p.skip = day; return 'src'; }
+  if (!Array.isArray(chunk)) { p.skipUntil = Date.now() + 8 * 60 * 1000; return 'src'; }
   const items = ids.map((i) => chunk[i - c0 * size]).filter(Boolean);
   if (!items.length) { p[stream] += ids.length || 1; return 'empty'; }
   let res = null;
