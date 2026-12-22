@@ -3,6 +3,8 @@ plugins {
 }
 
 def buildNum = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+// رقم النسخة الظاهر: السنة.الشهر.رقم الإصدار، يأخذه البناء من web/qc2.js (وإن لم يصل بقي الرقم القديم)
+def verName = System.getenv("VERSION_NAME") ?: ""
 
 android {
     namespace 'com.fawaid.quranchroma'
@@ -13,7 +15,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode buildNum
-        versionName "1.0." + buildNum
+        versionName (verName ==~ /\d+\.\d+\.\d+/ ? verName : "1.0." + buildNum)
     }
 
     signingConfigs {

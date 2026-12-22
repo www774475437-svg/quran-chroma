@@ -67,6 +67,13 @@ jobs:
           rm -rf android/app/src/main/assets/timings android/app/src/main/assets/intro-bg.m4a
           # نموذج التعرّف على التلاوة وكاشف الموسيقى داخل التطبيق، فيعملان بلا إنترنت
           mkdir -p android/app/src/main/assets/asr && cp asr/model.int8.onnx asr/yamnet.tflite android/app/src/main/assets/asr/
+      # رقم النسخة من التطبيق نفسه (QC2.VERSION في web/qc2.js): السنة.الشهر.رقم الإصدار
+      - name: رقم النسخة
+        run: |
+          V=$(sed -n 's/^QC2\.VERSION = "\([0-9.]*\)".*/\1/p' web/qc2.js | head -1)
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || V="1.0.${{ github.run_number }}"
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "version $V"
       - name: بناء APK
         run: gradle -p android assembleRelease bundleRelease --no-daemon --stacktrace
       - name: تجهيز الملف
@@ -81,7 +88,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: القرآن كروما 1.0.${{ github.run_number }}
+          name: القرآن كروما ${{ env.VERSION_NAME }} (${{ github.run_number }})
           body: تطبيق القرآن كروما — تطوير أبو عبد الرحمن أحمد الأثري
           files: |
             quran-chroma.apk
