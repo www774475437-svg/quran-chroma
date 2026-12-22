@@ -2,6 +2,7 @@
 // لكل آية، ولكل موضع قصّ بين كلمتين: كم كلمة من التفسير أو الترجمة تخص ما قبله.
 // يعمل كل دقيقة على دفعات صغيرة، ويحفظ النتائج في R2 (align-ai/<الإصدار>/<السورة>.json):
 //   لكل آية [عدد كلمات النص، ثم ن-1 حدًّا]، وبجانبها قوائم: _weak (النموذج الأخف) _l3 (Flash Lite) _b3 و _best (أقوى نموذج) _na (لا نص لها أو أطول من الحد).
+//   الجواب الذي يجعل الآية الطويلة عبارة واحدة يُرفض، وما قُبل منه قديماً («مسطّح») يُعاد. والآية التي رُفض جوابها تُعاد وحدها في طلب.
 // ثلاثة مسارات تعمل معاً، كلٌّ بنموذجه وحدّه اليومي المجاني، وتمرّ على الطابور QUEUE بالترتيب:
 //   gemma: يملأ الآيات الناقصة سريعاً (ضعيف، يظهر أصفر)   lite: Flash Lite يعيد ما قسّمه الأضعف ويكمل الناقص   best: أقوى نموذج يراجع الكل
 // خطأ الخادم (503 وأمثاله) لا يُحسب على الآية: ينتظر المسار ثم يعيد، ولا تُترك آية إلا إذا أجاب النموذج جواباً لا يصلح ثلاث مرات.
@@ -188,6 +189,8 @@ function clean(c, n, m) {
     }
     if (P[P.length - 1][0] !== n - 1) P.push([n - 1, m]);
     else P[P.length - 1][1] = m;
+    // آية طويلة جاء جوابها عبارة واحدة (أو عبارات قليلة جداً): ليس تقسيماً، فيُرفض ويُعاد
+    if (n >= 8 && m >= 8 && P.length - 1 < Math.max(2, Math.ceil(n / 12))) return null;
     cuts = [];
     for (let k = 0; k < n - 1; k++) {
       let r = 1;
@@ -209,7 +212,16 @@ function clean(c, n, m) {
 
 // أولوية النتائج: ما راجعه أقوى نموذج (٣) ← ما أعاده Flash Lite (٢) ← نتائج Gemini القديمة (١) ← Gemma (٠) ← لا شيء (−١).
 // فلا يكتب مسارٌ أضعف فوق ما كتبه مسارٌ أقوى. والآية التي لا نص لها في هذا الإصدار (_na) منتهية (٩).
-function rankOf(O, a) {
+// تقسيم «مسطّح»: آية طويلة حدودها خط مستقيم، أي أن النموذج أجاب بعبارة واحدة وقُبلت قديماً. تُعدّ غير مقسّمة فتُعاد.
+// (ما كُتب منذ هذا الإصدار لا يكون من عبارة واحدة؛ وإن صادف استقامة حدوده عُلّم في _lin)
+function flat(e, n) {
+  if (!Array.isArray(e) || n < 8 || e.length !== n || !(e[0] >= 8)) return false;
+  for (let k = 0; k < n - 1; k++) if (e[k + 1] !== Math.round((e[0] * (k + 1)) / n)) return false;
+  return true;
+}
+// n: عدد كلمات الآية (إن عُرف) لكشف التقسيم المسطّح
+function rankOf(O, a, n) {
+  if (n && flat(O[String(a)], n) && !(O._lin || []).includes(a)) return -1;
   if ((O._b3 || []).includes(a)) return 3;
   if ((O._l3 || []).includes(a)) return 2;
   if (!(String(a) in O)) return (O._na || []).includes(a) ? 9 : -1;
@@ -226,13 +238,16 @@ function applyOp(O, op) {
     setList(O, '_na', op.a, true);
     return true;
   }
-  const r = rankOf(O, op.a);
+  const r = rankOf(O, op.a, op.val.length);
   if (r !== 9 && r > op.rank) return false;
   O[String(op.a)] = op.val;
   setList(O, '_na', op.a, false);
   setList(O, '_weak', op.a, !!op.weak);
   setList(O, '_best', op.a, !!op.best);
-  if (op.mark) setList(O, op.mark, op.a, true);
+  setList(O, '_l3', op.a, op.mark === '_l3');
+  setList(O, '_b3', op.a, op.mark === '_b3');
+  // جواب جديد من عبارتين فأكثر صادف أن حدوده مستقيمة: يُعلَّم حتى لا يُحسب مسطّحاً فيُعاد بلا نهاية
+  setList(O, '_lin', op.a, flat(op.val, op.val.length));
   return true;
 }
 // يُقرأ الملف من جديد قبل الكتابة ثم تُضاف إليه التغييرات، حتى لا يمحو مسارٌ ما كتبه مسارٌ آخر في اللحظة نفسها
@@ -245,13 +260,14 @@ async function writeOps(env, ed, s, ops) {
   await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
   return sorted;
 }
-// عدّ ملف السورة: [المقسَّم، الضعيف، القديم، Flash Lite، أقوى نموذج، بلا نص، الدقيقة]
-function census(O, s) {
-  const c = [0, 0, 0, 0, 0, 0, Math.floor(Date.now() / 60000)];
+// عدّ ملف السورة: [المقسَّم، الضعيف، القديم، Flash Lite، أقوى نموذج، بلا نص، الدقيقة، المسطّح]  (ns: عدد كلمات كل آية)
+function census(O, s, ns) {
+  const c = [0, 0, 0, 0, 0, 0, Math.floor(Date.now() / 60000), 0];
   for (let a = 1; a <= AYAHS[s - 1]; a++) {
-    const r = rankOf(O, a);
+    const r = rankOf(O, a, ns && ns[a - 1]);
     if (r === 9) c[5]++;
     else if (r >= 0) { c[0]++; c[1 + r]++; }
+    else if (String(a) in O) c[7]++;
   }
   return c;
 }
@@ -321,7 +337,7 @@ const gkey = (g) => g.join('+');
 function nextGroup(st, G, now) {
   let g = G.findIndex((x) => gkey(x) === st.gk) + 1;
   if (g >= G.length) { g = 0; st.sweep = (st.sweep || 0) + 1; st.pausedUntil = now + 6 * 3600 * 1000; st.why = 'sweep'; }
-  st.gk = gkey(G[g]); st.idx = 0; st.fails = {}; st.srcErr = 0;
+  st.gk = gkey(G[g]); st.idx = 0; st.fails = {}; st.srcErr = 0; st.repass = 0;
 }
 
 async function runLane(env, L) {
@@ -338,7 +354,7 @@ async function runLane(env, L) {
   }
   if (!G.some((x) => gkey(x) === st.gk)) { st.gk = gkey(G[0]); st.idx = 0; st.fails = {}; }
   const day = caDay(now);
-  if (st.day !== day) { st.day = day; st.model = 0; st.reqs = 0; if (st.why !== 'sweep') st.pausedUntil = 0; }
+  if (st.day !== day) { st.day = day; st.model = 0; st.reqs = 0; st.byModel = {}; if (st.why !== 'sweep') st.pausedUntil = 0; }
   if ((st.pausedUntil || 0) > now || (st.lockUntil || 0) > now) return L.name + ': waiting';
   st.why = '';
   st.lockUntil = now + 55000;
@@ -346,9 +362,9 @@ async function runLane(env, L) {
 
   const snapKey = `align-ai/snap-${L.name}.json`;
   let snap = null, snapDirty = false;
-  const note = async (ed, s, O) => {
+  const note = async (ed, s, O, ns) => {
     if (!snap) snap = (await getJSON(env, snapKey)) || {};
-    (snap[ed] = snap[ed] || {})[s] = census(O, s);
+    (snap[ed] = snap[ed] || {})[s] = census(O, s, ns);
     snapDirty = true;
   };
   let msg = '';
@@ -366,25 +382,31 @@ async function runLane(env, L) {
     else {
       eds = ready;
       // تخطّي السور المكتملة
-      let s = 0, q = null, outs = null, todo = [], hops = 0;
+      let s = 0, q = null, outs = null, todo = [], hops = 0, ns = null;
       const F = () => (st.fails[s] = st.fails[s] || {});
       while (st.idx < 114) {
         s = st.idx + 1;
         q = await getQuran(env, s);
+        ns = q.map((v) => appWords(v).length);
         outs = {};
-        for (const ed of eds) { outs[ed] = await loadOut(env, ed, s); await note(ed, s, outs[ed]); }
+        for (const ed of eds) { outs[ed] = await loadOut(env, ed, s); await note(ed, s, outs[ed], ns); }
         const f = st.fails[s] || {};
         todo = [];
         for (let a = 1; a <= q.length; a++) {
           if ((f[a] || 0) >= MAX_FAILS) continue;
-          const want = appWords(q[a - 1]).length < 2 ? 3 : L.rank; // الآية ذات الكلمة الواحدة لا تحتاج نموذجاً: يكتبها أي مسار
-          if (eds.some((ed) => rankOf(outs[ed], a) < want)) todo.push(a);
+          const want = ns[a - 1] < 2 ? 3 : L.rank; // الآية ذات الكلمة الواحدة لا تحتاج نموذجاً: يكتبها أي مسار
+          if (eds.some((ed) => rankOf(outs[ed], a, ns[a - 1]) < want)) todo.push(a);
         }
         if (todo.length) break;
         st.idx++;
         if (++hops >= L.hops) break;
       }
-      if (st.idx >= 114) { msg = 'finished ' + st.gk; nextGroup(st, G, now); }
+      if (st.idx >= 114) {
+        // تُركت آيات (رُفض جوابها ثلاثاً)؟ مرور ثانٍ واحد على المجموعة قبل الانتقال (يأتي غالباً في يوم آخر أو بنموذج آخر)
+        const left = Object.values(st.fails || {}).some((F) => Object.values(F).some((n) => n >= MAX_FAILS && n < 99));
+        if (left && !st.repass) { st.repass = 1; st.idx = 0; st.fails = {}; msg = 'second pass on ' + st.gk; }
+        else { msg = 'finished ' + st.gk; nextGroup(st, G, now); }
+      }
       else if (!todo.length) msg = 'passing complete surahs, now ' + (st.idx + 1);
       else {
         const tx = await getTexts(env, eds, s);
@@ -407,18 +429,21 @@ async function runLane(env, L) {
               const a = todo[i], W = appWords(q[a - 1]), T = {};
               let w = W.length, stuck = false;
               for (const ed of eds) {
-                if (rankOf(outs[ed], a) >= (W.length < 2 ? 3 : L.rank)) continue;
+                if (rankOf(outs[ed], a, W.length) >= (W.length < 2 ? 3 : L.rank)) continue;
                 const t = textWords(tx[ed][a - 1]);
-                if (!t.length || t.length > MAX_TEXT) { if (rankOf(outs[ed], a) < 0) push(ed, { a, na: true }); else stuck = true; continue; }
+                if (!t.length || t.length > MAX_TEXT) { if (!(String(a) in outs[ed])) push(ed, { a, na: true }); else stuck = true; continue; }
                 if (W.length < 2) { push(ed, { a, val: [t.length], rank: 3, weak: false, best: true, mark: '_b3' }); continue; }
                 T[ed] = t; w += t.length;
               }
               if (!Object.keys(T).length) { if (stuck) F()[a] = 99; i++; continue; } // لا نص يُرسل لهذه الآية: لا تُعاد كل دقيقة
+              const again = ((st.fails[s] || {})[a] || 0) > 0; // آية رُفض جوابها من قبل: تُعاد وحدها في طلب
+              if (again && batch.length) break;
               if (words + w > maxW) {
                 if (batch.length) break;
                 if (w > L.hard) { F()[a] = 99; i++; continue; } // أطول من طلب هذا المسار: تُترك للمسار الأقوى
               }
               batch.push([a, W, T]); words += w; i++;
+              if (again) break;
             }
             if (!batch.length) continue;
             const model = L.models[st.model || 0] || L.models[0];
@@ -462,6 +487,8 @@ async function runLane(env, L) {
                 if (c) push(ed, { a, val: [T[ed].length, ...c], rank: L.rank, weak: L.weak, best: L.best, mark: L.mark });
                 else { ok = false; refused.push(a + ' ' + ed); }
               }
+              const bm = ((st.byModel = st.byModel || {})[model] = st.byModel[model] || { ok: 0, refused: 0 });
+              if (ok) bm.ok++; else bm.refused++;
               if (ok) { delete F()[a]; st.done = (st.done || 0) + 1; st.days = st.days || {}; st.days[day] = (st.days[day] || 0) + 1; }
               else F()[a] = (F()[a] || 0) + 1;
             }
@@ -470,7 +497,7 @@ async function runLane(env, L) {
           }
           for (const ed of eds) {
             const O = await writeOps(env, ed, s, OPS[ed] || []);
-            if (O) await note(ed, s, O);
+            if (O) await note(ed, s, O, ns);
           }
           if (!msg) msg = st.gk.split('+')[0] + ' surah ' + s;
         }
@@ -493,12 +520,12 @@ async function progress(env) {
   const snaps = await Promise.all(LANES.map((L) => getJSON(env, `align-ai/snap-${L.name}.json`)));
   const eds = {};
   for (const ed of ALL_EDS) {
-    const t = { split: 0, weak: 0, old: 0, lite: 0, best: 0, none: 0, surahs: 0 };
+    const t = { split: 0, weak: 0, old: 0, lite: 0, best: 0, flat: 0, none: 0, surahs: 0 };
     for (let s = 1; s <= 114; s++) {
       let c = null;
       for (const S of snaps) { const x = S && S[ed] && S[ed][s]; if (x && (!c || x[6] > c[6])) c = x; }
       if (!c) continue;
-      t.surahs++; t.split += c[0]; t.weak += c[1]; t.old += c[2]; t.lite += c[3]; t.best += c[4]; t.none += c[5];
+      t.surahs++; t.split += c[0]; t.weak += c[1]; t.old += c[2]; t.lite += c[3]; t.best += c[4]; t.none += c[5]; t.flat += c[7] || 0;
     }
     if (t.surahs) eds[ed] = t;
   }
@@ -509,14 +536,14 @@ async function statusJSON(env) {
   for (const L of LANES) {
     const t = (await getJSON(env, `align-ai/lane-${L.name}.json`)) || {};
     lanes[L.name] = {
-      group: t.gk || '', surah: (t.idx || 0) + 1, model: L.models[t.model || 0] || L.models[0], done: t.done || 0, requestsToday: t.reqs || 0, perDay: t.days || {},
+      group: t.gk || '', surah: (t.idx || 0) + 1, model: L.models[t.model || 0] || L.models[0], done: t.done || 0, requestsToday: t.reqs || 0, perDay: t.days || {}, byModelToday: t.byModel || {}, secondPass: !!t.repass,
       sweep: t.sweep || 0, waiting: (t.pausedUntil || 0) > Date.now() ? { until: new Date(t.pausedUntil).toISOString(), why: t.why || '' } : null,
       failed: Object.entries(t.fails || {}).flatMap(([x, F]) => Object.entries(F).filter(([, n]) => n >= MAX_FAILS && n < 99).map(([a]) => x + ':' + a)), last: t.last, at: t.at, lastBad: t.bad || null,
     };
   }
   const src = {};
   for (const ed of Object.keys(TB)) { const m = await getJSON(env, `align-src/${ed}/_meta.json`); if (m) src[ed] = m.n >= 114 ? 'ready' : m.tries >= 5 ? 'failed' : 'preparing ' + m.n + '/114'; }
-  return { version: VERSION, now: new Date().toISOString(), key: !!env.GEMINI_API_KEY, verses: 6236, note: 'counts cover the surahs the lanes have passed since version 6; none = verses with no text in that edition', editions: await progress(env), queue: QUEUE, lanes, sources: src };
+  return { version: VERSION, now: new Date().toISOString(), key: !!env.GEMINI_API_KEY, verses: 6236, note: 'counts cover the surahs the lanes have passed since version 6; none = verses with no text in that edition; flat = long verses whose old answer was one phrase only (not counted as split, redone by the lanes)', editions: await progress(env), queue: QUEUE, lanes, sources: src };
 }
 
 // ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، عشرة مقاطع في اليوم لكل شخص =====
