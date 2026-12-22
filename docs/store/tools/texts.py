@@ -40,11 +40,16 @@ def main():
             p = pack(c); t = dict(L['en']); n = 0
             for f in L['fields']:
                 v = (p.get(f) or '').strip()
-                if v and len(v) <= L['max'].get(f, 10 ** 6): t[f] = v; n += 1
+                # ما بلغ حدّه بالضبط في الاسم والسطر والوصف القصير غالباً قُطع من آخره: يُترك للإنجليزية
+                if v and len(v) <= L['max'].get(f, 10 ** 6) and not (f in ('title', 'subtitle', 'short') and len(v) == L['max'][f]): t[f] = v; n += 1
+                else: p.pop(f, None)
             hand = ST + 'texts/' + c + '.json'
             if os.path.exists(hand):
-                for f, v in json.load(open(hand, encoding='utf-8')).items():
-                    if f in L['max'] and isinstance(v, str) and v.strip() and len(v.strip()) <= L['max'][f] and f not in p: t[f] = v.strip()
+                hj = json.load(open(hand, encoding='utf-8')); full = hj.get('_v', 1) >= 2   # ملف كامل مكتوب باليد: يُقدَّم على المحرّك؛ والقديم الناقص يسدّ ما نقص فقط
+                for f, v in hj.items():
+                    if f in L['max'] and isinstance(v, str) and v.strip() and len(v.strip()) <= L['max'][f] and (full or f not in p):
+                        if full and f not in p: n += 1
+                        t[f] = v.strip(); p.setdefault(f, t[f]) if full else None
             src = '%d/%d' % (n, len(L['fields']))
             t['caps'] = sum(1 for f in CAPS if p.get(f))
             t['done'] = n
