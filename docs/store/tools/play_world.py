@@ -55,7 +55,7 @@ for b0 in range(0, len(todo), BATCH):
         if r is None:
             stat['bad'].append(loc + ':texts'); continue
         stat['texts'] += 1
-        if PICS == '/': continue
+        if PICS == '/' or code == 'ar': continue   # صور العربية في docs/store يرفعها chroma-play.yml كما راجعها صاحب التطبيق
         good = True
         for kind, pat in (('featureGraphic', 'fg*.jpg'), ('phoneScreenshots', 'play*.jpg'), ('sevenInchScreenshots', 'ipad*.jpg')):
             files = sorted(glob.glob(PICS + code + '/' + pat), key=num)[:8]
