@@ -10,14 +10,28 @@ const LANGS = [
   ["ckb", "کوردی", "rtl", "ar"], ["ha", "Hausa", "ltr", "en"], ["sw", "Kiswahili", "ltr", "en"],
   ["ps", "پښتو", "rtl", "fa"], ["so", "Soomaali", "ltr", "en"]
 ];
+/* لغات كثيرة أخرى (طلبه 2026-12-22: «أغلب لغات العالم»): قائمتها في i18n-langs.js (مولَّد من tools/i18n/langs.tsv)،
+   وترجمتها لا تُضمَّن في التطبيق: يترجمها المحرّك على Cloudflare وتُنزَّل لغة الشخص وحدها (i18n-more.js).
+   وما لم يُترجم بعد يظهر بالإنجليزية. */
+const MORE = Array.isArray(window.I18N_MORE) ? window.I18N_MORE : [];
+MORE.forEach(m=>{ if (!LANGS.some(l=>l[0]===m[0])) LANGS.push([m[0], m[1], m[2], m[3] || "en"]); });
+const ARSCRIPT = ["ar", "ur", "fa", "ckb", "ps"].concat(MORE.filter(m=>m[4]).map(m=>m[0]));
 const CODES = LANGS.map(l=>l[0]);
-const ALIAS = {ku:"ckb", kmr:"ckb", sdh:"ckb", zsm:"ms", in:"id", prs:"fa", pes:"fa"};
+const ALIAS = {ku:"ckb", sdh:"ckb", zsm:"ms", in:"id", prs:"fa", pes:"fa", tl:"fil", nb:"no", nn:"no"};
+/* لغة الجهاز كما يعرفها التطبيق (أو "" إن لم تكن من لغاته) */
+function device(){
+  const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
+  for (const raw of list){
+    const tag = String(raw||"").toLowerCase().replace(/_/g, "-");
+    if (/^zh-(hant|tw|hk|mo)/.test(tag) && CODES.includes("zht")) return "zht";
+    let c = tag.split("-")[0]; c = ALIAS[c] || c; if (CODES.includes(c)) return c;
+  }
+  return "";
+}
 function detect(){
   let s = ""; try{ s = localStorage.getItem("qc_lang") || ""; }catch(e){}
   if (CODES.includes(s)) return s;
-  const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
-  for (const raw of list){ let c = String(raw||"").toLowerCase().split(/[-_]/)[0]; c = ALIAS[c] || c; if (CODES.includes(c)) return c; }
-  return "en";
+  return device() || "en";
 }
 let cur = detect();
 const DIG = {fa:"۰۱۲۳۴۵۶۷۸۹", bn:"০১২৩৪৫৬৭৮৯"}; // العربية: أرقام الواجهة 1 2 3 كما في التطبيق كله
@@ -36,7 +50,7 @@ function set(c){ if (!CODES.includes(c)) return; cur = c; try{ localStorage.setI
 function apply(){ try{ document.documentElement.setAttribute("data-lang", cur); }catch(e){} }
 /* أسماء السور بالحروف اللاتينية لمن لغته غير العربية وما يُكتب بحروفها */
 const SUR_LAT = "Al-Fatihah,Al-Baqarah,Al-Imran,An-Nisa,Al-Ma'idah,Al-An'am,Al-A'raf,Al-Anfal,At-Tawbah,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra,Al-Kahf,Maryam,Ta-Ha,Al-Anbiya,Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Ash-Shu'ara,An-Naml,Al-Qasas,Al-Ankabut,Ar-Rum,Luqman,As-Sajdah,Al-Ahzab,Saba,Fatir,Ya-Sin,As-Saffat,Sad,Az-Zumar,Ghafir,Fussilat,Ash-Shura,Az-Zukhruf,Ad-Dukhan,Al-Jathiyah,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Adh-Dhariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'ah,Al-Hadid,Al-Mujadilah,Al-Hashr,Al-Mumtahanah,As-Saff,Al-Jumu'ah,Al-Munafiqun,At-Taghabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqah,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddaththir,Al-Qiyamah,Al-Insan,Al-Mursalat,An-Naba,An-Nazi'at,Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Inshiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Ghashiyah,Al-Fajr,Al-Balad,Ash-Shams,Al-Layl,Ad-Duha,Ash-Sharh,At-Tin,Al-Alaq,Al-Qadr,Al-Bayyinah,Az-Zalzalah,Al-Adiyat,Al-Qari'ah,At-Takathur,Al-Asr,Al-Humazah,Al-Fil,Quraysh,Al-Ma'un,Al-Kawthar,Al-Kafirun,An-Nasr,Al-Masad,Al-Ikhlas,Al-Falaq,An-Nas".split(",");
-function arabicScript(){ return ["ar", "ur", "fa", "ckb", "ps"].includes(cur); }
+function arabicScript(){ return ARSCRIPT.includes(cur); }
 /* اسم السورة كما يقرؤه صاحب اللغة: بحروف عربية لمن يكتب بها، وإلا باللاتينية */
 function surah(i, arName){ return arabicScript() ? arName : (SUR_LAT[i-1] || arName); }
 /* أسماء القرّاء باللاتينية */
@@ -49,7 +63,7 @@ function reciter(n){
   if (m && REC_LAT[m[1]]) return REC_LAT[m[1]] + " (" + (REC_SUF[m[2]] || m[2]) + ")";
   return n;
 }
-window.I18N = {langs:LANGS, get lang(){ return cur; }, get dir(){ return meta()[2]; }, meta, t, set, num, surah, reciter, arabicScript, SUR_LAT};
+window.I18N = {langs:LANGS, get lang(){ return cur; }, get dir(){ return meta()[2]; }, meta, t, set, num, surah, reciter, arabicScript, SUR_LAT, device};
 window.I18N_DATA = window.I18N_DATA || {};
 apply();
 })();

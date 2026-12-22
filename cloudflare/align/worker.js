@@ -749,13 +749,225 @@ async function vCard(req, env, url) {
   return jres({ ok: true });
 }
 
+// ===================== i18n: ترجمة واجهة التطبيقات إلى لغات كثيرة =====================
+// طلبه 2026-12-22: «أغلب لغات العالم… حتى لو مئة لغة… وأي لغة ليس لها ترجمة تكون بالإنجليزية».
+// المصدر: ملفات صغيرة في مستودع كل تطبيق على GitHub (index.json وقطع العبارات)، يكتبها tools/i18n/build.py.
+// كل دقيقة تُترجَم قطعة أو قطعتان بنموذج Gemma (حدّه المجاني 14,400 طلباً في اليوم لكل نموذج، ومسار التقسيم يأخذ منه قليلاً)
+// وتُضاف إلى حزمة اللغة في R2:  i18n/<app>/<lang>.json   (نص JSON: قائمة قطع، كل قطعة {"s": المجرى, "t": {المعرّف: الترجمة}})
+// التطبيق ينزّل حزمة لغته وحدها:  GET /i18n/<app>/<lang>.json      والحال:  GET /i18n/<app>/status
+// العبارة التي لا تنجح ترجمتها (قالب ناقص أو جواب معطوب ثلاث مرات) تُترك، فيعرضها التطبيق بالإنجليزية.
+const I18N_APPS = {
+  chroma: 'https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/tools/i18n/src/',
+  tibyan: 'https://raw.githubusercontent.com/www774475437-svg/smart-mushaf/main/tool/i18n/src/',
+};
+const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
+const I18N_PER_DAY = 2400; // أقصى طلبات الترجمة في اليوم
+const I18N_PER_TICK = 2; // في الدقيقة
+const I18N_STATE = 'i18n/_state.json';
+const i18nSrcMem = new Map(); // ما قُرئ من المصدر قريباً (يبقى ما بقيت النسخة حيّة)
+async function i18nSrc(app, file) {
+  const k = app + '/' + file, hit = i18nSrcMem.get(k);
+  if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.v;
+  let v = null;
+  try {
+    const r = await fetch(I18N_APPS[app] + file, { signal: AbortSignal.timeout(15000) });
+    if (r.ok) v = await r.json();
+  } catch (_) {}
+  if (v != null || !hit) i18nSrcMem.set(k, { at: Date.now(), v });
+  if (i18nSrcMem.size > 60) i18nSrcMem.delete(i18nSrcMem.keys().next().value);
+  return v != null ? v : hit ? hit.v : null;
+}
+const i18nTotals = (idx, lang) => {
+  const t = idx.todo && idx.todo[lang];
+  return { keys: t ? t.keys || 0 : idx.streams.keys || 0, app: t ? t.app || 0 : idx.streams.app || 0, miss: !!t };
+};
+function i18nPrompt(idx, langName, items) {
+  return `You are localizing the interface of the app "${idx.app}" — ${idx.about}
+Translate each item into ${langName}.
+
+Rules:
+1. Write what a native speaker expects on a button, a title or a short hint in a well-made mobile app: natural, short, correct. Not word for word.
+2. Use the Islamic terms that Muslims who speak this language normally use (Quran, surah, verse/ayah, tafsir, reciter).
+3. Keep exactly as they are: placeholders in braces such as {n} or {name}; HTML tags such as <br> and <b>; symbols such as ✓ · — ← → + and quotation marks; digits.
+4. The app name "${idx.app}" is written the way the name is normally written in this language and its script.
+5. Never translate or change Quranic verses. An item that is only a name, a number or a symbol is returned unchanged.
+6. No explanations and no notes.
+
+Input: a JSON array. In each item "en" is the English text and "ar" (when present) is the original Arabic text it was translated from; use both to get the meaning right.
+${JSON.stringify(items.map((x) => (x[2] ? { en: x[1] || undefined, ar: x[2] } : { en: x[1] })))}
+
+Return ONLY a JSON array of ${items.length} strings: the translations, in the same order.`;
+}
+function i18nOk(src, tr) {
+  if (typeof tr !== 'string') return false;
+  const t = tr.trim();
+  if (!t) return false;
+  const ph = (x) => (x.match(/\{\w+\}/g) || []).sort().join('|');
+  const tg = (x) => (x.match(/<\/?[a-z]+[^>]*>/gi) || []).map((y) => y.toLowerCase()).sort().join('|');
+  if (ph(src) !== ph(t) || tg(src) !== tg(t)) return false;
+  return t.length <= Math.max(60, src.length * 4);
+}
+async function i18nAsk(env, model, text) {
+  const body = { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 8192, responseMimeType: 'application/json' } };
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+  const post = () => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(50000) });
+  let r;
+  try {
+    r = await post();
+    if (r.status === 400) {
+      delete body.generationConfig.responseMimeType; // بعض نماذج Gemma لا تقبل وضع JSON
+      r = await post();
+    }
+  } catch (_) {
+    return { busy: true };
+  }
+  if (r.status === 429) {
+    const t = await r.text().catch(() => '');
+    return /PerDay|per day|daily/i.test(t) ? { limit: true } : { busy: true };
+  }
+  if (r.status === 404) return { limit: true };
+  if (!r.ok) return r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 408 ? { busy: true } : { bad: 'http ' + r.status };
+  let j;
+  try { j = await r.json(); } catch (_) { return { bad: 'cut' }; }
+  const txt = (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+  const a = txt.indexOf('['), b = txt.lastIndexOf(']');
+  if (a < 0 || b <= a) return { bad: 'no array' };
+  try {
+    const arr = JSON.parse(txt.slice(a, b + 1));
+    return Array.isArray(arr) ? { arr } : { bad: 'not array' };
+  } catch (_) {
+    return { bad: 'bad json' };
+  }
+}
+// اللغة التالية التي لها عمل: ما طلبه الناس فعلاً أولاً (i18n/want/…)، ثم بترتيب index.json
+async function i18nNext(env, st, day) {
+  let want = [];
+  try {
+    const l = await env.ALIGN.list({ prefix: 'i18n/want/', limit: 200 });
+    want = l.objects.sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded)).map((o) => o.key.slice('i18n/want/'.length));
+  } catch (_) {}
+  for (const app of Object.keys(I18N_APPS)) {
+    const idx = await i18nSrc(app, 'index.json');
+    if (!idx || !idx.streams || !Array.isArray(idx.langs)) continue;
+    const A = (st.apps[app] = st.apps[app] || { p: {} });
+    const names = Object.fromEntries(idx.langs);
+    const order = [...new Set([...want.filter((w) => w.startsWith(app + '/')).map((w) => w.slice(app.length + 1)).filter((l) => names[l]), ...idx.langs.map((x) => x[0])])];
+    for (const lang of order) {
+      let p = A.p[lang];
+      if (!p || p.rev !== idx.rev) p = A.p[lang] = { rev: idx.rev, keys: 0, app: 0, n: 0, fresh: true };
+      if (p.skip === day) continue;
+      const T = i18nTotals(idx, lang);
+      const stream = p.keys < T.keys ? 'keys' : p.app < T.app ? 'app' : null;
+      if (!stream) {
+        if (want.includes(app + '/' + lang)) env.ALIGN.delete('i18n/want/' + app + '/' + lang).catch(() => {});
+        continue;
+      }
+      return { app, idx, lang, name: names[lang], p, stream, total: T[stream], miss: T.miss };
+    }
+  }
+  return null;
+}
+async function i18nDo(env, st, job, day) {
+  const { app, idx, lang, p, stream } = job, size = idx.size || 40;
+  let ids;
+  if (job.miss) {
+    const list = await i18nSrc(app, `miss-${stream}-${lang}.json`);
+    if (!Array.isArray(list)) { p.skip = day; return 'src'; }
+    ids = list.slice(p[stream], p[stream] + size);
+  } else {
+    ids = [];
+    for (let i = p[stream]; i < Math.min(job.total, p[stream] + size); i++) ids.push(i);
+  }
+  const c0 = Math.floor(ids[0] / size);
+  ids = ids.filter((i) => Math.floor(i / size) === c0); // قطعة مصدر واحدة في الطلب
+  const chunk = await i18nSrc(app, `${stream}-${c0}.json`);
+  if (!Array.isArray(chunk)) { p.skip = day; return 'src'; }
+  const items = ids.map((i) => chunk[i - c0 * size]).filter(Boolean);
+  if (!items.length) { p[stream] += ids.length || 1; return 'empty'; }
+  let res = null;
+  for (const model of I18N_MODELS) {
+    res = await i18nAsk(env, model, i18nPrompt(idx, job.name, items));
+    if (res.arr || res.bad) break;
+    if (res.busy) break;
+  }
+  if (!res || res.limit) { st.stop = Date.now() + 2 * 3600 * 1000; st.why = 'daily limit'; return 'stop'; }
+  if (res.busy) { st.stop = Date.now() + 10 * 60 * 1000; st.why = 'busy'; return 'stop'; }
+  if (!res.arr || res.arr.length !== items.length) {
+    p.bad = (p.bad || 0) + 1;
+    st.lastBad = { app, lang, stream, at: new Date().toISOString(), why: res.bad || 'length ' + (res.arr ? res.arr.length : 0) + '/' + items.length };
+    if (p.bad >= 3) { p[stream] += ids.length; p.bad = 0; p.gaveUp = (p.gaveUp || 0) + items.length; } // تُترك هذه العبارات بالإنجليزية
+    return 'bad';
+  }
+  const t = {};
+  let ok = 0;
+  items.forEach((it, i) => {
+    if (i18nOk(it[1] || it[2], res.arr[i])) { t[it[0]] = res.arr[i].trim(); ok++; }
+  });
+  const key = `i18n/${app}/${lang}.json`, piece = JSON.stringify({ s: stream, t });
+  let text = '';
+  if (!p.fresh) { const o = await env.ALIGN.get(key); if (o) text = await o.text(); }
+  const cut = text.lastIndexOf(']');
+  text = cut > 0 && text.trim().length > 2 ? text.slice(0, cut) + ',' + piece + ']' : '[' + piece + ']';
+  await env.ALIGN.put(key, text, { httpMetadata: { contentType: 'application/json; charset=utf-8' } });
+  delete p.fresh;
+  p[stream] += ids.length; p.n += ok; p.bad = 0; p.at = new Date().toISOString();
+  return 'ok';
+}
+async function i18nTick(env) {
+  if (!env.GEMINI_API_KEY || !env.ALIGN) return;
+  const now = Date.now(), day = caDay(now);
+  const st = (await getJSON(env, I18N_STATE)) || {};
+  if (st.day !== day) { st.day = day; st.used = 0; st.stop = 0; }
+  st.apps = st.apps || {};
+  if ((st.stop || 0) > now || (st.used || 0) >= I18N_PER_DAY) return;
+  let did = 0;
+  for (let k = 0; k < I18N_PER_TICK; k++) {
+    const job = await i18nNext(env, st, day);
+    if (!job) break;
+    const r = await i18nDo(env, st, job, day);
+    did++;
+    if (r === 'ok' || r === 'bad') st.used = (st.used || 0) + 1;
+    if (r === 'stop' || r === 'src') break;
+  }
+  if (did) await env.ALIGN.put(I18N_STATE, JSON.stringify(st));
+}
+async function i18nFetch(url, env) {
+  const H = { ...CORS, 'cache-control': 'public, max-age=900' };
+  const m = url.pathname.match(/^\/i18n\/([a-z]+)\/([a-z-]{2,8})\.json$/);
+  if (m && I18N_APPS[m[1]]) {
+    const idx = await i18nSrc(m[1], 'index.json');
+    if (!idx || !idx.langs.some((x) => x[0] === m[2])) return new Response('[]', { status: 404, headers: CORS });
+    const o = await env.ALIGN.get(`i18n/${m[1]}/${m[2]}.json`);
+    const st = (await getJSON(env, I18N_STATE)) || {}, p = st.apps?.[m[1]]?.p?.[m[2]], T = i18nTotals(idx, m[2]);
+    const done = !!p && p.rev === idx.rev && p.keys >= T.keys && p.app >= T.app;
+    if (!done) await env.ALIGN.put(`i18n/want/${m[1]}/${m[2]}`, '1').catch(() => {}); // يطلبها أحدهم: تُقدَّم في الدور
+    return new Response(o ? o.body : '[]', { headers: { ...H, 'x-i18n-done': done ? '1' : '0', 'access-control-expose-headers': 'x-i18n-done' } });
+  }
+  const sm = url.pathname.match(/^\/i18n\/([a-z]+)\/status$/);
+  if (sm && I18N_APPS[sm[1]]) {
+    const idx = await i18nSrc(sm[1], 'index.json');
+    if (!idx) return new Response(JSON.stringify({ error: 'no source' }), { status: 404, headers: CORS });
+    const st = (await getJSON(env, I18N_STATE)) || {}, P = st.apps?.[sm[1]]?.p || {};
+    const langs = {};
+    for (const [code] of idx.langs) {
+      // النسبة من كل عبارات التطبيق: المضمَّن فيه أصلاً محسوب، فالفرنسية مثلاً تبدأ من نحو النصف
+      const T = i18nTotals(idx, code), p = P[code] && P[code].rev === idx.rev ? P[code] : null;
+      const all = (idx.streams.keys || 0) + (idx.streams.app || 0), left = T.keys + T.app - (p ? Math.min(p.keys, T.keys) + Math.min(p.app, T.app) : 0);
+      langs[code] = all ? Math.floor((100 * (all - left)) / all) : 100;
+    }
+    return new Response(JSON.stringify({ rev: idx.rev, day: st.day, used: st.used || 0, perDay: I18N_PER_DAY, waiting: (st.stop || 0) > Date.now() ? st.why || 'wait' : '', lastBad: st.lastBad || null, langs }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
+  }
+  return new Response('not found', { status: 404, headers: CORS });
+}
+
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
-    ctx.waitUntil(Promise.allSettled([runTgQueue(env), cMerge(env), ...LANES.map((L) => runLane(env, L))]));
+    ctx.waitUntil(Promise.allSettled([runTgQueue(env), cMerge(env), ...LANES.map((L) => runLane(env, L)), i18nTick(env)]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/i18n/')) return i18nFetch(url, env);
     if (url.pathname.startsWith('/c/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/c/add') return cAdd(req, env);

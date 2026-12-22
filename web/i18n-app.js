@@ -7,13 +7,35 @@ const I = window.I18N, DATA = window.I18N_APP;
 if (!I || !DATA) return;
 const L = I.lang;
 /* قائمة اللغات وزرّها في الإعدادات: يعمل في كل لغة، والعربية أيضاً */
+/* القائمة (طلبه 2026-12-22): الإنجليزية أولاً، ثم لغة هاتفه، ثم لغته المختارة، ثم الباقي. فيها بحث لأنها صارت نحو مئة لغة،
+   واللغة التي لم تكتمل ترجمتها يظهر بجانبها كم تُرجم منها (والباقي يظهر بالإنجليزية). */
 function sheet(){
   let sh = document.getElementById("lngSheet"); if (sh){ sh.remove(); return; }
+  const rest = I.langs.slice(), take = c=>{ const i = rest.findIndex(l=>l[0]===c); return i < 0 ? null : rest.splice(i, 1)[0]; };
+  const dev = I.device ? I.device() : "";
+  const list = [take("en"), dev ? take(dev) : null, take(L)].filter(Boolean).concat(rest);
   sh = document.createElement("div"); sh.id = "lngSheet";
-  sh.innerHTML = '<div class="lsBox" role="dialog"><b>'+I.t("Choose a language")+'</b><small>'+I.t("The Quran stays in Arabic. Only the app's wording changes.")+'</small><div class="lsL">'
-    + I.langs.map(l=>'<button type="button" data-c="'+l[0]+'" dir="'+l[2]+'" class="'+(l[0]===L ? "on" : "")+'"><span>'+l[1]+'</span>'+(l[0]===L ? '<i>✓</i>' : '')+'</button>').join("") + '</div></div>';
-  sh.onclick = e=>{ const b = e.target.closest("button[data-c]"); if (b){ if (b.dataset.c!==L){ I.set(b.dataset.c); location.reload(); } else sh.remove(); return; } if (e.target===sh) sh.remove(); };
+  sh.innerHTML = '<div class="lsBox" role="dialog"><b>'+I.t("Choose a language")+'</b><small>'+I.t("The Quran stays in Arabic. Only the app's wording changes.")+'</small>'
+    + '<input class="lsQ" type="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+I.t("Search")+'" aria-label="'+I.t("Search")+'">'
+    + '<div class="lsL">'
+    + list.map(l=>'<button type="button" data-c="'+l[0]+'" dir="'+l[2]+'" class="'+(l[0]===L ? "on" : "")+'"><span>'+l[1]+'</span>'+(l[0]===L ? '<i>✓</i>' : '<em></em>')+'</button>').join("") + '</div></div>';
+  const q = sh.querySelector(".lsQ");
+  q.oninput = ()=>{ const v = q.value.trim().toLowerCase(); sh.querySelectorAll(".lsL button").forEach(b=>{ b.hidden = !!v && b.textContent.toLowerCase().indexOf(v) < 0 && b.dataset.c.indexOf(v) !== 0; }); };
+  let busy = false;
+  sh.onclick = async e=>{
+    const b = e.target.closest("button[data-c]");
+    if (b){
+      if (busy) return;
+      const c = b.dataset.c; if (c===L){ sh.remove(); return; }
+      // تُنزَّل حزمة اللغة أولاً (إن كانت من اللغات التي تُنزَّل) ثم يُعاد الفتح بها
+      busy = true; b.classList.add("wait");
+      try{ if (c!=="ar" && c!=="en" && window.I18N_PACK) await window.I18N_PACK.load(c, 9000); }catch(_){}
+      I.set(c); location.reload(); return;
+    }
+    if (e.target===sh) sh.remove();
+  };
   document.body.appendChild(sh);
+  if (window.I18N_PACK) window.I18N_PACK.status().then(st=>{ if (!st || !sh.isConnected) return; sh.querySelectorAll(".lsL button").forEach(b=>{ const p = st[b.dataset.c], em = b.querySelector("em"); if (em && p != null && p < 100) em.textContent = I.num(p) + "%"; }); });
 }
 window.LANG_SHEET = sheet;
 window.ARTXT = e=> e ? e.textContent : "";

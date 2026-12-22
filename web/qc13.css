@@ -304,3 +304,12 @@ html.tbAc.light:root:root:root body.reels2.reelLand[data-tab="p-reels"]:not(.pgO
 html.tbAc.light:root .reel2.land .rLike.on,html.tbAc.light:root .reel2.land .rChip{color:var(--accent) !important}
 html.tbAc.light:root:root:root:root body.reels2.reelLand #p-reels #reelsPublish{color:var(--accent) !important}
 html.tbAc.light:root .reel2.land .rBar i{background:var(--accent) !important}
+
+/* ===== قائمة اللغات (2026-12-22): بحث، ونسبة ما تُرجم من اللغة، وانتظار التنزيل ===== */
+#lngSheet .lsQ{width:100%;box-sizing:border-box;min-height:44px;border-radius:22px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;font:inherit;font-size:15px;padding:0 16px;margin:0 0 10px;outline:none;-webkit-appearance:none;appearance:none}
+#lngSheet .lsQ:focus{border-color:var(--accent,#d2b27a)}
+#lngSheet .lsQ::-webkit-search-cancel-button{-webkit-appearance:none}
+#lngSheet .lsL button[hidden]{display:none !important}
+#lngSheet .lsL button em{font-style:normal;font-size:12px;opacity:.55;font-weight:600;direction:ltr;unicode-bidi:isolate}
+#lngSheet .lsL button.wait{opacity:.55;pointer-events:none}
+#lngSheet .lsL button.wait span::after{content:" …"}

@@ -5551,11 +5551,21 @@ async function loadFeed(more, tries){
 $("feedMore").addEventListener("click", ()=> loadFeed(true));
 $("feed").addEventListener("scroll", ()=>{ const f = $("feed"); if (f.scrollTop + f.clientHeight > f.scrollHeight - f.clientHeight*1.5) loadFeed(true); }, {passive:true});
 window.addEventListener("qcfb", ()=>{ if (document.body.dataset.tab==="p-reels" && !FEED.loaded) loadFeed(false); });
+/* زر «+ نشر» (طلبه 2026-12-22): يذهب إلى الصفحة الأولى ليصنع مقطعه، لا إلى صفحته،
+   ويعلّمه كيف ينشر في أول مرتين (ولو بينهما ساعات أو أيام)، ثم يكتفي بسطر تذكير. */
 $("reelsPublish").addEventListener("click", async ()=>{
-  const F = window.QCFB;
-  if (F && F.user){ const left = await F.left(); tipToast(left ? "اختر مقطعاً من «مقاطعي» واضغط «انشره في القرآن كروما» — بقي لك اليوم "+toAr(left) : "وصلت حدّ اليوم: عشرة مقاطع في اليوم"); }
-  if (!F || !F.user){ WELC.open("لتنشر مقاطعك سجّل الدخول مرة واحدة، فتظهر باسمك ورقمك."); return; }
-  openProfile("mine");
+  showTab("p-ayat");
+  let n = 0; try{ n = +localStorage.getItem("qc_pubHow") || 0; }catch(e){}
+  if (n < 2){
+    try{ localStorage.setItem("qc_pubHow", String(n + 1)); }catch(e){}
+    setTimeout(()=>{ try{ if (document.body.dataset.tab!=="p-ayat") return; HINT3.end(); HINT3.run("pubhow"+n, [
+      [null, "كيف تنشر مقطعك", "صمّم مقطعك هنا: اختر السورة والآيات والقارئ."],
+      ["#hdrMake", "إنشاء", "حين تنتهي من التصميم اضغط «إنشاء»."],
+      [null, "ثم انشره", "ستظهر لك قائمة: اختر «انشره في القرآن كروما»، فيظهر مقطعك للناس في «المقاطع»."]], true); }catch(e){} }, 1000);
+    return;
+  }
+  const F = window.QCFB; let left = null; try{ if (F && F.user) left = await F.left(); }catch(e){}
+  tipToast(left===0 ? "وصلت حدّ اليوم: عشرة مقاطع في اليوم" : "صمّم مقطعك، ثم «إنشاء»، ثم «انشره في القرآن كروما»");
 });
 /* الحساب والصفحة الشخصية: اسم ورقم محليان، وإحصاءات حقيقية من الإعجابات */
 const DEVN = /^أبو عبد الرحمن( أحمد)? الأثري$/;
@@ -7566,17 +7576,19 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=103"></script>
+<script src="qc2.js?v=104"></script>
 <script src="qc3.js?v=20"></script>
 <script src="qc4.js?v=14"></script>
 <script src="qc5.js?v=5"></script>
 <script src="qc6.js?v=13"></script>
 <script src="qc7.js?v=3"></script>
-<script src="i18n.js?v=3"></script>
+<script src="i18n-langs.js?v=1"></script>
+<script src="i18n.js?v=4"></script>
 <script src="i18n-intro.js?v=1"></script>
 <script src="qc8.js?v=17"></script>
-<script src="i18n-app-data.js?v=7"></script>
-<script src="i18n-app.js?v=3"></script>
+<script src="i18n-app-data.js?v=8"></script>
+<script src="i18n-more.js?v=1"></script>
+<script src="i18n-app.js?v=4"></script>
 <script src="qc9.js?v=2"></script>
 <script src="qc12.js?v=5"></script>
 <script src="qc10.js?v=6"></script>
@@ -7733,6 +7745,6 @@ try{
   <div class="pkChips" id="pkChips" hidden></div>
   <div class="pkList" id="pkList"></div>
 <link rel="stylesheet" href="qc11.css?v=4">
-<link rel="stylesheet" href="qc13.css?v=2">
+<link rel="stylesheet" href="qc13.css?v=3">
 </body>
 </html>
