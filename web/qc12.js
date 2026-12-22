@@ -322,7 +322,8 @@ const NOTES = (function(){
     if (!native()) return;
     const items = on() ? await build() : [];
     const map = {}; items.forEach(x=>map[x.id] = x.link); try{ const old = JSON.parse(localStorage.getItem(KM) || "{}"); Object.keys(old).slice(-40).forEach(k=>{ if (!(k in map)) map[k] = old[k]; }); localStorage.setItem(KM, JSON.stringify(map)); }catch(e){}
-    const send = items.map(x=>({id:x.id, t:x.t, b:x.b, at:x.at}));
+    const TXs = v=>{ try{ return window.TX ? window.TX(v) : v; }catch(e){ return v; } };   // التذكير بلغة التطبيق (ما يكتبه المطوّر يبقى كما كتبه)
+    const send = items.map(x=>({id:x.id, t:TXs(x.t), b:TXs(x.b), at:x.at}));
     if (ios()) await post("notifSet", {items:send}); else try{ QCBridge.notifSet(JSON.stringify(send)); }catch(e){}
   }
   // فتح ما في التذكير

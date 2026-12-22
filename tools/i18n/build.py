@@ -21,7 +21,11 @@ for f in sorted(os.listdir(D)):
         if len(lines) != len(AR):
             print('SKIP', code, len(lines), 'of', len(AR)); continue
         langs[code] = lines
-EXTRA = ['Search']   # مفاتيح أضيفت بعد ملفات اللغات: يترجمها المحرّك لكل اللغات (والمضمَّنة أيضاً)، وتظهر بالإنجليزية إلى أن تُترجم
+EXTRA = ['Search', 'Surah {name}', 'Juz {n}', 'Page {n}', 'Part {n}', 'Part {a} of {b}', 'From verse {a} to {b}', 'Verses {a}–{b}', 'Background {n}', '{n} backgrounds',
+         "Tonight's challenge: {t}", 'Make a clip of Surah {name}, verses {a} to {b}, and post it in the challenge.',
+         'Surah {name} is waiting for you in Quran Chroma. Tap “Create” to save the clip.', 'Design with the voice of {name}',
+         'Pick verses you love, and every word lights up with the voice of {name}.', 'Watch Surah Al-Kahf with the voice of {name}', 'A verse with the voice of {name}',
+         '✓ Background: {name}', 'On your device: {n} surahs']   # مفاتيح أضيفت بعد ملفات اللغات: يترجمها المحرّك لكل اللغات (والمضمَّنة أيضاً)، وتظهر بالإنجليزية إلى أن تُترجم
 keyed['ar'] = {'Search': 'بحث', 'Choose a language': 'اختر اللغة', "The Quran stays in Arabic. Only the app's wording changes.": 'القرآن يبقى بالعربية، وتتغير كتابة التطبيق فقط.', 'Language': 'اللغة'}
 R2 = [l.rstrip('\n').split('\t') for l in open(os.path.join(D, 'master2.tsv'), encoding='utf-8') if l.strip()]
 AR += [r[0] for r in R2]; EN += [r[1] for r in R2]

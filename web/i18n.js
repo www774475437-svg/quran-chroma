@@ -61,6 +61,9 @@ function reciter(n){
   if (REC_LAT[n]) return REC_LAT[n];
   const m = /^(.+?)\s*\((.+)\)$/.exec(n || "");
   if (m && REC_LAT[m[1]]) return REC_LAT[m[1]] + " (" + (REC_SUF[m[2]] || m[2]) + ")";
+  const X = window.I18N_REC || {}, k = String(n || "").replace(/\s+/g, " ").trim();
+  if (X[k]) return X[k];
+  if (m && X[m[1].trim()]) return X[m[1].trim()] + " (" + (REC_SUF[m[2]] || m[2]) + ")";
   return n;
 }
 window.I18N = {langs:LANGS, get lang(){ return cur; }, get dir(){ return meta()[2]; }, meta, t, set, num, surah, reciter, arabicScript, SUR_LAT, device};

@@ -83,29 +83,74 @@ const PAT = [
   [/^قبل (دقيقة|ساعة|يوم)$/, m=>I.t({"دقيقة":"{n} min ago", "ساعة":"{n} h ago", "يوم":"{n} d ago"}[m[1]], {n:N(1)})],
   [/^قبل (دقيقتين|ساعتين|يومين)$/, m=>I.t({"دقيقتين":"{n} min ago", "ساعتين":"{n} h ago", "يومين":"{n} d ago"}[m[1]], {n:N(2)})],
   [/^قبل (\d+|[٠-٩]+) (دقائق|دقيقة|ساعات|ساعة|أيام|يومًا|يوماً)$/, m=>I.t(/دق/.test(m[2]) ? "{n} min ago" : /سا/.test(m[2]) ? "{n} h ago" : "{n} d ago", {n:N(m[1])})],
-  [/^جاهز ✓ — (\d+|[٠-٩]+) مقطع، المدة ([\d:٠-٩]+)(.*)$/, m=>I.t("Ready ✓ — {n} clips, duration {d}", {n:N(m[1]), d:N(m[2])}) + (m[3] ? (MAP.get(m[3].trim()) ? " " + MAP.get(m[3].trim()) : m[3]) : "")],
-  [/^(\d+|[٠-٩]+)٪$/, m=>N(m[1])+"%"]
+  [/^جاهز ✓ — (\d+|[٠-٩]+) مقطع، المدة ([\d:٠-٩]+)(.*)$/, m=>I.t("Ready ✓ — {n} clips, duration {d}", {n:N(m[1]), d:N(m[2])}) + (m[3] ? (MAP.get(m[3].trim()) ? " " + MAP.get(m[3].trim()) : m[3].split(/(\s*—\s*)/).map((x, i)=> i % 2 ? x : (MAP.get(x.trim()) || x)).join("")) : "")],
+  [/^(\d+|[٠-٩]+)٪$/, m=>N(m[1])+"%"],
+  /* أجزاء النصوص المركّبة (سورة، جزء، صفحة، آيات، خلفيات) — تُستعمل وحدها أو بين · و — */
+  [/^سورة (.+?)\s*▾$/, m=>{ const i = SUR.indexOf(m[1].trim()) + 1; return i ? I.t("Surah {name}", {name:I.surah(i, m[1].trim())}) + " ▾" : null; }],
+  [/^سورة (.+)$/, m=>{ const i = SUR.indexOf(m[1].trim()) + 1; return i ? I.t("Surah {name}", {name:I.surah(i, m[1].trim())}) : null; }],
+  [/^الجزء (\d+|[٠-٩]+) من (\d+|[٠-٩]+)$/, m=>I.t("Part {a} of {b}", {a:N(m[1]), b:N(m[2])})],
+  [/^الجزء (\d+|[٠-٩]+)$/, m=>I.t(CTX && CTX.closest && CTX.closest("#mq") ? "Juz {n}" : "Part {n}", {n:N(m[1])})],
+  [/^صفحة (\d+|[٠-٩]+)$/, m=>I.t("Page {n}", {n:N(m[1])})],
+  [/^آية (\d+|[٠-٩]+)$/, m=>I.t("Verse {n}", {n:N(m[1])})],
+  [/^(\d+|[٠-٩]+) آيات$/, m=>I.t("{n} verses", {n:N(m[1])})],
+  [/^من آية (\d+|[٠-٩]+) إلى (\d+|[٠-٩]+)$/, m=>I.t("From verse {a} to {b}", {a:N(m[1]), b:N(m[2])})],
+  [/^الآيات (\d+|[٠-٩]+)\s*[–-]\s*(\d+|[٠-٩]+)$/, m=>I.t("Verses {a}–{b}", {a:N(m[1]), b:N(m[2])})],
+  [/^(✓ )?خلفيات (\d+|[٠-٩]+)$/, m=>(m[1] || "") + I.t("{n} backgrounds", {n:N(m[2])})],
+  [/^(\d+|[٠-٩]+) خلفيات$/, m=>I.t("{n} backgrounds", {n:N(m[1])})],
+  [/^الخلفية (\d+|[٠-٩]+)$/, m=>I.t("Background {n}", {n:N(m[1])})],
+  [/^✓ الخلفية: (.+)$/, m=>I.t("✓ Background: {name}", {name:MAP.get(m[1].trim()) || m[1]})],
+  [/^على جهازك (\d+|[٠-٩]+) سورة$/, m=>I.t("On your device: {n} surahs", {n:N(m[1])})],
+  /* نصوص التذكيرات التي تصل إلى الجوال */
+  [/^تحدّي الليلة: (.+)$/, m=>I.t("Tonight's challenge: {t}", {t:m[1]})],
+  [/^صمّم مقطعاً لسورة (.+) من الآية (\d+|[٠-٩]+) إلى (\d+|[٠-٩]+)، وانشره في التحدّي\.$/, m=>I.t("Make a clip of Surah {name}, verses {a} to {b}, and post it in the challenge.", {name:sName(m[1]), a:N(m[2]), b:N(m[3])})],
+  [/^سورة (.+) تنتظرك في «القرآن كروما»\. اضغط «إنشاء» ليُحفظ المقطع\.$/, m=>I.t("Surah {name} is waiting for you in Quran Chroma. Tap “Create” to save the clip.", {name:sName(m[1])})],
+  [/^صمّم بصوت (.+)$/, m=>I.t("Design with the voice of {name}", {name:I.reciter(m[1])})],
+  [/^اختر آيات تحبها، وكل كلمة تتلوّن مع صوت (.+)\.$/, m=>I.t("Pick verses you love, and every word lights up with the voice of {name}.", {name:I.reciter(m[1])})],
+  [/^شاهد سورة الكهف بصوت (.+)$/, m=>I.t("Watch Surah Al-Kahf with the voice of {name}", {name:I.reciter(m[1])})],
+  [/^آية بصوت (.+)$/, m=>I.t("A verse with the voice of {name}", {name:I.reciter(m[1])})]
 ];
+let CTX = null;   // العنصر الذي يُترجم نصه الآن: «الجزء ١٦» في المصحف جزء من القرآن، وفي الخلفيات جزء من المقطع
 const MON_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 function month(d){ const m = /^(\S+) (\d+|[٠-٩]+)$/.exec(String(d).trim()); const i = m ? MON_AR.indexOf(m[1]) : -1; if (i<0) return d;
   try{ return new Intl.DateTimeFormat(L==="ckb" ? "ckb-IQ" : L, {month:"long", year:"numeric"}).format(new Date(+west(m[2]), i, 15)); }catch(e){ return d; } }
+function one(k){
+  let v = MAP.get(k);
+  if (v==null){ for (const [re, f] of PAT){ const m = re.exec(k); if (m){ v = f(m); if (v!=null) break; } } }
+  if (v==null && !I.arabicScript()){ const r = I.reciter(k); if (r!==k) v = r; else { const si = SUR.indexOf(k); if (si>=0) v = I.surah(si+1, k); } }
+  return v;
+}
 function tr(s){
   const k = s.trim(); if (!k || !/[\u0600-\u06FF]/.test(k)) return null;
-  let v = MAP.get(k);
-  if (v==null){ for (const [re, f] of PAT){ const m = re.exec(k); if (m){ v = f(m); break; } } }
-  if (v==null && !I.arabicScript()){ const r = I.reciter(k); if (r!==k) v = r; else { const si = SUR.indexOf(k); if (si>=0) v = I.surah(si+1, k); } }
+  let v = one(k);
+  if (v==null){ const m0 = /^([·—|]\s*)(.+)$/.exec(k); if (m0){ const x = one(m0[2]); if (x!=null) v = m0[1] + x; } }   // «· نص» في أول السطر
+  if (v==null && /[·—|]/.test(k)){
+    // نص مركّب من أجزاء بينها · أو — (مثل «سورة طه · الجزء ١٦»): يُترجم كل جزء وحده، ولا يُبدَّل النص إلا إن تُرجمت أجزاؤه العربية كلها
+    const parts = k.split(/(\s*[·—|]\s*)/); let ok = true, did = false;
+    const out = parts.map((p, i)=>{ if (i % 2) return p; const t = p.trim(); if (!t || !/[\u0600-\u06FF]/.test(t)) return p; const x = one(t); if (x==null){ ok = false; return p; } did = true; return p.replace(t, x); });
+    if (ok && did) v = out.join("");
+  }
   if (v==null) return null;
   return s.replace(k, v);
 }
 const SKIP = "canvas,script,style,textarea,#nIntro,.niWs,.qw,.rCap,.rTxt,.rName,.rRec,.pfName,.fmMsg,.fmBody,.csHit,.mushafPage,.q2Body .ayah,[data-noi18n]";
 function walk(root){
   if (!root || root.nodeType===3){ if (root) text(root); return; }
-  if (root.nodeType!==1 || root.closest(SKIP)) return;
+  if (root.nodeType!==1) return;
+  if (root.closest(SKIP)){ caps(root.closest(".rCap,.rRec,.pfName")); return; }
   attrs(root);
+  if (root.querySelectorAll) root.querySelectorAll(".rCap,.rRec,.pfName").forEach(caps);
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT, {acceptNode: n=> n.nodeType===1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
   let n; while ((n = w.nextNode())){ if (n.nodeType===3) text(n); else attrs(n); }
 }
-function text(n){ const p = n.parentElement; if (!p || p.closest(SKIP)) return; const o = n.nodeValue, v = tr(o); if (v!=null && v!==o){ p.__ar = (p.__ar || "") + o; n.nodeValue = v; } }
+function caps(e){ if (!e) return; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) text(n); }
+const CAP = /^سورة .+ · (الآيات|الآية) [\d٠-٩]+(\s*[–-]\s*[\d٠-٩]+)?$/;
+function text(n){ const p = n.parentElement; if (!p) return;
+  if (p.closest(SKIP)){
+    // ما يكتبه الناس لا يُمسّ؛ إلا عنوان المقطع الذي يكتبه التطبيق نفسه (السورة والآيات) واسم القارئ
+    const c = p.closest(".rCap,.rRec,.pfName"); if (!c) return; const o0 = n.nodeValue, k0 = o0.trim();
+    if (!(c.matches(".pfName") ? k0==="ضيف" : c.matches(".rRec") ? I.reciter(k0)!==k0 : CAP.test(k0))) return;
+    const v0 = tr(o0.replace(/(الآية) /, "آية ")); if (v0!=null && v0!==o0){ p.__ar = (p.__ar || "") + o0; n.nodeValue = v0; } return; }
+  CTX = p; const o = n.nodeValue, v = tr(o); CTX = null; if (v!=null && v!==o){ p.__ar = (p.__ar || "") + o; n.nodeValue = v; } }
 function attrs(e){ for (const a of ["aria-label", "placeholder", "title"]){ const o = e.getAttribute && e.getAttribute(a); if (o){ const v = tr(o); if (v!=null && v!==o) e.setAttribute(a, v); } } }
 /* تُجمع التغييرات وتُترجم مرة في كل إطار، فلا يحدث تجاذب مع أجزاء التطبيق التي تراقب نفسها */
 let Q = new Set(), A = new Set(), raf = 0; window.__i18nN = 0;

@@ -763,8 +763,9 @@ const I18N_APPS = {
   chromastore: 'https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/tools/i18n/store-src/',
 };
 // Gemma أولاً (حدّه اليومي واسع)، وإن كان مشغولاً (503) فنماذج لا يستعملها مسار التقسيم، فلا تأخذ من حصّته. النموذج غير الموجود يُتخطّى.
-const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-const I18N_PER_DAY = 2400; // أقصى طلبات الترجمة في اليوم
+// Gemma أولاً (حصّته اليومية واسعة)، ثم نماذج لا يستعملها مسار التقسيم (أسماؤها من /i18n/models: ما يتيحه المفتاح فعلاً)
+const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-3.5-flash', 'gemini-3.6-flash'];
+const I18N_PER_DAY = 5000; // أقصى طلبات الترجمة في اليوم
 const I18N_PER_TICK = 2; // في الدقيقة
 const I18N_STATE = 'i18n/_state.json';
 const i18nSrcMem = new Map(); // ما قُرئ من المصدر قريباً (يبقى ما بقيت النسخة حيّة)
@@ -834,7 +835,11 @@ async function i18nAsk(env, model, text) {
     return /PerDay|per day|daily/i.test(t) ? { limit: true, why: '429 day' } : { busy: true, why: '429 minute' };
   }
   if (r.status === 404) return { limit: true, why: '404 model' };
-  if (!r.ok) return r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 408 ? { busy: true, why: 'http ' + r.status } : { bad: 'http ' + r.status };
+  if (!r.ok) {
+    if (r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 408) return { busy: true, why: 'http ' + r.status };
+    const t = await r.text().catch(() => '');
+    return { refuse: true, why: 'http ' + r.status + ' ' + t.replace(/\s+/g, ' ').slice(0, 140) }; // 400 ونحوه: هذا النموذج لا يقبل الطلب، يُجرَّب غيره
+  }
   let j;
   try { j = await r.json(); } catch (_) { return { bad: 'cut' }; }
   const txt = (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
@@ -896,19 +901,22 @@ async function i18nDo(env, st, job, day) {
   if (!Array.isArray(chunk)) { p.skip = day; return 'src'; }
   const items = ids.map((i) => chunk[i - c0 * size]).filter(Boolean);
   if (!items.length) { p[stream] += ids.length || 1; return 'empty'; }
-  let res = null, busy = false;
-  const ask = i18nPrompt(idx, job.name, items);
+  let res = null;
+  const ask = i18nPrompt(idx, job.name, items), now = Date.now();
+  st.off = st.off || {}; st.errs = st.errs || {};
   for (const model of I18N_MODELS) {
-    res = await i18nAsk(env, model, ask);
-    if (res.arr || res.bad) { st.model = model; break; }
-    if (res.busy) busy = true; // مشغول أو معطّل الآن: يُجرَّب النموذج التالي
-    st.lastErr = { model, why: res.why || (res.limit ? 'limit' : 'busy'), at: new Date().toISOString() };
-    (st.errs = st.errs || {})[model] = st.lastErr.why + ' ' + st.lastErr.at.slice(11, 16); // آخر اعتذار لكل نموذج، للتشخيص
+    if ((st.off[model] || 0) > now) continue; // اعتذر قبل قليل: لا يُسأل حتى تمضي مهلته
+    const r = await i18nAsk(env, model, ask);
+    if (r.arr || r.bad) { res = r; st.model = model; delete st.errs[model]; delete st.off[model]; break; }
+    // مشغول الآن: 3 دقائق. لا يقبل الطلب: 30 دقيقة. انتهى حدّه اليومي: ساعتان. اسمه غير موجود: 12 ساعة
+    st.off[model] = now + (r.busy ? 3 * 60 * 1000 : r.refuse ? 30 * 60 * 1000 : /404/.test(r.why || '') ? 12 * 3600 * 1000 : 2 * 3600 * 1000);
+    st.lastErr = { model, why: r.why || (r.limit ? 'limit' : 'busy'), at: new Date().toISOString() };
+    st.errs[model] = st.lastErr.why + ' ' + st.lastErr.at.slice(11, 16); // آخر اعتذار لكل نموذج، للتشخيص
   }
-  if (res && res.arr && st.errs) delete st.errs[st.model];
-  if (!res || (!res.arr && !res.bad)) {
-    // كل النماذج معتذرة: إن كان أحدها مشغولاً فقط نعود بعد دقائق، وإن انتهى حدّ اليوم فبعد ساعتين
-    st.stop = Date.now() + (busy ? 5 * 60 * 1000 : 2 * 3600 * 1000); st.why = busy ? 'busy' : 'daily limit';
+  if (!res) {
+    // كل النماذج معتذرة: نعود عند أقرب مهلة تنتهي (بين دقيقتين وساعتين)
+    const next = Math.min(...I18N_MODELS.map((m) => st.off[m] || now));
+    st.stop = Math.min(now + 2 * 3600 * 1000, Math.max(now + 2 * 60 * 1000, next)); st.why = st.stop - now > 20 * 60 * 1000 ? 'daily limit' : 'busy';
     return 'stop';
   }
   if (!res.arr || res.arr.length !== items.length) {
