@@ -11,7 +11,7 @@
 //   GET /align-ai/prepare/<الإصدار>  → يجهّز نصوص إصدار من مكتبة تبيان (دفعة في كل طلب)
 //   GET /align-ai/<الإصدار>/<س>.json → النتيجة (يقرؤها التطبيق والموقع)
 
-const VERSION = 6;
+const VERSION = 7; // تغييره يعيد مساري lite و gemma إلى أول المصحف (و best يكمل من موضعه ثم يمرّ مرة ثانية)
 const SITE = 'https://chromaquran.com';
 // نصوص التفاسير التي ليست في alquran.cloud تُقرأ من مكتبة «تبيان القرآن» نفسها (قراءة فقط)، فيطابق عدد الكلمات ما يعرضه التطبيق
 const TB_LIB = 'https://raw.githubusercontent.com/www774475437-svg/smart-mushaf/library/';
@@ -347,10 +347,11 @@ async function runLane(env, L) {
   const st = (await getJSON(env, key)) || { idx: 0, done: 0 };
   const now = Date.now();
   if (st.v !== VERSION) {
-    // الانتقال إلى الطابور الجديد: «best» يكمل من موضعه، و«lite» و«gemma» يعودان إلى أول المصحف ليكملا ما تُرك بسبب أعطال الخادم
+    // بداية جديدة: «best» يكمل من موضعه، و«lite» و«gemma» يعودان إلى أول الطابور ليكملا ما تُرك ويعيدا التقسيم المسطّح
     st.v = VERSION; st.gk = gkey(G[0]);
     st.idx = L.name === 'best' ? Math.min(st.idx || 0, 113) : 0;
     st.fails = {}; st.model = 0; st.pausedUntil = 0; st.lockUntil = 0; st.err = 0; st.f = 1; st.srcErr = 0;
+    st.repass = 0; st.again = L.name === 'best' ? 1 : 0; // best لم يبدأ من الأول: يمرّ على مجموعته مرة ثانية بعد إتمامها ليعيد ما فاته في أولها
   }
   if (!G.some((x) => gkey(x) === st.gk)) { st.gk = gkey(G[0]); st.idx = 0; st.fails = {}; }
   const day = caDay(now);
@@ -404,7 +405,7 @@ async function runLane(env, L) {
       if (st.idx >= 114) {
         // تُركت آيات (رُفض جوابها ثلاثاً)؟ مرور ثانٍ واحد على المجموعة قبل الانتقال (يأتي غالباً في يوم آخر أو بنموذج آخر)
         const left = Object.values(st.fails || {}).some((F) => Object.values(F).some((n) => n >= MAX_FAILS && n < 99));
-        if (left && !st.repass) { st.repass = 1; st.idx = 0; st.fails = {}; msg = 'second pass on ' + st.gk; }
+        if ((left || st.again) && !st.repass) { st.repass = 1; st.again = 0; st.idx = 0; st.fails = {}; msg = 'second pass on ' + st.gk; }
         else { msg = 'finished ' + st.gk; nextGroup(st, G, now); }
       }
       else if (!todo.length) msg = 'passing complete surahs, now ' + (st.idx + 1);
@@ -543,7 +544,7 @@ async function statusJSON(env) {
   }
   const src = {};
   for (const ed of Object.keys(TB)) { const m = await getJSON(env, `align-src/${ed}/_meta.json`); if (m) src[ed] = m.n >= 114 ? 'ready' : m.tries >= 5 ? 'failed' : 'preparing ' + m.n + '/114'; }
-  return { version: VERSION, now: new Date().toISOString(), key: !!env.GEMINI_API_KEY, verses: 6236, note: 'counts cover the surahs the lanes have passed since version 6; none = verses with no text in that edition; flat = long verses whose old answer was one phrase only (not counted as split, redone by the lanes)', editions: await progress(env), queue: QUEUE, lanes, sources: src };
+  return { version: VERSION, now: new Date().toISOString(), key: !!env.GEMINI_API_KEY, verses: 6236, note: 'counts cover the surahs the lanes have passed since their last restart; none = verses with no text in that edition; flat = long verses whose old answer was one phrase only (not counted as split, redone by the lanes)', editions: await progress(env), queue: QUEUE, lanes, sources: src };
 }
 
 // ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، عشرة مقاطع في اليوم لكل شخص =====
