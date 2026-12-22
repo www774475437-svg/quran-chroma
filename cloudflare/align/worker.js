@@ -302,13 +302,15 @@ async function ask(env, batch, model, L, short) {
   const st0 = fb < 0 ? ab : ab < 0 ? fb : Math.min(fb, ab);
   if (st0 > 0) txt = txt.slice(st0);
   txt = txt.replace(/```\s*$/, '').trim();
+  // raw: أول الجواب كما جاء، يُحفظ عند الفشل ليُعرف سببه من /status
+  const raw = (j?.candidates?.[0]?.finishReason || '') + ' | ' + txt.slice(0, 2500);
   try {
     let res = JSON.parse(txt);
     if (Array.isArray(res)) res = { verses: res };
-    if (!res || typeof res !== 'object') return { bad: 'bad json' };
-    return { res };
+    if (!res || typeof res !== 'object') return { bad: 'bad json', raw };
+    return { res, raw };
   } catch (_) {
-    return { bad: 'bad json' };
+    return { bad: 'bad json', raw };
   }
 }
 
@@ -440,6 +442,7 @@ async function runLane(env, L) {
             if (r.bad) {
               // جواب لا يصلح: إن كان الطلب كبيراً نصغّره ونعيد، وإن كان صغيراً حُسبت محاولة على آياته
               msg = r.bad;
+              st.bad = { at: new Date().toISOString(), surah: s, verses: batch.map((x) => x[0]), texts: Object.keys(batch[0][2]), why: r.bad, answer: r.raw || '' };
               if (batch.length > 2) st.f = Math.max(0.2, f / 2);
               else for (const [a] of batch) F()[a] = (F()[a] || 0) + 1;
               break;
@@ -450,18 +453,20 @@ async function runLane(env, L) {
             for (const v of Array.isArray(r.res.verses) ? r.res.verses : []) {
               if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
             }
+            const refused = [];
             for (const [a, W, T] of batch) {
               const g = got[a] || {};
               let ok = true;
               for (const ed of Object.keys(T)) {
                 const c = clean(g[ed], W.length, T[ed].length);
                 if (c) push(ed, { a, val: [T[ed].length, ...c], rank: L.rank, weak: L.weak, best: L.best, mark: L.mark });
-                else ok = false;
+                else { ok = false; refused.push(a + ' ' + ed); }
               }
               if (ok) { delete F()[a]; st.done = (st.done || 0) + 1; st.days = st.days || {}; st.days[day] = (st.days[day] || 0) + 1; }
               else F()[a] = (F()[a] || 0) + 1;
             }
-            msg = st.gk.split('+')[0] + ' surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
+            if (refused.length) st.bad = { at: new Date().toISOString(), surah: s, verses: batch.map((x) => x[0]), texts: Object.keys(batch[0][2]), why: 'refused ' + refused.slice(0, 12).join(', '), answer: r.raw || '' };
+            msg = st.gk.split('+')[0] + ' surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0] + (refused.length ? ' (refused ' + refused.length + ')' : '');
           }
           for (const ed of eds) {
             const O = await writeOps(env, ed, s, OPS[ed] || []);
@@ -506,7 +511,7 @@ async function statusJSON(env) {
     lanes[L.name] = {
       group: t.gk || '', surah: (t.idx || 0) + 1, model: L.models[t.model || 0] || L.models[0], done: t.done || 0, requestsToday: t.reqs || 0, perDay: t.days || {},
       sweep: t.sweep || 0, waiting: (t.pausedUntil || 0) > Date.now() ? { until: new Date(t.pausedUntil).toISOString(), why: t.why || '' } : null,
-      failed: Object.entries(t.fails || {}).flatMap(([x, F]) => Object.entries(F).filter(([, n]) => n >= MAX_FAILS && n < 99).map(([a]) => x + ':' + a)), last: t.last, at: t.at,
+      failed: Object.entries(t.fails || {}).flatMap(([x, F]) => Object.entries(F).filter(([, n]) => n >= MAX_FAILS && n < 99).map(([a]) => x + ':' + a)), last: t.last, at: t.at, lastBad: t.bad || null,
     };
   }
   const src = {};
