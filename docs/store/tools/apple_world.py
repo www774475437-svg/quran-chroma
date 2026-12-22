@@ -93,7 +93,10 @@ say('editing', ver['attributes']['versionString'], '| released before on this pl
 
 SETS = [('APP_IPHONE_67', 'shot*.jpg'), ('APP_IPAD_PRO_3GEN_129', 'ipad*.jpg')] if PLAT == 'IOS' else [('APP_DESKTOP', 'mac*.jpg')]
 WATCH = sorted(glob.glob(ST + 'watch*.png')) if PLAT == 'IOS' and e.get('WATCH', '1') == '1' else []
-todo = [(loc, code) for loc, code in L['apple'].items() if loc != 'ar-SA' and code in T and (not ONLY or loc in ONLY or code in ONLY)]
+# لغة لم تكتمل ترجمتها بعد لا تُفتح لها صفحة: تبقى على الإنجليزية (اللغة الأساسية) إلى أن تكتمل، ثم تُضاف في تشغيل لاحق
+ready = lambda c: T[c].get('done', 0) >= len(L['fields']) - 2 and T[c].get('caps', 0) >= 19
+todo = [(loc, code) for loc, code in L['apple'].items() if loc != 'ar-SA' and code in T and ready(code) and (not ONLY or loc in ONLY or code in ONLY)]
+say('not ready yet (stay in English):', ' '.join(sorted(set(c for l, c in L['apple'].items() if c in T and not ready(c)))) or '-')
 say('locales to fill:', len(todo))
 have = {l['attributes']['locale']: l for l in pages(f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=200')}
 stat = {'texts': 0, 'shots': 0, 'kept': 0, 'bad': []}

@@ -42,7 +42,10 @@ def call(method, url, what, **kw):
 def num(f): return int(''.join(c for c in os.path.basename(f) if c.isdigit()) or 0)
 
 
-todo = [(loc, code) for loc, code in L['play'].items() if code in T and (not ONLY or loc in ONLY or code in ONLY)]
+# لغة لم تكتمل ترجمتها بعد لا تُفتح لها صفحة: تبقى على الإنجليزية (اللغة الأساسية) إلى أن تكتمل، ثم تُضاف في تشغيل لاحق
+ready = lambda c: T[c].get('done', 0) >= len(L['fields']) - 2 and T[c].get('caps', 0) >= 19
+todo = [(loc, code) for loc, code in L['play'].items() if code in T and ready(code) and (not ONLY or loc in ONLY or code in ONLY)]
+print('not ready yet (stay in English):', ' '.join(sorted(set(c for l, c in L['play'].items() if c in T and not ready(c)))) or '-', flush=True)
 print('locales to fill:', len(todo), flush=True)
 stat = {'texts': 0, 'up': 0, 'kept': 0, 'bad': []}
 for b0 in range(0, len(todo), BATCH):
