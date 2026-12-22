@@ -74,6 +74,9 @@ async def main():
         # settings
         await pg.evaluate("setTimeout(()=>showTab('p-settings'),0)"); await pg.wait_for_timeout(1500); await sh('set')
         # reels
-        await pg.evaluate("setTimeout(()=>showTab('p-reels'),0)"); await pg.wait_for_timeout(6000); await pg.evaluate("(()=>{const v=document.querySelector('.reel2.on video, .reel2 video'); if(v){v.muted=true; v.play();}})()"); await pg.wait_for_timeout(7000); await sh('reels')
+        await pg.evaluate("setTimeout(()=>showTab('p-reels'),0)"); await pg.wait_for_timeout(6000); await pg.evaluate("(()=>{const v=document.querySelector('.reel2.on video, .reel2 video'); if(v){v.muted=true; v.play();}})()"); await pg.wait_for_timeout(7000)
+        # اسم الناشر وصورته في صور المتجر: «القرآن كروما» وأيقونته دائماً، لا اسم حساب أحد (طلبه 2026-12-21)
+        await pg.evaluate("(n)=>{document.querySelectorAll('.reel .rWho b').forEach(e=>e.textContent=n); document.querySelectorAll('.reel .rWho .rNum').forEach(e=>e.remove()); document.querySelectorAll('.reel .rAv').forEach(b=>{ let i=b.querySelector('img'); if(!i){ b.querySelectorAll('span').forEach(x=>x.remove()); i=document.createElement('img'); i.className='avaI'; b.prepend(i); } i.src='icon-512.png'; });}", 'القرآن كروما' if UI=='ar' else 'Quran Chroma'); await pg.wait_for_timeout(700)
+        await sh('reels')
         print('errors', errs[:5]); await b.close()
 asyncio.run(main())
