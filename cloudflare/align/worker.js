@@ -762,7 +762,8 @@ const I18N_APPS = {
   // نصوص صفحة المتجر وعناوين صوره (tools/i18n/store.py)
   chromastore: 'https://raw.githubusercontent.com/www774475437-svg/quran-chroma/main/tools/i18n/store-src/',
 };
-const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
+// Gemma أولاً (حدّه اليومي واسع)، وإن كان مشغولاً (503) فنماذج لا يستعملها مسار التقسيم، فلا تأخذ من حصّته. النموذج غير الموجود يُتخطّى.
+const I18N_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
 const I18N_PER_DAY = 2400; // أقصى طلبات الترجمة في اليوم
 const I18N_PER_TICK = 2; // في الدقيقة
 const I18N_STATE = 'i18n/_state.json';
@@ -811,11 +812,16 @@ function i18nOk(src, tr) {
 }
 async function i18nAsk(env, model, text) {
   const body = { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 8192, responseMimeType: 'application/json' } };
+  if (!/^gemma/.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
   const post = () => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(50000) });
   let r;
   try {
     r = await post();
+    if (r.status === 400 && body.generationConfig.thinkingConfig) {
+      delete body.generationConfig.thinkingConfig;
+      r = await post();
+    }
     if (r.status === 400) {
       delete body.generationConfig.responseMimeType; // بعض نماذج Gemma لا تقبل وضع JSON
       r = await post();
