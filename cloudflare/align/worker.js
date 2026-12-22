@@ -846,7 +846,11 @@ async function i18nNext(env, st, day) {
     const l = await env.ALIGN.list({ prefix: 'i18n/want/', limit: 200 });
     want = l.objects.sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded)).map((o) => o.key.slice('i18n/want/'.length));
   } catch (_) {}
-  for (const app of Object.keys(I18N_APPS)) {
+  // التطبيقات تتناوب: كل طلب يبدأ بالتطبيق التالي، فلا ينتظر «تبيان» حتى تنتهي «كروما»
+  const apps = Object.keys(I18N_APPS);
+  st.turn = ((st.turn || 0) + 1) % apps.length;
+  for (let a = 0; a < apps.length; a++) {
+    const app = apps[(st.turn + a) % apps.length];
     const idx = await i18nSrc(app, 'index.json');
     if (!idx || !idx.streams || !Array.isArray(idx.langs)) continue;
     const A = (st.apps[app] = st.apps[app] || { p: {} });
