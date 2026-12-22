@@ -1,31 +1,67 @@
-// تقسيم العبارات بالذكاء الاصطناعي (Gemini) على Cloudflare.
+// تقسيم العبارات بالذكاء الاصطناعي (Gemini) على Cloudflare — مصدر واحد يقرأ منه «القرآن كروما» و«تبيان القرآن».
 // لكل آية، ولكل موضع قصّ بين كلمتين: كم كلمة من التفسير أو الترجمة تخص ما قبله.
-// يعمل كل دقيقة على دفعات صغيرة، ويحفظ النتائج في R2 (align-ai/<الإصدار>/<السورة>.json)
-// بنفس صيغة ملفات التطبيق: لكل آية [عدد كلمات النص، ثم ن-1 حدًّا].
-// يبدأ مما أُنجز سابقًا (ملفات الموقع chromaquran.com)، ويقف عند حدّ Gemini اليومي ثم يكمل وحده.
-//   GET /status                      → كم أُنجز
+// يعمل كل دقيقة على دفعات صغيرة، ويحفظ النتائج في R2 (align-ai/<الإصدار>/<السورة>.json):
+//   لكل آية [عدد كلمات النص، ثم ن-1 حدًّا]، وبجانبها قوائم: _weak (النموذج الأخف) _l3 (Flash Lite) _b3 و _best (أقوى نموذج) _na (لا نص لها أو أطول من الحد).
+// ثلاثة مسارات تعمل معاً، كلٌّ بنموذجه وحدّه اليومي المجاني، وتمرّ على الطابور QUEUE بالترتيب:
+//   gemma: يملأ الآيات الناقصة سريعاً (ضعيف، يظهر أصفر)   lite: Flash Lite يعيد ما قسّمه الأضعف ويكمل الناقص   best: أقوى نموذج يراجع الكل
+// خطأ الخادم (503 وأمثاله) لا يُحسب على الآية: ينتظر المسار ثم يعيد، ولا تُترك آية إلا إذا أجاب النموذج جواباً لا يصلح ثلاث مرات.
+//   GET /status                      → الحال: لكل نص كم قُسّم وكم راجعه كل نموذج، وموضع كل مسار
+//   GET /align-ai/index.json         → قائمة النصوص المتاحة وأعدادها (للتطبيقين)
 //   GET /align-ai/<الإصدار>/<س>.json → النتيجة (يقرؤها التطبيق والموقع)
 
+const VERSION = 6;
 const SITE = 'https://chromaquran.com';
-// المراحل: الميسر والإنجليزية أولاً، ثم بالطريقة نفسها كلها: الأردية والإندونيسية والفرنسية
-// بعد الميسر والإنجليزية: لغات العالم، ثلاث لغات في كل مرحلة (اللغات التي تُكتب بلا مسافات كالصينية واليابانية والتايلندية لا تصلح لهذه الطريقة)
-const STAGES = [['ar.muyassar', 'en.sahih'], ['fr.hamidullah', 'ur.jalandhry'], ['id.indonesian', 'tr.diyanet'], ['bn.bengali', 'ru.kuliev'],
-  ['ms.basmeih', 'ha.gumi'], ['de.bubenheim', 'es.cortes'], ['hi.hindi', 'sw.barwani'], ['en.hilali', 'pt.elhayek'], ['so.abduh', 'uz.sodik'],
-  ['az.musayev', 'ku.asan'], ['it.piccardo', 'sq.nahi'], ['ta.tamil', 'ml.abdulhameed'], ['tg.ayati', 'nl.keyzer'], ['en.pickthall', 'en.yusufali'],
-  ['ko.korean', 'sv.bernstrom'], ['no.berg', 'pl.bielawskiego'], ['ro.grigore', 'cs.hrbek'], ['dv.divehi', 'sd.amroti'], ['ug.saleh', 'tt.nugman'], ['si.naseemismail']];
-let EDITIONS = STAGES[0];
-// كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل إلى التالي، ويبدأ من الأول كل يوم جديد.
-// Gemini 3.5 Flash Lite (500) ← Gemini 3.1 Flash Lite (500) ← Gemma 4 31B (14,400) ← Gemma 4 26B (14,400) ← Gemini Flash (20)
-// المسار الأول (يكمل من حيث وصل): Gemma ذو الحد الكبير يملأ كل آية ناقصة في كل اللغات
-const MODELS = ['gemma-4-26b-a4b-it', 'gemma-4-31b-it'];
-// الدورة 3: كل ما قسّمه Gemma (الأصفر) يعيده Gemini.  الدورة 4: مراجعة المصحف كله من أوله إلى آخره بأقوى نموذج.
-// (إعادة النموذج نفسه تعطي الجواب نفسه، فالمراجعة الحقيقية بنموذج أقوى؛ حدّه المجاني 20 في اليوم، ويسرع وحده إن فُعّل الدفع)
-const STRONG = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
-const BEST = ['gemini-flash-latest'];
-const isWeak = (m) => m.startsWith('gemma');
-// يبدأ بما بقي (9–77) ثم يمرّ على البقية ليكمل أي آية فاتت
-const ORDER = [...Array.from({ length: 69 }, (_, i) => 9 + i), ...Array.from({ length: 8 }, (_, i) => 1 + i), ...Array.from({ length: 37 }, (_, i) => 78 + i)];
-const BATCHES_PER_RUN = 3;
+// نصوص التفاسير التي ليست في alquran.cloud تُقرأ من مكتبة «تبيان القرآن» نفسها (قراءة فقط)، فيطابق عدد الكلمات ما يعرضه التطبيق
+const TB_LIB = 'https://raw.githubusercontent.com/www774475437-svg/smart-mushaf/library/';
+const AYAHS = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
+
+// «المختصر في التفسير» بلغات مكتبة تبيان (اللغات التي تُكتب بلا مسافات كالصينية واليابانية والتايلندية والخميرية لا تصلح لهذه الطريقة)
+const MK = ['en', 'id', 'tr', 'fr', 'bn', 'fa', 'ru', 'es', 'hi', 'ps', 'uz', 'ku', 'az', 'ta', 'ml', 'te', 'it', 'bs', 'sr', 'tl', 'vi', 'ky', 'ug', 'as', 'si', 'ff'];
+// الإصدار ← ملفه في مكتبة تبيان (قائمة من 6236 نصاً، نصّ لكل آية)
+const TB = { 'ar.mukhtasar': 'mukhtasar', 'ar.saadi': 'tafsir/tafsir_saadi', 'ar.zamanin': 'zamanin', 'ar.samani': 'samani', 'ar.baghawi': 'tafsir/tafsir_baghawi', 'tr.ibnkathir': 'ik_tr' };
+for (const l of MK) TB[l + '.mukhtasar'] = 'mk_' + l;
+// تفاسير طويلة: لا يدخلها النموذج الأخف (طلبه صغير)
+const LONG = new Set(['ar.saadi', 'ar.zamanin', 'ar.samani', 'ar.baghawi']);
+const chunk = (A, k) => { const o = []; for (let i = 0; i < A.length; i += k) o.push(A.slice(i, i + k)); return o; };
+
+// الطابور بالترتيب: نصوص كل مجموعة تُرسل معاً في الطلب الواحد.
+// لإضافة نص: أضف مجموعته في موضعها هنا (واسم ملفه في TB إن كان من مكتبة تبيان). لا تغيّر المجموعة الأولى.
+const QUEUE = [
+  ['ar.muyassar', 'en.sahih', 'ur.jalandhry', 'id.indonesian', 'fr.hamidullah'],
+  // التفاسير العربية
+  ['ar.jalalayn'], ['ar.mukhtasar'], ['ar.saadi'], ['ar.zamanin'], ['ar.samani'], ['ar.baghawi'],
+  // الترجمات، الأكثر استعمالاً أولاً
+  ['tr.diyanet', 'bn.bengali', 'ru.kuliev', 'ms.basmeih', 'ha.gumi'],
+  ['de.bubenheim', 'es.cortes', 'hi.hindi', 'sw.barwani', 'en.hilali'],
+  ['pt.elhayek', 'so.abduh', 'uz.sodik', 'az.musayev', 'ku.asan'],
+  ['it.piccardo', 'sq.nahi', 'ta.tamil', 'ml.abdulhameed', 'tg.ayati'],
+  ['nl.keyzer', 'en.pickthall', 'en.yusufali', 'ko.korean', 'sv.bernstrom'],
+  ['no.berg', 'pl.bielawskiego', 'ro.grigore', 'cs.hrbek', 'dv.divehi'],
+  ['sd.amroti', 'ug.saleh', 'tt.nugman', 'si.naseemismail'],
+  // الباقي: «المختصر في التفسير» بلغات مكتبة تبيان، ثم مختصر ابن كثير بالتركية
+  ...chunk(MK.map((l) => l + '.mukhtasar'), 2),
+  ['tr.ibnkathir'],
+];
+const ALL_EDS = [...new Set(QUEUE.flat())];
+
+// كل نموذج له حدّ يومي مجاني خاص به؛ إذا انتهى حدّ أحدها انتقل المسار إلى التالي، ثم ينتظر إلى اليوم الجديد.
+//   gemma: Gemma (14,400 في اليوم)   lite: Flash Lite (٥٠٠+٥٠٠ في اليوم)   best: أقوى نموذج (٢٠+٢٠ في اليوم، ويسرع وحده إن فُعّل الدفع)
+// per: كم نصاً في الطلب.  v/w: أقصى الآيات والكلمات في الطلب (حدّ الكلمات ٩٠٠ هو المجرَّب؛ فالنص الواحد القصير تدخل منه آيات أكثر).  grow: يكبّر الطلب تدريجاً ما دام الجواب سليماً (حتى لا يضيع الحد اليومي الصغير).  hard: أطول آية تُرسل وحدها.
+const LANES = [
+  { name: 'gemma', models: ['gemma-4-26b-a4b-it', 'gemma-4-31b-it'], mark: null, rank: 0, weak: true, best: false, batches: 3, per: 2, v: 4, w: 360, grow: 1, hard: 700, out: 4096, skipLong: true, hops: 8 },
+  { name: 'lite', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'], mark: '_l3', rank: 2, weak: false, best: false, batches: 2, per: 5, v: 12, w: 900, grow: 1, hard: 4000, out: 4096, hops: 6 },
+  { name: 'best', models: ['gemini-flash-latest', 'gemini-3-flash-preview'], mark: '_b3', rank: 3, weak: false, best: true, batches: 1, per: 5, v: 8, w: 900, grow: 1.7, hard: 4000, out: 8192, hops: 6 },
+];
+const MAX_TEXT = 3500; // نص آية أطول من هذا لا يُقسَّم (يقدّره التطبيق بالطول)
+const MAX_FAILS = 3;
+const groupsOf = (L) => {
+  const G = [];
+  for (const g of QUEUE) {
+    if (L.skipLong && g.some((ed) => LONG.has(ed))) continue;
+    G.push(...chunk(g, L.per));
+  }
+  return G;
+};
 
 const PROMPT = `You align Quran verses with a parallel text (a translation or an Arabic tafsir) phrase by phrase, meaning by meaning.
 For every verse you get the Arabic words numbered from 0 (n words), and for each named text its words numbered from 0 (m words).
@@ -50,25 +86,90 @@ function appWords(v) {
   if (W.length && /^[٠-٩۰-۹0-9۝]+$/.test(W[W.length - 1])) W.pop();
   return W;
 }
+const textWords = (t) => String(t || '').split(/\s+/).filter(Boolean);
 
 async function getJSON(env, key) {
   const o = await env.ALIGN.get(key);
-  return o ? o.json() : null;
+  if (!o) return null;
+  try { return await o.json(); } catch (_) { return null; }
 }
 async function putJSON(env, key, obj) {
   await env.ALIGN.put(key, JSON.stringify(obj), { httpMetadata: { contentType: 'application/json' } });
 }
 
-// ما أُنجز للسورة: من R2، وإلا من ملفات الموقع (ما أُنجز قبل النقل)
+// ما أُنجز للسورة: من R2، وإلا (للميسر والإنجليزية فقط) من ملفات الموقع التي أُنجزت قبل النقل
+const SITE_EDS = new Set(['ar.muyassar', 'en.sahih']);
 async function loadOut(env, ed, s) {
-  const k = `align-ai/${ed}/${s}.json`;
-  let d = await getJSON(env, k);
-  if (d) return d;
-  try {
-    const r = await fetch(`${SITE}/align-ai/${ed}/${s}.json`);
-    if (r.ok) d = await r.json();
-  } catch (_) {}
-  return d && typeof d === 'object' ? d : {};
+  let d = await getJSON(env, `align-ai/${ed}/${s}.json`);
+  if (!d && SITE_EDS.has(ed)) {
+    try {
+      const r = await fetch(`${SITE}/align-ai/${ed}/${s}.json`);
+      if (r.ok) d = await r.json();
+    } catch (_) {}
+  }
+  return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+}
+
+// نص المصحف للسورة: يُحفظ في R2 أول مرة فلا يُطلب من الموقع كل دقيقة
+async function getQuran(env, s) {
+  const k = `align-src/quran/${s}.json`;
+  let q = await getJSON(env, k);
+  if (Array.isArray(q) && q.length === AYAHS[s - 1]) return q;
+  q = await (await fetch(`${SITE}/quran/${s}.json`)).json();
+  if (!Array.isArray(q) || q.length !== AYAHS[s - 1]) throw new Error('quran ' + s);
+  await putJSON(env, k, q);
+  return q;
+}
+
+// نصوص مكتبة تبيان: يُجلب الملف كله مرة، ويُقسّم سورةً سورة في R2 (align-src/<الإصدار>/<س>.json) على دفعات.
+// تُسجَّل المحاولة قبل البدء: إن تعذّر الملف خمس مرات متتالية يُترك هذا النص ولا يعطّل غيره.
+async function ensureSrc(env, ed) {
+  const path = TB[ed];
+  if (!path) return 'ok';
+  const mk = `align-src/${ed}/_meta.json`;
+  const m = (await getJSON(env, mk)) || { n: 0, tries: 0 };
+  if (m.n >= 114) return 'ok';
+  if (m.tries >= 5) return 'fail';
+  if ((m.lockUntil || 0) > Date.now()) return 'wait';
+  m.tries = (m.tries || 0) + 1;
+  m.lockUntil = Date.now() + 5 * 60 * 1000;
+  await putJSON(env, mk, m);
+  const r = await fetch(TB_LIB + path + '.json.gz');
+  if (!r.ok) { m.err = 'http ' + r.status; await putJSON(env, mk, m); return 'wait'; }
+  const all = JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text());
+  if (!Array.isArray(all) || all.length !== 6236) { m.tries = 9; m.err = 'length'; await putJSON(env, mk, m); return 'fail'; }
+  let off = 0;
+  for (let s = 0; s < m.n; s++) off += AYAHS[s];
+  const end = Math.min(114, m.n + 38);
+  for (let s = m.n; s < end; s++) {
+    await putJSON(env, `align-src/${ed}/${s + 1}.json`, all.slice(off, off + AYAHS[s]).map((x) => String(x || '')));
+    off += AYAHS[s];
+  }
+  m.n = end; m.tries = 0; m.lockUntil = 0; delete m.err;
+  await putJSON(env, mk, m);
+  return end >= 114 ? 'ok' : 'wait';
+}
+
+// نصوص السورة لكل إصدار: من R2، وإلا من alquran.cloud (السورة كاملة مرة واحدة ثم تُحفظ)
+async function getTexts(env, eds, s) {
+  const out = {}, miss = [];
+  for (const ed of eds) {
+    const d = await getJSON(env, `align-src/${ed}/${s}.json`);
+    if (Array.isArray(d) && d.length === AYAHS[s - 1]) out[ed] = d; else miss.push(ed);
+  }
+  const cloud = miss.filter((ed) => !TB[ed]);
+  if (cloud.length) {
+    const tr = await (await fetch(`https://api.alquran.cloud/v1/surah/${s}/editions/${cloud.join(',')}`)).json();
+    for (const d of Array.isArray(tr && tr.data) ? tr.data : []) {
+      const id = d && d.edition && d.edition.identifier;
+      if (!cloud.includes(id) || !Array.isArray(d.ayahs) || d.ayahs.length !== AYAHS[s - 1]) continue;
+      const arr = new Array(AYAHS[s - 1]).fill('');
+      for (const a of d.ayahs) if (a.numberInSurah >= 1 && a.numberInSurah <= arr.length) arr[a.numberInSurah - 1] = String(a.text || '');
+      out[id] = arr;
+      await putJSON(env, `align-src/${id}/${s}.json`, arr);
+    }
+  }
+  return out;
 }
 
 // يقبل الجواب بصيغتين: أزواج [آخر كلمة في العبارة، عدد كلمات النص حتى هنا] (الجديدة)، أو n-1 رقماً (القديمة).
@@ -105,13 +206,12 @@ function clean(c, n, m) {
   return out;
 }
 
-
-// أولوية النتائج: ما راجعه أقوى نموذج (٣) ← ما أعاده Flash Lite بالطريقة الجديدة (٢) ← نتائج Gemini القديمة (١) ← Gemma (٠)
-// فلا يكتب مسارٌ أضعف فوق ما كتبه مسارٌ أقوى، والمسارات الثلاثة تعمل معاً في الوقت نفسه
+// أولوية النتائج: ما راجعه أقوى نموذج (٣) ← ما أعاده Flash Lite (٢) ← نتائج Gemini القديمة (١) ← Gemma (٠) ← لا شيء (−١).
+// فلا يكتب مسارٌ أضعف فوق ما كتبه مسارٌ أقوى. والآية التي لا نص لها في هذا الإصدار (_na) منتهية (٩).
 function rankOf(O, a) {
   if ((O._b3 || []).includes(a)) return 3;
   if ((O._l3 || []).includes(a)) return 2;
-  if (!(String(a) in O)) return -1;
+  if (!(String(a) in O)) return (O._na || []).includes(a) ? 9 : -1;
   return (O._weak || []).includes(a) ? 0 : 1;
 }
 function setList(O, k, a, on) {
@@ -120,52 +220,82 @@ function setList(O, k, a, on) {
   if (S.size) O[k] = [...S].sort((x, y) => x - y); else delete O[k];
 }
 function applyOp(O, op) {
-  if (rankOf(O, op.a) > op.rank) return false;
+  if (op.na) {
+    if (String(op.a) in O) return false;
+    setList(O, '_na', op.a, true);
+    return true;
+  }
+  const r = rankOf(O, op.a);
+  if (r !== 9 && r > op.rank) return false;
   O[String(op.a)] = op.val;
-  setList(O, '_weak', op.a, op.weak);
-  setList(O, '_best', op.a, op.best);
+  setList(O, '_na', op.a, false);
+  setList(O, '_weak', op.a, !!op.weak);
+  setList(O, '_best', op.a, !!op.best);
   if (op.mark) setList(O, op.mark, op.a, true);
   return true;
 }
 // يُقرأ الملف من جديد قبل الكتابة ثم تُضاف إليه التغييرات، حتى لا يمحو مسارٌ ما كتبه مسارٌ آخر في اللحظة نفسها
 async function writeOps(env, ed, s, ops) {
-  if (!ops.length) return;
+  if (!ops.length) return null;
   const O = await loadOut(env, ed, s);
   for (const op of ops) applyOp(O, op);
   const E = Object.entries(O);
   const sorted = Object.fromEntries([...E.filter(([k]) => /^\d+$/.test(k)).sort((x, y) => +x[0] - +y[0]), ...E.filter(([k]) => !/^\d+$/.test(k))]);
   await putJSON(env, `align-ai/${ed}/${s}.json`, sorted);
+  return sorted;
+}
+// عدّ ملف السورة: [المقسَّم، الضعيف، القديم، Flash Lite، أقوى نموذج، بلا نص، الدقيقة]
+function census(O, s) {
+  const c = [0, 0, 0, 0, 0, 0, Math.floor(Date.now() / 60000)];
+  for (let a = 1; a <= AYAHS[s - 1]; a++) {
+    const r = rankOf(O, a);
+    if (r === 9) c[5]++;
+    else if (r >= 0) { c[0]++; c[1 + r]++; }
+  }
+  return c;
 }
 
-async function ask(env, batch, model, eds, short) {
-  eds = eds || EDITIONS;
+// جواب النموذج: res (الجواب) أو limit (حدّ اليوم) أو busy (حدّ الدقيقة) أو service (عطل في الخادم: لا يُحسب على الآيات) أو bad (جواب لا يصلح)
+async function ask(env, batch, model, L, short) {
   const parts = [];
   for (const [a, W, T] of batch) {
     parts.push(`Verse ${a}\nArabic: ${W.map((w, i) => i + ':' + w).join(' ')}`);
-    for (const ed of eds) parts.push(`${ed}: ${T[ed].map((w, i) => i + ':' + w).join(' ')}`);
+    for (const ed of Object.keys(T)) parts.push(`${ed}: ${T[ed].map((w, i) => i + ':' + w).join(' ')}`);
     parts.push('');
   }
   const body = {
     contents: [{ role: 'user', parts: [{ text: (short ? PROMPT_SHORT : PROMPT) + '\n\n' + parts.join('\n') }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
+    generationConfig: { temperature: 0, maxOutputTokens: L.out, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
   };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
-  let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  if (r.status === 400) {
-    delete body.generationConfig.thinkingConfig;
-    r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  }
-  if (r.status === 400) {
-    delete body.generationConfig.responseMimeType; // بعض نماذج Gemma لا تقبل وضع JSON
-    r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const post = () => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+  let r;
+  try {
+    r = await post();
+    if (r.status === 400) {
+      delete body.generationConfig.thinkingConfig;
+      r = await post();
+    }
+    if (r.status === 400) {
+      delete body.generationConfig.responseMimeType; // بعض نماذج Gemma لا تقبل وضع JSON
+      r = await post();
+    }
+  } catch (e) {
+    return { service: 'no answer' };
   }
   if (r.status === 429) {
-    const t = await r.text();
+    const t = await r.text().catch(() => '');
     return /PerDay|per day|daily/i.test(t) ? { limit: true } : { busy: true }; // حدّ اليوم أم حدّ الدقيقة فقط
   }
   if (r.status === 404) return { limit: true, missing: true }; // النموذج غير متاح: ننتقل إلى التالي
-  if (!r.ok) return { error: 'gemini ' + r.status };
-  const j = await r.json();
+  if (r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 408) return { service: 'gemini ' + r.status };
+  if (!r.ok) {
+    // مفتاح مرفوض يعود بـ400: عطل لا ذنب للآيات فيه
+    const t = await r.text().catch(() => '');
+    return /api.?key/i.test(t) ? { service: 'key rejected' } : { bad: 'gemini ' + r.status };
+  }
+  let j;
+  try { j = await r.json(); } catch (_) { return { service: 'cut answer' }; }
   let txt = (j?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
   const fb = txt.indexOf('{'), ab = txt.indexOf('[');
   const st0 = fb < 0 ? ab : ab < 0 ? fb : Math.min(fb, ab);
@@ -174,256 +304,213 @@ async function ask(env, batch, model, eds, short) {
   try {
     let res = JSON.parse(txt);
     if (Array.isArray(res)) res = { verses: res };
+    if (!res || typeof res !== 'object') return { bad: 'bad json' };
     return { res };
   } catch (_) {
-    return { error: 'bad json' };
+    return { bad: 'bad json' };
   }
 }
 
-async function runOnce(env) {
-  if (!env.GEMINI_API_KEY) return 'no key';
-  const st = (await getJSON(env, 'align-ai/state.json')) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0 };
-  const now = Date.now();
-  if (!st.v2) { st.v2 = true; st.fails = {}; st.idx = 0; st.phase2 = false; } // الطريقة الجديدة: تبدأ من جديد على كل آية ناقصة
-  if (!st.v3) { st.v3 = true; if (st.phase3 || st.phase4) { st.idx = ORDER.length; st.phase2 = true; } } // المراجعة صار لها مساران مستقلان
-  const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10); // يوم كاليفورنيا (يتجدد فيه حدّ Gemini)
-  if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
-  if (st.pausedUntil > now || st.lockUntil > now) return 'waiting';
-  st.stage = st.stage || 0;
-  if (st.mainDone) return 'main done';
-  if (st.idx >= ORDER.length) {
-    if (st.phase2 || st.phase3 || st.phase4) {
-      if (st.stage + 1 < STAGES.length) { st.stage++; st.phase2 = false; st.phase3 = false; st.phase4 = false; st.fails = {}; st.fails3 = {}; } // لغات أخرى بالخطوات نفسها
-      else { st.mainDone = true; st.phase3 = false; st.phase4 = false; await putJSON(env, 'align-ai/state.json', st); return 'main done'; }
-    } else st.phase2 = true;
-    st.idx = 0; st.model = 0;
-  }
-  EDITIONS = STAGES[st.stage];
-  const LIST = MODELS; // الدورة الثانية: الآيات التي فشلت تُعاد وحدها (حتى ١٠ مرات) حتى لا تبقى آية
-  st.lockUntil = now + 55000;
-  await putJSON(env, 'align-ai/state.json', st);
+const caDay = (now) => new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10); // يوم كاليفورنيا (يتجدد فيه حدّ Gemini)
+const gkey = (g) => g.join('+');
 
-  let msg = '';
-  runOnce.ops = null;
-  try {
-    // تخطّي السور المكتملة (حتى 6 في الدورة الواحدة)
-    let s, q, outs, todo;
-    for (let hop = 0; ; hop++) {
-      s = ORDER[st.idx];
-      q = await (await fetch(`${SITE}/quran/${s}.json`)).json();
-      outs = {};
-      for (const ed of EDITIONS) outs[ed] = await loadOut(env, ed, s);
-      // الآيات التي فشلت مطابقتها مرتين تُترك (يقدّرها التطبيق بالطول)، حتى لا تُعاد كل دقيقة فتستهلك حدّ اليوم
-      st.fails = st.fails || {};
-      const F = st.fails[s] || {};
-      todo = [];
-      q.forEach((v, i) => {
-        const n = appWords(v).length;
-        if (n < 2) return;
-        if (st.phase3) {
-          const F3 = (st.fails3 || {})[s] || {};
-          const need = (ed) => st.phase4 ? !(outs[ed]._rev || []).includes(i + 1) : (outs[ed]._weak || []).includes(i + 1);
-          if ((F3[i + 1] || 0) < 3 && EDITIONS.some(need)) todo.push(i + 1);
-        } else if ((F[i + 1] || 0) < (st.phase2 ? 10 : 2) && EDITIONS.some((ed) => !(String(i + 1) in outs[ed]))) todo.push(i + 1);
-      });
-      if (todo.length || hop >= 5) break;
-      st.idx++;
-      if (st.idx >= ORDER.length) break;
-    }
-    if (!todo.length) {
-      msg = 'surah ' + s + ' complete';
-      if (st.idx < ORDER.length && ORDER[st.idx] === s) st.idx++;
-    } else {
-      let i = 0;
-      for (let b = 0; b < BATCHES_PER_RUN && i < todo.length; b++) {
-        // نصوص الإصدارين لهذه الدفعة فقط (أخف على الخادم)
-        const first = todo[i];
-        const batch = [];
-        let words = 0;
-        const lastPossible = Math.min(todo.length, i + 8);
-        const span = todo[lastPossible - 1] - first + 1;
-        const tr = await (await fetch(`https://api.alquran.cloud/v1/surah/${s}/editions/${EDITIONS.join(',')}?offset=${first - 1}&limit=${span}`)).json();
-        const tx = {}; // الإصدار → رقم الآية → النص
-        for (const d of tr.data) {
-          tx[d.edition.identifier] = {};
-          for (const a of d.ayahs) tx[d.edition.identifier][a.numberInSurah] = a.text;
-        }
-        while (i < todo.length && batch.length < (st.phase2 ? 1 : 4) && words < 360) {
-          const a = todo[i];
-          const k = a - first;
-          if (k >= span) break;
-          const W = appWords(q[a - 1]);
-          const T = {};
-          for (const ed of EDITIONS) T[ed] = String((tx[ed] || {})[a] || '').split(/\s+/).filter(Boolean);
-          if (EDITIONS.some((ed) => !T[ed].length)) { i++; continue; }
-          batch.push([a, W, T]);
-          words += W.length + EDITIONS.reduce((x, ed) => x + T[ed].length, 0);
-          i++;
-        }
-        const r = await ask(env, batch, LIST[st.model] || LIST[0], null, (st.slow || 0) >= 3);
-        if (r.error && /52\d/.test(r.error)) st.slow = (st.slow || 0) + 1; else if (!r.error) st.slow = Math.max(0, (st.slow || 0) - 1);
-        if (r.busy) { msg = 'busy ' + LIST[st.model]; break; }
-        if (r.limit) {
-          if (st.model + 1 < LIST.length) {
-            st.model++;
-          } else {
-            st.model = 0;
-            st.pausedUntil = Date.now() + 60 * 60 * 1000; // حدّ اليوم: نعيد المحاولة بعد ساعة
-          }
-          msg = 'limit → ' + (LIST[st.model] || LIST[0]);
-          break;
-        }
-        if (r.error) {
-          // خطأ أو انتهاء مهلة (مثل 524): تُحسب محاولة على آيات الدفعة حتى لا يقف المسار على السورة نفسها
-          msg = r.error;
-          st.fails = st.fails || {};
-          const FE = (st.fails[s] = st.fails[s] || {});
-          for (const [a] of batch) FE[a] = (FE[a] || 0) + 1;
-          if (/52\d|503|500/.test(r.error)) { st.model = (st.model + 1) % LIST.length; break; } // النموذج بطيء أو مشغول: نجرّب الآخر في الدقيقة التالية
-          continue;
-        }
-        const got = {};
-        for (const v of r.res?.verses || []) {
-          if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
-        }
-        const model = LIST[st.model] || LIST[0];
-        st.fails3 = st.fails3 || {};
-        const OPS = (runOnce.ops = runOnce.ops || {});
-        const F = st.phase3 ? (st.fails3[s] = st.fails3[s] || {}) : (st.fails[s] = st.fails[s] || {});
-        for (const [a, W, T] of batch) {
-          const g = got[a] || {};
-          let ok = true;
-          for (const ed of EDITIONS) {
-            const O = outs[ed];
-            if (st.phase4 ? (O._rev || []).includes(a) : st.phase3 ? !(O._weak || []).includes(a) : String(a) in O) continue;
-            const c = clean(g[ed], W.length, T[ed].length);
-            if (c) {
-              if (!(String(a) in O)) st.done++;
-              O[String(a)] = [T[ed].length, ...c];
-              (OPS[ed] = OPS[ed] || []).push({ a, val: [T[ed].length, ...c], rank: isWeak(model) ? 0 : 1, weak: isWeak(model), best: false });
-              // ما قسّمه النموذج الأخف (Gemma) يُعلَّم «ضعيفاً» فيظهر في التطبيق بالأصفر حتى يراجعه الأقوى
-              const wk = new Set(O._weak || []);
-              if (isWeak(model)) wk.add(a); else wk.delete(a);
-              if (wk.size) O._weak = [...wk].sort((x, y) => x - y); else delete O._weak;
-              // ما قسّمه أو راجعه أقوى نموذج يُعلَّم «أقوى» فيظهر أخضر، وما قسّمه Flash Lite يظهر أخضر مائلاً إلى الصفرة
-              const bs = new Set(O._best || []);
-              if (BEST.includes(model)) bs.add(a); else bs.delete(a);
-              if (bs.size) O._best = [...bs].sort((x, y) => x - y); else delete O._best;
-              if (st.phase4) O._rev = [...new Set([...(O._rev || []), a])].sort((x, y) => x - y);
-            } else ok = false;
-          }
-          if (!ok) F[a] = (F[a] || 0) + 1; else delete F[a];
-        }
-        msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
-      }
-      const OPS = runOnce.ops || {}; runOnce.ops = null;
-      for (const ed of EDITIONS) await writeOps(env, ed, s, OPS[ed] || []);
-    }
-  } catch (e) {
-    msg = 'error ' + String(e).slice(0, 200);
-  }
-  st.lockUntil = 0;
-  st.last = msg;
-  st.at = new Date().toISOString();
-  await putJSON(env, 'align-ai/state.json', st);
-  return msg;
+// الانتقال إلى المجموعة التالية؛ وبعد آخر الطابور يعود المسار إلى أوله بعد ست ساعات ليكمل ما تُرك
+function nextGroup(st, G, now) {
+  let g = G.findIndex((x) => gkey(x) === st.gk) + 1;
+  if (g >= G.length) { g = 0; st.sweep = (st.sweep || 0) + 1; st.pausedUntil = now + 6 * 3600 * 1000; st.why = 'sweep'; }
+  st.gk = gkey(G[g]); st.idx = 0; st.fails = {}; st.srcErr = 0;
 }
 
-
-// المساران الآخران يمرّان على المصحف كله من أوله بالطريقة الجديدة (من معنى إلى معنى) وعلى اللغات الخمس معاً:
-//   lite: Gemini Flash Lite (٥٠٠+٥٠٠ في اليوم)  ← نتيجته أقوى من Gemma
-//   best: أقوى نموذج (٢٠ في اليوم، بطيء)        ← نتيجته الأقوى، ولا يكتب فوقها أحد
-const LANES = [
-  { name: 'lite', models: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'], mark: '_l3', rank: 2, best: false, batches: 2 },
-  { name: 'best', models: ['gemini-flash-latest', 'gemini-3-flash-preview'], mark: '_b3', rank: 3, best: true, batches: 1 },
-];
-const ALL_ED = ['ar.muyassar', 'en.sahih', 'ur.jalandhry', 'id.indonesian', 'fr.hamidullah']; // المساران الأقوى يبقيان على اللغات الخمس الأولى حتى لا يكبر الطلب
-const ORDER_ALL = Array.from({ length: 114 }, (_, i) => i + 1);
 async function runLane(env, L) {
+  if (!env.GEMINI_API_KEY) return L.name + ': no key';
   const key = `align-ai/lane-${L.name}.json`;
-  const st = (await getJSON(env, key)) || { idx: 0, model: 0, pausedUntil: 0, lockUntil: 0, done: 0, fails: {} };
+  const G = groupsOf(L);
+  const st = (await getJSON(env, key)) || { idx: 0, done: 0 };
   const now = Date.now();
-  const day = new Date(now - 8 * 3600 * 1000).toISOString().slice(0, 10);
-  if (st.day !== day) { st.day = day; st.model = 0; st.pausedUntil = 0; }
-  if (st.idx >= ORDER_ALL.length) return L.name + ': all done';
-  if (st.pausedUntil > now || st.lockUntil > now) return L.name + ': waiting';
+  if (st.v !== VERSION) {
+    // الانتقال إلى الطابور الجديد: «best» يكمل من موضعه، و«lite» و«gemma» يعودان إلى أول المصحف ليكملا ما تُرك بسبب أعطال الخادم
+    st.v = VERSION; st.gk = gkey(G[0]);
+    st.idx = L.name === 'best' ? Math.min(st.idx || 0, 113) : 0;
+    st.fails = {}; st.model = 0; st.pausedUntil = 0; st.lockUntil = 0; st.err = 0; st.f = 1; st.srcErr = 0;
+  }
+  if (!G.some((x) => gkey(x) === st.gk)) { st.gk = gkey(G[0]); st.idx = 0; st.fails = {}; }
+  const day = caDay(now);
+  if (st.day !== day) { st.day = day; st.model = 0; st.reqs = 0; if (st.why !== 'sweep') st.pausedUntil = 0; }
+  if ((st.pausedUntil || 0) > now || (st.lockUntil || 0) > now) return L.name + ': waiting';
+  st.why = '';
   st.lockUntil = now + 55000;
   await putJSON(env, key, st);
+
+  const snapKey = `align-ai/snap-${L.name}.json`;
+  let snap = null, snapDirty = false;
+  const note = async (ed, s, O) => {
+    if (!snap) snap = (await getJSON(env, snapKey)) || {};
+    (snap[ed] = snap[ed] || {})[s] = census(O, s);
+    snapDirty = true;
+  };
   let msg = '';
   try {
-    let s, q, outs, todo;
-    for (let hop = 0; ; hop++) {
-      s = ORDER_ALL[st.idx];
-      q = await (await fetch(`${SITE}/quran/${s}.json`)).json();
-      outs = {};
-      for (const ed of ALL_ED) outs[ed] = await loadOut(env, ed, s);
-      const F = (st.fails[s] = st.fails[s] || {});
-      todo = [];
-      q.forEach((v, i) => {
-        const a = i + 1;
-        if (appWords(v).length < 2 || (F[a] || 0) >= 3) return;
-        if (ALL_ED.some((ed) => rankOf(outs[ed], a) < L.rank)) todo.push(a);
-      });
-      if (todo.length || hop >= 8) break;
-      st.idx++;
-      if (st.idx >= ORDER_ALL.length) break;
+    // مصادر نصوص المجموعة (مكتبة تبيان تُجهَّز أول مرة)
+    let eds = G.find((x) => gkey(x) === st.gk);
+    const ready = [];
+    let waiting = false;
+    for (const ed of eds) {
+      const r = await ensureSrc(env, ed);
+      if (r === 'ok') ready.push(ed); else if (r === 'wait') waiting = true;
     }
-    if (!todo.length) msg = 'surah ' + s + ' complete';
+    if (waiting) msg = 'preparing texts of ' + st.gk;
+    else if (!ready.length) { msg = 'no texts for ' + st.gk; nextGroup(st, G, now); }
     else {
-      let i = 0;
-      const OPS = {};
-      for (let b = 0; b < L.batches && i < todo.length; b++) {
-        const first = todo[i], lastPossible = Math.min(todo.length, i + 6), span = todo[lastPossible - 1] - first + 1;
-        const tr = await (await fetch(`https://api.alquran.cloud/v1/surah/${s}/editions/${ALL_ED.join(',')}?offset=${first - 1}&limit=${span}`)).json();
-        const tx = {};
-        for (const d of tr.data) { tx[d.edition.identifier] = {}; for (const a of d.ayahs) tx[d.edition.identifier][a.numberInSurah] = a.text; }
-        const batch = [];
-        let words = 0;
-        while (i < todo.length && batch.length < 6 && words < 900) {
-          const a = todo[i];
-          if (a - first >= span) break;
-          const W = appWords(q[a - 1]), T = {};
-          for (const ed of ALL_ED) T[ed] = String((tx[ed] || {})[a] || '').split(/\s+/).filter(Boolean);
-          i++;
-          if (ALL_ED.some((ed) => !T[ed].length)) continue;
-          batch.push([a, W, T]);
-          words += W.length + ALL_ED.reduce((x, ed) => x + T[ed].length, 0);
+      eds = ready;
+      // تخطّي السور المكتملة
+      let s = 0, q = null, outs = null, todo = [], hops = 0;
+      const F = () => (st.fails[s] = st.fails[s] || {});
+      while (st.idx < 114) {
+        s = st.idx + 1;
+        q = await getQuran(env, s);
+        outs = {};
+        for (const ed of eds) { outs[ed] = await loadOut(env, ed, s); await note(ed, s, outs[ed]); }
+        const f = st.fails[s] || {};
+        todo = [];
+        for (let a = 1; a <= q.length; a++) {
+          if ((f[a] || 0) >= MAX_FAILS) continue;
+          const want = appWords(q[a - 1]).length < 2 ? 3 : L.rank; // الآية ذات الكلمة الواحدة لا تحتاج نموذجاً: يكتبها أي مسار
+          if (eds.some((ed) => rankOf(outs[ed], a) < want)) todo.push(a);
         }
-        if (!batch.length) continue;
-        const model = L.models[st.model] || L.models[0];
-        const r = await ask(env, batch, model, ALL_ED);
-        if (r.busy) { msg = 'busy ' + model; break; }
-        if (r.limit) {
-          if (st.model + 1 < L.models.length) st.model++;
-          else { st.model = 0; st.pausedUntil = Date.now() + 60 * 60 * 1000; }
-          msg = 'limit → ' + (L.models[st.model] || L.models[0]);
-          break;
-        }
-        if (r.error) { msg = r.error; for (const [a] of batch) st.fails[s][a] = (st.fails[s][a] || 0) + 1; continue; }
-        const got = {};
-        for (const v of r.res?.verses || []) if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
-        for (const [a, W, T] of batch) {
-          const g = got[a] || {};
-          let ok = true;
-          for (const ed of ALL_ED) {
-            const c = clean(g[ed], W.length, T[ed].length);
-            if (c) (OPS[ed] = OPS[ed] || []).push({ a, val: [T[ed].length, ...c], rank: L.rank, weak: false, best: L.best, mark: L.mark });
-            else ok = false;
-          }
-          if (ok) { delete st.fails[s][a]; st.done = (st.done || 0) + 1; } else st.fails[s][a] = (st.fails[s][a] || 0) + 1;
-        }
-        msg = 'surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
+        if (todo.length) break;
+        st.idx++;
+        if (++hops >= L.hops) break;
       }
-      for (const ed of ALL_ED) await writeOps(env, ed, s, OPS[ed] || []);
+      if (st.idx >= 114) { msg = 'finished ' + st.gk; nextGroup(st, G, now); }
+      else if (!todo.length) msg = 'passing complete surahs, now ' + (st.idx + 1);
+      else {
+        const tx = await getTexts(env, eds, s);
+        if (eds.some((ed) => !tx[ed])) {
+          // تعذّر جلب نص: يُعاد لاحقاً، وإن تكرر كثيراً تُترك المجموعة إلى المرور التالي
+          st.srcErr = (st.srcErr || 0) + 1;
+          msg = 'no source text for ' + eds.filter((ed) => !tx[ed]).join(',');
+          if (st.srcErr >= 30) nextGroup(st, G, now);
+        } else {
+          st.srcErr = 0;
+          const f = Math.max(0.2, Math.min(L.grow, st.f || 1));
+          const maxV = Math.max(1, Math.round(L.v * f)), maxW = Math.round(L.w * f);
+          const OPS = {};
+          const push = (ed, op) => (OPS[ed] = OPS[ed] || []).push(op);
+          let i = 0;
+          for (let b = 0; b < L.batches && i < todo.length && Date.now() - now < 30000; b++) {
+            const batch = [];
+            let words = 0;
+            while (i < todo.length && batch.length < maxV) {
+              const a = todo[i], W = appWords(q[a - 1]), T = {};
+              let w = W.length, stuck = false;
+              for (const ed of eds) {
+                if (rankOf(outs[ed], a) >= (W.length < 2 ? 3 : L.rank)) continue;
+                const t = textWords(tx[ed][a - 1]);
+                if (!t.length || t.length > MAX_TEXT) { if (rankOf(outs[ed], a) < 0) push(ed, { a, na: true }); else stuck = true; continue; }
+                if (W.length < 2) { push(ed, { a, val: [t.length], rank: 3, weak: false, best: true, mark: '_b3' }); continue; }
+                T[ed] = t; w += t.length;
+              }
+              if (!Object.keys(T).length) { if (stuck) F()[a] = 99; i++; continue; } // لا نص يُرسل لهذه الآية: لا تُعاد كل دقيقة
+              if (words + w > maxW) {
+                if (batch.length) break;
+                if (w > L.hard) { F()[a] = 99; i++; continue; } // أطول من طلب هذا المسار: تُترك للمسار الأقوى
+              }
+              batch.push([a, W, T]); words += w; i++;
+            }
+            if (!batch.length) continue;
+            const model = L.models[st.model || 0] || L.models[0];
+            st.reqs = (st.reqs || 0) + 1;
+            const r = await ask(env, batch, model, L, L.skipLong && (st.err || 0) >= 3);
+            if (r.busy) { msg = 'busy ' + model; break; }
+            if (r.limit) {
+              if ((st.model || 0) + 1 < L.models.length) st.model = (st.model || 0) + 1;
+              else { st.model = 0; st.pausedUntil = Date.now() + 60 * 60 * 1000; st.why = 'limit'; } // حدّ اليوم: نعيد المحاولة بعد ساعة
+              msg = (r.missing ? 'model missing → ' : 'limit → ') + (L.models[st.model] || L.models[0]);
+              break;
+            }
+            if (r.service) {
+              // عطل في خادم النموذج: لا يُحسب على الآيات. ننتظر (دقيقتان ثم تتضاعف حتى نصف ساعة) ونجرّب النموذج الآخر
+              st.err = (st.err || 0) + 1;
+              st.model = ((st.model || 0) + 1) % L.models.length;
+              if (st.err >= 2) { st.pausedUntil = Date.now() + Math.min(30, 2 ** (st.err - 1)) * 60 * 1000; st.why = 'server'; }
+              msg = r.service + ' (' + st.err + ')';
+              break;
+            }
+            if (r.bad) {
+              // جواب لا يصلح: إن كان الطلب كبيراً نصغّره ونعيد، وإن كان صغيراً حُسبت محاولة على آياته
+              msg = r.bad;
+              if (batch.length > 2) st.f = Math.max(0.2, f / 2);
+              else for (const [a] of batch) F()[a] = (F()[a] || 0) + 1;
+              break;
+            }
+            st.err = 0;
+            st.f = Math.min(L.grow, f + 0.1);
+            const got = {};
+            for (const v of Array.isArray(r.res.verses) ? r.res.verses : []) {
+              if (v && typeof v === 'object') got[parseInt(v.a, 10)] = v.texts && typeof v.texts === 'object' ? v.texts : {};
+            }
+            for (const [a, W, T] of batch) {
+              const g = got[a] || {};
+              let ok = true;
+              for (const ed of Object.keys(T)) {
+                const c = clean(g[ed], W.length, T[ed].length);
+                if (c) push(ed, { a, val: [T[ed].length, ...c], rank: L.rank, weak: L.weak, best: L.best, mark: L.mark });
+                else ok = false;
+              }
+              if (ok) { delete F()[a]; st.done = (st.done || 0) + 1; st.days = st.days || {}; st.days[day] = (st.days[day] || 0) + 1; }
+              else F()[a] = (F()[a] || 0) + 1;
+            }
+            msg = st.gk.split('+')[0] + ' surah ' + s + ' verses ' + batch[0][0] + '-' + batch[batch.length - 1][0];
+          }
+          for (const ed of eds) {
+            const O = await writeOps(env, ed, s, OPS[ed] || []);
+            if (O) await note(ed, s, O);
+          }
+          if (!msg) msg = st.gk.split('+')[0] + ' surah ' + s;
+        }
+      }
     }
   } catch (e) {
-    msg = 'error ' + String(e).slice(0, 200);
+    msg = 'error ' + String(e && e.message || e).slice(0, 200);
   }
+  try { if (snapDirty) await putJSON(env, snapKey, snap); } catch (_) {}
+  if (st.days) { const K = Object.keys(st.days).sort(); while (K.length > 10) delete st.days[K.shift()]; }
   st.lockUntil = 0;
   st.last = msg;
   st.at = new Date().toISOString();
   await putJSON(env, key, st);
   return L.name + ': ' + msg;
+}
+
+// الحال لكل نص: يُجمع من لقطات المسارات الثلاثة (لكل سورة أحدث لقطة)
+async function progress(env) {
+  const snaps = await Promise.all(LANES.map((L) => getJSON(env, `align-ai/snap-${L.name}.json`)));
+  const eds = {};
+  for (const ed of ALL_EDS) {
+    const t = { split: 0, weak: 0, old: 0, lite: 0, best: 0, none: 0, surahs: 0 };
+    for (let s = 1; s <= 114; s++) {
+      let c = null;
+      for (const S of snaps) { const x = S && S[ed] && S[ed][s]; if (x && (!c || x[6] > c[6])) c = x; }
+      if (!c) continue;
+      t.surahs++; t.split += c[0]; t.weak += c[1]; t.old += c[2]; t.lite += c[3]; t.best += c[4]; t.none += c[5];
+    }
+    if (t.surahs) eds[ed] = t;
+  }
+  return eds;
+}
+async function statusJSON(env) {
+  const lanes = {};
+  for (const L of LANES) {
+    const t = (await getJSON(env, `align-ai/lane-${L.name}.json`)) || {};
+    lanes[L.name] = {
+      group: t.gk || '', surah: (t.idx || 0) + 1, model: L.models[t.model || 0] || L.models[0], done: t.done || 0, requestsToday: t.reqs || 0, perDay: t.days || {},
+      sweep: t.sweep || 0, waiting: (t.pausedUntil || 0) > Date.now() ? { until: new Date(t.pausedUntil).toISOString(), why: t.why || '' } : null,
+      failed: Object.entries(t.fails || {}).flatMap(([x, F]) => Object.entries(F).filter(([, n]) => n >= MAX_FAILS && n < 99).map(([a]) => x + ':' + a)), last: t.last, at: t.at,
+    };
+  }
+  const src = {};
+  for (const ed of Object.keys(TB)) { const m = await getJSON(env, `align-src/${ed}/_meta.json`); if (m) src[ed] = m.n >= 114 ? 'ready' : m.tries >= 5 ? 'failed' : 'preparing ' + m.n + '/114'; }
+  return { version: VERSION, now: new Date().toISOString(), key: !!env.GEMINI_API_KEY, verses: 6236, note: 'counts cover the surahs the lanes have passed since version 6; none = verses with no text in that edition', editions: await progress(env), queue: QUEUE, lanes, sources: src };
 }
 
 // ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، عشرة مقاطع في اليوم لكل شخص =====
@@ -631,7 +718,7 @@ async function vCard(req, env, url) {
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
-    ctx.waitUntil(Promise.allSettled([runOnce(env), runTgQueue(env), cMerge(env), ...LANES.map((L) => runLane(env, L))]));
+    ctx.waitUntil(Promise.allSettled([runTgQueue(env), cMerge(env), ...LANES.map((L) => runLane(env, L))]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -669,14 +756,9 @@ export default {
       if (/^videos\/\d{4}-\d{2}\/\d+\.mp4$/.test(key)) return vServe(req, env, key);
       return new Response('not found', { status: 404, headers: VCORS });
     }
-    if (url.pathname === '/status') {
-      const st = (await getJSON(env, 'align-ai/state.json')) || {};
-      const s = ORDER[st.idx || 0];
-      return new Response(
-        JSON.stringify({ surah: st.mainDone ? 'done' : s || 'done', position: (st.idx || 0) + 1, of: ORDER.length, phase: st.phase2 ? 2 : 1, stage: (st.stage || 0) + 1, editions: STAGES[st.stage || 0], model: MODELS[st.model || 0], done: st.done, failed: Object.entries(st.fails || {}).flatMap(([x, F]) => Object.keys(F).map((a) => x + ':' + a)), last: st.last, at: st.at, key: !!env.GEMINI_API_KEY,
-          lanes: Object.fromEntries(await Promise.all(LANES.map(async (L) => { const t = (await getJSON(env, `align-ai/lane-${L.name}.json`)) || {}; return [L.name, { surah: ORDER_ALL[t.idx || 0] || 'done', model: L.models[t.model || 0], done: t.done || 0, failed: Object.entries(t.fails || {}).flatMap(([x, F]) => Object.entries(F).filter(([, n]) => n >= 3).map(([a]) => x + ':' + a)), last: t.last, at: t.at }]; }))) }),
-        { headers: CORS },
-      );
+    if (url.pathname === '/status') return new Response(JSON.stringify(await statusJSON(env)), { headers: { ...CORS, 'cache-control': 'public, max-age=30' } });
+    if (url.pathname === '/align-ai/index.json') {
+      return new Response(JSON.stringify({ format: 'align-ai/<edition>/<surah>.json → {"<ayah>": [text words, then one cut per Arabic word boundary], "_weak": [...], "_l3": [...], "_b3": [...], "_best": [...], "_na": [...]}', verses: 6236, editions: await progress(env), queue: QUEUE }), { headers: { ...CORS, 'cache-control': 'public, max-age=300' } });
     }
     const m = url.pathname.match(/^\/align-ai\/([a-z.]+)\/(\d+)\.json$/);
     if (m) {
