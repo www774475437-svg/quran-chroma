@@ -8,7 +8,13 @@ const WISH = ["ناصر القطامي", "ماهر المعيقلي", "ياسر 
   "خالد الجليل", "عبد الله الجهني", "أحمد", "إدريس أبكر", "هزاع البلوشي", "محمود خليل الحصري", "علي جابر", "محمد أيوب", "علي الحذيفي", "صلاح البدير"];
 const FK = ["fVerse", "fTafsir", "fTrans"];
 const SNAP = ["template", "surah", "from", "to", "reciter", "timedId", "audioMode"];
-let DATA = null, row = null, page = 0, follows = [], list = [];
+let DATA = null, row = null, page = 0, follows = [], list = [], sh = null, btn = null;
+const shut = ()=>{ if (sh && sh.classList.contains("show")){ sh.classList.remove("show"); btn.classList.remove("on"); btn.setAttribute("aria-expanded", "false"); } };
+function openPop(){
+  const c = document.querySelector(".controls"), st = c.closest(".stage") || c, r = c.getBoundingClientRect(), w = st.getBoundingClientRect();
+  sh.style.top = Math.round(r.bottom + 8)+"px"; sh.style.left = Math.round(Math.max(8, w.left + 8))+"px"; sh.style.width = Math.round(Math.min(innerWidth - 16, w.width - 16))+"px";
+  sh.classList.add("show"); btn.classList.add("on"); btn.setAttribute("aria-expanded", "true");
+}
 const el = id => document.getElementById(id);
 const nrm = s => { try{ return normName(s); }catch(e){ return String(s||"").replace(/\s+/g, ""); } };
 const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset()*60000) / 86400000);
@@ -62,6 +68,7 @@ function paint(){
   if (!row) return;
   list = build();
   const box = row.querySelector(".rdyS"); if (!box) return;
+  if (btn) btn.hidden = !list.length;
   if (!list.length){ row.style.display = "none"; return; }
   row.style.display = "";
   box.innerHTML = list.map((x, i)=>'<button type="button" class="rdyC glass'+(x.tag==="sug" ? " sug" : "")+'" data-i="'+i+'">'
@@ -149,10 +156,18 @@ async function init(){
   if (row || typeof ED==="undefined" || !ED.home) return;
   row = document.createElement("div"); row.id = "rdyRow"; row.style.display = "none";
   row.innerHTML = '<div class="rdyH"><b>مقاطع مختارة</b><small>آيات تامة المعنى بأصوات القرّاء</small><button type="button" class="rdyMore">غيرها</button></div><div class="rdyS"></div>';
-  const sug = el("sugCard"), home = ED.home;
-  if (sug && sug.parentNode===home) home.insertBefore(row, sug.nextSibling); else home.insertBefore(row, home.firstChild);
+  // طلبه 2026-12-23: لا تأخذ مساحة من الصفحة الأولى. رأس سهم صغير في شريط التشغيل، وضغطه يُظهرها بطاقةً
+  // بلورية طافية فوق الصفحة تُحرَّك يميناً ويساراً، وأي لمسة خارجها تخفيها
+  sh = document.createElement("div"); sh.id = "rdyPop"; sh.setAttribute("data-noswipe", "1"); sh.appendChild(row); document.body.appendChild(sh);
+  btn = document.createElement("button"); btn.type = "button"; btn.id = "rdyUp"; btn.hidden = true; btn.setAttribute("aria-label", "مقاطع مختارة"); btn.setAttribute("aria-expanded", "false");
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  btn.onclick = ()=>{ try{ hap("tap"); }catch(e){} if (sh.classList.contains("show")) shut(); else openPop(); };
+  document.addEventListener("pointerdown", e=>{ if (sh.classList.contains("show") && !sh.contains(e.target) && !btn.contains(e.target)) shut(); }, true);
+  window.addEventListener("resize", shut);
+  document.addEventListener("scroll", e=>{ if (!sh.contains(e.target)) shut(); }, true);
+  const ctl = document.querySelector(".controls"); if (ctl) ctl.appendChild(btn);
   document.documentElement.classList.add("rdyOn");             // «اقتراح اليوم» صار أول بطاقة في الصف
-  row.querySelector(".rdyS").onclick = e=>{ const b = e.target.closest(".rdyC"); if (b) use(list[+b.dataset.i]); };
+  row.querySelector(".rdyS").onclick = e=>{ const b = e.target.closest(".rdyC"); if (b){ shut(); use(list[+b.dataset.i]); } };
   row.querySelector(".rdyMore").onclick = ()=>{ page++; try{ hap("select"); }catch(e){} paint(); };
   try{ const p = JSON.parse(localStorage.getItem(KP) || "null"); if (p && Date.now() - p.at < 24*3600000) backCard(""); else localStorage.removeItem(KP); }catch(e){}
   try{ await data(); }catch(e){ return; }

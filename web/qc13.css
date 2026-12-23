@@ -321,13 +321,23 @@ html.tbAc.light:root .reel2.land .rBar i{background:var(--accent) !important}
 
 /* ===== «مقاطع مختارة» وبطاقة «عودة» (qc14.js) ===== */
 html.rdyOn #sugCard{display:none !important}
-#rdyRow{margin:0 0 10px}
+#rdyRow{margin:0}
 #rdyRow .rdyH{display:flex;align-items:baseline;gap:8px;padding:0 4px 8px}
 #rdyRow .rdyH b{font-size:15px}
 #rdyRow .rdyH small{flex:1;min-width:0;font-size:11.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rdyRow .rdyMore{border:none;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:800;padding:4px 6px;cursor:pointer}
-#rdyRow .rdyS{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#rdyRow .rdyS{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:9px 12px 12px;margin:0 -12px;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}
 #rdyRow .rdyS::-webkit-scrollbar{display:none}
+.rdyS .rdyC{width:148px;min-width:0;max-width:none;scroll-snap-align:none}
+#rdyPop{position:fixed;z-index:40;padding:11px 12px 0;border-radius:26px;overflow:hidden;background:color-mix(in srgb,var(--card,var(--bg)) 62%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 18px 44px -14px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22);opacity:0;visibility:hidden;transform:translateY(-8px) scale(.97);transform-origin:38% 0;transition:opacity .2s,transform .3s cubic-bezier(.2,.9,.3,1.15),visibility 0s .2s}
+#rdyPop.show{opacity:1;visibility:visible;transform:none;transition:opacity .18s,transform .3s cubic-bezier(.2,.9,.3,1.15)}
+#rdyUp svg{transition:transform .25s}
+#rdyUp.on svg{transform:rotate(180deg)}
+.rdyS .rdyC b{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#rdyUp{display:none}
+body.ed[data-tab="p-ayat"] #rdyUp:not([hidden]){position:absolute;top:50%;left:calc(50% - 88px);width:38px;height:38px;margin-top:-19px;padding:0;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--accent);cursor:pointer;transition:transform .15s}
+body.ed[data-tab="p-ayat"] #rdyUp::after{content:"";position:absolute;inset:-5px}
+body.ed[data-tab="p-ayat"] #rdyUp:active{transform:scale(.9)}
 .rdyC{flex:none;position:relative;min-width:138px;max-width:200px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 13px 10px;border-radius:18px;color:inherit;font:inherit;text-align:start;cursor:pointer;scroll-snap-align:start;transition:transform .15s;box-shadow:0 6px 18px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10) !important}
 .rdyC:active{transform:scale(.96)}
 .rdyC b{font-size:14.5px;white-space:nowrap}
@@ -348,3 +358,4 @@ html.rdyOn #sugCard{display:none !important}
 #mkTo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #mkOv:not(.done) #mkTo{display:none !important}
 #mkTo .btn{margin:0}
+html.light .rdyC .rdyT{color:#fff}
