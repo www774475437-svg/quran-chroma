@@ -74,6 +74,13 @@ jobs:
           echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || V="1.0.${{ github.run_number }}"
           echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
           echo "version $V"
+      - name: مفتاح التوقيع (محفوظ مشفّراً في المستودع)
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -f android/app/release.keystore.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/app/release.keystore.enc -out android/app/release.keystore -pass env:KEY_PASSWORD
+          fi
       - name: بناء APK
         run: gradle -p android assembleRelease bundleRelease --no-daemon --stacktrace
       - name: تجهيز الملف
