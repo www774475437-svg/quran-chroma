@@ -1016,6 +1016,42 @@ async function i18nFetch(url, env) {
   return new Response('not found', { status: 404, headers: CORS });
 }
 
+// ─── نسخ تلاوات القرّاء المختارين من mp3quran إلى مخزننا (طلبه 2026-12-22) ───
+// المفتاح رقم التلاوة في mp3quran (هو نفسه رقم توقيت الآيات tm/mq في التطبيقين)، والقيمة مجلدها هناك.
+// لا يُسحب إلى المخزن إلا من هذه المجلدات، ولا يُكتب فوق ملف موجود، ولا يُتبع تحويل (السورة الناقصة
+// يحوّلها ذلك الخادم إلى قارئ آخر، فلا تُحفظ).
+const MIRROR_ON = true; // فُتح 2026-12-22 بعد التأكد من أن طريقة الدفع موجودة في حساب Cloudflare (طلبه: «تأكد أولاً»)
+const MIRROR = {
+  133: 'maher-muaiqly/r3', 102: 'maher-muaiqly/r1', 81: 'fares-abbad/r1', 92: 'yasser-dosari/r1', 109: 'muhammad-ayyub/r1', 74: 'ali-hudhaifi/r1', 76: 'ali-jaber/r1', 56: 'abdulaziz-zahrani/r1', 53: 'abdulbasit-abdulsamad/r3', 51: 'abdulbasit-abdulsamad/r1', 55: 'abdulaziz-ahmad/r1', 46: 'salah-bukhatir/r1', 86: 'nasser-qatami/r1', 30: 'saad-ghamdi/r1', 20: 'khalid-jalil/r1', 112: 'muhammad-minshawi/r1', 118: 'mahmoud-husary/r1', 54: 'abdulrahman-sudais/r1', 31: 'saud-shuraim/r1', 243: 'abdullah-mousa/r1', 137: 'ahmad-humaid/r1', 231: 'hazza-balushi/r1',
+};
+async function aPull(env, url) {
+  const m = url.pathname.match(/^\/a\/pull\/mq(\d+)\/(\d{3})$/);
+  const src = m && MIRROR[m[1]];
+  const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...VCORS, 'content-type': 'application/json' } });
+  if (!src || +m[2] < 1 || +m[2] > 114) return J({ error: 'not found' }, 404);
+  if (!MIRROR_ON) return J({ error: 'off' }, 403);
+  const key = `audio/mq${m[1]}/${m[2]}.mp3`;
+  const have = await env.ALIGN.head(key);
+  if (have) return J({ ok: true, key, kept: true, size: have.size });
+  const r = await fetch(`https://cdn.mp3quran.net/audio/${src}/${m[2]}.mp3`, { redirect: 'manual' });
+  const len = Number(r.headers.get('content-length') || 0);
+  if (r.status !== 200 || !len || !/audio|octet/.test(r.headers.get('content-type') || '')) return J({ error: 'source', status: r.status }, 502);
+  await env.ALIGN.put(key, r.body, { httpMetadata: { contentType: 'audio/mpeg', cacheControl: 'public, max-age=31536000, immutable' }, customMetadata: { src: `mp3quran:${src}` } });
+  const put = await env.ALIGN.head(key);
+  if (!put || put.size !== len) { await env.ALIGN.delete(key); return J({ error: 'size', want: len, got: put && put.size }, 502); }
+  return J({ ok: true, key, size: len });
+}
+
+// كم نُسخ من كل تلاوة حتى الآن (للمتابعة): GET /a/have
+async function aHave(env) {
+  const out = {};
+  await Promise.all(Object.keys(MIRROR).map(async (id) => {
+    const l = await env.ALIGN.list({ prefix: `audio/mq${id}/`, limit: 200 });
+    out[id] = { n: l.objects.length, mb: Math.round(l.objects.reduce((a, o) => a + o.size, 0) / 1048576) };
+  }));
+  return new Response(JSON.stringify(out), { headers: { ...VCORS, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
+
 /* ================== إحصاءات الدخول اليومية (طلبه 2026-12-22): الجهاز والبلد واللغة ==================
    أعداد مجمّعة فقط: لا يُحفظ عنوان ولا هوية ولا يُطلب إذن الموقع. البلد يعرفه Cloudflare من الاتصال نفسه (request.cf.country).
    GET /st/open?d=iphone|ipad|android|mac|web&b=<صانع الجهاز>&l=<اللغة>&v=<الإصدار>&n=1(أول فتح)&e=open|made|pub
@@ -1071,6 +1107,8 @@ export default {
     const sm = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{6,40})(\.jpg)?$/);
     if (sm) return sm[2] ? sImg(env, sm[1]) : sPage(env, url, sm[1]);
     // تلاوات القرّاء المحفوظة هنا (مثل الشيخ يحيى الحجوري): /a/<القارئ>/<السورة>.mp3
+    if (url.pathname === '/a/have') return aHave(env);
+    if (url.pathname.startsWith('/a/pull/')) return aPull(env, url);
     if (url.pathname.startsWith('/a/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       const key = 'audio/' + decodeURIComponent(url.pathname.slice(3));
