@@ -19,6 +19,7 @@
 - `R.failed`: اقرأ `R.rel`، عالج السبب، ثم `rm R.failed` ليُعاد النشر.
   - حدود لكل قارئ (ملف فيه رقم): `R.badlimit` (300) `R.ovlimit` (20) `R.rvlimit` (800) `R.applimit` (12) `R.ovdoubt` (60)، و`R.absent_ok` (سطور `سورة:من-إلى`) لآيات لا توقيت لها في المصدر.
   - 'shape' في الفحص: كلمة بدايتها قبل التي قبلها؛ تُصلَح في `data/timings/R/S.json` بجعل الأوقات غير متناقصة.
+  - تسجيل ينقصه آيات (القارئ تجاوزها): البحث من الصوت يضيع بعدها. اسمع الموضع بـ`python3 hear.py find_R/SSS.mp3 من إلى` لتعرف الآيات الناقصة، اكتبها في `R.absent_ok`، احذف `find_R/t/SSS.json` وسطور السورة من `find_R.log`، ثم `./refind.sh R S` (يبحث ويقيس ويصلح الحدود ويؤكد الإعادات)، ثم `rm R.failed`.
   - سورة لا تُقاس: `WT_THREADS=2 python3 mqfind.py R S >> find_R.log` ثم `python3 merge_find.py R`.
 
 قواعد: الالتزامات باسم www774475437-svg وبريده noreply بلا أي اسم لـ Claude، لا force-push، لا يُمسّ مستودع smart-mushaf، ولا تُغيَّر توقيتات القرّاء المعايرين سابقاً (web/timings/<مجلدات everyayah>).
