@@ -4052,7 +4052,8 @@ const WT_MEAS = [ // بترتيب ظهورهم في القائمة؛ ay: قيس�
   {read:32, file:"mq32"},
   {read:4, file:"mq4"},
   {read:25, file:"mq25"},
-  {read:39, file:"mq39"}
+  {read:39, file:"mq39"},
+  {read:38, file:"mq38"}
 ];
 const WT_READ = new Map(WT_MEAS.map(m=>[m.read, m])), WT_REC = new Map(WT_MEAS.filter(m=>m.rec).map(m=>[m.rec, m])), WT_FILE = new Set(WT_MEAS.map(m=>m.file));
 /* ملف توقيت القارئ المختار إن كان مقيساً، سواء اختير من «التلاوة المتصلة» أو من «آية بآية» */
@@ -7604,7 +7605,7 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=132"></script>
+<script src="qc2.js?v=133"></script>
 <script src="qc3.js?v=21"></script>
 <script src="qc4.js?v=14"></script>
 <script src="qc5.js?v=5"></script>
