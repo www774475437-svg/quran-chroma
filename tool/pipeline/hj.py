@@ -40,7 +40,12 @@ def verses_of(s):
     for ln in (open(ok) if os.path.exists(ok) else []):
         if ln.strip() and int(ln.split(':')[0])==s: lo,hi=ln.split(':')[1].split('-'); skip|=set(range(int(lo)-1,int(hi)))
     seq=[k for k in range(len(V)) if k not in skip]
-    pace=D/max(1,sum(len(WV[k]) for k in seq)); CH=10**6 if D<=600 else 60   # سورة قصيرة: تُسمع كلها مرة واحدة
+    # a file that holds other readings before the surah's own full one (<R>.find_from, lines «surah:seconds»): the search begins there
+    ff=f'/home/claude/work/{R}.find_from'; t0=0.0
+    for ln in (open(ff) if os.path.exists(ff) else []):
+        if ln.strip() and int(ln.split(':')[0])==s: t0=float(ln.split(':')[1])
+    cur=t0
+    pace=(D-t0)/max(1,sum(len(WV[k]) for k in seq)); CH=10**6 if D-t0<=600 else 60   # سورة قصيرة: تُسمع كلها مرة واحدة
     G=wgrid(Y)      # the model listens to the whole surah once; every search below reuses what it heard
     def run(g,st,en):
         i0=int(st*100); i1=min(int(en*100),len(G)-SH); x=Y[i0*160:i1*160]; W=[]; own=[]
@@ -63,7 +68,7 @@ def verses_of(s):
             if b>=D-.5 or (keep and keep[-1]==g[-1] and got[g[-1]][1]<(b-cur)-2 and cf.get(g[-1],0)>=.5): break
         if cf.get(g[0],0)<.5 and a not in moved and a>0:   # the first verse is at the start; a short one like «طه» would be found anywhere
             # lost: the first verse of this batch is not where we looked; find it alone nearby, then try again from there
-            moved.add(a); L=max(15,len(WV[g[0]])*pace*2+8); best=(0,None); t=max(0,cur-240)
+            moved.add(a); L=max(15,len(WV[g[0]])*pace*2+8); best=(0,None); t=max(t0,cur-240)
             while t<min(D,cur+600):
                 gg,cc=run([g[0]],t,min(D,t+L))
                 if g[0] in gg and cc[g[0]]>best[0]: best=(cc[g[0]],t+gg[g[0]][0])
