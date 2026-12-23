@@ -1042,6 +1042,17 @@ async function aPull(env, url) {
   return J({ ok: true, key, size: len });
 }
 
+// فهرس ما في مخزننا من التلاوات: GET /a/index.json ← {v, reads:{رقم التلاوة:[أرقام السور]}}
+// يقرؤه التطبيق مرة ليعرف أي تلاوة يطلبها من هنا، وما ليس فيه يبقى على مصدره الأصلي.
+async function aIndex(env) {
+  const reads = {};
+  await Promise.all(Object.keys(MIRROR).map(async (id) => {
+    const l = await env.ALIGN.list({ prefix: `audio/mq${id}/`, limit: 200 });
+    const ss = l.objects.map(o => +(o.key.match(/(\d{3})\.mp3$/) || [])[1]).filter(Boolean).sort((a, b) => a - b);
+    if (ss.length) reads[id] = ss;
+  }));
+  return new Response(JSON.stringify({ v: 1, reads }), { headers: { ...VCORS, 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
+}
 // كم نُسخ من كل تلاوة حتى الآن (للمتابعة): GET /a/have
 async function aHave(env) {
   const out = {};
@@ -1108,6 +1119,7 @@ export default {
     if (sm) return sm[2] ? sImg(env, sm[1]) : sPage(env, url, sm[1]);
     // تلاوات القرّاء المحفوظة هنا (مثل الشيخ يحيى الحجوري): /a/<القارئ>/<السورة>.mp3
     if (url.pathname === '/a/have') return aHave(env);
+    if (url.pathname === '/a/index.json') return aIndex(env);
     if (url.pathname.startsWith('/a/pull/')) return aPull(env, url);
     if (url.pathname.startsWith('/a/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
