@@ -2099,7 +2099,7 @@ async function mp3Info(url){
   let {buf} = await fetchRange(url, 0, 65535); let u = new Uint8Array(buf), skip = 0;
   if (u.length>10 && u[0]===0x49 && u[1]===0x44 && u[2]===0x33){
     skip = 10 + ((u[6]&127)<<21 | (u[7]&127)<<14 | (u[8]&127)<<7 | (u[9]&127));
-    if (skip > u.length-4096){ u = new Uint8Array((await fetchRange(url, skip, skip+16383)).buf); } else u = u.subarray(skip);
+    if (skip > u.length-4096){ u = new Uint8Array((await fetchRange(url, skip, skip+32767)).buf); } else u = u.subarray(skip);
   }
   let i = 0, found = false, ver, br, sr, mono;
   for (; i+4<u.length; i++){
@@ -2118,8 +2118,31 @@ async function mp3Info(url){
     if (flags&1){ frames = dv.getUint32(o); o+=4; } if (flags&2){ bytes = dv.getUint32(o); o+=4; }
     if (frames && bytes){ info.dur = frames*spf/sr; info.bytes = bytes; info.bps = bytes/info.dur; if (flags&4) info.toc = Array.from(u.subarray(x+o, x+o+100)); }
   }
+  /* المعدل الثابت: كثير من الملفات أقصر قليلاً من معدلها المكتوب (إطارات بلا حشو)، فينزاح الموضع كلما طالت السورة.
+     فيُحسب من طول الإطارات نفسها، ويُتخطّى إطار Info لأنه ليس صوتاً */
+  let q = i; const h0 = mp3FrameAt(u, q); if (tag==="Info" && h0){ q += h0.len; info.audioStart = skip + q; }
+  let n = 0, sum = 0, mixed = false, r0 = -1;
+  for (let f; (f = mp3FrameAt(u, q)); q += f.len){ const r = u[q+2]>>4; if (!n) r0 = r; else if (r!==r0) mixed = true; sum += f.len; n++; }
+  if (tag!=="Xing" && n){ const b = MP3_BR[ver===3?1:2][r0]*1000; const full = b/8*spf/sr, bare = Math.floor(full), avg = sum/n; info.bps = n > 7 && Math.abs(avg-bare) < Math.abs(avg-full) ? bare*sr/spf : b/8; }
+  info.idx = await mp3Index(url);   // الملفات التي تتغيّر جودتها في وسطها مفهرسة أيضاً، وهي لا تُعرف من أولها
   mp3Info.cache.set(url, info); return info;
 }
+/* المعدل المتغير: جدول الملف نفسه تقريبي (خطؤه ثوانٍ في السور الطويلة)، فعندنا فهرس دقيق: موضع كل ثانية في كل سورة
+   (tools/mp3idx، يُجلب من الموقع عند الحاجة) ← مصفوفة مواضع البايتات، أو null */
+async function mp3Index(url){
+  const m = /^(.*\/)(\d{3})\.mp3$/.exec(url); if (!m) return null;
+  const read = (await loadTimedReads().catch(()=>[])).find(r=>r.base===m[1]); if (!read || !window.MP3_IDX.includes(read.id)) return null;
+  if (!mp3Index.c.has(read.id)) mp3Index.c.set(read.id, (async()=>{ const r = await tfetch("timings/idx/"+read.id+".bin"); if (!r.ok) throw new Error("HTTP "+r.status); return new DataView(await r.arrayBuffer()); })());
+  let v; try{ v = await mp3Index.c.get(read.id); if (v.getUint32(0)!==0x514d4931) throw new Error("فهرس غير معروف"); }catch(e){ mp3Index.c.delete(read.id); console.warn("idx:", e); return null; }
+  let o = 4 + 114*4; const want = +m[2] - 1;
+  for (let k=0;k<want;k++){ const c = v.getUint32(4+k*4, true); if (c) o += 4 + (c-1)*2; }
+  const c = v.getUint32(4+want*4, true); if (!c) return null;
+  const out = new Float64Array(c); out[0] = v.getUint32(o, true); o += 4;
+  for (let k=1;k<c;k++, o+=2) out[k] = out[k-1] + v.getUint16(o, true);
+  return out;
+}
+mp3Index.c = new Map();
+window.MP3_IDX = [5,8,15,19,20,23,27,37,43,44,54,62,72,78,92,102,103,108,109,113,115,121,127,134,136,139,152,181,194,197,199,203,212,217,221,228,230,240,244,245,247,248,253,254,255,259,260,263,265,267,268,270,274,276,282,283,287,289,291,293,296,298,299,301,302,303,304,314,315,316,317,318,319,322,325,340,10904,10906,10908,10909,10911,10912,10913,10914,10921,10925,10926,90001];   // التلاوات التي لها فهرس دقيق (لتُحفظ معها عند التنزيل بلا إنترنت)
 mp3Info.cache = new Map();
 function mp3ByteAt(info, sec){
   if (sec<=0) return info.audioStart;
@@ -2164,14 +2187,15 @@ function mp3Align(u){
 /* يجلب من ملف السورة ما بين الثانيتين ويفكّه؛ يعيد المقطع وزمن بدايته داخل الملف */
 async function loadSpan(url, t0, t1){
   const info = await mp3Info(url);
-  const b0 = mp3ByteAt(info, Math.max(0, t0-1)), b1 = mp3ByteAt(info, t1+1);
+  const ix = info.idx, k0 = ix ? Math.min(ix.length-1, Math.max(0, Math.floor(t0-1))) : 0, k1 = ix ? Math.ceil(t1+1) : 0;
+  const b0 = ix ? ix[k0] : mp3ByteAt(info, Math.max(0, t0-1)), b1 = ix ? (k1 < ix.length ? ix[k1]-1 : ix[ix.length-1]+48000) : mp3ByteAt(info, t1+1);
   const r = await fetchRange(url, b0, b1);
   if (!r.buf.byteLength) throw new Error("تعذّر جلب التلاوة المتصلة");
   const u = new Uint8Array(r.buf), [fs, fe] = mp3Align(u);
   let buffer;
   try { buffer = await decode(u.slice(fs, fe).buffer); }
   catch(e){ throw new Error("تعذّر فكّ التلاوة المتصلة ("+(e && e.message || e)+")"); }
-  return {buffer, origin: mp3TimeAt(info, b0 + fs)};
+  return {buffer, origin: ix && fs < 8 ? k0 + (k0 ? 0.012 : 0) : mp3TimeAt(info, b0 + fs)};
 }
 /* حارس بداية السورة: يفحص الصوت نفسه. إن وقعت بداية الآية الأولى في وسط كلام (التوقيت متأخر، فيُسمع «لام ميم» بدل «ألف لام ميم»)
    يرجع إلى أول الكلام بعد السكتة التي تسبقه، بحد أقصى 1.3 ثانية. وإن لم توجد سكتة واضحة (القارئ وصل البسملة بالآية) لا يغيّر شيئاً.
@@ -2191,6 +2215,18 @@ function speechOnsetBefore(samples, rate, tAt){
     else quiet = 0;
   }
   return null;
+}
+/* حارس الطرفين: إن وقع القصّ في وسط صوت وبقربه سكتة (في حدود ربع ثانية) انتقل إليها، فلا تُقصّ كلمة ولا يُسمع طرف كلمة من آية أخرى.
+   وإن كان القارئ واصلاً بلا سكتة لا يغيّر شيئاً. يرجع الموضع بالثواني داخل العينات */
+function quietNear(x, rate, tAt){
+  const H = Math.max(1, Math.round(rate/100)), N = Math.floor(x.length/H), a = Math.round(tAt*100), W = 25;
+  if (a < 8 || a > N - 8) return tAt;
+  const lo = Math.max(0, a - 100), hi = Math.min(N, a + 100), e = [];
+  for (let f=lo; f<hi; f++){ let q = 0; for (let i=f*H, z=i+H; i<z; i++) q += x[i]*x[i]; e.push(Math.sqrt(q/H)); }
+  const thr = Math.max(0.004, Math.max(...e)*0.07), q = f => f>=lo && f<hi && e[f-lo] <= thr;
+  if (q(a) && q(a-1) && q(a+1)) return tAt;
+  for (let d=1; d<=W; d++) for (const s of [-1, 1]){ const f = a + s*d; let ok = true; for (let k=0;k<6;k++) if (!q(f + s*k)){ ok = false; break; } if (ok) return (f + s*3)/100; }
+  return tAt;
 }
 /* يبني خطة الصوت والعناصر من التلاوة المتصلة؛ يرمي خطأً إن لم تتوفر، فيُرجع إلى «آية بآية» */
 async function buildContinuous(rec, txt, list, readId){
@@ -2237,8 +2273,11 @@ async function buildContinuous(rec, txt, list, readId){
       if (ns!=null){ const nt = g.origin + ns; if (nt < t1 - 0.08 && nt > t1 - 1.4 && (!basSeg || joined || nt*1000 >= basSeg.e - 50)){ F1 = Object.assign({}, F1, {s:Math.round(nt*1000)}); byA.set(first.a, F1); onsetFix = true; } }
     }catch(e){ console.warn("onset:", e); }
   }
-  const c0 = (joined ? basSeg.s : F1.s)/1000, c1 = (list.length===1 ? Math.max(F1.s + 300, L1.e) : L1.e)/1000;
+  let c0 = (joined ? basSeg.s : F1.s)/1000, c1 = (list.length===1 ? Math.max(F1.s + 300, L1.e) : L1.e)/1000;
   const sp = await loadSpan(url, c0, c1);
+  if (!mw.size){ const ch = sp.buffer.getChannelData(0), sr = sp.buffer.sampleRate;
+    if (!joined && !onsetFix && c0 > 0.3){ const n0 = sp.origin + quietNear(ch, sr, c0 - sp.origin); if (n0!==c0){ c0 = n0; byA.set(first.a, Object.assign({}, F1, {s:Math.round(n0*1000)})); } }
+    const n1 = sp.origin + quietNear(ch, sr, c1 - sp.origin); if (n1!==c1 && n1 > c0 + 0.3){ c1 = n1; byA.set(last.a, Object.assign({}, byA.get(last.a), {e:Math.round(n1*1000)})); } }
   const off = Math.max(0, c0 - sp.origin), d = Math.min(c1-c0, sp.buffer.duration-off);
   if (d < (c1-c0)*0.9) throw new Error("الملف المجلوب أقصر من المطلوب");
   plan.push({buffer:sp.buffer, at:t, offset:off, dur:d});
@@ -7650,10 +7689,10 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=173"></script>
+<script src="qc2.js?v=174"></script>
 <script src="qc3.js?v=21"></script>
 <script src="qc4.js?v=14"></script>
-<script src="qc5.js?v=5"></script>
+<script src="qc5.js?v=6"></script>
 <script src="qc6.js?v=13"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n-langs.js?v=1"></script>
