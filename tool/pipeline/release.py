@@ -19,7 +19,9 @@ for p in glob.glob(f'{Q}/data/timings/{R}/[0-9]*.json'):
     X=d['x']; n=int(os.path.basename(p)[:-5])
     for k in sorted(map(int,X)):
         if str(k-1) not in X: continue
-        u,v=X[str(k-1)],X[str(k)]; st=v[0][1]
+        u,v=X[str(k-1)],X[str(k)]
+        if not u[0] or not v[0]: continue
+        st=v[0][1]
         ov=max(u[0][2::3]+[q[2] for q in u[1]])-st
         if ov<=30: continue
         # under 0.6 s is the last word's tail running a little into the next verse: trimmed, not a doubt
