@@ -1,4 +1,4 @@
-/* القرآن كروما — 2026.12.104: إشعارات الجوال المجمّعة (المتابعون كل 4 ساعات، والإعجابات مرة في اليوم، وجديد من تتابعهم لمن غاب).
+/* القرآن كروما — 2026.12.105: إشعارات الجوال المجمّعة (المتابعون كل 4 ساعات، والإعجابات مرة في اليوم، وجديد من تتابعهم لمن غاب).
    الهاتف يعطي رمزه، والخادم quran-align (/push/reg) يحفظه ويرسل. لا يعمل في الموقع ولا في نسخة قديمة من التطبيق (لا رمز فيها). */
 const PUSH = (function(){
   const W = "https://quran-align.www774475437.workers.dev/push/reg", KI = "qc_pid", KR = "qc_preg", KS = "qc_pon";
@@ -42,7 +42,16 @@ const PUSH = (function(){
       + sw15("f", "المتابعون الجدد", "إشعار واحد كل 4 ساعات على الأكثر", !!p.f)
       + sw15("l", "الإعجابات واستعمال قوالبك", "إشعار واحد في اليوم", !!p.l)
       + sw15("w", "جديد من تتابعهم", "إذا غبت عن التطبيق يوماً أو أكثر", !!p.w)
-      + '<p class="d15P" style="margin-top:12px">لا يصلك شيء في الليل.</p>', {center:true});
+      + '<p class="d15P" style="margin-top:12px">لا يصلك شيء في الليل.</p><button type="button" class="btn primary r15Y pTry">جرّب إشعاراً الآن</button>', {center:true});
+    bx.querySelector(".pTry").onclick = async e=>{
+      const b = e.currentTarget; b.disabled = true;
+      try{
+        if (!tok && window.NOTES) await NOTES.ask(); await reg(true); if (!LS(KR, null) || LS(KR, {}).off){ tipToast("اسمح بالإشعارات من إعدادات الهاتف أولاً"); b.disabled = false; return; }
+        const r = await fetch(W.replace("/reg", "/test"), {method:"POST", body:JSON.stringify({id:pid(), t:T("القرآن كروما"), b:T("الإشعارات تعمل على هاتفك.")})});
+        tipToast(r.ok ? "أُرسل، يصلك خلال ثوانٍ" : r.status===429 ? "جرّبت كثيراً اليوم، أعد غداً" : "لم يُرسل الإشعار، أعد المحاولة بعد قليل");
+      }catch(x){ tipToast("تحقق من الإنترنت"); }
+      b.disabled = false;
+    };
     bx.querySelectorAll(".s15").forEach(b=> b.onclick = ()=>{ const q = prefs(), k = b.dataset.k; q[k] = q[k] ? 0 : 1; SV(KS, q); setSw15(b, !!q[k]); try{ hap("select"); }catch(e){} clearTimeout(panel.t); panel.t = setTimeout(()=>reg(true), 900); });
   }
   const supported = ()=> !!tok || !!LS(KR, null);

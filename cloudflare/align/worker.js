@@ -1324,6 +1324,15 @@ async function pushReg(req, env) {
   await putJSON(env, key, { ...old, id: b.id, raw, tok, p: ios ? 'ios' : 'android', uid, lang: /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(b.lang || '') ? b.lang : 'ar', tz: Math.max(-840, Math.min(840, +b.tz || 0)), tx, on, at: now, first: old.first || now, nb: 0 });
   return jres({ ok: true });
 }
+// «جرّب إشعاراً»: يُرسل إلى الجهاز الذي طلبه وحده، 5 مرات في اليوم على الأكثر
+async function pushTest(req, env) {
+  let b; try { b = JSON.parse((await req.text()).slice(0, 400)); } catch (_) { return jres({ error: 'json' }, 400); }
+  const key = `push/t/${b.id}.json`, d = PID.test(b.id || '') ? await getJSON(env, key) : null, day = Math.floor(Date.now() / 86400e3);
+  if (!d || !d.tok) return jres({ error: 'none' }, 404);
+  const n = d.td === day ? d.tn || 0 : 0; if (n >= 5) return jres({ error: 'limit' }, 429);
+  const r = await fcmSend(env, d.tok, cut(b.t, 80) || 'القرآن كروما', cut(b.b, 160) || 'الإشعارات تعمل على هاتفك.', 'bell');
+  await putJSON(env, key, { ...d, td: day, tn: n + 1 }); return jres({ ok: r.ok, why: r.why }, r.ok ? 200 : 502);
+}
 const arN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`;
 function pushText(d, k, o) {
   const ar = !d.tx || !d.tx.f || /^ar/.test(d.lang || 'ar'), T = (s) => String(s).replace('{n}', o.n).replace('{a}', o.a || '');
@@ -1393,6 +1402,7 @@ export default {
     if (url.pathname.startsWith('/push/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/push/reg') return pushReg(req, env);
+      if (req.method === 'POST' && url.pathname === '/push/test') return pushTest(req, env);
       if (url.pathname === '/push/status') return pushStatus(env);
       return jres({ error: 'not found' }, 404);
     }

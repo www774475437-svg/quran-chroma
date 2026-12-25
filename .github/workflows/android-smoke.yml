@@ -1,0 +1,52 @@
+name: تجربة أندرويد في هاتف وهمي
+
+# يُشغَّل باليد: يثبّت آخر APK في هاتف وهمي، ويفتحه دقيقة، ويتأكد أنه لا يتوقف، ويحفظ صورة وسجلّاً.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir . && ls -la
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: |
+          cat > go.sh <<'S'
+          set -x
+          adb install -r *.apk
+          adb shell pm grant com.fawaid.quranchroma android.permission.POST_NOTIFICATIONS
+          adb logcat -c
+          adb shell monkey -p com.fawaid.quranchroma -c android.intent.category.LAUNCHER 1
+          sleep 45; adb exec-out screencap -p > a.png
+          adb shell input keyevent HOME; sleep 3
+          adb shell monkey -p com.fawaid.quranchroma -c android.intent.category.LAUNCHER 1; sleep 30
+          adb exec-out screencap -p > b.png
+          adb logcat -d > log.txt
+          echo "== alive:"; adb shell pidof com.fawaid.quranchroma || echo DEAD
+          echo "== crashes:"; grep -A12 "FATAL EXCEPTION" log.txt || echo none
+          echo "== firebase:"; grep -iE "FirebaseApp|FirebaseInstallations|FirebaseMessaging|FA-SVC|push/reg" log.txt | head -20 || true
+          S
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash go.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: |
+            a.png
+            b.png
+            log.txt
+          retention-days: 3
