@@ -1,6 +1,8 @@
 name = "quran-chroma-tg"
 main = "telegram-proxy.js"
 compatibility_date = "2025-01-01"
+workers_dev = true
+keep_vars = true
 
 [vars]
 CHAT_ID = "-1005718544999"

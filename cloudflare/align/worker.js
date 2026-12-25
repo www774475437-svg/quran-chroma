@@ -593,7 +593,7 @@ async function vUpload(req, env, url) {
   await putJSON(env, qk, { d: day, n: used + 1 });
   // تليجرام للنشر فقط: نسخة المقطع تدخل طابوراً يُرسَل منه 15 مقطعاً في الدقيقة على الأكثر (لا يُجلب من تليجرام شيء)
   let tgq = false;
-  if (env.TG_BOT_TOKEN && env.TG_CHAT_ID && buf.byteLength <= 49 * 1048576 && url.searchParams.get('notg') !== '1') { // notg: نسخة مصحَّحة من مقطع منشور، لا تُرسل إلى تليجرام ثانية
+  if (tgOn(env) && buf.byteLength <= 49 * 1048576 && url.searchParams.get('notg') !== '1') { // notg: نسخة مصحَّحة من مقطع منشور، لا تُرسل إلى تليجرام ثانية
     const cap = (url.searchParams.get('cap') || '').slice(0, 1000);
     // hold: مقطع محجوز للمراجعة، لا يدخل القناة حتى يقبله المشرف (/v/tg)
     if (url.searchParams.get('hold') === '1') await putJSON(env, `tgh/${num}.json`, { key, num, cap, uid: user.sub });
@@ -605,7 +605,7 @@ async function vUpload(req, env, url) {
 // طابور تليجرام: كل دقيقة يُرسَل 15 مقطعاً على الأكثر بالترتيب، والباقي ينتظر دوره؛ وإن رفض تليجرام مؤقتاً يُعاد لاحقاً
 const TG_PER_MIN = 15;
 async function runTgQueue(env) {
-  if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) return;
+  if (!tgOn(env)) return;
   const pause = (await getJSON(env, 'tgq-state/pause.json')) || {};
   if (pause.until && Date.now() < pause.until) return;
   const list = await env.ALIGN.list({ prefix: 'tgq/', limit: TG_PER_MIN });
@@ -613,7 +613,7 @@ async function runTgQueue(env) {
     const job = await getJSON(env, o.key); if (!job) { await env.ALIGN.delete(o.key); continue; }
     const v = await env.ALIGN.get(job.key); if (!v) { await env.ALIGN.delete(o.key); continue; }
     const fd = new FormData();
-    fd.append('chat_id', env.TG_CHAT_ID);
+    fd.append('chat_id', env.TG_CHAT_ID || '');
     if (job.cap) fd.append('caption', job.cap);
     fd.append('supports_streaming', 'true');
     const vb = await v.arrayBuffer(), dm = mp4Dims(vb);
@@ -622,9 +622,8 @@ async function runTgQueue(env) {
     if (dm.dur) fd.append('duration', String(Math.round(dm.dur)));
     const cv = await tgCover(env, job.num); if (cv) { fd.append('thumbnail', cv, 'cover.jpg'); }
     fd.append('video', new File([vb], `quran-chroma-${job.num}.mp4`, { type: 'video/mp4' }));
-    let r, d = {};
-    try { r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd }); d = await r.json().catch(() => ({})); } catch (_) {}
-    if (r && r.ok && d.ok) {
+    const r = await tgCall(env, 'sendVideo', fd), d = r.d;
+    if (d.ok) {
       await putJSON(env, `tgd/${job.num}.json`, { file_id: d.result && d.result.video ? d.result.video.file_id : '', message_id: d.result ? d.result.message_id : 0, dim: 1, at: Date.now() });
       await env.ALIGN.delete(o.key);
     } else if (r && r.status === 429) {
@@ -660,7 +659,9 @@ async function tgCover(env, num) {
   const o = await env.ALIGN.get(`thumbs/${num}.jpg`);
   return o ? new File([await o.arrayBuffer()], 'cover.jpg', { type: 'image/jpeg' }) : null;
 }
-const tgCall = async (env, m, fd) => { try { const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/${m}`, { method: 'POST', body: fd, signal: AbortSignal.timeout(50000) }); return { status: r.status, d: await r.json().catch(() => ({})) }; } catch (e) { return { status: 0, d: { description: String(e && e.message || e) } }; } };
+// رمز البوت عند الوسيط quran-chroma-tg وحده؛ وهذا الخادم يكلّمه من الداخل (ربط الخدمة TGW)
+const tgOn = (env) => !!(env.TGW || (env.TG_BOT_TOKEN && env.TG_CHAT_ID));
+const tgCall = async (env, m, fd) => { try { const r = env.TGW ? await env.TGW.fetch('https://tg.internal/' + m, { method: 'POST', body: fd }) : await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/${m}`, { method: 'POST', body: fd, signal: AbortSignal.timeout(50000) }); return { status: r.status, d: await r.json().catch(() => ({})) }; } catch (e) { return { status: 0, d: { description: String(e && e.message || e) } }; } };
 const fsVal = (x) => x.stringValue ?? x.integerValue ?? x.booleanValue ?? x.doubleValue ?? '';
 const FS_BASE = `https://firestore.googleapis.com/v1/projects/quran-chroma/databases/(default)/documents`;
 async function fsVideos(field, op, value, limit) {
@@ -672,7 +673,8 @@ async function fsUser(uid) { try { const r = await fetch(`${FS_BASE}/users/${uid
 const tgTag = (t) => '#' + String(t).replace(/[ًٌٍَُِّْـ]/g, '').replace(/[^ء-ي0-9A-Za-z]+/g, '_').replace(/^_+|_+$/g, '');
 // نص المنشور في القناة من بيانات المقطع نفسها، وباسم الناشر الحالي
 function tgCaption(v, u) {
-  const rec = String(v.reciter || '').split(' — ')[0], name = u.name || v.author || '—', cap = String(v.cap || ''), sur = cap.split(' · ')[0];
+  let rec = String(v.reciter || '').split(' — ')[0].replace(/\s*\(مرت[ّ]?ل[^)]*\)\s*$/, ''); if (v.own === true && rec && rec === v.author) rec = 'تلاوة الناشر';
+  const name = u.name || v.author || '—', cap = String(v.cap || ''), sur = cap.split(' · ')[0];
   const a = +v.from || 0, b = +v.to || 0;
   const where = +v.surah ? `سورة ${sur} — ` + (b > a ? `الآيات ${a} إلى ${b}` : `الآية ${a}`) : cap;
   return `🎬 فيديو رقم ${v.num}\n📖 ${where}\n🎙 القارئ: ${rec || '—'}\n👤 الناشر: ${name}${u.num ? ' — رقمه: ' + u.num : ''}\n\n`
@@ -680,7 +682,7 @@ function tgCaption(v, u) {
 }
 // إصلاح ما نُشر في القناة في مكانه (لا يُحذف ولا يُعاد نشره): الأبعاد الصحيحة، والنص باسم الناشر والقارئ الحاليين
 async function runTgFix(env) {
-  if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) return;
+  if (!tgOn(env)) return;
   const SEED = 'tgq-state/fix-seed-1.json';
   if (!(await env.ALIGN.head(SEED))) {
     const all = await fsVideos('num', 'GREATER_THAN', { integerValue: '0' }, 300);
@@ -690,7 +692,7 @@ async function runTgFix(env) {
   if (!(await env.ALIGN.head('tgq-state/photo-1.json'))) {
     const ic = await fetch(`${SITE}/tg-photo.jpg`);
     if (ic.ok && /image/.test(ic.headers.get('content-type') || '')) {
-      const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID); fd.append('photo', new File([await ic.arrayBuffer()], 'photo.jpg', { type: 'image/jpeg' }));
+      const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID || ''); fd.append('photo', new File([await ic.arrayBuffer()], 'photo.jpg', { type: 'image/jpeg' }));
       const r = await tgCall(env, 'setChatPhoto', fd);
       await putJSON(env, 'tgq-state/photo-1.json', { ok: !!r.d.ok, why: r.d.description || '', at: Date.now() });
     }
@@ -701,7 +703,7 @@ async function runTgFix(env) {
     const v = (await fsVideos('num', 'EQUAL', { integerValue: String(job.num) }, 1))[0], done = (await getJSON(env, `tgd/${job.num}.json`)) || {};
     const mid = done.message_id || (v && +v.msg) || 0;
     if (!v || v.hidden === true || !mid) { await env.ALIGN.delete(o.key); continue; }
-    const cap = tgCaption(v, await fsUser(v.uid)), fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID); fd.append('message_id', String(mid));
+    const cap = tgCaption(v, await fsUser(v.uid)), fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID || ''); fd.append('message_id', String(mid));
     let r;
     if (job.media) {
       const key = String(v.url).split('/v/')[1], f = key && (await env.ALIGN.get(decodeURIComponent(key)));
@@ -720,9 +722,9 @@ async function runTgFix(env) {
 }
 // حال القناة للفحص: بلا أسرار
 async function tgStatus(env) {
-  const n = async (p) => (await env.ALIGN.list({ prefix: p, limit: 1000 })).objects.map((o) => o.key.slice(p.length).replace('.json', ''));
+  const on = tgOn(env); const n = async (p) => (await env.ALIGN.list({ prefix: p, limit: 1000 })).objects.map((o) => o.key.slice(p.length).replace('.json', ''));
   const bad = []; for (const k of (await n('tgbad/')).slice(0, 10)) bad.push(await getJSON(env, `tgbad/${k}.json`));
-  return jres({ waiting: (await n('tgq/')).length, held: (await n('tgh/')).length, fixing: await n('tgfix/'), bad, seed: await getJSON(env, 'tgq-state/fix-seed-1.json'), photo: await getJSON(env, 'tgq-state/photo-1.json') });
+  return jres({ on, waiting: (await n('tgq/')).length, held: (await n('tgh/')).length, fixing: await n('tgfix/'), bad, seed: await getJSON(env, 'tgq-state/fix-seed-1.json'), photo: await getJSON(env, 'tgq-state/photo-1.json') });
 }
 const ADMIN_MAIL = 'www774475437@gmail.com';
 const bearer = (req) => verifyFb((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
@@ -746,27 +748,28 @@ async function vTg(req, env, url) {
   await env.ALIGN.delete(hk); await env.ALIGN.delete(`tgfix/${num}.json`);
   const d = (await getJSON(env, `tgd/${num}.json`)) || {}, v = d.message_id ? null : (await fsVideos('num', 'EQUAL', { integerValue: String(num) }, 1))[0], mid = d.message_id || (v && +v.msg) || 0;
   if (!mid) return jres({ ok: true, had: false });
-  const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID); fd.append('message_id', String(mid));
+  const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID || ''); fd.append('message_id', String(mid));
   const r = await tgCall(env, 'deleteMessage', fd);
   if (r.d.ok) await env.ALIGN.delete(`tgd/${num}.json`);
   return jres({ ok: !!r.d.ok, why: r.d.description || '' });
 }
 // ===== فحص الخلفية: هل فيها صورة ذات روح؟ (طلبه 2026-12-25) — صورة واحدة فيها لقطات من المقطع، تُفحص قبل النشر =====
 // الجواب: 1 فيها، 0 ليس فيها، null لم يُعرف. لا يَرفض وحده: ما اشتُبه به يُحجز حتى يراجعه المشرف.
-const LIVE_MODELS = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
+const LIVE_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3-flash-preview', 'gemma-4-31b-it'];
 const LIVE_PROMPT = 'The image is one or more frames from a video of Quran text over a background. Ignore all written text, calligraphy, ornaments and logos. Does any background show a living creature with a soul: a human (whole or part, including face, hands, a silhouette, a person from behind, a crowd), an animal, a bird, a fish or an insect, whether photographed, drawn or a statue? Trees, plants, mountains, sky, sea, buildings, mosques, books and empty roads are NOT living creatures. Distant specks that cannot be recognised are NOT. Answer JSON only: {"living": true or false, "what": "one to three words in Arabic naming it, or empty"}';
 async function liveCheck(env, b64) {
   if (!env.GEMINI_API_KEY) return { v: null, why: 'key' };
-  let why = '';
+  let why = ''; const t0 = Date.now();
   for (const m of LIVE_MODELS) {
-    const body = { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data: b64 } }, { text: LIVE_PROMPT }] }], generationConfig: { temperature: 0, maxOutputTokens: 600 } };
+    if (Date.now() - t0 > 25000) break;
+    const body = { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data: b64 } }, { text: LIVE_PROMPT }] }], generationConfig: { temperature: 0, maxOutputTokens: 900 } };
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${env.GEMINI_API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(14000) });
-      if (!r.ok) { why = m + ' ' + r.status; continue; }
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${env.GEMINI_API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(11000) });
+      if (!r.ok) { why += m + ' ' + r.status + '; '; continue; }
       const t = (((await r.json()).candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
-      const x = t.match(/\{[^{}]*"living"[^{}]*\}/); if (!x) { why = m + ' format'; continue; }
+      const x = t.match(/\{[^{}]*"living"[^{}]*\}/); if (!x) { why += m + ' format; '; continue; }
       const j = JSON.parse(x[0]); return { v: j.living === true || j.living === 'true' ? 1 : 0, what: String(j.what || '').slice(0, 40), m };
-    } catch (e) { why = m + ' ' + String(e && e.name || e); }
+    } catch (e) { why += m + ' ' + String(e && e.name || e) + '; '; }
   }
   return { v: null, why };
 }
