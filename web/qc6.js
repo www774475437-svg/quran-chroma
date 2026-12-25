@@ -547,7 +547,7 @@ qcTry("recOwn", ()=>{
     let name = null;
     await new Promise(res=>{
       ACT.open([
-        ["person", "الصوت صوتي أنا"+(me ? " ("+me+")" : ""), ()=>{ name = me || ""; res(); }],
+        ["person", "الصوت صوتي أنا"+(me ? " ("+me+")" : ""), ()=>{ name = "تلاوة الناشر"; res(); }],
         ["rec", "قارئ معروف من القائمة", async ()=>{ name = await pickReciter(); res(); }],
         ["plus", "اسم قارئ آخر", async ()=>{ name = await ASK6("اسم القارئ", "اكتب اسم القارئ"); res(); }],
         ["eyeoff", "لا أعرف اسمه", ()=>{ name = ""; res(); }]

@@ -1297,7 +1297,7 @@ html.tbHost .prepRing.onPv .prT small{color:rgba(255,255,255,.75)}
       <h3>الخطوط</h3>
       <label class="f">خط الآيات</label>
       <select id="fVerse">
-        <option value="KFGQPC Hafs">الخط العثماني — مصحف المدينة (مثل الفيديو)</option>
+        <option value="KFGQPC Hafs">مصحف المدينة</option>
         <option value="Amiri Quran">عثماني بنقاط الياء (أميري قرآن)</option>
         <option value="Scheherazade New">عثماني — شهرزاد</option>
         <option value="Amiri">النسخ — أميري</option>
@@ -1308,7 +1308,7 @@ html.tbHost .prepRing.onPv .prT small{color:rgba(255,255,255,.75)}
       </select>
       <label class="f">خط التفسير</label>
       <select id="fTafsir">
-        <option value="Tajawal">تجوّل (مثل الفيديو)</option>
+        <option value="Tajawal">تجوّل</option>
         <option value="Cairo">القاهرة</option>
         <option value="Noto Kufi Arabic">كوفي حديث</option>
         <option value="Amiri">النسخ — أميري</option>
@@ -1332,7 +1332,7 @@ html.tbHost .prepRing.onPv .prT small{color:rgba(255,255,255,.75)}
     <div class="card">
       <h3>الأحجام</h3>
       <label class="f">حجم الآية</label>
-      <div class="rangeRow"><input type="range" id="sVerse" min="40" max="140" value="88"><span id="sVerseV">88</span></div>
+      <div class="rangeRow"><input type="range" id="sVerse" min="40" max="220" value="140"><span id="sVerseV">88</span></div>
       <label class="f">حجم التفسير</label>
       <div class="rangeRow"><input type="range" id="sTafsir" min="20" max="90" value="42"><span id="sTafsirV">42</span></div>
       <label class="f">حجم الترجمة</label>
@@ -1664,18 +1664,27 @@ const DEFAULTS = {
   hasIstiadha:false, hasBasmala:false, pubSource:"project",
   showTafsir:true, showTrans:true, showNumber:true, markShape:"uth", fade:true,
   tafsir:"ar.muyassar", trans:"en.sahih",
-  aspect:"16:9", position:"center", order:"vtr", posV:"", posT:"", posR:"",
-  cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", cHi:"#3ee08f", hiWord:false,
+  aspect:"16:9", position:"center", order:"vrt", posV:"", posT:"", posR:"",
+  /* النموذج الأصلي كما اختاره (صورته وفيديوه 2026-12-25): الآية بيضاء والكلمة المقروءة حمراء، ثم الترجمة، ثم التفسير أصفر، واسم السورة فوق والقارئ تحت */
+  cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", cHi:"#b51a00", hiWord:true,
   fVerse:"KFGQPC Hafs", fTafsir:"Tajawal", fTrans:"Poppins",
-  sVerse:88, sTafsir:42, sTrans:34, appIcon:1, bgScale:100, bgX:0, bgY:0, bgRot:0, offV:0, offT:0, offR:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true,
+  sVerse:140, sTafsir:34, sTrans:43, offVX:0, offTX:0, offRX:0, snX:0, rnX:0, appIcon:1, bgScale:100, bgX:0, bgY:0, bgRot:0, offV:0, offT:0, offR:0, bgDim:35, quality:"1080", monitor:true, timedId:0, timedNoAyah:false, continuous:true, autoSplit:true, fastExport:true, template:"orig", precise:true, autoSave:true,
   /* اسم السورة بخط «تبيان القرآن» (خطه ثابت؛ يُغيَّر مكانه ولونه وحجمه) واسم القارئ تحت (يُغيَّر خطه) */
-  showSN:false, snY:9, snC:"#ffffff", snS:100, showRN:false, rnY:93, rnC:"#ffffff", rnF:"QC Ruqaa", rnS:100, rnText:""
+  showSN:true, snY:9, snC:"#ffffff", snS:100, showRN:true, rnY:93, rnC:"#ffffff", rnF:"QC Ruqaa", rnS:100, rnText:""
 };
 let QC_FRESH = false; try{ QC_FRESH = !localStorage.getItem("qc_settings"); }catch(e){}
 let S = Object.assign({}, DEFAULTS);
 try { const saved = JSON.parse(localStorage.getItem("qc_settings")||"null"); if (saved && typeof saved==="object") for (const k in DEFAULTS) if (k in saved && typeof saved[k]===typeof DEFAULTS[k]) S[k]=saved[k]; } catch(e){}
 try { if ((+localStorage.getItem("qc_v")||0) < 2){ if (S.fVerse==="Amiri Quran") S.fVerse=HAFS; localStorage.setItem("qc_v","2"); } } catch(e){}
 try { if ((+localStorage.getItem("qc_v")||0) < 3){ S.reciter=0; if (S.tafsir==="custom") S.tafsir="ar.muyassar"; localStorage.setItem("qc_v","3"); saveSettings(); } } catch(e){}
+/* أصل القوالب الأخرى وما كان عليه النموذج الأصلي قبل 2026-12-25 */
+const TPL_BASE = {order:"vtr", cHi:"#3ee08f", sVerse:88, sTafsir:42, sTrans:34, showSN:false, showRN:false};
+/* من كان على النموذج الأصلي ولم يغيّر فيه شيئاً ينتقل إلى الشكل الجديد مرة واحدة؛ ومن غيّر لوناً أو خطاً أو حجماً يبقى له تصميمه */
+try { if ((+localStorage.getItem("qc_v")||0) < 4){
+  const OLD = Object.assign({}, DEFAULTS, TPL_BASE), K = ["order","posV","posT","posR","offV","offT","offR","position","markShape","cBg","cVerse","cTafsir","cTrans","cHi","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","showSN","showRN","showTafsir","showTrans","showNumber"];
+  if (!QC_FRESH && (S.template||"orig")==="orig" && K.every(k=>S[k]===OLD[k])) for (const k in TPL_BASE) S[k] = DEFAULTS[k];
+  localStorage.setItem("qc_v","4"); saveSettings();
+} } catch(e){}
 /* كل مرة يُفتح التطبيق يبدأ بالتقسيم الذكي (ويُطفأ بزرّه إن أراد الآيات كاملة) */
 S.autoSplit = true;
 /* فتح التطبيق على آية بعينها (من «تبيان القرآن»): ‎?s=السورة&from=من&to=إلى */
@@ -2798,9 +2807,11 @@ function drawFrame(ctx, W, H, t, items, total){
     grp.forEach((b, i)=>{ if (i) y += gapBefore(b.k);
       // كل نص يُحرَّك بالإصبع فوق أو تحت مكانه (offV/offT/offR بالنسبة المئوية من الارتفاع)
       const oy = clamp(+S["off"+b.k.toUpperCase()] || 0, -45, 45)/100*H;
-      b.draw(y + oy); TXB[b.k==="v" ? "verse" : b.k==="t" ? "tafsir" : "trans"] = [y + oy, y + oy + b.h, txW(b.k)]; y += b.h; });
+      const ox = clamp(+S["off"+b.k.toUpperCase()+"X"] || 0, -45, 45)/100*W;
+      if (ox){ ctx.save(); ctx.translate(ox, 0); } b.draw(y + oy); if (ox) ctx.restore();
+      TXB[b.k==="v" ? "verse" : b.k==="t" ? "tafsir" : "trans"] = [y + oy, y + oy + b.h, txW(b.k), ox]; y += b.h; });
   }
-  drawNames(ctx, W, H);
+  drawNames(ctx, W, H, TXB);
   // أماكن النصوص في المعاينة: ليُكبَّر كل نص أو يُصغَّر بإصبعين حين يُلمس
   if (ctx===pctx) window.__TXB = TXB;
   ctx.restore();
@@ -2808,20 +2819,28 @@ function drawFrame(ctx, W, H, t, items, total){
 
 /* اسم السورة (خط أسماء السور الذي في «تبيان القرآن»: كلمة «سورة» واسمها رسماً واحداً) واسم القارئ */
 function snGlyph(n){ return String.fromCodePoint(0xE000 + parseInt(String(n), 16)); }
+/* اسم القارئ المختار نفسه: من القائمة لا من S.reciter (بعض القرّاء تلاوتهم متصلة فقط، فيبقى S.reciter على القارئ السابق) */
+function recPicked(){
+  let n = "";
+  if (S.timedId){ const r = (typeof timedReads!=="undefined" && timedReads || []).find(x=>x.id===S.timedId); if (r) n = r.name; }
+  if (!n){ const o = document.querySelector("#reciter option:checked"); n = o ? o.textContent : ((RECITERS[S.reciter]||{}).name || ""); }
+  return String(n).split(" — ")[0].replace(/^★\s*/, "").replace(/\s*✓.*$/, "").replace(/\s*\(مرت[ّ]?ل[^)]*\)\s*$/, "").trim();
+}
 function recNameNow(){
   if ((S.rnText||"").trim()) return S.rnText.trim();
   if (S.audioMode==="upload") return "";
   const o = document.querySelector("#reciter option:checked"); let n = o ? o.textContent : ((RECITERS[S.reciter]||{}).name || "");
-  return String(n).split(" — ")[0].replace(/^★\s*/, "").replace(/\s*✓.*$/, "").trim();
+  return String(n).split(" — ")[0].replace(/^★\s*/, "").replace(/\s*✓.*$/, "").replace(/\s*\(مرت[ّ]?ل[^)]*\)\s*$/, "").trim();
 }
-function drawNames(ctx, W, H){
+function drawNames(ctx, W, H, TXB){
   const u = Math.min(W, H);
   ctx.save(); ctx.globalAlpha = 1; ctx.textBaseline = "middle"; ctx.textAlign = "center";
   if (S.showSN && S.surah){
     const px = Math.round(u*0.095*(+S.snS||100)/100);
     ctx.font = px+'px "SurahNames"'; ctx.direction = "ltr"; ctx.fillStyle = S.snC || "#fff";
     ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = px*0.18;
-    ctx.fillText(snGlyph(S.surah) + snGlyph(0), W/2, H*clamp(+S.snY||9, 3, 97)/100);
+    { const ox = clamp(+S.snX||0, -45, 45)/100*W, cy = H*clamp(+S.snY||9, 3, 97)/100, tx = snGlyph(S.surah) + snGlyph(0);
+      ctx.fillText(tx, W/2 + ox, cy); if (TXB) TXB.sn = [cy - px*0.62, cy + px*0.62, ctx.measureText(tx).width, ox]; }
     ctx.shadowBlur = 0;
   }
   const rn = S.showRN ? recNameNow() : "";
@@ -2829,7 +2848,8 @@ function drawNames(ctx, W, H){
     const px = Math.round(u*0.045*(+S.rnS||100)/100);
     ctx.font = '700 '+px+'px "'+(S.rnF || "QC Ruqaa")+'", "Tajawal", sans-serif'; ctx.direction = "rtl"; ctx.fillStyle = S.rnC || "#fff";
     ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = px*0.2;
-    ctx.fillText(rn, W/2, H*clamp(+S.rnY||93, 3, 97)/100);
+    { const ox = clamp(+S.rnX||0, -45, 45)/100*W, cy = H*clamp(+S.rnY||93, 3, 97)/100;
+      ctx.fillText(rn, W/2 + ox, cy); if (TXB) TXB.rn = [cy - px*0.75, cy + px*0.75, ctx.measureText(rn).width, ox]; }
   }
   ctx.restore();
 }
@@ -3586,18 +3606,21 @@ async function libAdd(blob, type, name, pr, W, H){
   const rec = RECITERS[S.reciter];
   const cap = pr.chromaName ? "فيديو للنشر" : SURAH_NAMES[S.surah-1]+" · "+toAr(S.from)+(S.to>S.from ? "–"+toAr(S.to) : "");
   const tpl = {}; for (const k of TPL_KEYS) tpl[k] = S[k];
-  const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" && rec ? rec.name : "", meta: pr.chromaName ? null : {surah:S.surah, from:S.from, to:S.to},
+  const item = {id:"v"+Date.now(), at:Date.now(), name, type, blob, w:W, h:H, dur:pr.total, cap, thumb, reciter: S.audioMode==="reciter" ? recPicked() : "", meta: pr.chromaName ? null : {surah:S.surah, from:S.from, to:S.to},
     tpl: pr.chromaName ? null : tpl, bg: bgMedia && bgMedia.tag || "", bgName: bgMedia && bgMedia.tagName || ""};
   // صوت من عند المستخدم (ملف رفعه، أو فيديو كروما جاهز): هل عرف التطبيق أنه قرآن؟
   item.own = !!pr.chromaName || S.audioMode==="upload"; item.asr = item.own && !pr.chromaName && upAuto() ? 1 : 0;
   try{ item.mus = item.own && !pr.chromaName && window.MUSIC3 ? MUSIC3.result(uploadBuf) : null; }catch(e){ item.mus = null; }
-  item.hasBg = !!bgMedia; item.bgCol = S.cBg || "#000000";
+  item.hasBg = !!bgMedia; try{ item.bgAll = (typeof BGL!=="undefined" && BGL.list ? BGL.list() : [bgMedia]).filter(Boolean).map(m=>String(m.tag||"")); }catch(e){}
+  item.bgOn = !!bgMedia; item.bgCol = S.cBg || "#000000";
   try{ const f = window.__qcFrom; if (f && !pr.chromaName && f.surah===S.surah) item.from = {r:f.r, n:f.n, u:f.u, a:f.a}; }catch(e){}
   try { const tw = 144, th = Math.round(tw*H/W), c = document.createElement("canvas"); c.width = tw; c.height = th;
     drawFrame(c.getContext("2d"), tw, th, Math.min(pr.total*0.2, 3), pr.items, pr.total); item.th = c.toDataURL("image/jpeg", 0.55); } catch(e){}
   // صورة أكبر لبطاقة المشاركة (واتساب وغيره): تُرفع مرة واحدة عند النشر
   try { const cw = 600, chh = Math.round(cw*H/W), c2 = document.createElement("canvas"); c2.width = cw; c2.height = Math.min(chh, 1100);
     drawFrame(c2.getContext("2d"), cw, c2.height, Math.min(pr.total*0.2, 3), pr.items, pr.total); item.card = c2.toDataURL("image/jpeg", 0.72); } catch(e){}
+  try { const m = 320/Math.max(W, H), c3 = document.createElement("canvas"); c3.width = Math.round(W*m); c3.height = Math.round(H*m);
+    drawFrame(c3.getContext("2d"), c3.width, c3.height, Math.min(pr.total*0.2, 3), pr.items, pr.total); item.tgth = c3.toDataURL("image/jpeg", 0.8); } catch(e){}
   window.__lastLib = item;
   await libDb("readwrite", st=>st.put(item));
   libCache = null;
@@ -5930,7 +5953,7 @@ bindSeg("pubAspect","aspect", ()=>{ syncUI(); layoutCache.clear(); if (!playing)
 bindSeg("pubSource","pubSource", ()=>{ syncUI(); invalidate(); });
 bindSeg("position","position", ()=>{ if (!playing) renderStill(); });
 const TEMPLATES = {
-  orig:  {showTafsir:true,  showTrans:true,  fTrans:"Poppins",         sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", fVerse:"KFGQPC Hafs"},
+  orig:  {showTafsir:true,  showTrans:true,  fTrans:"Poppins",         sTrans:43, hiWord:true, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", cTrans:"#e6e6e6", fVerse:"KFGQPC Hafs"},
   mono:  {showTafsir:false, showTrans:true,  fTrans:"Share Tech Mono", sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true},
   caps:  {showTafsir:false, showTrans:true,  fTrans:"Michroma",        sTrans:34, cBg:"#000000", cVerse:"#ffffff", cTrans:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true},
   plain: {showTafsir:false, showTrans:false, cBg:"#000000", cVerse:"#ffffff", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true}
@@ -6339,7 +6362,7 @@ function makeEditor(cfg){
     const sb = Math.max(8, Math.round(navB + navH + 6)); strip.style.bottom = sb+"px"; // قريب من شريط التنقل
     const sh = strip.getBoundingClientRect().height || 72; sheet.style.bottom = (sb + sh + 8)+"px";
     const st = document.querySelector(".stage").getBoundingClientRect().bottom;
-    sheet.style.maxHeight = Math.max(240, vh - st - sb - sh - 14)+"px";
+    sheet.style.maxHeight = Math.max(vh < 720 ? 276 : 252, vh - st - sb - sh - 14)+"px";
   }
   // يُعاد الحساب حين يتغيّر شريط التنقل أو الخطوط أو اتجاه الشاشة، وبعد اكتمال الفتح
   try{ new ResizeObserver(()=>place()).observe($("tabs")); }catch(e){}
@@ -6366,17 +6389,18 @@ function makeEditor(cfg){
   const home = document.createElement("div"); home.className = "edHome"; home.dataset.for = cfg.tab; const panel = $(cfg.tab); panel.insertBefore(home, panel.firstChild);
   return {open, close, toggle, place, home, strip, sheet, tab:cfg.tab, first:(tools.find(x=>!x.hidden && x.els.length)||{}).id, get cur(){ return cur; }, get last(){ return last; }};
 }
+{ const h = document.createElement("div"); h.className = "card"; h.id = "txtHub"; h.innerHTML = "<h3>النص والخط واللون</h3>"; $("p-ayat").appendChild(h); }
 const ED = makeEditor({tab:"p-ayat", tools:[
   {id:"ayat", name:"الآيات", cards:["السورة والآيات"]}, {id:"rec", name:"القارئ", cards:["مصدر الصوت"]},
   {id:"tpl", name:"القالب", cards:["النموذج"]}, {id:"cut", name:"التقسيم", title:"التقسيم المتقدم", sel:"#cutCard", onOpen:()=>{ const cb = $("cutBody"); if (cb && cb.style.display==="none") $("cutOpen").click(); }},
-  {id:"txt", name:"النص", cards:["ماذا يظهر في الفيديو؟","التفسير","الترجمة"]}, {id:"font", name:"الخط", cards:["الخطوط","الأحجام"]},
-  {id:"col", name:"الألوان", cards:["الألوان"]}, {id:"size", name:"المقاس", cards:["مقاس الفيديو"]},
+  {id:"txt", name:"النص", title:"النص والخط واللون", sel:"#txtHub", onOpen:()=>{ try{ TXTHUB.paint(); }catch(e){} }},
+  {id:"size", name:"المقاس", cards:["مقاس الفيديو"]},
   {id:"make", name:"إنشاء الفيديو", cards:["صناعة الفيديو"], hidden:true}
 ]});
 const EDP = makeEditor({tab:"p-publish", tools:[
   {id:"src", name:"المقطع", cards:["1. المقطع"]}, {id:"bg", name:"الخلفية", cards:["2. الخلفية"]},
-  {id:"cut", name:"القص", title:"قصّ الفيديو", sel:"#trimCard", onOpen:()=>{ try{ TRIM.paint(); }catch(e){} }},
-  {id:"size", name:"المقاس", cards:["3. المقاس"]}, {id:"make", name:"التصدير", title:"صناعة الفيديو", cards:["صناعة الفيديو"]}
+  {id:"cut", name:"القص", title:"قصّ المقطع", sel:"#trimCard", onOpen:()=>{ try{ TRIM.paint(); }catch(e){} try{ window.CLIPCUT && CLIPCUT.open(); }catch(e){} }},
+  {id:"size", name:"المقاس", cards:["3. المقاس"]}, {id:"make", name:"إنشاء الفيديو", title:"إنشاء الفيديو", cards:["صناعة الفيديو"], hidden:true}
 ]});
 EDP.home.innerHTML = '<div class="edSum" id="edSumP"></div><div class="hint" style="margin:4px 2px 0">اختر المقطع والخلفية من الأدوات، ثم اضغط «إنشاء» في الأعلى.</div>';
 ED.home.innerHTML = '<div class="edSum" id="edSum"></div>'
@@ -6608,21 +6632,12 @@ function cxDraw(){
       }
     }
     if (it.kind==="ayah" && (!it.part || it.part===1) && w > 34){
-      // رقم الآية: شارة صغيرة أنيقة كعلامة المصحف (حلقة رفيعة ورقم عثماني)
-      const n = it.an || it.num; const bx = Math.min(xr, W) - 15, by = L.top + 14;
-      // شارة التطبيق البيضاء (علامة الآية بتاجها وجناحيها) والرقم بالذهبي
-      const gold = light ? "#a8792c" : "#e0bd78", R = 10;
-      g.save();
-      g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 4; g.shadowOffsetY = 1;
-      g.fillStyle = "#ffffff"; g.strokeStyle = "#ffffff"; g.lineCap = "round";
-      g.beginPath(); g.arc(bx, by, R, 0, Math.PI*2); g.fill();
-      g.lineWidth = 1.5;
-      for (const dx of [-0.32, 0, 0.32]){ g.beginPath(); g.arc(bx + dx*R*0.9, by - R*1.2 + Math.abs(dx)*R*0.12, R*0.13, 0, Math.PI*2); g.stroke(); }
-      for (const side of [-1, 1]){ g.beginPath(); g.moveTo(bx + side*R*1.0, by - R*0.35); g.quadraticCurveTo(bx + side*R*1.34, by, bx + side*R*1.0, by + R*0.35); g.stroke(); }
-      g.restore();
-      g.lineWidth = .7; g.strokeStyle = gold; g.globalAlpha = .55; g.beginPath(); g.arc(bx, by, R*0.8, 0, Math.PI*2); g.stroke(); g.globalAlpha = 1;
-      g.fillStyle = gold; g.font = '700 11.5px "Amiri","Noto Naskh Arabic",serif'; g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(toArQ(n), bx, by + 1);
+      // علامة رقم الآية هي نفسها التي في شاشة العرض: خط المصحف يرسم الإطار المزخرف والرقم في وسطه (طلبه 2026-12-24)
+      const n = it.an || it.num, bx = Math.min(xr, W) - 16, by = L.top + 15, mk = light ? "#6b4a1c" : "#ecd3a0";
+      const shp = S.markShape || "uth", mpx = shp==="uth" ? 25 : shp==="ring" ? 24 : 22, mw = ayahEndW(g, mpx, n, shp) - mpx*(shp==="ring" ? 0.3 : 0.28);
+      // هالة بلون القطعة خلفها حتى لا تختلط بالكلمة
+      g.save(); g.fillStyle = light ? "rgba(246,236,216,.94)" : "rgba(58,48,32,.92)"; g.beginPath(); g.arc(bx, by, 13.5, 0, Math.PI*2); g.fill(); g.restore();
+      drawAyahEnd(g, bx - mw/2, by - (shp==="uth" ? 1 : 0), mpx, n, mk, shp);
     }
     // الترجمة والتفسير تحت كل عبارة
     const lane = (txt, y, col)=>{ if (!txt || w < 26) return; g.font = (isAr(txt) ? "600 12px \"Noto Naskh Arabic\",system-ui" : "500 11.5px system-ui, sans-serif"); g.direction = isAr(txt) ? "rtl" : "ltr"; g.textAlign = "center"; g.fillStyle = col; g.fillText(cxFit(g, txt, w - 10), (xl+xr)/2, y + 10); };
@@ -7496,7 +7511,7 @@ TEMPLATES.reel = {aspect:"9:16", showTafsir:false, showTrans:true, fTrans:"Share
 TEMPLATES.wa   = {aspect:"9:16", showTafsir:true, showTrans:false, cBg:"#000000", cVerse:"#ffffff", cTafsir:"#ffe500", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 TEMPLATES.gold = {showTafsir:false, showTrans:true, fTrans:"Poppins", sTrans:34, cBg:"#000000", cVerse:"#f1d48a", cTrans:"#f4efe4", fVerse:"KFGQPC Hafs", showNumber:true, autoSplit:true};
 const NEW_TPL_KEYS = ["order","posV","posT","posR","markShape","offV","offT","offR"];
-const TPL_KEYS = ["order","posV","posT","posR","offV","offT","offR","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit","showSN","snY","snC","snS","showRN","rnY","rnC","rnF","rnS"];
+const TPL_KEYS = ["order","posV","posT","posR","offV","offT","offR","offVX","offTX","offRX","snX","rnX","showTafsir","showTrans","showNumber","markShape","hiWord","cHi","tafsir","trans","aspect","position","cBg","cVerse","cTafsir","cTrans","fVerse","fTafsir","fTrans","sVerse","sTafsir","sTrans","autoSplit","showSN","snY","snC","snS","showRN","rnY","rnC","rnF","rnS"];
 /* اختيار قالب يغيّر التصميم كله (الخطوط والألوان ولون الكلمة المقروءة والمقاسات والأماكن)، لا التفسير والترجمة وحدهما؛ ويبقى ما يخص الشخص: المقاس ولغة التفسير والترجمة */
 const TPL_RESET = TPL_KEYS.filter(k=>!["aspect","tafsir","trans"].includes(k));
 let CFG = {def:"orig", names:{}, sets:{}, recs:{}, hide:[], sug:null};
@@ -7509,7 +7524,8 @@ function tplName(id){ return (CFG.names && CFG.names[id]) || TPL_NAMES[id] || id
 async function applyTpl(id){
   const before = Object.assign({}, S);
   const set = Object.assign({}, TEMPLATES[id]||{}, (CFG.sets && CFG.sets[id])||{});
-  for (const k of TPL_RESET) if (!(k in set)) S[k] = DEFAULTS[k]; // ما لم يذكره القالب يرجع إلى أصله، فيصير المقطع مثل صورة القالب تماماً
+  const base = id==="orig" ? DEFAULTS : Object.assign({}, DEFAULTS, TPL_BASE);
+  for (const k of TPL_RESET) if (!(k in set)) S[k] = base[k]; // ما لم يذكره القالب يرجع إلى أصله، فيصير المقطع مثل صورة القالب تماماً
   for (const k in set) if (k in DEFAULTS && typeof set[k]===typeof DEFAULTS[k]) S[k] = set[k];
   const rc = CFG.recs && CFG.recs[id];
   if (rc!=null && rc!==""){ if (String(rc).indexOf("t:")===0) S.timedId = +String(rc).slice(2) || 0; else { S.reciter = +rc || 0; S.timedId = 0; } }
@@ -7710,26 +7726,27 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=195"></script>
-<script src="qc3.js?v=21"></script>
-<script src="qc4.js?v=14"></script>
+<script src="qc2.js?v=196"></script>
+<script src="qc3.js?v=22"></script>
+<script src="qc4.js?v=15"></script>
 <script src="qc5.js?v=6"></script>
-<script src="qc6.js?v=13"></script>
+<script src="qc6.js?v=14"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n-langs.js?v=1"></script>
 <script src="i18n-rec.js?v=1"></script>
 <script src="i18n.js?v=5"></script>
 <script src="i18n-intro.js?v=1"></script>
 <script src="qc8.js?v=17"></script>
-<script src="i18n-app-data.js?v=10"></script>
+<script src="i18n-app-data.js?v=11"></script>
 <script src="i18n-more.js?v=1"></script>
 <script src="i18n-app.js?v=6"></script>
 <script src="qc9.js?v=2"></script>
-<script src="qc12.js?v=7"></script>
+<script src="qc12.js?v=8"></script>
 <script src="qc10.js?v=6"></script>
 <script src="qc13.js?v=2"></script>
 <script src="qcw.js?v=1"></script>
 <script src="qc14.js?v=2"></script>
+<script src="qc15.js?v=1"></script>
 <script type="module">
 /* ربط Firebase: حسابات بالبريد، رقم تسلسلي للفيديو، إرسال إلى تيليجرام عبر وسيط */
 const CFG = {apiKey:"AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4", authDomain:"quran-chroma.firebaseapp.com", projectId:"quran-chroma", storageBucket:"quran-chroma.firebasestorage.app", messagingSenderId:"1006300635597", appId:"1:1006300635597:web:003879b70466f2aa8aa484"};
@@ -7781,7 +7798,7 @@ try{
   F.setConfig = d => FS.setDoc(FS.doc(db,"meta","config"), d);
   F.getAlFix = async sur=>{ const sn = await FS.getDoc(FS.doc(db,"alignfix",String(sur))); return sn.exists() ? sn.data() : null; };
   F.setAlFix = (sur, d) => FS.setDoc(FS.doc(db,"alignfix",String(sur)), d);
-  F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); };
+  F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); try{ fetch(VID_WORKER+"/v/recap", {method:"POST", headers:{authorization:"Bearer "+await auth.currentUser.getIdToken()}}).catch(()=>{}); }catch(e){} };
   const ar = n=> String(n);
   /* حدّ النشر: عشرة مقاطع في اليوم لكل شخص (يتجدد عند منتصف الليل بتوقيت أمريكا الشرقي)، وقواعد Firestore تمنع تجاوزه */
   const DAILY = 10, today = ()=> Math.floor((Date.now() - 5*3600000)/86400000);
@@ -7802,18 +7819,21 @@ try{
     const ref = FS.doc(db,"meta","counter");
     const num = await FS.runTransaction(db, async t=>{ const s = await t.get(ref); const n = s.exists() ? s.data().n+1 : 1; t.set(ref, {n}); return n; });
     it = Object.assign({}, it, {blob: await MP4.fix(it.blob)});
+    if (window.LIVING) await LIVING.check(it, say);   // هل في الخلفية ذات روح؟ (1 نعم، 0 لا، 2 لم يكتمل الفحص)
     if (it.blob.size > 40*1048576) throw new Error("المقطع أكبر من 40 ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
     const m = it.meta, name = u.displayName || "—";
     const where = m ? "سورة "+SURAH_NAMES[m.surah-1]+" — "+(m.to>m.from ? "الآيات "+ar(m.from)+" إلى "+ar(m.to) : "الآية "+ar(m.from)) : it.cap;
     const tag = t => "#"+String(t).replace(/[ًٌٍَُِّْـ]/g,"").replace(/[^\u0621-\u064A0-9A-Za-z]+/g,"_").replace(/^_+|_+$/g,"");
     let myNum = ""; try{ myNum = (document.getElementById("pfIdNum").textContent||"").trim(); }catch(e){}
     const recN = String(it.reciter||"").split(" — ")[0];
+    // محجوز للمراجعة؟ صوت لم يُعرف أنه قرآن، أو خلفية يُشتبه أن فيها ذات روح (it.live من فحص الخلفية)
+    const holdA = !!(it.own && (!it.asr || it.mus===1)), holdL = it.live===1 || it.live===2;
     const caption = "🎬 فيديو رقم "+ar(num)+"\n📖 "+where+"\n🎙 القارئ: "+(recN||"—")+"\n👤 الناشر: "+name+(myNum && myNum!=="—" ? " — رقمه: "+myNum : "")
       + "\n\n"+[m ? tag("سورة "+SURAH_NAMES[m.surah-1]) : "", recN ? tag(recN) : "", name!=="—" ? tag(name) : "", myNum && myNum!=="—" ? "#رقم_"+myNum : ""].filter(Boolean).join(" ");
     // ١) الحفظ في Cloudflare R2 (المكان الأساسي للمقطع)
     say && say("جاري رفع المقطع…");
     const upTok = await u.getIdToken();
-    const up = await new Promise((res, rej)=>{ const x = new XMLHttpRequest(); x.open("POST", VID_WORKER+"/v/up?num="+num+"&cap="+encodeURIComponent(caption)); x.setRequestHeader("authorization", "Bearer "+upTok); x.setRequestHeader("content-type", "video/mp4");
+    const up = await new Promise((res, rej)=>{ const x = new XMLHttpRequest(); x.open("POST", VID_WORKER+"/v/up?num="+num+(holdA || holdL ? "&hold=1" : "")+"&cap="+encodeURIComponent(caption)); x.setRequestHeader("authorization", "Bearer "+upTok); x.setRequestHeader("content-type", "video/mp4");
       x.upload.onprogress = e=>{ if (e.lengthComputable && say) say("جاري رفع المقطع… "+Math.round(e.loaded/e.total*100)+"%", e.loaded/e.total); };
       x.onload = ()=>res({status:x.status, ok:x.status>=200 && x.status<300, json:async ()=>JSON.parse(x.responseText)}); x.onerror = ()=>rej(new Error("انقطع الاتصال أثناء الرفع")); x.ontimeout = x.onerror; x.send(it.blob); });
     if (up.status===429) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
@@ -7822,9 +7842,10 @@ try{
     const R2 = await up.json();
     // بطاقة المشاركة: صورة من المقطع تظهر مع الرابط في واتساب
     if (it.card){ try{ const b = await (await fetch(it.card)).blob(); fetch(VID_WORKER+"/v/card?num="+num, {method:"POST", headers:{authorization:"Bearer "+upTok, "content-type":"image/jpeg"}, body:b}).catch(()=>{}); }catch(e){} }
+    if (it.tgth){ try{ const b = await (await fetch(it.tgth)).blob(); fetch(VID_WORKER+"/v/thumb?num="+num, {method:"POST", headers:{authorization:"Bearer "+upTok, "content-type":"image/jpeg"}, body:b}).catch(()=>{}); }catch(e){} }
     // ٢) نسخة في قناة تيليجرام: يرسلها الخادم من طابوره (15 في الدقيقة)؛ وإن لم يكن طابور الخادم مفعّلاً بعدُ تُرسَل من هنا كما كانت
     let tg = null;
-    if (TG_WORKER && !R2.tgq && it.blob.size <= 49*1048576){
+    if (TG_WORKER && !R2.tgq && !holdA && !holdL && it.blob.size <= 49*1048576){
       try{
         say && say("جاري الإرسال إلى قناة تيليجرام…");
         const fd = new FormData(); fd.append("caption", caption); fd.append("video", it.blob, "video.mp4");
@@ -7845,9 +7866,11 @@ try{
     if (it.from && it.from.r) doc.src = {r:+it.from.r||0, n:+it.from.n||0, u:String(it.from.u||""), a:String(it.from.a||"").slice(0,60)};
     if (it.th) doc.th = it.th; // صورة صغيرة تظهر فوراً قبل تحميل المقطع
     // صوت من عند الناشر: إن عرف التطبيق أنه قرآن نُشر، وإلا حُجز للمراجعة (لا يُحذف)
-    const hold = !!(it.own && (!it.asr || it.mus===1));
+    const hold = holdA || holdL;
     if (it.own) doc.own = true;
-    if (hold) doc.hr = it.asr ? "music" : "unknown"; // سبب الحجز: يُشتبه بموسيقى، أو لم يُعرف أنه قرآن
+    if (hold) doc.hr = holdL ? (it.live===1 ? "living" : "bg") : it.asr ? "music" : "unknown";
+    if (it.liveWhat) doc.lw = String(it.liveWhat).slice(0, 40);
+    // سبب الحجز: يُشتبه بموسيقى، أو لم يُعرف أنه قرآن
     const commit = async d=>{ const b = FS.writeBatch(db); b.set(qref, {d:today(), n}); b.set(FS.doc(FS.collection(db,"videos")), d); await b.commit(); };
     if (hold){
       try{ await commit(Object.assign({}, doc, {hidden:true, hold:"review"})); return {num, tg, hold:true}; }
@@ -7867,10 +7890,14 @@ try{
     F.user = null; fire();
   };
   F.videoUrl = v=> v.url || ""; // المصدر الوحيد مستودع المقاطع؛ تليجرام للنشر فقط ولا يُجلب منه شيء
+  /* فحص الخلفية قبل النشر، وإدخال المقبول إلى القناة أو حذف المرفوض منها */
+  const tok = async ()=> "Bearer "+await auth.currentUser.getIdToken();
+  F.liveCheck = async blob=>{ const c = new AbortController(), t = setTimeout(()=>c.abort(), 32000); try{ const r = await fetch(VID_WORKER+"/v/live", {method:"POST", headers:{authorization:await tok(), "content-type":"image/jpeg"}, body:blob, signal:c.signal}); return await r.json(); } finally { clearTimeout(t); } };
+  F.tgAct = async (num, act)=>{ try{ return await (await fetch(VID_WORKER+"/v/tg?num="+num+"&do="+act, {method:"POST", headers:{authorization:await tok()}})).json(); }catch(e){ return {ok:false}; } };
   window.QCFB = F; fire();
 }catch(e){ console.warn("firebase:", e); }
 </script>
-<script type="module" src="qc2m.js?v=17"></script>
+<script type="module" src="qc2m.js?v=18"></script>
 </div>
 
 <div id="pickScrim"></div>
@@ -7882,5 +7909,6 @@ try{
   <div class="pkList" id="pkList"></div>
 <link rel="stylesheet" href="qc11.css?v=4">
 <link rel="stylesheet" href="qc13.css?v=5">
+<link rel="stylesheet" href="qc15.css?v=1">
 </body>
 </html>

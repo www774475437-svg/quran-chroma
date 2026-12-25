@@ -1,0 +1,148 @@
+/* القرآن كروما — 2026.12.102: مادة «تبيان القرآن» الزجاجية في كل نافذة، ولوحة النص الواحدة، والقصّ */
+:root:not(.tb){--g15a:rgba(58,58,63,.62);--g15b:rgba(40,40,44,.54);--g15e:rgba(255,255,255,.22);--g15t:rgba(255,255,255,.09);--g15on:rgba(255,255,255,.20);--g15tx:#f4f1ea;--g15sub:rgba(244,241,234,.62);--g15k:rgba(255,255,255,.22);--red15:#b23a2e;--red15b:#8f2a21}
+html.light:not(.tb){--g15a:rgba(240,240,243,.70);--g15b:rgba(222,222,226,.60);--g15e:rgba(255,255,255,.95);--g15t:rgba(60,60,67,.085);--g15on:#fff;--g15tx:#1f1b14;--g15sub:#6d6a65;--g15k:#dcdce3}
+html.light.paper:not(.tb){--g15a:rgba(250,244,232,.74);--g15b:rgba(238,228,210,.66)}
+
+/* —— الزجاج نفسه في كل ما يطفو: لوحات الأدوات، القوائم، المختار، الأبعاد، شريط الأدوات، شريط التنقل —— */
+:root:root:not(.tb) :is(.edSheet:not(.side .edSheet),.q2Sheet,.aspSheet,.actSheet,#pick,.rgSheet .rgCard,.g15,#lngSheet .lsBox,#welc .wBox,.netNote .nnBox){
+  background:linear-gradient(180deg,var(--g15a),var(--g15b)) !important;border:1.5px solid var(--g15e) !important;border-radius:34px !important;
+  -webkit-backdrop-filter:blur(30px) saturate(1.75) !important;backdrop-filter:blur(30px) saturate(1.75) !important;box-shadow:0 14px 44px rgba(0,0,0,.20),0 2px 8px rgba(0,0,0,.06) !important}
+:root:root:not(.tb) :is(nav.tabs,.edStrip:not(.side .edStrip)){background:linear-gradient(180deg,var(--g15a),var(--g15b)) !important;border:1.5px solid var(--g15e) !important;-webkit-backdrop-filter:blur(24px) saturate(1.8) !important;backdrop-filter:blur(24px) saturate(1.8) !important}
+html.light:root:not(.tb) :is(nav.tabs,.edStrip:not(.side .edStrip)){--g15a:rgba(250,250,252,.66);--g15b:rgba(236,236,240,.54)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root:root:not(.tb) :is(.edSheet,.q2Sheet,.aspSheet,#pick,.g15,nav.tabs,.edStrip){background:var(--panel) !important}}
+@media (prefers-reduced-transparency:reduce){:root:root:root:not(.tb) :is(.edSheet,.q2Sheet,.aspSheet,#pick,.g15,nav.tabs,.edStrip){background:var(--panel) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}}
+:root:not(.tb) .edSheet .edHead{padding:2px 18px 6px !important}
+:root:not(.tb) .edSheet .edHead b{font-size:18px !important;font-weight:800}
+:root:not(.tb) .edSheet .edBody{padding:2px 16px 20px !important}
+:root:not(.tb) .edSheet .edBody > .card{background:none !important;border:none !important;padding:0 !important;margin:0 0 6px !important}
+
+/* —— شريط الاختيار: حبّة بيضاء على مجرى رمادي —— */
+:root:root:not(.tb) :is(.edSheet,.g15,.q2Sheet) .seg:not(.multi){display:flex;gap:0 !important;padding:4px !important;border-radius:999px !important;background:var(--g15t) !important;border:none !important;flex-wrap:nowrap !important}
+:root:root:not(.tb) :is(.edSheet,.g15,.q2Sheet) .seg:not(.multi) > button{flex:1 1 0;min-width:0;min-height:42px;padding:0 4px !important;border:none !important;border-radius:999px !important;background:transparent !important;box-shadow:none !important;color:var(--g15sub) !important;font-size:14.5px;font-weight:700;white-space:nowrap;transition:background .22s ease,color .18s,box-shadow .22s}
+:root:root:not(.tb) :is(.edSheet,.g15,.q2Sheet) .seg:not(.multi) > button.on{background:var(--g15on) !important;color:var(--accent) !important;box-shadow:0 3px 10px rgba(0,0,0,.10) !important}
+
+/* —— اللوح الذي يفتح من زره —— */
+.g15Scrim{position:fixed;inset:0;z-index:9400;opacity:0;pointer-events:none;transition:opacity .2s}
+.g15Scrim.on{opacity:1;pointer-events:auto}.g15Scrim.dim{background:rgba(0,0,0,.28)}
+.g15{position:fixed;z-index:9401;color:var(--g15tx);opacity:0;transform:scale(.9);pointer-events:none;transition:opacity .18s ease,transform .32s cubic-bezier(.2,.9,.25,1.06);overflow:hidden;display:flex}
+.g15.on{opacity:1;transform:none;pointer-events:auto}
+.g15.mid{left:50%;top:50%;width:min(360px,calc(100vw - 28px));max-height:calc(100dvh - 90px);transform:translate(-50%,-46%) scale(.94)}
+.g15.mid.on{transform:translate(-50%,-50%)}
+.g15In{overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 18px;flex:1;min-width:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}.g15In::-webkit-scrollbar{display:none}
+.g15T{font-size:15.5px;font-weight:800;margin:4px 6px 9px}.g15T:not(:first-child){margin-top:16px}
+.g15H{font-size:19px;font-weight:800;text-align:center;margin:4px 0 12px}
+/* صف بمفتاح أو سهم */
+.s15{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 6px;margin:0;border:none;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;border-radius:16px}
+.s15:active{background:var(--g15t)}
+.s15 .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.s15 .tx b{font-size:15.5px;font-weight:700;color:var(--g15tx)}.s15 .tx small{font-size:12.5px;line-height:1.45;color:var(--g15sub);font-weight:500}
+.s15 .ch{width:20px;height:20px;fill:none;stroke:var(--g15sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.k15{flex:none;position:relative;width:52px;height:32px;border-radius:999px;background:var(--g15k);transition:background .24s ease}
+.k15::after{content:"";position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22);transition:transform .28s cubic-bezier(.3,1.3,.5,1),width .18s}
+.s15:active .k15::after{width:30px}
+.s15[aria-checked="true"] .k15{background:var(--accent)}.s15[aria-checked="true"] .k15::after{transform:translateX(-20px)}
+[dir=ltr] .k15::after{right:auto;left:3px}[dir=ltr] .s15[aria-checked="true"] .k15::after{transform:translateX(20px)}
+/* بطاقات فيها رسم يوضّح الخيار */
+.t15{display:grid;grid-template-columns:1fr 1fr;gap:10px}.t15.four{grid-template-columns:repeat(4,1fr);gap:8px}
+.t15 > button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px 10px;border-radius:22px;border:1.5px solid transparent;background:var(--g15t);color:var(--g15tx);font:inherit;cursor:pointer;min-width:0;transition:background .2s,border-color .2s,transform .16s}
+.t15 > button:active{transform:scale(.96)}
+.t15 > button svg{height:38px;width:auto;fill:color-mix(in srgb,currentColor 7%,transparent);stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.8;margin-bottom:3px}
+.t15 > button b{font-size:14px;font-weight:700}.t15 > button small{font-size:11.5px;color:var(--g15sub);font-weight:500;direction:ltr;unicode-bidi:plaintext}
+.t15 > button.on,:root:root:not(.tb) .edSheet .t15 > button.on{background:var(--g15on) !important;color:var(--accent) !important;border-color:color-mix(in srgb,var(--accent) 60%,transparent);color:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.08)}.t15 > button.on svg{opacity:1}
+/* شرط النشر */
+.r15{margin:0 0 14px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;counter-reset:r}
+.r15 li{counter-increment:r;position:relative;padding:8px 44px 8px 6px;display:flex;flex-direction:column;gap:2px}.r15 li::before{content:counter(r);position:absolute;right:4px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--g15on);color:var(--accent);font-weight:800;font-size:14px}
+[dir=ltr] .r15 li{padding:8px 6px 8px 44px}[dir=ltr] .r15 li::before{right:auto;left:4px}
+.r15 b{font-size:15.5px;font-weight:800}.r15 small{font-size:13px;line-height:1.55;color:var(--g15sub)}
+.g15 .r15Y{width:100%;min-height:52px;font-size:16px}.r15N{display:block;margin:6px auto 0;border:none;background:none;color:var(--g15sub);font:inherit;font-weight:700;font-size:14.5px;padding:10px 20px;cursor:pointer}
+
+/* —— لوحة النص الواحدة —— */
+#txtHub > h3{display:none !important}
+#txtHub .h15Seg{position:sticky;top:0;z-index:5;margin:0 0 6px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+:root:root:not(.tb) #txtHub .h15Seg > button{font-size:14px !important;flex:1 1 auto !important;padding:0 3px !important}
+:root:root:not(.tb):not([lang^=ar]) #txtHub .h15Seg > button{font-size:12.4px !important;letter-spacing:-.2px}
+.h15P{display:none;flex-direction:column;gap:2px}.h15P.on{display:flex}
+.h15Row{display:flex;align-items:center;gap:10px;padding:4px 0;min-height:50px}.h15Row > :last-child:not(.h15L){flex:1;min-width:0}.h15Row.wide{flex-direction:column;align-items:stretch;gap:8px;padding:8px 0}
+:root:not(.tb) .edSheet .h15L{display:block;font-size:14.5px !important;font-weight:700 !important;color:var(--g15tx) !important;margin:0 6px 0 0 !important;flex:none;width:58px}
+:root:not(.tb) .edSheet .wide .h15L{width:auto}
+.h15G{display:flex;flex-direction:column}
+.h15P.off > :not(:first-child){opacity:.38;pointer-events:none}
+:root:root:not(.tb) .edSheet #txtHub select,:root:root:not(.tb) .edSheet #txtHub input[type=text],:root:root:not(.tb) .edSheet #txtHub .pkBtn{background-color:var(--g15t) !important;border:none !important;border-radius:18px !important;min-height:48px !important}
+.h15Row .rangeRow{margin:0 !important;min-height:40px !important;padding:0 6px}
+.h15Pal{display:flex;align-items:center;gap:10px;padding:4px 6px 6px;overflow-x:auto;scrollbar-width:none}.h15Pal::-webkit-scrollbar{display:none}
+.h15Pal > button,.h15Pal > .preset,.h15Pick{flex:none;width:34px !important;height:34px !important;border-radius:50% !important;padding:0;border:1.5px solid color-mix(in srgb,var(--text) 18%,transparent) !important;background:var(--c);cursor:pointer;box-shadow:none !important;position:relative;transition:transform .18s}
+.h15Pal > button:active,.h15Pick:active{transform:scale(.88)}
+.h15Pal > .on{outline:2.5px solid var(--accent);outline-offset:2.5px}
+.h15Pick{background:conic-gradient(#ff5a5a,#ffd84a,#4fd18b,#53b7ff,#a07bff,#ff5a5a) !important;overflow:visible}
+.h15Pick::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--c);border:2px solid #fff}
+:root:root:not(.tb) .h15Pick input[type=color]{position:absolute;inset:0;width:100% !important;height:100% !important;opacity:0;cursor:pointer}
+.h15Ord{display:flex;flex-direction:column;gap:6px}.h15Ord > div{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px 0 6px;border-radius:16px;background:var(--g15t)}
+.h15Ord b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--g15on);color:var(--accent);font-size:13px}.h15Ord span{flex:1;font-weight:700;font-size:15px}
+.h15Ord button{width:38px;height:38px;border:none;border-radius:50%;background:transparent;color:var(--g15tx);cursor:pointer;padding:0}.h15Ord button:disabled{opacity:.22}.h15Ord svg{width:21px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.h15Reset{width:100%;min-height:48px;margin-top:10px !important;border-radius:999px !important}
+
+/* —— إنشاء الفيديو —— */
+.gone15{display:none !important}
+:root:root:root:not(.tb) .edSheet #exportBtn{position:static !important;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.16) !important;margin:14px 0 4px !important;background:linear-gradient(180deg,var(--red15),var(--red15b)) !important;border:1px solid rgba(255,255,255,.22) !important;color:#fff !important}
+#exportBtn:disabled{display:none !important}
+.mk15T{font-size:14.5px;font-weight:800;margin:14px 6px 2px;color:var(--g15tx)}
+.mk15 #mkOpts{margin-top:8px}.mk15 .mkOpt{border-radius:22px !important}
+.mk15 #makeMode{border:none !important;background:var(--g15t);border-radius:18px !important;padding:10px 14px !important;margin:12px 0 0 !important}.mk15 #makeMode:empty{display:none}
+/* زر «إنشاء» في الأعلى: أحمر دافئ، في كل صفحة */
+:root:root:root:not(.tb) #hdrMake,html.tbAc:root:root:root #hdrMake{background:linear-gradient(180deg,#c2483a,#992d23) !important;border:1px solid rgba(255,255,255,.28) !important;color:#fff !important;box-shadow:0 5px 14px rgba(153,45,35,.30) !important}
+
+/* —— المعاينة: النقطتان تحت الخطوط الثلاثة، وملء الشاشة في الأسفل —— */
+:root:root .canvasWrap .alDot{top:46px !important;bottom:auto !important;left:11px !important;right:auto !important;width:32px !important;height:22px !important;z-index:4}
+:root:root .canvasWrap .alDot.wtDot{top:68px !important;right:auto !important;left:11px !important}
+:root:root .canvasWrap #alDot[hidden] + .wtDot{top:46px !important}
+:root:root .canvasWrap .alDot i,:root:root .canvasWrap .alDot.wtDot i{width:7.5px !important;height:7.5px !important;box-shadow:0 0 0 1.5px rgba(0,0,0,.4) !important}
+:root:root .canvasWrap .fsBtn{top:auto !important;bottom:8px !important}
+:root:root .canvasWrap.wm15 .fsBtn{right:var(--wm15,38px) !important}
+/* تحديد النص */
+.txSel.x15{border:1.5px solid rgba(255,255,255,.95);border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.3);transition:opacity .18s}
+.txSel.x15::before,.txSel.x15::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);top:calc(50% - 4.5px)}.txSel.x15::before{left:-5.5px}.txSel.x15::after{right:-5.5px}
+.tx15{position:absolute;z-index:6;left:50%;top:50%;display:flex;align-items:center;gap:2px;height:46px;padding:0 6px;border-radius:999px;background:linear-gradient(180deg,var(--g15a),var(--g15b));border:1.5px solid var(--g15e);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 5px 16px rgba(0,0,0,.12);color:var(--g15tx);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-44%) scale(.94);transition:opacity .16s,visibility .16s,transform .24s cubic-bezier(.2,.9,.3,1.1);direction:rtl}
+.tx15.on{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%)}
+.controls > *{transition:opacity .16s}.controls.txOn > :not(.tx15){opacity:0 !important;pointer-events:none !important}
+.tx15 > button,.tx15 > label{min-width:44px;height:38px;border:none;border-radius:999px;background:none;color:inherit;font-weight:700;font-size:15px;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:1px;padding:0 8px;cursor:pointer;position:relative}
+.tx15 > button:active{background:var(--g15t)}.tx15 sup{font-size:12px;line-height:0}
+.tx15 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tx15 label i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}.tx15 label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0}
+body.fs .tx15,body.fs .gd15{display:none}
+.gd15{position:absolute;pointer-events:none;z-index:4}.gd15 i,.gd15 b{position:absolute;background:#ff4b3e;opacity:0;transition:opacity .1s}.gd15 b{left:50%;top:0;bottom:0;width:1px}.gd15 i{left:0;right:0;height:1px}.gd15.x b,.gd15.y i{opacity:1}
+
+/* —— الخانات والملاحظة في «للنشر» —— */
+:root:root:not(.tb) #edSumP > button b{font-weight:800;font-size:14px;max-width:100%}
+.un15{display:flex;align-items:center;gap:8px;padding:0 14px;margin:0 0 6px}.un15 .hint{flex:1;margin:0 !important;font-size:12.5px}
+.un15 button{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--tk-cEdge);background:linear-gradient(180deg,var(--tk-c1),var(--tk-c2));color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:var(--tk-cShadow)}.un15 button:disabled{opacity:.35}.un15 svg{width:19px;height:19px}
+
+/* —— القصّ —— */
+.cc15M{margin-bottom:12px !important}
+.cc15B{position:relative;height:74px;border-radius:20px;background:var(--g15t);direction:ltr;touch-action:none;overflow:hidden;cursor:pointer}
+.cc15B canvas{position:absolute;inset:0;width:100%;height:100%}
+.cc15B .da,.cc15B .db{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--bg) 66%,transparent)}.cc15B .da{left:0}.cc15B .db{right:0}
+.cc15B .sel{position:absolute;top:0;bottom:0;border:3px solid var(--accent);border-radius:14px;pointer-events:none}
+.cc15B .h{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;z-index:3}.cc15B .h::after{content:"";position:absolute;top:0;bottom:0;left:15px;width:14px;border-radius:8px;background:var(--accent)}.cc15B .h::before{content:"";position:absolute;z-index:1;top:50%;left:20.5px;width:3px;height:22px;margin-top:-11px;border-radius:2px;background:#fff}
+.cc15B u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);z-index:2;pointer-events:none}
+.cc15T{display:flex;justify-content:space-between;align-items:center;direction:ltr;padding:8px 6px 0;font-size:13px;color:var(--g15sub);font-variant-numeric:tabular-nums}.cc15T i{font-style:normal}.cc15T b{color:var(--g15tx);font-size:14px;direction:rtl}
+.cc15V{display:flex;justify-content:space-between;gap:12px;direction:ltr;padding:6px 6px 0}.cc15V span{direction:rtl;font-family:"KFGQPC Hafs","Amiri Quran",serif;font-size:17px;line-height:1.7;color:var(--g15tx);min-width:0}.cc15V small{display:block;font:600 11.5px/1.4 Tajawal,sans-serif;color:var(--g15sub)}
+.cc15A{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;margin:12px 0 4px}.cc15A .btn{min-height:46px;margin:0 !important;padding:0 6px !important;font-size:14px;border-radius:999px !important}
+.cc15R{width:100%;min-height:46px;border-radius:999px !important;margin-top:4px !important}.cc15R[hidden]{display:none}
+#trimCard.wait15 .cc15C{opacity:.4;pointer-events:none}
+
+/* —— الصفحة الشخصية وصفحة الناشر: الزران بمقاس واحد —— */
+:root:root:not(.tb) .pubActs{display:grid !important;grid-template-columns:1fr 1fr;gap:10px;padding:0 2px;align-items:stretch}.pubActs .pubFol[hidden] + .pubShare{grid-column:1/-1}
+:root:root:not(.tb) .pubActs > button:not([hidden]){display:flex !important;align-items:center;justify-content:center;gap:8px;min-height:50px;height:auto !important;margin:0 !important;padding:0 10px !important;text-align:center;border-radius:999px !important;font-size:15.5px !important;font-weight:800;width:auto !important}
+/* —— بطاقة المطوّر —— */
+:root:root:not(.tb) .devTop + .hubPin{margin-top:10px}
+/* تحت اللوح المفتوح: تبقى الموجة خلف الزجاج، وتختفي الأزرار حتى لا يختلط كلامها بكلام اللوح */
+body:has(.edSheet[data-for].open:not(.side .edSheet)) :is(.edHome .cxActs,.edHome .cxHint,.edHome .edSum,.edHome .cxZoom2,.edHome .un15,.edHome .bgTk){opacity:0 !important;pointer-events:none}
+.edHome :is(.cxActs,.cxHint,.edSum,.cxZoom2,.un15){transition:opacity .18s}
+.t15 > .q13Lens{display:none !important}.t15 > button{position:relative;z-index:1}
+/* الهواتف الضيقة */
+@media (max-width:379px){
+  :root:root:not(.tb) #txtHub .h15Seg > button{font-size:12.6px !important;letter-spacing:-.2px}
+  :root:root:not(.tb) .pubActs > button:not([hidden]){font-size:13.5px !important;gap:5px;white-space:nowrap}
+  .t15.four{gap:6px}.t15 > button{padding:9px 2px 8px}
+}
+@media (max-height:790px) and (max-width:979px){.mk15{display:flex !important;flex-direction:column}.mk15 > *{order:5}.mk15 > #quality{order:1}.mk15 > #exportBtn{order:2}.mk15 > #cancelBtn,.mk15 > .progress,.mk15 > .progPct{order:3}.t15 > button svg{height:30px}}

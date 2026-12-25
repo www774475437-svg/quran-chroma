@@ -160,85 +160,7 @@ qcTry("sheets", ()=>{
   if (sbp) sbp.addEventListener("click", e=>{ e.stopImmediatePropagation(); e.preventDefault(); EDP.close(); ASP_SHEET.open(); }, true);
 });
 
-/* ================== [١٢] تكبير النص في المعاينة وتصغيره بإصبعين: الآية أو التفسير أو الترجمة ================== */
-qcTry("pinchText", ()=>{
-  const cv = pv, wrap = cv.parentNode;
-  const KEYS = {verse:["sVerse", 40, 140, "الآية"], tafsir:["sTafsir", 20, 90, "التفسير"], trans:["sTrans", 18, 80, "الترجمة"]};
-  const box = document.createElement("div"); box.className = "txSel"; box.innerHTML = '<span></span>'; wrap.appendChild(box);
-  let pick = null, hideT = 0;
-  // لمس دقيق: داخل حدود الحروف نفسها (طولها وعرضها) مع هامش صغير فقط، لا الفراغ حولها
-  function band(clientY, clientX){
-    const B = window.__TXB; if (!B) return null;
-    const r = cv.getBoundingClientRect(), sx = B.W / r.width, sy = B.H / r.height;
-    const y = (clientY - r.top) * sy, x = clientX==null ? B.W/2 : (clientX - r.left) * sx, pad = Math.max(10, B.H*0.018);
-    for (const k of ["verse", "tafsir", "trans"]){ const b = B[k]; if (!b) continue; const hw = (b[2] || B.W)/2 + pad;
-      if (y >= b[0] - pad && y <= b[1] + pad && Math.abs(x - B.W/2) <= hw) return k; }
-    return null;
-  }
-  function show(k, note){
-    const B = window.__TXB; if (!B || !B[k]){ box.classList.remove("on"); return; }
-    const r = cv.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), sc = r.height / B.H;
-    box.style.top = (r.top - wr.top + B[k][0]*sc - 6) + "px"; box.style.height = ((B[k][1] - B[k][0])*sc + 12) + "px";
-    const bw = Math.min(r.width - 8, ((B[k][2] || B.W)*sc) + 20); box.style.left = (r.left - wr.left + (r.width - bw)/2) + "px"; box.style.width = bw + "px";
-    box.querySelector("span").textContent = note || (KEYS[k][3] + " · اسحبه أو كبّره بإصبعين");
-    box.classList.add("on"); clearTimeout(hideT); hideT = setTimeout(()=>box.classList.remove("on"), 2600);
-  }
-  // خط أحمر رفيع جداً في المعاينة فقط (لا يدخل في الفيديو) حين يلتصق النص بمكانه الأصلي
-  function textSnap(on, k){
-    const g = wrap.querySelector(".pvGuide"); if (!g) return;
-    let t = g.querySelector(".gt"); if (!t){ t = document.createElement("i"); t.className = "gt"; g.appendChild(t); }
-    const B = window.__TXB;
-    if (on && B && B[k]){
-      const r = cv.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), sc = r.height / B.H;
-      g.style.left = (r.left - wr.left)+"px"; g.style.top = (r.top - wr.top)+"px"; g.style.width = r.width+"px"; g.style.height = r.height+"px";
-      t.style.top = Math.round((B[k][0] + B[k][1]) / 2 * sc) + "px"; g.classList.add("on", "t");
-    } else { g.classList.remove("t"); if (!g.classList.contains("x") && !g.classList.contains("y")) g.classList.remove("on"); }
-  }
-  const ptrs = new Map(); let pin = null, drag = null, lastTap = 0, lastK = "";
-  const onTab = ()=> document.body.dataset.tab==="p-ayat" && !document.body.classList.contains("fs");
-  cv.addEventListener("pointerdown", e=>{
-    if (!onTab()) return;
-    ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (ptrs.size===1){
-      pick = band(e.clientY, e.clientX); window.__qcTxtHit = !!pick;
-      if (pick){ show(pick); const ok = {verse:"offV", tafsir:"offT", trans:"offR"}[pick]; drag = {k:pick, key:ok, y0:e.clientY, v0:+S[ok]||0, moved:false};
-        const now = Date.now(); if (now - lastTap < 300 && lastK===pick){ S[ok] = 0; saveSettings(); layoutCache.clear(); renderStill(); show(pick, KEYS[pick][3]+" · رجع إلى مكانه"); try{ hap("select"); }catch(x){} drag = null; }
-        lastTap = now; lastK = pick; try{ cv.setPointerCapture(e.pointerId); }catch(x){} }
-      else { box.classList.remove("on"); drag = null; }
-    }
-    if (ptrs.size===2){ drag = null;
-      const [a, b] = [...ptrs.values()], k = band((a.y + b.y)/2, (a.x + b.x)/2) || pick; if (!k) return;
-      e.stopImmediatePropagation();
-      const K = KEYS[k]; pin = {k, d0:Math.max(20, Math.hypot(a.x-b.x, a.y-b.y)), v0:+S[K[0]] || 40};
-      if (playing) stopPreview(); show(k);
-    }
-  }, true);
-  cv.addEventListener("pointermove", e=>{
-    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (drag && ptrs.size===1){
-      const r = cv.getBoundingClientRect(), dy = e.clientY - drag.y0;
-      if (!drag.moved && Math.abs(dy) < 5) return; if (!drag.moved && playing) stopPreview(); drag.moved = true;
-      let v = Math.round((drag.v0 + dy / r.height * 100)*10)/10;
-      // يلتصق بمكانه الأصلي مع هزّة خفيفة
-      if (Math.abs(v) < 1.5){ if (+S[drag.key] !== 0) try{ hap("select"); }catch(x){} v = 0; }
-      S[drag.key] = clamp(v, -45, 45); layoutCache.clear(); renderStill(); show(drag.k, KEYS[drag.k][3] + (v===0 ? " · في مكانه" : "")); textSnap(v===0, drag.k); return;
-    }
-    if (!pin || ptrs.size < 2) return; e.stopImmediatePropagation();
-    const [a, b] = [...ptrs.values()], K = KEYS[pin.k], d = Math.max(20, Math.hypot(a.x-b.x, a.y-b.y));
-    const v = clamp(Math.round(pin.v0 * d / pin.d0), K[1], K[2]);
-    if (v !== +S[K[0]]){ S[K[0]] = v; const inp = q2(K[0]), out = q2(K[0]+"V"); if (inp) inp.value = v; if (out) out.textContent = v; layoutCache.clear(); renderStill(); show(pin.k, K[3]+" · الحجم "+toAr(v)); }
-  }, true);
-  const up = e=>{ ptrs.delete(e.pointerId); textSnap(false); if (drag && drag.moved){ saveSettings(); try{ urPush(); }catch(x){} } if (!ptrs.size){ drag = null; setTimeout(()=>{ window.__qcTxtHit = false; }, 0); } if (pin && ptrs.size < 2){ pin = null; saveSettings(); try{ urPush(); }catch(x){} } };
-  cv.addEventListener("pointerup", up, true); cv.addEventListener("pointercancel", up, true);
-  cv.style.touchAction = "none";
-  // على الكمبيوتر: ⌘ أو Ctrl مع عجلة الفأرة فوق النص
-  cv.addEventListener("wheel", e=>{
-    if (!onTab() || !(e.ctrlKey || e.metaKey)) return; const k = band(e.clientY, e.clientX); if (!k) return;
-    e.preventDefault(); e.stopImmediatePropagation(); const K = KEYS[k];
-    const v = clamp(Math.round((+S[K[0]]||40) * (e.deltaY < 0 ? 1.05 : 0.95)), K[1], K[2]);
-    S[K[0]] = v; const inp = q2(K[0]), out = q2(K[0]+"V"); if (inp) inp.value = v; if (out) out.textContent = v; layoutCache.clear(); renderStill(); show(k, K[3]+" · الحجم "+toAr(v)); saveSettings();
-  }, {passive:false, capture:true});
-});
+/* [١٢] لمس النصوص على المعاينة (تحديد وسحب وتكبير): انتقل إلى qc15.js ليشمل اسم السورة والقارئ وصفحة «للنشر» */
 
 /* ================== [٨][١٢] القوالب مرنة بالكامل: صور مصغّرة، بحث وتصنيفات، حفظ 🔖، تعديل وإضافة وترتيب وتسمية وتلوين ================== */
 /* ================== ترتيب النصوص ومكان كل نص (نفسه في أداة «النص» وفي تعديل القالب) ================== */
@@ -280,7 +202,7 @@ const TPL2 = (function(){
   let U = LS2.get(K_U, []), ORD = LS2.get(K_ORD, []), SAV = LS2.get(K_SAVE, []), NAMES = LS2.get(K_NAME, {});
   let cat = "all", query = "", editMode = false, selId = null;
   const isUser = id => U.some(t=>t.id===id);
-  const setOf = id => { const u = U.find(t=>t.id===id); if (u) return Object.assign({}, DEFAULTS, u.set); return Object.assign({}, DEFAULTS, TEMPLATES[id]||{}, (CFG.sets && CFG.sets[id])||{}); };
+  const setOf = id => { const u = U.find(t=>t.id===id); if (u) return Object.assign({}, DEFAULTS, TPL_BASE, u.set); return Object.assign({}, DEFAULTS, id==="orig" ? {} : TPL_BASE, TEMPLATES[id]||{}, (CFG.sets && CFG.sets[id])||{}); };
   const nameOf = id => NAMES[id] || (U.find(t=>t.id===id)||{}).name || tplName(id);
   function ids(){
     const all = tplIds().filter(id=>!(CFG.hide||[]).includes(id) || id===S.template).concat(U.map(t=>t.id));
@@ -371,7 +293,7 @@ const TPL2 = (function(){
   const EDIT = (function(){
     let sh = null, scrim = null, id = null;
     const COLS = [["cBg","الخلفية"],["cVerse","الآية"],["cTafsir","التفسير"],["cTrans","الترجمة"]];
-    const SIZES = [["sVerse","حجم الآية",40,140],["sTafsir","حجم التفسير",20,90],["sTrans","حجم الترجمة",18,80]];
+    const SIZES = [["sVerse","حجم الآية",40,220],["sTafsir","حجم التفسير",20,90],["sTrans","حجم الترجمة",18,80]];
     const FONTS = [["fVerse","خط الآيات"],["fTafsir","خط التفسير"],["fTrans","خط الترجمة"]];
     const selText = k=>{ const el = document.getElementById(k), o = el && el.options[el.selectedIndex]; return o ? o.textContent.replace(/\s*—.*$/, "").replace(/\s*\(.*\)\s*$/, "") : ""; };
     const row = (k, n)=>'<button type="button" class="tRow" data-sel="'+k+'"><span>'+n+'</span><b></b><i>‹</i></button>';
@@ -763,7 +685,7 @@ qcTry("settings2", ()=>{
     ]},
     {t:"المظهر", seg:true, rows:[]},
     {t:"التصميم", rows:[
-      {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، الألوان، الخطوط", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>PAGE2.open("التصميم والألوان", r=>{ const d = grpOf("التصميم والألوان"); if (d){ const body = d.querySelector(".grpBody"); [...body.children].filter(c=>!/أيقونة التطبيق/.test((c.querySelector("h3")||{}).textContent||"")).forEach(r.move); } })},
+      {k:"palette", c:"purple", t:"التصميم والألوان", s:"المقاس، الألوان، الخطوط", kw:"مقاس الوان خط خطوط حجم احجام مكان النص قالب", fn:()=>{ try{ showTab("p-ayat"); setTimeout(()=>ED.open("txt"), 260); }catch(e){} }},
       {k:"apps", c:"navy", t:"أيقونة التطبيق", kw:"ايقونة شعار", fn:()=>PAGE2.open("أيقونة التطبيق", r=>{ const c = findCard("أيقونة التطبيق"); r.move(c); })},
       {k:"tune", c:"teal", t:"ترتيب أزرار الأدوات", kw:"ترتيب ادوات شريط", fn:()=>STRIP2.open()}
     ]},
@@ -993,6 +915,7 @@ const REEL2 = (function(){
     if (canHide || canFix || (canBan && !mine) || isAdm) items.push(["-", "الإشراف", "mod"]);
     if (canFix) items.push(["cut", "تعديل المقطع وتصحيح تقسيمه", ()=>FIX3.start(v), "blue"]);
     if (canHide) items.push(["eyeoff", "إخفاؤه عن الجميع", async ()=>{ if (!confirm("إخفاء هذا المقطع عن الجميع؟")) return; try{ await F.setHidden(v.id, true); a.remove(); tipToast("أُخفي المقطع"); }catch(e){ tipToast("تعذّر الإخفاء"); } }, "orange"]);
+    if (canHide && window.LIVING) items.push(["shield", "فيه ذوات أرواح: احذفه ونبّه صاحبه", async ()=>{ if (!confirm("يُحذف هذا المقطع من التطبيق وقناة تيليجرام، ويصل صاحبه التنبيه. هل تتابع؟")) return; if (await LIVING.strike(v)) a.remove(); }, "red"]);
     if (canBan && !mine) items.push(["flag", "حظر الناشر عن النشر", ()=>MOD.banFlow(v.uid, v.author), "red"]);
     ACT.open(items, where);
   }
@@ -1183,7 +1106,7 @@ const PUB = (function(){
         const cov = u.cover || u.coverUrl; if (cov){ const c = r.body.querySelector(".pf3Cover"); c.classList.add("hasImg"); c.style.backgroundImage = 'url("'+String(cov).replace(/"/g, "")+'")'; }
         if (u.name && !/\p{L}/u.test(r.body.querySelector(".pubN").textContent)) r.body.querySelector(".pubN").textContent = u.name; r.body.querySelector(".pubSub").textContent = (u.num ? "#"+u.num+" · " : "") + (u.at ? "عضو منذ "+new Date(u.at).toLocaleDateString("ar", {month:"long", year:"numeric"}) : ""); if (u.badge) r.body.querySelector(".pubN").insertAdjacentHTML("beforeend", ' <span class="vBadge" title="'+esc2(u.badge)+'">✓</span>'); if (u.fav) favCard(r.body.querySelector(".pubFav"), u.fav, false); }
       r.body.querySelector(".pv").textContent = toAr(vids.length); r.body.querySelector(".pl").textContent = REEL2.fmtN(vids.reduce((s, v)=>s + (v.likes||0), 0));
-      r.body.querySelector(".pw").textContent = REEL2.fmtN(vids.reduce((s, v)=>s + (v.views||0), 0));
+      r.body.querySelector(".pw").textContent = REEL2.fmtN(vids.reduce((s, v)=>s + (v.views||0) + (typeof COUNTS!=="undefined" ? COUNTS.views(v.id) : 0), 0));
       const nm = r.body.querySelector(".pubN"); if (nm.querySelector(".skl")) nm.textContent = name || "ناشر";
       const g = r.body.querySelector(".pfGrid2");
       if (!vids.length) g.innerHTML = '<div class="hint" style="grid-column:1/-1;text-align:center;padding:24px 0">لم ينشر مقاطع بعد.</div>';
@@ -1713,7 +1636,7 @@ QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); }
 /* رقم الإصدار على طريقة «تبيان القرآن» (طلبه بالاسم، 2026-12-22): السنة.الشهر.رقم الإصدار في ذلك الشهر.
    مثال: 2026.12.1 ثم 2026.12.2 …، وفي يناير يبدأ 2027.1.1. لا يُرجَع إلى 5.x ولا إلى 1.0.x.
    من هذا السطر تأخذ نسخة الأندرويد (build.yml) ونسخة الآيفون (chroma-ios.yml) رقمهما في المتجر، فلا يُكتب في مكان آخر. */
-QC2.VERSION = "2026.12.101";
+QC2.VERSION = "2026.12.102";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2158,7 +2081,7 @@ qcTry("profile3", ()=>{
     const F = FB2();
     const set = (id, n)=>{ const el = q2(id); if (el) el.textContent = fmtN(n); };
     if (!F || !F.user){ set("pfVids", 0); set("pfLikes", 0); set("pfViews", 0); set("pfShares", 0); return; }
-    const L = MY; set("pfVids", L.length); set("pfLikes", L.reduce((s, v)=>s + (v.likes||0), 0)); set("pfViews", L.reduce((s, v)=>s + (v.views||0), 0)); set("pfShares", L.reduce((s, v)=>s + (v.shares||0), 0));
+    const L = MY; set("pfVids", L.length); set("pfLikes", L.reduce((s, v)=>s + (v.likes||0), 0)); set("pfViews", L.reduce((s, v)=>s + (v.views||0) + (typeof COUNTS!=="undefined" && v.id ? COUNTS.views(v.id) : 0), 0)); set("pfShares", L.reduce((s, v)=>s + (v.shares||0), 0));
   }
   renderPfGrid = render3;
   QC2.pfTab = setTab;

@@ -73,17 +73,23 @@ const FORUM = (function(){
   const myToday = ()=> all().filter(m=>m.uid===me() && dayOf(m)===today()).length;
   const todayCount = ()=> all().filter(m=>dayOf(m)===today()).length;
 
+  const lim = (p, ms)=> Promise.race([p, new Promise((_, no)=>setTimeout(()=>no(new Error("timeout")), ms))]);
+  /* المحفوظ يظهر فوراً، ثم يُحدَّث. وإن تأخرت الشبكة 12 ثانية ظهر زر «أعد المحاولة» بدل «يحمّل…» إلى ما لا نهاية */
+  function fromCache(){ const c = jl("qc_fmsgs", null); if (!Array.isArray(c) || !c.length) return false; put(c); const s = jl("qc_fstate", null); if (s && s.s) state = s.s; return true; }
+  let late = false;
   async function load(){
     const x = f(); if (!x) return;
     try{
-      const [st, rc] = await Promise.all([x.fGet("state"), x.fGet("recent")]);
+      late = false;
+      const [st, rc] = await lim(Promise.all([x.fGet("state"), x.fGet("recent")]), 12000);
       state = st || {}; js("qc_fstate", {at:NOW(), s:state}); blocked = false;
-      put(rc && rc.msgs); loaded = true;
-      if (me()) notes = await x.fNotes(me());
-      if (isMod()){ try{ staffDoc = (await x.fGet("staff")) || {}; }catch(e){} tidy(rc); }
-      if (isDev() && !st) await x.fSet("state", {who:"dev", openUntil:0, auto:true, gap:30, dayLimit:0, rulesV:1, hidden:true}).catch(()=>{});
+      put(rc && rc.msgs); loaded = true; js("qc_fmsgs", all().slice(-60));
+      // ما بقي لا يوقف ظهور الرسائل
+      if (me()) x.fNotes(me()).then(n=>{ notes = n || {}; paintBar(); showNotes(); }).catch(()=>{});
+      if (isMod()){ x.fGet("staff").then(d=>{ staffDoc = d || {}; paint(false); }).catch(()=>{}); tidy(rc); }
+      if (isDev() && !st) x.fSet("state", {who:"dev", openUntil:0, auto:true, gap:30, dayLimit:0, rulesV:1, hidden:true}).catch(()=>{});
       if (isDev()) for (const id of ["pending", "sus", "log", "staff"]) x.fGet(id).then(d=>{ if (!d) x.fSet(id, id==="staff" ? {flag:{}} : {msgs:[]}); }).catch(()=>{});
-    }catch(e){ blocked = true; }
+    }catch(e){ if (/permission|insufficient/i.test(String(e && (e.code || e.message)))) blocked = true; else late = true; }
     const l = all(); oldest = l.length ? Math.min(today(), dayOf(l[0])) : today();
     watch(); paintChip();
   }
@@ -194,7 +200,8 @@ const FORUM = (function(){
       ta.addEventListener("input", ()=>{ js("qc_fdraft", ta.value); ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight)+"px"; });
       $q(".fSend", r.body).onclick = async ()=>{ const t = ta.value; if (!rulesOk()) return; const b = $q(".fSend", r.body); b.disabled = true; const res = await send(t); b.disabled = false; if (res){ toast(res); if (/تنتظر موافقة/.test(res)){ ta.value = ""; js("qc_fdraft", ""); } } else { ta.value = ""; ta.style.height = "auto"; js("qc_fdraft", ""); tap("success"); } paintBar(); };
       $q(".fPic", r.body).onclick = sendPic;
-      load().then(()=>{ paint(true); showNotes(); });
+      if (fromCache()) paint(true);
+      load().then(()=>paint(true));
     }, {onClose:()=>{ page = null; seenNow(); if (unwatch){ try{ unwatch(); }catch(e){} unwatch = null; } }});
   }
   function rulesOk(){
@@ -228,6 +235,7 @@ const FORUM = (function(){
     top.innerHTML = '<div class="fState '+(open() ? "on" : "")+'">'+(state.maint ? "صيانة" : open() ? "مفتوح" : "مغلق")+'</div>'
       + (state.pin ? '<div class="fPin">'+I(IC.pin)+'<span>'+esc(state.pin)+'</span></div>' : '');
     if (blocked){ list.innerHTML = '<div class="ntfEmpty"><b>المنتدى لم يُفتح بعد.</b><span>يحتاج نشر قواعده في قاعدة البيانات.</span></div>'; paintBar(); return; }
+    if (late && !msgs.size){ list.innerHTML = '<div class="ntfEmpty"><b>الشبكة بطيئة أو مقطوعة.</b><span>لم تصل رسائل المنتدى بعد.</span><button type="button" class="reRetry fAgain">أعد المحاولة</button></div>'; $q(".fAgain", list).onclick = ()=>{ list.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">يحمّل…</div>'; load().then(()=>paint(true)); }; paintBar(); return; }
     const L = shown(); let h = '<button type="button" class="fOlder">'+(oldest > today() - KEEP ? "اعرض الأقدم" : "تُحفظ رسائل ثلاثين يوماً فقط.")+'</button>', last = -1;
     if (!L.length) h += '<div class="ntfEmpty"><b>'+(search ? "لا نتائج." : "لا رسائل بعد.")+'</b></div>';
     const flags = (staffDoc && staffDoc.flag) || {};
@@ -490,8 +498,11 @@ qcTry("pvGrip", ()=>{
   const maxX = ()=>{ const cw = document.querySelector(".canvasWrap"), stp = document.querySelector('.edStrip[data-for="p-ayat"]');
     const top = cw ? cw.getBoundingClientRect().top : 60, bot = stp && stp.getBoundingClientRect().top > 200 ? stp.getBoundingClientRect().top : window.innerHeight - 150;
     return Math.max(0, Math.round(bot - 176 - top - base())); };
-  let x = 0; try{ x = parseInt(localStorage.getItem("qc_pvx")) || 0; }catch(e){}
+  let x = 0, mine = false; try{ const v = localStorage.getItem("qc_pvx"); mine = v!=null; x = parseInt(v) || 0; }catch(e){}
+  /* المقاس الطولي يظهر كبيراً من أول مرة (كان صغيراً في وسط الشاشة)، إلى أن يختار بنفسه حجماً بالمقبض */
+  const tall = ()=>{ const a = ASPECTS[S.aspect]; return !!a && a[1] > a[0]*1.1; };
   function apply(save){
+    if (!mine) x = tall() ? 130 : 0;
     x = Math.max(0, Math.min(maxX(), x));
     root.style.setProperty("--pvx", x + "px"); document.body.classList.toggle("pvBig", x > 8); g.classList.toggle("big", x > maxX() * 0.5);
     if (save) try{ localStorage.setItem("qc_pvx", String(x)); }catch(e){}
@@ -509,8 +520,9 @@ qcTry("pvGrip", ()=>{
   }
   let st = null, moved = false;
   g.addEventListener("pointerdown", e=>{ st = {y:e.clientY, x0:x}; moved = false; g.classList.add("drag"); try{ g.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); });
-  g.addEventListener("pointermove", e=>{ if (!st) return; const d = e.clientY - st.y; if (Math.abs(d) > 4) moved = true; x = st.x0 + d; apply(false); });
-  const end = ()=>{ if (!st) return; st = null; g.classList.remove("drag");
+  window.PVFIT = ()=>{ if (!mine) apply(false); };
+  g.addEventListener("pointermove", e=>{ if (!st) return; mine = true; const d = e.clientY - st.y; if (Math.abs(d) > 4) moved = true; x = st.x0 + d; apply(false); });
+  const end = ()=>{ if (!st) return; st = null; mine = true; g.classList.remove("drag");
     if (!moved){ x = x > maxX() * 0.5 ? 0 : maxX(); root.classList.add("pvAnim"); }   // ضغطة بلا سحب: تكبير كامل أو رجوع
     apply(true); try{ if (typeof hap==="function") hap("select"); }catch(e){}
     try{ if (typeof cxPaintActs==="function") cxPaintActs(true); if (typeof renderStill==="function" && !playing) renderStill(); }catch(e){} };
@@ -672,17 +684,8 @@ qcTry("reelSeek", ()=>{
    ولا والصفحات الفرعية أو البطاقات مفتوحة. بطاقة المقطع لها سحبها الخاص (qc2.js) فتُترك له. */
 (function tabSwipe(){
   let st = null;
-  const skip = el => {
-    const pn = el.closest && el.closest(".panel.active"); if (!pn) return true;
-    if (document.body.classList.contains("fs")) return true;
-    if (el.closest("input,textarea,select,canvas,video,[contenteditable],.reel2,.rBar,.seek,.tlWrap,.tl,.cxTl,.pvGrip,.edSheet,.sheet,.q2Sheet,[role=dialog],[data-noswipe]")) return true;
-    for (let n = el; n && n !== pn; n = n.parentElement){
-      const cs = getComputedStyle(n);
-      if (cs.touchAction === "none") return true;
-      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && n.scrollWidth > n.clientWidth + 6) return true;
-    }
-    return false;
-  };
+  /* طلبه 2026-12-24: التنقّل بالسحب من أيقونات الشريط السفلي فقط، لا من وسط الصفحة ولا أعلاها ولا أسفلها */
+  const skip = el => !(el.closest && el.closest("#tabs")) || document.body.classList.contains("fs");
   document.addEventListener("touchstart", e=>{
     st = null; if (e.touches.length !== 1) return; const t = e.touches[0];
     if (t.clientX < 14 || t.clientX > innerWidth - 14) return;   // حافة الشاشة لإيماءات النظام

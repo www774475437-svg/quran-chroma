@@ -230,6 +230,12 @@ try{
   // المحجوز للمراجعة: مقاطع بصوت من عند أصحابها لم يتعرف التطبيق أنها قرآن
   F.heldVideos = async ()=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("hold","==","review"))); return s.docs.map(d=>Object.assign({id:d.id}, d.data())).sort((a,b)=>a.num-b.num); };
   F.holdDecide = async (v, ok, why)=>{ await FS.updateDoc(D("videos", v.id), ok ? {hidden:false, hold:"ok"} : {hidden:true, hold:"no", holdWhy:String(why||"").slice(0,120), holdAt:now()}); log(ok ? "قبل مقطعاً محجوزاً" : "رفض مقطعاً محجوزاً", "#"+(v.num||"")+" "+(v.author||"")); };
+  // كم مرة حُذف لهذا الناشر مقطع بهذا السبب؟ (تدرّج المخالفة في LIVING)
+  F.countWhy = async (tu, why)=>{ const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",tu))); return s.docs.filter(d=>{ const x = d.data(); return x.hold==="no" && String(x.holdWhy||"")===why; }).length; };
+  F.okPic = async ()=>{ const u = uid(); if (u) await FS.setDoc(D("users", u), {okPic:now()}, {merge:true}); };
+  // الإيقاف المؤقت إذا انتهت مدته يُرفع وحده حين يفتح المطوّر أو المشرف التطبيق (قواعد الخادم تمنع النشر ما بقي السجل)
+  F.sweepBans = async ()=>{ if (!F.can("ban")) return; try{ for (const b of await F.bans()) if (b.until && b.until < now() && !b.noMsg){ await FS.deleteDoc(D("bans", b.id)); if (b.dev){ const ud = await F.userDoc(b.id).catch(()=>null); if (ud && ud.dev) await FS.deleteDoc(D("dbans", ud.dev)).catch(()=>{}); } } }catch(e){} };
+  window.addEventListener("qc2me", ()=>setTimeout(()=>{ let d = 0; try{ d = +localStorage.getItem("qc_sweep")||0; }catch(e){} if (now() - d < 6*3600000) return; if (!F.can || !F.can("ban")) return; try{ localStorage.setItem("qc_sweep", String(now())); }catch(e){} F.sweepBans(); }, 4000));
   F.myVideoStates = async ()=>{ const u = uid(); if (!u) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where("uid","==",u))); return s.docs.map(d=>{ const x = d.data(); return {num:x.num, hidden:!!x.hidden, hold:x.hold||"", why:x.holdWhy||""}; }); };
   // معرّف الجهاز: رقم عشوائي يُحفظ في الجهاز، ويُسجَّل مع الحساب ليتمكن المطوّر من حظر الجهاز كله
   F.devId = ()=>{ let d = ""; try{ d = localStorage.getItem("qc_dev")||""; if (!d){ d = "d"+Date.now().toString(36)+Math.random().toString(36).slice(2, 12); localStorage.setItem("qc_dev", d); } }catch(e){} return d; };

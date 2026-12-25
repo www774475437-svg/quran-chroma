@@ -34,9 +34,8 @@ const redraw = ()=>{ try{ saveSettings(); }catch(e){} try{ if (typeof layoutCach
 const RN_FONTS = [["QC Ruqaa", "الرقعة"], ["Tajawal", "تجوال"], ["Cairo", "القاهرة"], ["Reem Kufi", "الكوفي"], ["Noto Kufi Arabic", "كوفي حديث"], ["Amiri", "الأميري"], ["Noto Naskh Arabic", "النسخ"], ["Lateef", "لطيف"]];
 const COLS = ["#ffffff", "#f1d48a", "#ffe500", "#3ee08f", "#9fd3ff", "#e6e6e6", "#000000"];
 function paintNames(){
-  const c = $q("#namesCard"); if (!c) return;
-  c.querySelector('[data-k="sn"]').hidden = !S.showSN;
-  c.querySelector('[data-k="rn"]').hidden = !S.showRN;
+  const c = document; if (!$q("#snY")) return;   // العناصر نفسها قد تكون في لوحة «النص» (qc15.js)
+  try{ window.TXTHUB && TXTHUB.sync(); }catch(e){}
   for (const k of ["snY", "snS", "rnY", "rnS"]){ const r = $q("#"+k); if (r) r.value = S[k]; }
   const f = $q("#rnF"); if (f) f.value = S.rnF;
   const t = $q("#rnText"); if (t && document.activeElement!==t) t.value = S.rnText || "";

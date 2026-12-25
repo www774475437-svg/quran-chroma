@@ -595,7 +595,9 @@ async function vUpload(req, env, url) {
   let tgq = false;
   if (env.TG_BOT_TOKEN && env.TG_CHAT_ID && buf.byteLength <= 49 * 1048576 && url.searchParams.get('notg') !== '1') { // notg: نسخة مصحَّحة من مقطع منشور، لا تُرسل إلى تليجرام ثانية
     const cap = (url.searchParams.get('cap') || '').slice(0, 1000);
-    await putJSON(env, `tgq/${String(Date.now()).padStart(14, '0')}-${num}.json`, { key, num, cap, tries: 0 });
+    // hold: مقطع محجوز للمراجعة، لا يدخل القناة حتى يقبله المشرف (/v/tg)
+    if (url.searchParams.get('hold') === '1') await putJSON(env, `tgh/${num}.json`, { key, num, cap, uid: user.sub });
+    else await putJSON(env, `tgq/${String(Date.now()).padStart(14, '0')}-${num}.json`, { key, num, cap, tries: 0 });
     tgq = true;
   }
   return new Response(JSON.stringify({ key, url: `${url.origin}/v/${key}`, size: buf.byteLength, left: V_DAILY - used - 1, tgq }), { headers: { ...VCORS, 'content-type': 'application/json' } });
@@ -614,11 +616,16 @@ async function runTgQueue(env) {
     fd.append('chat_id', env.TG_CHAT_ID);
     if (job.cap) fd.append('caption', job.cap);
     fd.append('supports_streaming', 'true');
-    fd.append('video', new File([await v.arrayBuffer()], `quran-chroma-${job.num}.mp4`, { type: 'video/mp4' }));
+    const vb = await v.arrayBuffer(), dm = mp4Dims(vb);
+    // بلا العرض والارتفاع يمطّ تيليجرام المقطع مربعاً (رآه في القناة 2026-12-25)
+    if (dm.w && dm.h) { fd.append('width', String(dm.w)); fd.append('height', String(dm.h)); }
+    if (dm.dur) fd.append('duration', String(Math.round(dm.dur)));
+    const cv = await tgCover(env, job.num); if (cv) { fd.append('thumbnail', cv, 'cover.jpg'); }
+    fd.append('video', new File([vb], `quran-chroma-${job.num}.mp4`, { type: 'video/mp4' }));
     let r, d = {};
     try { r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendVideo`, { method: 'POST', body: fd }); d = await r.json().catch(() => ({})); } catch (_) {}
     if (r && r.ok && d.ok) {
-      await putJSON(env, `tgd/${job.num}.json`, { file_id: d.result && d.result.video ? d.result.video.file_id : '', message_id: d.result ? d.result.message_id : 0, at: Date.now() });
+      await putJSON(env, `tgd/${job.num}.json`, { file_id: d.result && d.result.video ? d.result.video.file_id : '', message_id: d.result ? d.result.message_id : 0, dim: 1, at: Date.now() });
       await env.ALIGN.delete(o.key);
     } else if (r && r.status === 429) {
       const wait = ((d.parameters && d.parameters.retry_after) || 60) * 1000;
@@ -629,6 +636,164 @@ async function runTgQueue(env) {
       if (job.tries >= 8) await env.ALIGN.delete(o.key); else await putJSON(env, o.key, job);
     }
   }
+}
+// أبعاد المقطع ومدته من ملف MP4 نفسه (صندوقا tkhd وmvhd)، فلا يُعتمد على ما يرسله التطبيق
+function mp4Dims(ab) {
+  const d = new DataView(ab), L = ab.byteLength, out = { w: 0, h: 0, dur: 0 };
+  const T = (o) => String.fromCharCode(d.getUint8(o), d.getUint8(o + 1), d.getUint8(o + 2), d.getUint8(o + 3));
+  const walk = (a, b) => {
+    for (let o = a; o + 8 <= b;) {
+      let n = d.getUint32(o), hd = 8; const t = T(o + 4);
+      if (n === 1) { n = Number(d.getBigUint64(o + 8)); hd = 16; } else if (n === 0) n = b - o;
+      if (n < hd || o + n > b) break;
+      if (t === 'moov' || t === 'trak') walk(o + hd, o + n);
+      else if (t === 'mvhd') { const v1 = d.getUint8(o + hd) === 1, q = o + hd + (v1 ? 20 : 12), ts = d.getUint32(q), du = v1 ? Number(d.getBigUint64(q + 4)) : d.getUint32(q + 4); if (ts) out.dur = du / ts; }
+      else if (t === 'tkhd') { const w = d.getUint32(o + n - 8) / 65536, h = d.getUint32(o + n - 4) / 65536; if (w > 0 && h > 0 && !out.w) { out.w = Math.round(w); out.h = Math.round(h); } }
+      o += n;
+    }
+  };
+  try { walk(0, L); } catch (_) {}
+  return out;
+}
+// صورة الغلاف: بطاقة المقطع إن كانت ضمن حدّ تيليجرام (320 بكسل و200 ك.ب للمصغّرة)
+async function tgCover(env, num) {
+  const o = await env.ALIGN.get(`thumbs/${num}.jpg`);
+  return o ? new File([await o.arrayBuffer()], 'cover.jpg', { type: 'image/jpeg' }) : null;
+}
+const tgCall = async (env, m, fd) => { try { const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/${m}`, { method: 'POST', body: fd, signal: AbortSignal.timeout(50000) }); return { status: r.status, d: await r.json().catch(() => ({})) }; } catch (e) { return { status: 0, d: { description: String(e && e.message || e) } }; } };
+const fsVal = (x) => x.stringValue ?? x.integerValue ?? x.booleanValue ?? x.doubleValue ?? '';
+const FS_BASE = `https://firestore.googleapis.com/v1/projects/quran-chroma/databases/(default)/documents`;
+async function fsVideos(field, op, value, limit) {
+  const r = await fetch(FS_BASE + ':runQuery', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'videos' }], where: { fieldFilter: { field: { fieldPath: field }, op, value } }, limit: limit || 200 } }) });
+  if (!r.ok) throw new Error('fs ' + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => { const o = { id: x.document.name.split('/').pop() }; for (const [k, v] of Object.entries(x.document.fields || {})) o[k] = fsVal(v); return o; });
+}
+async function fsUser(uid) { try { const r = await fetch(`${FS_BASE}/users/${uid}`); if (!r.ok) return {}; const o = {}; for (const [k, v] of Object.entries((await r.json()).fields || {})) o[k] = fsVal(v); return o; } catch (_) { return {}; } }
+const tgTag = (t) => '#' + String(t).replace(/[ًٌٍَُِّْـ]/g, '').replace(/[^ء-ي0-9A-Za-z]+/g, '_').replace(/^_+|_+$/g, '');
+// نص المنشور في القناة من بيانات المقطع نفسها، وباسم الناشر الحالي
+function tgCaption(v, u) {
+  const rec = String(v.reciter || '').split(' — ')[0], name = u.name || v.author || '—', cap = String(v.cap || ''), sur = cap.split(' · ')[0];
+  const a = +v.from || 0, b = +v.to || 0;
+  const where = +v.surah ? `سورة ${sur} — ` + (b > a ? `الآيات ${a} إلى ${b}` : `الآية ${a}`) : cap;
+  return `🎬 فيديو رقم ${v.num}\n📖 ${where}\n🎙 القارئ: ${rec || '—'}\n👤 الناشر: ${name}${u.num ? ' — رقمه: ' + u.num : ''}\n\n`
+    + [+v.surah ? tgTag('سورة ' + sur) : '', rec ? tgTag(rec) : '', name !== '—' ? tgTag(name) : '', u.num ? '#رقم_' + u.num : ''].filter((x, i, l) => x && x !== '#' && l.indexOf(x) === i).join(' ');
+}
+// إصلاح ما نُشر في القناة في مكانه (لا يُحذف ولا يُعاد نشره): الأبعاد الصحيحة، والنص باسم الناشر والقارئ الحاليين
+async function runTgFix(env) {
+  if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) return;
+  const SEED = 'tgq-state/fix-seed-1.json';
+  if (!(await env.ALIGN.head(SEED))) {
+    const all = await fsVideos('num', 'GREATER_THAN', { integerValue: '0' }, 300);
+    for (const v of all) if (v.hidden !== true && v.url) await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 1, tries: 0 });
+    await putJSON(env, SEED, { at: Date.now(), n: all.length });
+  }
+  if (!(await env.ALIGN.head('tgq-state/photo-1.json'))) {
+    const ic = await fetch(`${SITE}/tg-photo.jpg`);
+    if (ic.ok && /image/.test(ic.headers.get('content-type') || '')) {
+      const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID); fd.append('photo', new File([await ic.arrayBuffer()], 'photo.jpg', { type: 'image/jpeg' }));
+      const r = await tgCall(env, 'setChatPhoto', fd);
+      await putJSON(env, 'tgq-state/photo-1.json', { ok: !!r.d.ok, why: r.d.description || '', at: Date.now() });
+    }
+  }
+  const list = await env.ALIGN.list({ prefix: 'tgfix/', limit: 3 });
+  for (const o of list.objects) {
+    const job = await getJSON(env, o.key); if (!job) { await env.ALIGN.delete(o.key); continue; }
+    const v = (await fsVideos('num', 'EQUAL', { integerValue: String(job.num) }, 1))[0], done = (await getJSON(env, `tgd/${job.num}.json`)) || {};
+    const mid = done.message_id || (v && +v.msg) || 0;
+    if (!v || v.hidden === true || !mid) { await env.ALIGN.delete(o.key); continue; }
+    const cap = tgCaption(v, await fsUser(v.uid)), fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID); fd.append('message_id', String(mid));
+    let r;
+    if (job.media) {
+      const key = String(v.url).split('/v/')[1], f = key && (await env.ALIGN.get(decodeURIComponent(key)));
+      if (!f) { await env.ALIGN.delete(o.key); continue; }
+      const ab = await f.arrayBuffer(), dm = mp4Dims(ab), md = { type: 'video', media: 'attach://vid', caption: cap, supports_streaming: true };
+      if (dm.w && dm.h) { md.width = dm.w; md.height = dm.h; } if (dm.dur) md.duration = Math.round(dm.dur);
+      const cv = await tgCover(env, job.num); if (cv) { fd.append('thumb', cv, 'cover.jpg'); md.thumbnail = 'attach://thumb'; }
+      fd.append('media', JSON.stringify(md)); fd.append('vid', new File([ab], `quran-chroma-${job.num}.mp4`, { type: 'video/mp4' }));
+      r = await tgCall(env, 'editMessageMedia', fd);
+    } else { fd.append('caption', cap); r = await tgCall(env, 'editMessageCaption', fd); }
+    const why = String(r.d.description || '');
+    if (r.d.ok || /not modified/i.test(why)) { await putJSON(env, `tgd/${job.num}.json`, { ...done, message_id: mid, dim: 1, fixedAt: Date.now() }); await env.ALIGN.delete(o.key); }
+    else if (r.status === 429) return;
+    else { job.tries = (job.tries || 0) + 1; job.why = why.slice(0, 200); if (job.tries >= 5) { await putJSON(env, `tgbad/${job.num}.json`, job); await env.ALIGN.delete(o.key); } else await putJSON(env, o.key, job); }
+  }
+}
+// حال القناة للفحص: بلا أسرار
+async function tgStatus(env) {
+  const n = async (p) => (await env.ALIGN.list({ prefix: p, limit: 1000 })).objects.map((o) => o.key.slice(p.length).replace('.json', ''));
+  const bad = []; for (const k of (await n('tgbad/')).slice(0, 10)) bad.push(await getJSON(env, `tgbad/${k}.json`));
+  return jres({ waiting: (await n('tgq/')).length, held: (await n('tgh/')).length, fixing: await n('tgfix/'), bad, seed: await getJSON(env, 'tgq-state/fix-seed-1.json'), photo: await getJSON(env, 'tgq-state/photo-1.json') });
+}
+const ADMIN_MAIL = 'www774475437@gmail.com';
+const bearer = (req) => verifyFb((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+// صاحب المقطع غيّر اسمه: تُحدَّث نصوص منشوراته في القناة. والمشرف يقبل محجوزاً فيدخل القناة، أو يرفض منشوراً فيُحذف منها
+async function vRecap(req, env) {
+  const user = await bearer(req); if (!user) return jres({ error: 'login' }, 401);
+  const L = await fsVideos('uid', 'EQUAL', { stringValue: user.sub }, 300);
+  for (const v of L) if (v.hidden !== true) await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 0, tries: 0 });
+  return jres({ ok: true, n: L.length });
+}
+async function vTg(req, env, url) {
+  const user = await bearer(req); if (!user) return jres({ error: 'login' }, 401);
+  const num = parseInt(url.searchParams.get('num'), 10); if (!(num > 0)) return jres({ error: 'num' }, 400);
+  let mod = user.email === ADMIN_MAIL && user.email_verified === true;
+  if (!mod) { // المشرف: تُقرأ وثيقته برمزه هو، فالقواعد نفسها تحكم
+    try { const r = await fetch(`${FS_BASE}/staff/${user.sub}`, { headers: { authorization: req.headers.get('authorization') } }); if (r.ok) { const f = (await r.json()).fields || {}; mod = !(f.off && f.off.booleanValue) && !!(f.perms && f.perms.mapValue && f.perms.mapValue.fields && f.perms.mapValue.fields.hide && f.perms.mapValue.fields.hide.booleanValue); } } catch (_) {}
+  }
+  if (!mod) return jres({ error: 'no' }, 403);
+  const hk = `tgh/${num}.json`;
+  if (url.searchParams.get('do') === 'send') { const j = await getJSON(env, hk); if (j) { await putJSON(env, `tgq/${String(Date.now()).padStart(14, '0')}-${num}.json`, { key: j.key, num, cap: j.cap, tries: 0 }); await env.ALIGN.delete(hk); } return jres({ ok: true, had: !!j }); }
+  await env.ALIGN.delete(hk); await env.ALIGN.delete(`tgfix/${num}.json`);
+  const d = (await getJSON(env, `tgd/${num}.json`)) || {}, v = d.message_id ? null : (await fsVideos('num', 'EQUAL', { integerValue: String(num) }, 1))[0], mid = d.message_id || (v && +v.msg) || 0;
+  if (!mid) return jres({ ok: true, had: false });
+  const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID); fd.append('message_id', String(mid));
+  const r = await tgCall(env, 'deleteMessage', fd);
+  if (r.d.ok) await env.ALIGN.delete(`tgd/${num}.json`);
+  return jres({ ok: !!r.d.ok, why: r.d.description || '' });
+}
+// ===== فحص الخلفية: هل فيها صورة ذات روح؟ (طلبه 2026-12-25) — صورة واحدة فيها لقطات من المقطع، تُفحص قبل النشر =====
+// الجواب: 1 فيها، 0 ليس فيها، null لم يُعرف. لا يَرفض وحده: ما اشتُبه به يُحجز حتى يراجعه المشرف.
+const LIVE_MODELS = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
+const LIVE_PROMPT = 'The image is one or more frames from a video of Quran text over a background. Ignore all written text, calligraphy, ornaments and logos. Does any background show a living creature with a soul: a human (whole or part, including face, hands, a silhouette, a person from behind, a crowd), an animal, a bird, a fish or an insect, whether photographed, drawn or a statue? Trees, plants, mountains, sky, sea, buildings, mosques, books and empty roads are NOT living creatures. Distant specks that cannot be recognised are NOT. Answer JSON only: {"living": true or false, "what": "one to three words in Arabic naming it, or empty"}';
+async function liveCheck(env, b64) {
+  if (!env.GEMINI_API_KEY) return { v: null, why: 'key' };
+  let why = '';
+  for (const m of LIVE_MODELS) {
+    const body = { contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data: b64 } }, { text: LIVE_PROMPT }] }], generationConfig: { temperature: 0, maxOutputTokens: 600 } };
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${env.GEMINI_API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(14000) });
+      if (!r.ok) { why = m + ' ' + r.status; continue; }
+      const t = (((await r.json()).candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+      const x = t.match(/\{[^{}]*"living"[^{}]*\}/); if (!x) { why = m + ' format'; continue; }
+      const j = JSON.parse(x[0]); return { v: j.living === true || j.living === 'true' ? 1 : 0, what: String(j.what || '').slice(0, 40), m };
+    } catch (e) { why = m + ' ' + String(e && e.name || e); }
+  }
+  return { v: null, why };
+}
+const abB64 = (ab) => { const u = new Uint8Array(ab); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+async function vLive(req, env) {
+  const user = await bearer(req); if (!user) return jres({ error: 'login' }, 401);
+  const day = new Date().toISOString().slice(0, 10), qk = `live-quota/${user.sub}.json`, q = (await getJSON(env, qk)) || {}, n = q.d === day ? q.n || 0 : 0;
+  if (n >= 40) return jres({ v: null, why: 'limit' }, 429);
+  const ab = await req.arrayBuffer(); if (!ab.byteLength || ab.byteLength > 900 * 1024) return jres({ v: null, why: 'size' }, 413);
+  await putJSON(env, qk, { d: day, n: n + 1 });
+  return jres(await liveCheck(env, abB64(ab)));
+}
+// فحص مقطع منشور من بطاقته، والجواب يُحفظ فلا يُسأل مرتين
+async function vLiveNum(env, num) {
+  const k = `live/${num}.json`, had = await getJSON(env, k); if (had) return jres(had);
+  const c = await env.ALIGN.get(`cards/${num}.jpg`); if (!c) return jres({ v: null, why: 'no card' }, 404);
+  const r = await liveCheck(env, abB64(await c.arrayBuffer())); if (r.v !== null) await putJSON(env, k, { ...r, at: Date.now() });
+  return jres(r);
+}
+// غلاف صغير للقناة (320 بكسل) يرفعه التطبيق مع النشر
+async function vThumb(req, env, url) {
+  const user = await bearer(req); if (!user) return jres({ error: 'login' }, 401);
+  const num = parseInt(url.searchParams.get('num'), 10); if (!(num > 0)) return jres({ error: 'num' }, 400);
+  const k = `thumbs/${num}.jpg`; if (await env.ALIGN.head(k)) return jres({ ok: true, had: true });
+  const ab = await req.arrayBuffer(); if (!ab.byteLength || ab.byteLength > 190 * 1024) return jres({ error: 'big' }, 413);
+  await env.ALIGN.put(k, ab, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { uid: user.sub } });
+  return jres({ ok: true });
 }
 // تشغيل المقطع: يدعم طلب جزء من الملف (Range) ليعمل في الآيفون
 async function vServe(req, env, key, ct) {
@@ -1102,7 +1267,7 @@ async function stGet(url, env) {
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
-    ctx.waitUntil(Promise.allSettled([runTgQueue(env), cMerge(env), ...LANES.map((L) => runLane(env, L)), i18nTick(env)]));
+    ctx.waitUntil(Promise.allSettled([runTgQueue(env).then(() => runTgFix(env)), cMerge(env), ...LANES.map((L) => runLane(env, L)), i18nTick(env)]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -1142,6 +1307,12 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/v/up') return vUpload(req, env, url);
       if (req.method === 'POST' && url.pathname === '/v/card') return vCard(req, env, url);
+      if (req.method === 'POST' && url.pathname === '/v/thumb') return vThumb(req, env, url);
+      if (req.method === 'POST' && url.pathname === '/v/live') return vLive(req, env);
+      if (req.method === 'POST' && url.pathname === '/v/recap') return vRecap(req, env);
+      if (req.method === 'POST' && url.pathname === '/v/tg') return vTg(req, env, url);
+      if (url.pathname === '/v/tg/status') return tgStatus(env);
+      { const lm = url.pathname.match(/^\/v\/live\/(\d{1,7})$/); if (lm) return vLiveNum(env, +lm[1]); }
       const key = decodeURIComponent(url.pathname.slice(3));
       if (/^videos\/\d{4}-\d{2}\/\d+\.mp4$/.test(key)) return vServe(req, env, key);
       return new Response('not found', { status: 404, headers: VCORS });

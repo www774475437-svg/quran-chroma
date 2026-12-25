@@ -530,7 +530,7 @@ const HELD = {open(){
   const f = FB2();
   PAGE2.open("قيد المراجعة", async pg=>{
     const paint = async ()=>{
-      pg.body.innerHTML = '<div class="hint q2g" style="margin:4px 4px 12px">مقاطع بصوت من عند أصحابها لم يتعرّف التطبيق أنها قرآن. اسمعها ثم اقبلها فتظهر للناس، أو ارفضها. لا يُحذف شيء وحده.</div><div class="heldL"></div>';
+      pg.body.innerHTML = '<div class="hint q2g" style="margin:4px 4px 12px">مقاطع حُجزت قبل أن تظهر للناس: خلفية يُشتبه أن فيها ذات روح، أو صوت لم يتعرّف التطبيق أنه قرآن. انظر إليها ثم اقبلها أو ارفضها. لا يُحذف شيء وحده.</div><div class="heldL"></div>';
       const L = pg.body.querySelector(".heldL"); let list = [];
       try{ list = await f.heldVideos(); }catch(e){ L.innerHTML = '<div class="hint">تعذّر التحميل</div>'; return; }
       if (!list.length){ L.innerHTML = '<div class="hint" style="text-align:center;padding:30px 0">لا شيء ينتظر المراجعة ✓</div>'; return; }
@@ -538,9 +538,10 @@ const HELD = {open(){
         const c = document.createElement("div"); c.className = "heldCard";
         c.innerHTML = '<video controls playsinline preload="metadata"></video><div class="hT"><span></span><span>#'+toAr(v.num||0)+'</span></div><div class="hS"></div><div class="hB"><button type="button" class="ok">قبول ونشر</button><button type="button" class="no">رفض</button><button type="button" class="who">الناشر</button></div>';
         c.querySelector("video").src = f.videoUrl(v); if (v.th) c.querySelector("video").poster = v.th;
-        c.querySelector(".hT span").textContent = v.author || "—"; c.querySelector(".hS").textContent = (v.hr==="music" ? "يُشتبه أن تحت التلاوة موسيقى" : "لم يتعرّف التطبيق أنه قرآن")+" · "+(v.cap||"")+" · "+ago2(v.at);
-        c.querySelector(".ok").onclick = async ()=>{ try{ await f.holdDecide(v, true); c.remove(); tipToast("قُبل ونُشر ✓"); }catch(e){ tipToast("تعذّر"); } };
-        c.querySelector(".no").onclick = async ()=>{ const why = await ACT.choose("سبب الرفض", ["فيه موسيقى أو غناء", "كلام غير القرآن", "محتوى مخالف", "الصوت غير واضح", "سبب آخر"]); if (!why) return;
+        c.querySelector(".hT span").textContent = v.author || "—"; c.querySelector(".hS").textContent = (v.hr==="living" ? "يُشتبه أن في الخلفية ذات روح"+(v.lw ? " ("+v.lw+")" : "") : v.hr==="bg" ? "لم يكتمل فحص الخلفية" : v.hr==="music" ? "يُشتبه أن تحت التلاوة موسيقى" : "لم يتعرّف التطبيق أنه قرآن")+" · "+(v.cap||"")+" · "+ago2(v.at);
+        c.querySelector(".ok").onclick = async ()=>{ try{ await f.holdDecide(v, true); if (window.QCFB && QCFB.tgAct) QCFB.tgAct(v.num, "send"); c.remove(); tipToast("قُبل ونُشر ✓"); }catch(e){ tipToast("تعذّر"); } };
+        c.querySelector(".no").onclick = async ()=>{ const why = await ACT.choose("سبب الرفض", ["فيه ذوات أرواح", "فيه موسيقى أو غناء", "كلام غير القرآن", "محتوى مخالف", "الصوت غير واضح", "سبب آخر"]); if (!why) return;
+          if (why==="فيه ذوات أرواح" && window.LIVING){ if (await LIVING.strike(v)) c.remove(); return; }
           try{ await f.holdDecide(v, false, why); c.remove(); tipToast("رُفض — يبقى محفوظاً ولا يظهر للناس"); }catch(e){ tipToast("تعذّر"); return; }
           const more = await ACT.choose("هل تريد إجراءً مع الناشر «"+(v.author||"")+"»؟", ["تحذير أو حظر…"]); if (more) BAN3.flow(v.uid, v.author, {vnum:v.num, why}); };
         c.querySelector(".who").onclick = ()=>PUB.open(v.uid, v.author);
@@ -633,11 +634,12 @@ qcTry("devPin", ()=>{
     for (const host of [document.getElementById("p-settings"), document.getElementById("p-profile")]){
       if (!host) continue; let el = host.querySelector(":scope > .hubPin");
       if (!on){ if (el) el.remove(); continue; }
-      if (!el){ el = document.createElement("div"); el.className = "hubPin setGroup"; host.insertBefore(el, host.firstChild); }
-      const A = f.isAdmin();
-      el.innerHTML = '<button type="button" class="setRow set2Row" data-k="hub">'+tile2("shield", "gold")+'<span class="tx"><b>'+(A ? "خانة المطوّر" : "خانة المشرف")+'</b><small>الإشراف، البلاغات، المشرفون، الإحصائيات</small></span><span class="chev">‹</span></button>'
-        + (f.can("hide") ? '<button type="button" class="setRow set2Row" data-k="held">'+tile2("timer", "orange")+'<span class="tx"><b>قيد المراجعة</b><small>مقاطع بصوت أصحابها تنتظر قبولك</small></span><span class="hubN"></span><span class="chev">‹</span></button>' : '');
-      el.querySelector('[data-k="hub"]').onclick = ()=>{ const d = document.getElementById("devRow"); if (A && d) d.click(); else MOD.hub(); };
+      const A = f.isAdmin(), one = A && host.id==="p-settings", top = host.querySelector(":scope > .devTop");   // المطوّر في الإعدادات: بطاقته الكبيرة تكفي، فلا يتكرر الزر تحتها
+      if (one && !f.can("hide")){ if (el) el.remove(); continue; }
+      if (!el){ el = document.createElement("div"); el.className = "hubPin setGroup"; } if (top){ if (top.nextSibling!==el) top.after(el); } else if (!el.parentNode) host.insertBefore(el, host.firstChild);
+      el.innerHTML = (one ? "" : '<button type="button" class="setRow set2Row" data-k="hub">'+tile2("shield", "gold")+'<span class="tx"><b>'+(A ? "خانة المطوّر" : "خانة المشرف")+'</b><small>الإشراف، البلاغات، المشرفون، الإحصائيات</small></span><span class="chev">‹</span></button>')
+        + (f.can("hide") ? '<button type="button" class="setRow set2Row" data-k="held">'+tile2("timer", "orange")+'<span class="tx"><b>قيد المراجعة</b><small>مقاطع حُجزت تنتظر قبولك أو رفضك</small></span><span class="hubN"></span><span class="chev">‹</span></button>' : '');
+      if (!one) el.querySelector('[data-k="hub"]').onclick = ()=>{ const d = document.getElementById("devRow"); if (A && d) d.click(); else MOD.hub(); };
       const hb = el.querySelector('[data-k="held"]'); if (hb){ hb.onclick = ()=>HELD.open(); if (f.heldVideos) f.heldVideos().then(l=>{ if (l.length) hb.querySelector(".hubN").textContent = toAr(l.length); }).catch(()=>{}); }
     }
   }
