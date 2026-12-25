@@ -13,3 +13,8 @@ crons = ["* * * * *"]
 [[r2_buckets]]
 binding = "ALIGN"
 bucket_name = "quran-audio"
+
+# وسيط تيليجرام (tools/worker): رمز البوت عنده وحده، وهذا الخادم يكلّمه من الداخل
+[[services]]
+binding = "TGW"
+service = "quran-chroma-tg"
