@@ -24,6 +24,33 @@ function mp4Dims(ab){
   try{ walk(0, L); }catch(e){}
   return out;
 }
+// نشر من التطبيق: مستخدم مسجّل يرسل مقطعه إلى القناة
+async function post(req, env){
+  const tok = (req.headers.get("authorization")||"").replace(/^Bearer /,"");
+  if (!tok) return J({error:"auth"}, 401);
+  const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+env.FB_KEY, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({idToken:tok})});
+  if (!r.ok) return J({error:"auth"}, 401);
+  const fd = await req.formData(), video = fd.get("video");
+  if (!video || video.size > 49*1048576) return J({error:"size"}, 413);
+  const ab = await video.arrayBuffer(), dm = mp4Dims(ab), out = new FormData();
+  out.append("chat_id", env.CHAT_ID);
+  out.append("caption", String(fd.get("caption")||"").slice(0,1000));
+  out.append("supports_streaming", "true");
+  if (dm.w && dm.h){ out.append("width", String(dm.w)); out.append("height", String(dm.h)); }
+  if (dm.dur) out.append("duration", String(Math.round(dm.dur)));
+  const th = fd.get("thumb"); if (th && th.size && th.size < 190*1024) out.append("thumbnail", th, "cover.jpg");
+  out.append("video", new File([ab], "video.mp4", {type:"video/mp4"}));
+  const t = await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendVideo", {method:"POST", body:out})).json();
+  if (!t.ok) return J({error:"telegram", detail:t.description}, 502);
+  return J({file_id:t.result.video.file_id, message_id:t.result.message_id});
+}
+async function file(req, env, id){
+  const g = await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/getFile?file_id="+id)).json();
+  if (!g.ok) return J({error:"nofile"}, 404);
+  const h = {}; const rg = req.headers.get("range"); if (rg) h.range = rg;
+  const f = await fetch("https://api.telegram.org/file/bot"+env.BOT_TOKEN+"/"+g.result.file_path, {headers:h});
+  return new Response(f.body, {status:f.status, headers:{...cors,"content-type":"video/mp4","accept-ranges":"bytes","content-length":f.headers.get("content-length")||"","content-range":f.headers.get("content-range")||""}});
+}
 // مدخل داخلي لخادم quran-align وحده (service binding بالاسم)
 export class Tg extends WorkerEntrypoint {
   async fetch(req){
@@ -39,33 +66,9 @@ export default {
   async fetch(req, env){
     if (req.method === "OPTIONS") return new Response(null, {headers:cors});
     const url = new URL(req.url);
-    if (req.method === "POST"){
-      const tok = (req.headers.get("authorization")||"").replace(/^Bearer /,"");
-      if (!tok) return J({error:"auth"}, 401);
-      const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+env.FB_KEY, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({idToken:tok})});
-      if (!r.ok) return J({error:"auth"}, 401);
-      const fd = await req.formData(), video = fd.get("video");
-      if (!video || video.size > 49*1048576) return J({error:"size"}, 413);
-      const ab = await video.arrayBuffer(), dm = mp4Dims(ab), out = new FormData();
-      out.append("chat_id", env.CHAT_ID);
-      out.append("caption", String(fd.get("caption")||"").slice(0,1000));
-      out.append("supports_streaming", "true");
-      if (dm.w && dm.h){ out.append("width", String(dm.w)); out.append("height", String(dm.h)); }
-      if (dm.dur) out.append("duration", String(Math.round(dm.dur)));
-      const th = fd.get("thumb"); if (th && th.size && th.size < 190*1024) out.append("thumbnail", th, "cover.jpg");
-      out.append("video", new File([ab], "video.mp4", {type:"video/mp4"}));
-      const t = await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendVideo", {method:"POST", body:out})).json();
-      if (!t.ok) return J({error:"telegram", detail:t.description}, 502);
-      return J({file_id:t.result.video.file_id, message_id:t.result.message_id});
-    }
+    if (req.method === "POST") return post(req, env);
     const m = url.pathname.match(/^\/f\/([\w-]+)$/);
-    if (req.method === "GET" && m){
-      const g = await (await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/getFile?file_id="+m[1])).json();
-      if (!g.ok) return J({error:"nofile"}, 404);
-      const h = {}; const rg = req.headers.get("range"); if (rg) h.range = rg;
-      const f = await fetch("https://api.telegram.org/file/bot"+env.BOT_TOKEN+"/"+g.result.file_path, {headers:h});
-      return new Response(f.body, {status:f.status, headers:{...cors,"content-type":"video/mp4","accept-ranges":"bytes","content-length":f.headers.get("content-length")||"","content-range":f.headers.get("content-range")||""}});
-    }
+    if (req.method === "GET" && m) return file(req, env, m[1]);
     return J({ok:true, v:3});
   }
 };

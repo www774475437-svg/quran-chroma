@@ -693,7 +693,7 @@ async function runTgFix(env) {
   const SEED = 'tgq-state/fix-seed-2.json';
   if (!(await env.ALIGN.head(SEED))) {
     const all = await fsVideos('num', 'GREATER_THAN', { integerValue: '0' }, 300);
-    for (const v of all) if (v.hidden !== true && v.url) { await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 1, tries: 0 }); await env.ALIGN.delete(`tgbad/${v.num}.json`); }
+    for (const v of all) if (v.hidden !== true && v.url && +v.num !== 15) { // 15: ينتظر قرار صاحب التطبيق await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 1, tries: 0 }); await env.ALIGN.delete(`tgbad/${v.num}.json`); }
     await putJSON(env, SEED, { at: Date.now(), n: all.length });
   }
   if (!(await env.ALIGN.head('tgq-state/photo-2.json'))) {
