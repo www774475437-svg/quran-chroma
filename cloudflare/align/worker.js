@@ -1274,10 +1274,110 @@ async function stGet(url, env) {
   return new Response(JSON.stringify({ days: out }), { headers: { ...CORS, 'cache-control': 'public, max-age=60' } });
 }
 
+// ===== إشعارات الجوال (طلبه: مجموعة، لا إشعار لكل واحدة) =====
+// المفتاح FCM_KEY (ملف حساب Firebase) سرّ في إعدادات الـ Worker لا يُكتب هنا. أبل وجوجل كلاهما من طريق Firebase.
+// كل جهاز ملف واحد: push/t/<رقم الجهاز>.json ، وأحداث آخر ٣ أيام: push/ev.json
+//   المتابعات: كل ٤ ساعات. الإعجابات واستعمال القوالب: مرة في اليوم مساءً. من غاب: «فلان نشر» كل يومين على الأكثر، ثم «انشر مقطعك» بعد أسبوعين.
+//   لا يُرسل شيء بين التاسعة مساءً والتاسعة صباحاً بتوقيت صاحب الجهاز، ولا عمّا جرى قبل آخر دخول له.
+let GTK = null, GTK_AT = 0;
+const b64u = (x) => btoa(typeof x === 'string' ? x : String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function gToken(env) {
+  if (GTK && Date.now() - GTK_AT < 3000e3) return GTK;
+  const k = JSON.parse(env.FCM_KEY), now = Math.floor(Date.now() / 1000);
+  const der = Uint8Array.from(atob(k.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const s = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64u(JSON.stringify({ iss: k.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const sg = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(s));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + s + '.' + b64u(sg) });
+  const d = await r.json(); if (!d.access_token) throw new Error('google ' + r.status + ' ' + (d.error || ''));
+  GTK = d.access_token; GTK_AT = Date.now(); return GTK;
+}
+// رمز أبل ← رمز Firebase (فلا يحتاج تطبيق الآيفون مكتبة Firebase)
+async function apnsToFcm(env, hex, sandbox) {
+  const r = await fetch('https://iid.googleapis.com/iid/v1:batchImport', { method: 'POST', headers: { authorization: 'Bearer ' + (await gToken(env)), access_token_auth: 'true', 'content-type': 'application/json' }, body: JSON.stringify({ application: 'com.abualathari.quranChroma', sandbox: !!sandbox, apns_tokens: [hex] }) });
+  const d = await r.json().catch(() => ({})), x = (d.results || [])[0] || {};
+  return { status: r.status, tok: x.registration_token || '', why: x.status || d.error || '' };
+}
+async function fcmSend(env, tok, title, body, link, dry) {
+  const m = { token: tok, notification: { title, body }, data: { a: link || 'reels', qc_note: link || 'reels' }, android: { notification: { channel_id: 'qc_notes', icon: 'ic_stat_note', color: '#C9A24A' } }, apns: { payload: { aps: { sound: 'default' } } } };
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/quran-chroma/messages:send', { method: 'POST', headers: { authorization: 'Bearer ' + (await gToken(env)), 'content-type': 'application/json' }, body: JSON.stringify({ message: m, validate_only: !!dry }) });
+  const d = await r.json().catch(() => ({})); return { status: r.status, ok: r.ok, why: (d.error && ((((d.error.details || [])[0] || {}).errorCode) || d.error.status)) || '' };
+}
+async function gQuery(env, q) {
+  const r = await fetch(FS_BASE + ':runQuery', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await gToken(env)) }, body: JSON.stringify({ structuredQuery: q }) });
+  if (!r.ok) throw new Error('fs ' + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => { const o = { id: x.document.name.split('/').pop() }; for (const [k, v] of Object.entries(x.document.fields || {})) o[k] = fsVal(v); return o; });
+}
+const PID = /^[a-f0-9]{24,40}$/, cut = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, n);
+async function pushReg(req, env) {
+  let b; try { b = JSON.parse((await req.text()).slice(0, 6000)); } catch (_) { return jres({ error: 'json' }, 400); }
+  if (!PID.test(b.id || '')) return jres({ error: 'id' }, 400);
+  const key = `push/t/${b.id}.json`, old = (await getJSON(env, key)) || {}, user = await bearer(req), now = Date.now();
+  if (b.off) { await env.ALIGN.delete(key); return jres({ ok: true, off: 1 }); }
+  const raw = String(b.t || ''), ios = b.p === 'ios'; let tok = old.tok || '', why = '';
+  if (ios && !/^[a-f0-9]{64,200}$/.test(raw)) return jres({ error: 'token' }, 400);
+  if (!ios && !/^[A-Za-z0-9:_-]{60,400}$/.test(raw)) return jres({ error: 'token' }, 400);
+  if (old.raw !== raw || !tok) { if (ios) { const c = await apnsToFcm(env, raw); tok = c.tok; why = c.why; if (!tok) return jres({ error: 'apns', why: cut(why, 80) }, 502); } else tok = raw; }
+  const tx = {}; if (b.tx && typeof b.tx === 'object') for (const k of ['f', 'l', 'u', 'p', 'n', 'n2', 'h']) if (b.tx[k]) tx[k] = cut(b.tx[k], 160);
+  const on = b.on && typeof b.on === 'object' ? { f: b.on.f !== 0, l: b.on.l !== 0, w: b.on.w !== 0 } : (old.on || { f: true, l: true, w: true });
+  const uid = user ? user.sub : '';
+  await putJSON(env, key, { ...old, id: b.id, raw, tok, p: ios ? 'ios' : 'android', uid, lang: /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(b.lang || '') ? b.lang : 'ar', tz: Math.max(-840, Math.min(840, +b.tz || 0)), tx, on, at: now, first: old.first || now, nb: 0 });
+  return jres({ ok: true });
+}
+const arN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+function pushText(d, k, o) {
+  const ar = !d.tx || !d.tx.f || /^ar/.test(d.lang || 'ar'), T = (s) => String(s).replace('{n}', o.n).replace('{a}', o.a || '');
+  if (k === 'f') return [ar ? (o.n === 1 && o.a ? `تابعك ${o.a}` : 'تابعك ' + arN(o.n, 'شخص', 'شخصان', 'أشخاص', 'شخصاً')) : T(d.tx.f), ar ? 'افتح الإشعارات لترى من تابعك.' : d.tx.h, 'bell'];
+  if (k === 'l') { const p = []; if (o.l) p.push(ar ? 'أعجبت مقاطعك ' + arN(o.l, 'شخصاً واحداً', 'شخصين', 'أشخاص', 'شخصاً') : d.tx.l.replace('{n}', o.l)); if (o.u) p.push(ar ? 'واستعمل قالبك ' + arN(o.u, 'شخص', 'شخصان', 'أشخاص', 'شخصاً') : d.tx.u.replace('{n}', o.u)); if (ar && !o.l) p[0] = p[0].slice(1); return [p.join(ar ? '، ' : ' · '), ar ? 'هذا ما جرى اليوم على مقاطعك.' : d.tx.h, 'bell']; }
+  if (k === 'p') return [ar ? `${o.a} نشر مقطعاً جديداً` : T(d.tx.p), o.s || '', 'v_' + o.id];
+  return ar ? ['قالب جديد تصمّم به', 'افتح التطبيق واصنع مقطعك وانشره.', 'reels'] : [d.tx.n, d.tx.n2, 'reels'];
+}
+async function pushEvents(env) { // ما جرى منذ آخر مرة يُضاف إلى أحداث آخر ٣ أيام، فلا يُقرأ الحدث من القاعدة إلا مرة
+  const K = 'push/ev.json', now = Date.now(), e = (await getJSON(env, K)) || { n: [], v: [], at: now - 6 * 3600e3 }, lo = now - 72 * 3600e3;
+  const q = (c, f, x) => gQuery(env, { from: [{ collectionId: c }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { [f]: x } } }, orderBy: [{ field: { fieldPath: 'at' }, direction: 'ASCENDING' }], limit: 1500 });
+  const N = await q('notifs', 'integerValue', String(e.at)), V = await q('videos', 'integerValue', String(e.at));
+  let max = e.at; for (const x of N) { max = Math.max(max, +x.at || 0); e.n.push({ to: x.to, f: x.from, a: cut(x.fromName, 40), k: x.kind, v: x.vid || x.v || '', at: +x.at }); }
+  for (const x of V) { max = Math.max(max, +x.at || 0); if (x.hidden === true) continue; const fo = await gQuery(env, { from: [{ collectionId: 'follows' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'EQUAL', value: { stringValue: x.uid } } }, limit: 500 }); e.v.push({ id: x.id, uid: x.uid, a: cut(x.author, 40), at: +x.at, cap: cut(x.cap, 60), fo: fo.filter((y) => y.k === 'u').map((y) => y.u) }); }
+  e.at = Math.min(max, now); e.n = e.n.filter((x) => x.at > lo).slice(-6000); e.v = e.v.filter((x) => x.at > lo).slice(-400); e.run = now; await putJSON(env, K, e); return e;
+}
+function pushPick(d, e, now) { // ماذا يُرسل إلى هذا الجهاز الآن؟ شيء واحد على الأكثر في المرة
+  const h = new Date(now + d.tz * 60e3).getUTCHours(); if (h < 9 || h >= 21) return null;
+  const mine = d.uid ? e.n.filter((x) => x.to === d.uid && x.at > d.at) : [], uniq = (L, f) => [...new Map(L.map((x) => [f(x), x])).values()];
+  if (d.on.l && h >= 19 && now - (d.ll || 0) > 20 * 3600e3) { const L = mine.filter((x) => x.at > (d.ll || 0)), l = uniq(L.filter((x) => x.k === 'like'), (x) => x.f).length, u = uniq(L.filter((x) => x.k === 'tpl'), (x) => x.f).length; if (l + u) return ['l', { l, u }, { ll: now }]; }
+  if (d.on.f && now - (d.lf || 0) >= 4 * 3600e3 - 60e3) { const L = uniq(mine.filter((x) => x.k === 'follow' && x.at > (d.lf || 0)), (x) => x.f); if (L.length) return ['f', { n: L.length, a: L[0].a }, { lf: now }]; }
+  if (d.on.w && h >= 17 && now - d.at > 24 * 3600e3 && now - (d.lw || 0) > 47 * 3600e3) {
+    const p = d.uid && e.v.filter((x) => x.fo.includes(d.uid) && x.at > Math.max(d.at, d.lw || 0)).pop(); if (p) return ['p', { a: p.a, id: p.id, s: p.cap }, { lw: now }];
+    if (now - d.at > 14 * 86400e3 && now - (d.lw || 0) > 7 * 86400e3 && (d.nb || 0) < 3) return ['n', {}, { lw: now, nb: (d.nb || 0) + 1 }];
+  }
+  return null;
+}
+async function runPush(env) {
+  if (!env.FCM_KEY) return; const now = Date.now(), m = new Date(now).getUTCMinutes(); if (m % 30 !== 7) return;
+  const e = await pushEvents(env); let cur, sent = 0, dead = 0, n = 0;
+  do {
+    const L = await env.ALIGN.list({ prefix: 'push/t/', cursor: cur, limit: 500 }); cur = L.truncated ? L.cursor : null;
+    for (let i = 0; i < L.objects.length; i += 20) await Promise.all(L.objects.slice(i, i + 20).map(async (o) => {
+      const d = await getJSON(env, o.key); if (!d || !d.tok) return; n++; const p = pushPick(d, e, now); if (!p || sent > 800) return;
+      const [t, b, link] = pushText(d, p[0], p[1]), r = await fcmSend(env, d.tok, t, b, link);
+      if (r.ok) { sent++; await putJSON(env, o.key, { ...d, ...p[2] }); } else if (r.status === 404 || r.why === 'UNREGISTERED') { dead++; await env.ALIGN.delete(o.key); }
+    }));
+  } while (cur);
+  await putJSON(env, 'push/state.json', { at: now, devices: n, sent, dead });
+}
+// فحص بلا إرسال ولا أسرار: هل المفتاح يعمل مع Firebase والقاعدة؟
+async function pushStatus(env) {
+  const o = { key: !!env.FCM_KEY }; if (!o.key) return jres(o);
+  try { const k = JSON.parse(env.FCM_KEY); o.project = k.project_id; await gToken(env); o.google = true; } catch (e) { o.error = cut(e.message, 120); return jres(o); }
+  try { const r = await fcmSend(env, 'x'.repeat(140), 'x', 'x', '', true); o.fcm = r.status === 400 ? 'ok' : r.status + ' ' + r.why; } catch (e) { o.fcm = cut(e.message, 80); }
+  try { const r = await apnsToFcm(env, 'a'.repeat(64)); o.apns = r.status + ' ' + cut(r.why, 80); } catch (e) { o.apns = cut(e.message, 80); }
+  try { await gQuery(env, { from: [{ collectionId: 'notifs' }], limit: 1 }); o.db = true; } catch (e) { o.db = cut(e.message, 80); }
+  o.last = await getJSON(env, 'push/state.json'); return jres(o);
+}
+
 export default {
   async scheduled(_event, env, ctx) {
     // المسارات الثلاثة تعمل معاً كل دقيقة، كلٌّ بنموذجه وحدّه اليومي
-    ctx.waitUntil(Promise.allSettled([runTgQueue(env).then(() => runTgFix(env)), cMerge(env), ...LANES.map((L) => runLane(env, L)), i18nTick(env)]));
+    ctx.waitUntil(Promise.allSettled([runPush(env), runTgQueue(env).then(() => runTgFix(env)), cMerge(env), ...LANES.map((L) => runLane(env, L)), i18nTick(env)]));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -1288,6 +1388,12 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
       if (req.method === 'POST' && url.pathname === '/c/add') return cAdd(req, env);
       if (url.pathname === '/c/all') return cAll(env);
+      return jres({ error: 'not found' }, 404);
+    }
+    if (url.pathname.startsWith('/push/')) {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: VCORS });
+      if (req.method === 'POST' && url.pathname === '/push/reg') return pushReg(req, env);
+      if (url.pathname === '/push/status') return pushStatus(env);
       return jres({ error: 'not found' }, 404);
     }
     const sm = url.pathname.match(/^\/s\/([A-Za-z0-9_-]{6,40})(\.jpg)?$/);
