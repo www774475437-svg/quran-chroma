@@ -23,22 +23,28 @@ jobs:
           set -x
           adb install -r *.apk
           adb shell pm grant com.fawaid.quranchroma android.permission.POST_NOTIFICATIONS
-          adb logcat -c
-          adb shell monkey -p com.fawaid.quranchroma -c android.intent.category.LAUNCHER 1
-          sleep 45; adb exec-out screencap -p > a.png
-          adb shell input keyevent HOME; sleep 3
-          adb shell monkey -p com.fawaid.quranchroma -c android.intent.category.LAUNCHER 1; sleep 30
-          adb exec-out screencap -p > b.png
+          sleep 60   # خدمات جوجل في الهاتف الوهمي تحتاج دقيقة حتى تسجّل الجهاز
+          adb logcat -G 16M; adb logcat -c
+          adb shell am start -n com.fawaid.quranchroma/.MainActivity
+          for i in 1 2 3 4 5 6; do sleep 25; adb exec-out screencap -p > s$i.png; done
+          adb shell input keyevent HOME; sleep 4
+          adb shell am start -n com.fawaid.quranchroma/.MainActivity; sleep 25
+          adb exec-out screencap -p > s7.png
           adb logcat -d > log.txt
           echo "== alive:"; adb shell pidof com.fawaid.quranchroma || echo DEAD
+          echo "== webview:"; adb shell dumpsys webviewupdate | grep -i "current webview" || true
           echo "== crashes:"; grep -A12 "FATAL EXCEPTION" log.txt || echo none
-          echo "== firebase:"; grep -iE "FirebaseApp|FirebaseInstallations|FirebaseMessaging|FA-SVC|push/reg" log.txt | head -20 || true
+          echo "== console:"; grep -i "CONSOLE" log.txt | cut -c1-300 | head -20 || true
+          echo "== firebase:"; grep -iE "FirebaseApp|FirebaseInstallations|FirebaseMessaging|push/reg" log.txt | head -20 || true
           S
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: bash go.sh
       - uses: actions/upload-artifact@v4
@@ -46,7 +52,6 @@ jobs:
         with:
           name: smoke
           path: |
-            a.png
-            b.png
+            s*.png
             log.txt
           retention-days: 3
