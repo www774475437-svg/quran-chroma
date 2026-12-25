@@ -13,14 +13,19 @@ import android.os.Build;
 public class NoteReceiver extends BroadcastReceiver {
     static final String CH = "qc_notes";
 
+    /** قناة الإشعارات: تُنشأ مرة واحدة، ويحتاجها إشعار الخادم قبل أول تذكير */
+    static void channel(NotificationManager nm) {
+        if (nm != null && Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null)
+            nm.createNotificationChannel(new NotificationChannel(CH, "تذكيرات القرآن كروما", NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
     @Override
     public void onReceive(Context ctx, Intent in) {
         try {
             String id = in.getStringExtra("id"), t = in.getStringExtra("t"), b = in.getStringExtra("b");
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null)
-                nm.createNotificationChannel(new NotificationChannel(CH, "تذكيرات القرآن كروما", NotificationManager.IMPORTANCE_DEFAULT));
+            channel(nm);
             Intent open = new Intent(ctx, MainActivity.class);
             open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             open.putExtra("qc_note", id);

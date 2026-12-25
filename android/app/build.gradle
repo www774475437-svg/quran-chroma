@@ -42,4 +42,6 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
+    // إشعارات الخادم (المتابعون والإعجابات). معرّفات المشروع في res/values/firebase.xml، بلا إضافة google-services
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
 }

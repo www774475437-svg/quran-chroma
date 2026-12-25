@@ -30,6 +30,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         return true
     }
 
+    // رمز الجهاز لإشعارات الخادم: يُطلب من الصفحة (pushToken)، ولا يُطلب من أبل إلا إذا كان الإذن موجوداً
+    static var pushWait: [(String) -> Void] = []
+    static func pushToken(_ done: @escaping (String) -> Void) {
+        UNUserNotificationCenter.current().getNotificationSettings { st in
+            DispatchQueue.main.async {
+                guard st.authorizationStatus == .authorized || st.authorizationStatus == .provisional else { done(""); return }
+                pushWait.append(done)
+                UIApplication.shared.registerForRemoteNotifications()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 15) { pushDone("") }
+            }
+        }
+    }
+    static func pushDone(_ t: String) { let w = pushWait; pushWait = []; w.forEach { $0(t) } }
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        AppDelegate.pushDone(deviceToken.map { String(format: "%02x", $0) }.joined())
+    }
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        AppDelegate.pushDone("")
+    }
+
     /// التذكير يظهر ولو كان التطبيق مفتوحاً، والضغط عليه يفتح ما فيه داخل التطبيق
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -427,6 +447,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
                 DispatchQueue.main.async { replyHandler(ok, nil) }
             }
+        case "pushToken":
+            let once = ReplyOnce(replyHandler)
+            AppDelegate.pushToken { once.send($0) }
         case "notifSet":
             // جدول التذكيرات: يُلغى القديم كله ثم يُجدوَل الجديد (حتى ٤٠)
             let c = UNUserNotificationCenter.current()

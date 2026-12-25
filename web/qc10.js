@@ -46,7 +46,8 @@ function special(g, sec, grp, repaint){
     if (window.NOTES && NOTES.native()){ const n = document.createElement("label"); n.className = "setRow sw switch set3Sw";
       n.innerHTML = tile2("bell", "orange")+'<span class="tx"><b>تذكيرات على الجوال</b></span><input type="checkbox"'+(NOTES.on() ? " checked" : "")+'>';
       n.querySelector("input").onchange = e=>{ NOTES.set(e.target.checked); if (e.target.checked) NOTES.ask(); tapH("select"); };
-      grp.appendChild(n); }
+      grp.appendChild(n);
+      { const p = document.createElement("button"); p.type = "button"; p.id = "pushRow"; p.hidden = !(window.PUSH && PUSH.supported()); p.className = "setRow set2Row"; p.innerHTML = tile2("bell", "red")+'<span class="tx"><b>ماذا يصلك؟</b><small>المتابعون، والإعجابات، وجديد من تتابعهم</small></span><span class="chev">‹</span>'; p.onclick = ()=>{ tapH("select"); PUSH.panel(); }; grp.appendChild(p); } }
     return;
   }
   if (g.apps){

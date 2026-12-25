@@ -191,6 +191,11 @@ public class MainActivity extends Activity {
     }
 
     /** الجسر بين صفحة التطبيق والأندرويد */
+    private void pushDone(String t) {
+        final String s = t != null && t.matches("[A-Za-z0-9:_-]{0,400}") ? t : "";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.qcPushToken && qcPushToken('" + s + "')", null); });
+    }
+
     private class Bridge {
 
         @JavascriptInterface
@@ -266,6 +271,21 @@ public class MainActivity extends Activity {
                 return false;
             }
             return true;
+        }
+
+        /** رمز الجهاز لإشعارات الخادم: يعود إلى الصفحة في qcPushToken، وفارغ إن لم يُسمح بالإشعارات أو لم تكن خدمات جوجل في الجهاز */
+        @JavascriptInterface
+        public void pushToken() {
+            try {
+                android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                NoteReceiver.channel(nm);
+                if (Build.VERSION.SDK_INT >= 24 && nm != null && !nm.areNotificationsEnabled()) { pushDone(""); return; }
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+                    String s = "";
+                    try { if (t.isSuccessful() && t.getResult() != null) s = t.getResult(); } catch (Exception e) { }
+                    pushDone(s);
+                });
+            } catch (Throwable e) { pushDone(""); }
         }
 
         /** جدول التذكيرات: [{id,t,b,at(ms)}] — يُلغى القديم ويُجدوَل الجديد */

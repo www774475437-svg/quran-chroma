@@ -352,13 +352,13 @@ const NOTES = (function(){
     if (!native() || localStorage.getItem(KA)) return;
     if (window.INTRO8 && INTRO8.isOpen) return setTimeout(firstAsk, 4000);
     localStorage.setItem(KA, "1");
-    ask().then(()=>schedule());
+    window.NOTES.ask().then(()=>schedule());
   }
   function start(){
-    try{ if (and() && QCBridge.takeNote){ const n = QCBridge.takeNote(); if (n) setTimeout(()=>go(n), 1200); } }catch(e){}
+    try{ if (and() && QCBridge.takeNote){ const n = QCBridge.takeNote(); if (n) setTimeout(()=>window.NOTES.go(n), 1200); } }catch(e){}
     setTimeout(firstAsk, 6000);
     setTimeout(schedule, 9000);
-    document.addEventListener("visibilitychange", ()=>{ if (document.hidden) schedule(); else try{ if (and() && QCBridge.takeNote){ const n = QCBridge.takeNote(); if (n) go(n); } }catch(e){} });
+    document.addEventListener("visibilitychange", ()=>{ if (document.hidden) schedule(); else try{ if (and() && QCBridge.takeNote){ const n = QCBridge.takeNote(); if (n) window.NOTES.go(n); } }catch(e){} });
     // «لم تُكمل تصميمك»: متى عدّل آخر مرة، ومتى أنشأ آخر مقطع
     document.addEventListener("click", e=>{ const t = e.target; if (!t.closest) return; if (t.closest("#p-ayat, .edStrip, .edSheet, .panel")) try{ localStorage.setItem("qc_lastEdit", String(Date.now())); }catch(x){} if (t.closest("#hdrMake")) try{ localStorage.setItem("qc_lastMade", String(Date.now())); }catch(x){} }, true);
   }

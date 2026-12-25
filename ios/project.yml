@@ -47,6 +47,7 @@ targets:
       path: QuranChroma/QuranChroma.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        aps-environment: production
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.abualathari.quranChroma
