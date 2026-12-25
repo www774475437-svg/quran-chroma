@@ -5,6 +5,7 @@
 
   PLAT=IOS|MAC_OS  TEXTS=texts.json (من texts.py)  PICS=مجلد فيه <رمز اللغة>/shot1.jpg…  LANGS=رموز مختارة (اختياري)
   NAMES=1 اسم التطبيق وسطره بكل لغة    PRIMARY=en-US يجعل الإنجليزية لغة الصفحة الأساسية (لمن ليست لغته بين اللغات)
+  NEWS_ONLY=1 جديد الإصدار وحده لكل صفحات اللغات (الوصف والصور تنتقل من النسخة السابقة كما هي)
   SUBMIT=1 يرفق أحدث بناء صالح (≥ MIN_BUILD) ويرسل النسخة للمراجعة    ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8
 """
 import glob, hashlib, json, os, sys, threading, time, urllib.error, urllib.request
@@ -18,7 +19,8 @@ SITE = 'https://chromaquran.com/'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ST = os.path.normpath(HERE + '/..') + '/'
 L = json.load(open(ST + 'locales.json', encoding='utf-8'))
-T = json.load(open(e['TEXTS'], encoding='utf-8'))
+T = json.load(open(e['TEXTS'], encoding='utf-8')) if e.get('NEWS_ONLY') != '1' else {}
+NEWS = json.load(open(ST + 'news.json', encoding='utf-8'))   # جديد هذا الإصدار بكل لغة، وما لا نص له فيه يأخذ الإنجليزية
 PICS = (e.get('PICS') or '').rstrip('/') + '/'
 ONLY = set(filter(None, (e.get('LANGS') or '').replace(' ', '').split(',')))
 EDIT = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED')
@@ -93,6 +95,17 @@ say('editing', ver['attributes']['versionString'], '| released before on this pl
 
 SETS = [('APP_IPHONE_67', 'shot*.jpg'), ('APP_IPAD_PRO_3GEN_129', 'ipad*.jpg')] if PLAT == 'IOS' else [('APP_DESKTOP', 'mac*.jpg')]
 WATCH = sorted(glob.glob(ST + 'watch*.png')) if PLAT == 'IOS' and e.get('WATCH', '1') == '1' else []
+if e.get('NEWS_ONLY') == '1':
+    ok, bad = 0, []
+    if live:
+        for l in pages(f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=200'):
+            loc = l['attributes']['locale']; code = L['apple'].get(loc) or loc.split('-')[0]
+            if code == 'ar' and e.get('AR') != '1': continue   # العربية يكتبها tool/chroma_store.py
+            r = api('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'], 'attributes': {'whatsNew': NEWS.get(code) or NEWS['en']}}})
+            if 'data' in r: ok += 1
+            else: bad.append(loc)
+    say("what's new set:", ok, '| not set:', bad or 'none'); sys.exit(1 if bad else 0)
+
 # لغة لم تكتمل ترجمتها بعد لا تُفتح لها صفحة: تبقى على الإنجليزية (اللغة الأساسية) إلى أن تكتمل، ثم تُضاف في تشغيل لاحق
 ready = lambda c: T[c].get('done', 0) >= len(L['fields']) - 2 and T[c].get('caps', 0) >= 19
 todo = [(loc, code) for loc, code in L['apple'].items() if loc != 'ar-SA' and code in T and ready(code) and (not ONLY or loc in ONLY or code in ONLY)]
@@ -105,7 +118,7 @@ stat = {'texts': 0, 'shots': 0, 'kept': 0, 'bad': []}
 def texts(loc, code):
     t = T[code]
     attrs = {'description': t['full'], 'keywords': t['keywords'][:100], 'promotionalText': t['promo'][:170], 'supportUrl': SITE, 'marketingUrl': SITE}
-    if live: attrs['whatsNew'] = t['news']
+    if live: attrs['whatsNew'] = NEWS.get(code) or NEWS['en']
     l = have.get(loc)
     if not l:
         r = api('POST', '/v1/appStoreVersionLocalizations', {'data': {'type': 'appStoreVersionLocalizations', 'attributes': dict(attrs, locale=loc),
