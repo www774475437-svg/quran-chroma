@@ -549,7 +549,13 @@ async function statusJSON(env) {
 
 // ===== مقاطع الناس للعامة: تُحفظ في R2 (videos/<السنة-الشهر>/<الرقم>.mp4)، عشرة مقاطع في اليوم لكل شخص =====
 const FB_PROJECT = 'quran-chroma';
-const V_DAILY = 10, V_MAX = 40 * 1048576;
+// الحدّ اليومي يضبطه المطوّر (meta/config.daily)، والأصل خمسة. يُقرأ كل خمس دقائق
+let V_D = 5, V_DAT = 0;
+async function vDaily() {
+  if (Date.now() - V_DAT > 300e3) { try { const r = await fetch(`https://firestore.googleapis.com/v1/projects/quran-chroma/databases/(default)/documents/meta/config`); const n = r.ok ? fsVal(((await r.json()).fields || {}).daily || {}) : ''; V_D = Math.max(1, Math.min(10, +n || 5)); V_DAT = Date.now(); } catch (_) {} }
+  return V_D;
+}
+const V_MAX = 40 * 1048576;
 let JWKS = null, JWKS_AT = 0;
 const b64uStr = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
 const b64uBytes = (s) => Uint8Array.from(b64uStr(s), (c) => c.charCodeAt(0));
@@ -585,6 +591,7 @@ async function vUpload(req, env, url) {
   const day = Math.floor((Date.now() - 5 * 3600e3) / 86400e3);
   const qk = `v-quota/${user.sub}.json`, q = (await getJSON(env, qk)) || {};
   const used = q.d === day ? q.n || 0 : 0;
+  const V_DAILY = user.email === ADMIN_MAIL ? 10 : await vDaily();
   if (used >= V_DAILY) return new Response(JSON.stringify({ error: 'limit' }), { status: 429, headers: { ...VCORS, 'content-type': 'application/json' } });
   const buf = await req.arrayBuffer();
   if (!buf.byteLength || buf.byteLength > V_MAX) return new Response(JSON.stringify({ error: 'big' }), { status: 413, headers: { ...VCORS, 'content-type': 'application/json' } });
@@ -686,7 +693,7 @@ async function runTgFix(env) {
   const SEED = 'tgq-state/fix-seed-1.json';
   if (!(await env.ALIGN.head(SEED))) {
     const all = await fsVideos('num', 'GREATER_THAN', { integerValue: '0' }, 300);
-    for (const v of all) if (v.hidden !== true && v.url) await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 1, tries: 0 });
+    for (const v of all) if (v.hidden !== true && v.url) { await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 1, tries: 0 }); await env.ALIGN.delete(`tgbad/${v.num}.json`); }
     await putJSON(env, SEED, { at: Date.now(), n: all.length });
   }
   if (!(await env.ALIGN.head('tgq-state/photo-1.json'))) {
@@ -694,7 +701,7 @@ async function runTgFix(env) {
     if (ic.ok && /image/.test(ic.headers.get('content-type') || '')) {
       const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID || ''); fd.append('photo', new File([await ic.arrayBuffer()], 'photo.jpg', { type: 'image/jpeg' }));
       const r = await tgCall(env, 'setChatPhoto', fd);
-      await putJSON(env, 'tgq-state/photo-1.json', { ok: !!r.d.ok, why: r.d.description || '', at: Date.now() });
+      await putJSON(env, 'tgq-state/photo-1.json', { ok: !!r.d.ok, why: r.d.description || r.d.error || 'http ' + r.status, at: Date.now() });
     }
   }
   const list = await env.ALIGN.list({ prefix: 'tgfix/', limit: 3 });
@@ -714,7 +721,7 @@ async function runTgFix(env) {
       fd.append('media', JSON.stringify(md)); fd.append('vid', new File([ab], `quran-chroma-${job.num}.mp4`, { type: 'video/mp4' }));
       r = await tgCall(env, 'editMessageMedia', fd);
     } else { fd.append('caption', cap); r = await tgCall(env, 'editMessageCaption', fd); }
-    const why = String(r.d.description || '');
+    const why = String(r.d.description || r.d.error || 'http ' + r.status);
     if (r.d.ok || /not modified/i.test(why)) { await putJSON(env, `tgd/${job.num}.json`, { ...done, message_id: mid, dim: 1, fixedAt: Date.now() }); await env.ALIGN.delete(o.key); }
     else if (r.status === 429) return;
     else { job.tries = (job.tries || 0) + 1; job.why = why.slice(0, 200); if (job.tries >= 5) { await putJSON(env, `tgbad/${job.num}.json`, job); await env.ALIGN.delete(o.key); } else await putJSON(env, o.key, job); }
@@ -751,7 +758,7 @@ async function vTg(req, env, url) {
   const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID || ''); fd.append('message_id', String(mid));
   const r = await tgCall(env, 'deleteMessage', fd);
   if (r.d.ok) await env.ALIGN.delete(`tgd/${num}.json`);
-  return jres({ ok: !!r.d.ok, why: r.d.description || '' });
+  return jres({ ok: !!r.d.ok, why: r.d.description || r.d.error || 'http ' + r.status });
 }
 // ===== فحص الخلفية: هل فيها صورة ذات روح؟ (طلبه 2026-12-25) — صورة واحدة فيها لقطات من المقطع، تُفحص قبل النشر =====
 // الجواب: 1 فيها، 0 ليس فيها، null لم يُعرف. لا يَرفض وحده: ما اشتُبه به يُحجز حتى يراجعه المشرف.

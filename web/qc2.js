@@ -957,10 +957,21 @@ qcTry("reels2", ()=>{
     if (!more){
       FEED.loading = true;
       try{
+        const mix = FEED.mix; FEED.mix = 0;
         const got = (await F.feed(null)).filter(v=>!v.hidden && (v.url || v.tg));
         LS2.set(REEL2.cacheKey, got.slice(0, 15));
-        const f = q2("feed"), old = [...f.querySelectorAll(".reel2")], list = REEL2.filterIds(got);
+        const f = q2("feed"), old = [...f.querySelectorAll(".reel2")];
         FEED.last = got.length ? got[got.length-1].num : null; FEED.done = got.length < 15;
+        /* سحب للتحديث: يظهر مقطع آخر دائماً، وما لم تره أولاً، ومعه مقاطع أقدم من مواضع مختلفة */
+        let all = got;
+        if (mix && got.length){
+          const top = +got[0].num || 0; let more = [];
+          if (top > 24) try{ more = await Promise.race([F.feed(16 + Math.floor(Math.random()*(top - 15))), new Promise(r=>setTimeout(()=>r([]), 3000))]); }catch(e){}
+          const has = new Set(got.map(v=>v.id)); all = got.concat(more.filter(v=>!v.hidden && v.url && !has.has(v.id)));
+          const cur = old.find(a=>{ const r = a.getBoundingClientRect(), R = f.getBoundingClientRect(); return Math.abs(r.top - R.top) < r.height/2; }) || old[0];
+          FEED.mixing = cur ? cur.dataset.vid : "-";
+        }
+        const list = REEL2.filterIds(all); FEED.mixing = "";
         /* القائمة نفسها بالترتيب نفسه: لا تُمسّ البطاقات (نزع مقطع يعمل من الصفحة ثم إرجاعه يوقفه في الآيفون فيبقى أسود).
            وإن تغيّرت: تُبنى بطاقات جديدة نظيفة، ولا يُعاد استعمال بطاقة نُزعت */
         if (old.length && old.length===list.length && old.every((a, i)=>a.dataset.vid===list[i].id)){
@@ -971,7 +982,7 @@ qcTry("reels2", ()=>{
           const frag = document.createDocumentFragment();
           for (const v of list){ FEED.items.push(v); frag.appendChild(REEL2.build(v)); }
           old.forEach(a=>{ try{ REEL2.io.unobserve(a); const v = a.querySelector("video"); if (v){ v.pause(); v.removeAttribute("src"); v.load(); } }catch(e){} });
-          f.innerHTML = ""; f.appendChild(frag);
+          f.innerHTML = ""; f.appendChild(frag); if (mix) f.scrollTop = 0;
         }
         FEED.loaded = true; const has = FEED.items.length > 0;
         f.style.display = has ? "" : "none"; q2("reelsEmpty").style.display = has ? "none" : "";
@@ -1324,7 +1335,7 @@ const MOD = (function(){
     PAGE2.open(A ? "خانة المطوّر" : "خانة المشرف", r=>{
       r.body.innerHTML = (A ? '<div class="killSw"><div><b>زر الطوارئ</b><small>يوقف صلاحيات كل المشرفين فوراً، أو يعيدها.</small></div><button type="button" class="killBtn">أوقف الجميع</button></div>' : '')
         + (A ? sec("القوالب والصفحة الرئيسية", "#8a5e24", [["addTpl","tpl","gold","أضف التصميم الحالي قالباً","يظهر للجميع، تسمّيه وتختار مكانه بين القوالب", false], ["tpls","apps","orange","القوالب: ترتيب وتسمية وإخفاء وحذف","وتحديد القالب الرئيسي لمن يفتح التطبيق أول مرة", false], ["sug","star","gold","اقتراح اليوم","آيات تقترحها على الجميع في الصفحة الرئيسية", false], ["alfix","cut","blue","مراجعة تقسيم الآيات للجميع","ما تصحّحه يعتمده الجميع بدل تقسيم النظام، وما لم تصحّحه يبقى كما هو", false]]) : "")
-        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["repn","flag","orange","حدّ البلاغات","بعد كم بلاغ يُخفى المقطع وحده حتى تراجعه", !A], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["held","timer","orange","قيد المراجعة","مقاطع بصوت أصحابها لم يتعرّف التطبيق أنها قرآن", !can("hide")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
+        + sec("الإشراف", "#d1453b", [["msgs","mail","green","الرسائل","رسائل المستخدمين وطلباتهم", !can("msgs")], ["reports","flag","red","البلاغات","المقاطع المبلَّغ عنها، ومحظورو الإبلاغ، والأرشيف", !can("reports")], ["repn","flag","orange","حدّ البلاغات","بعد كم بلاغ يُخفى المقطع وحده حتى تراجعه", !A], ["dayn","publish","gold","حدّ النشر في اليوم","كم مقطعاً ينشر الشخص الواحد في اليوم، من 1 إلى 10", !A], ["pics","image","purple","الصور والخلفيات","صور المستخدمين وخلفياتهم بانتظار المراجعة", !can("pics")], ["held","timer","orange","قيد المراجعة","مقاطع بصوت أصحابها لم يتعرّف التطبيق أنها قرآن", !can("hide")], ["hidden","shield","orange","المخفيات","المقاطع المخفية وإظهارها", !can("hide")], ["bans","flag","gray","المحظورون والموقوفون","الحظر الدائم والإيقاف المؤقت", !can("ban")]])
         + sec("المشرفون", "#2e8b57", [["staff","shield","green","المشرفون وصلاحياتهم","إضافة مشرف، وقوالب الصلاحيات", !A], ["modlog","timer","teal","سجلّ المشرفين","كل ما فعله كل مشرف، مع البحث", !can("modlog")], ["modchat","chat","blue","رسائل المشرفين","حديث المطوّر والمشرفين فيما بينهم", false]])
         + sec("المحتوى والتوقيت", "#2d6fd6", [["chal","trophy","orange","التحدّي","آية يصمّم لها الجميع، والأكثر إعجاباً أولاً، بمدة تحدّدها", !can("chal")], ["timing","timer","blue","ضبط توقيت القرّاء","اضبط قارئاً كلمة كلمة وانشره للجميع", !f.isContrib()], ["contrib","hands","purple","طلبات المساهمين","من طلب المساهمة في توقيت القرّاء", !can("contrib")], ["badges","star","gold","الشارات وأصحابها","التوثيق والأوسمة", !can("badges")]])
         + sec("أخرى", "#b0812f", [["stats","apps","navy","الإحصائيات","التحميلات والحسابات والدخول والمسجّلون", !can("stats")], ["announce","mail","orange","إعلان للجميع","رسالة قصيرة تظهر لكل من يفتح التطبيق", !can("announce")], ["notes","bell","gold","تذكيرات الجوال","رسالة تصل إلى جوالات الجميع في وقتها، وتفتح قارئاً أو صفحة", !A], ["force","download","red","التحديث الإجباري","إلزام النسخ القديمة بالتحديث", !A], ["tpl","palette","purple","القوالب واقتراح اليوم","قوالب التطبيق العامة والقالب الرئيسي", !A], ["backup","download","gray","نسخة احتياطية لتعديلاتي","تنزيل القوالب والإعدادات العامة في ملف", !A]]);
@@ -1404,6 +1415,7 @@ const MOD = (function(){
     if (k==="pics") return pics();
     if (k==="held") return HELD.open();
     if (k==="repn") return REP3.open();
+    if (k==="dayn") return DAY3.open();
     if (k==="reports") return reports();
     if (k==="hidden") return list("المخفيات", async ()=> (await f.hiddenVideos()).map(v=>({t:"#"+toAr(v.num)+" · "+(v.author||""), s:(v.cap||"")+" · "+ago2(v.at), v, acts:[["إظهار", async ()=>{ await f.setHidden(v.id, false); }], ["فتح", ()=>VIEW1.open(Object.assign({}, v, {hidden:false}))]]})));
     if (k==="bans") return list("المحظورون والموقوفون", async ()=> (await f.bans()).map(b=>({t:b.name||b.id, s:(b.scope==="app" ? "من التطبيق" : "من النشر")+(b.dev ? " · الجهاز كله" : " · الحساب")+" · "+(b.until ? "حتى "+new Date(b.until).toLocaleDateString("ar") : "دائم")+(b.why ? " · "+b.why : "")+(b.vnum ? " · المقطع #"+b.vnum : "")+(b.noMsg ? " · بلا مراسلة" : ""), acts:[["رفع الحظر", async ()=>{ await f.ban(b.id, null); }], ["صفحته", ()=>PUB.open(b.id, b.name)]]})));
@@ -1636,7 +1648,7 @@ QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); }
 /* رقم الإصدار على طريقة «تبيان القرآن» (طلبه بالاسم، 2026-12-22): السنة.الشهر.رقم الإصدار في ذلك الشهر.
    مثال: 2026.12.1 ثم 2026.12.2 …، وفي يناير يبدأ 2027.1.1. لا يُرجَع إلى 5.x ولا إلى 1.0.x.
    من هذا السطر تأخذ نسخة الأندرويد (build.yml) ونسخة الآيفون (chroma-ios.yml) رقمهما في المتجر، فلا يُكتب في مكان آخر. */
-QC2.VERSION = "2026.12.102";
+QC2.VERSION = "2026.12.103";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2612,7 +2624,7 @@ qcTry("ptr", ()=>{
     const tab = document.body.dataset.tab, t0 = Date.now();
     try{
       if (document.querySelector(".q2Page.show")){ const r = PAGE2.top && PAGE2.top(); if (r && r.refresh) await r.refresh(); }
-      else if (tab==="p-reels"){ FEED.loaded = false; FEED.done = false; FEED.last = null; await loadFeed(false); }
+      else if (tab==="p-reels"){ FEED.loaded = false; FEED.done = false; FEED.last = null; if (REELTABS.mode==="for"){ FEED.mix = 1; await loadFeed(false); } else await REELTABS.set(REELTABS.mode); }
       else if (tab==="p-profile"){ try{ paintProfile(); }catch(e){} }
       else { try{ paintSum && paintSum(true); }catch(e){} }
       document.dispatchEvent(new CustomEvent("qcRefresh", {detail:{tab}}));

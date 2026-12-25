@@ -3662,7 +3662,7 @@ function libOpen(it){
     if (!F){ msg("خدمة النشر غير متاحة الآن، تحقق من الإنترنت."); return; }
     if (!F.user){ close(); WELC.open("لتنشر مقاطعك للمجتمع سجّل الدخول مرة واحدة، فتظهر المقاطع باسمك ورقمك في صفحتك وفي القناة."); return; }
     const left = await F.left();
-    if (left <= 0){ msg("وصلت حدّ اليوم: لكل شخص عشرة مقاطع في اليوم. تستطيع النشر غداً إن شاء الله."); return; }
+    if (left <= 0){ msg("وصلت حدّ النشر لهذا اليوم. تستطيع النشر غداً إن شاء الله."); return; }
     close(); PUBFLOW.start(it);
   };
   if (it.pubState==="pending" && !it.pubNum){ pubBtn.disabled = true; pubBtn.style.opacity = ".6"; pubBtn.textContent = "يُنشر الآن…"; msg("المقطع يُرفع في الخلفية، ويظهر في «المقاطع» حين يكتمل."); }
@@ -5692,7 +5692,7 @@ async function loadFeed(more, tries){
       else { FEED.items.forEach((v, i)=>Object.assign(v, fresh[i])); try{ paintLikes(); }catch(e){} }
       try{ localStorage.setItem(FEED_CK, JSON.stringify(fresh.slice(0, 15).map(v=>({num:v.num, id:v.id, url:v.url, uid:v.uid, author:v.author, surah:v.surah, from:v.from, to:v.to, reciter:v.reciter, likes:v.likes||0, w:v.w, h:v.h, kind:v.kind, tpl:v.tpl, bg:v.bg, bgName:v.bgName, ch:v.ch, at:v.at, th:v.th, from:v.from})))); }catch(e){}
     } else {
-      for (const v of got){ if (v.hidden || !v.url) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
+      for (const v of got){ if (v.hidden || !v.url || FEED.items.some(x=>x.id===v.id)) continue; FEED.items.push(v); $("feed").appendChild(reelEl(v)); }
       try{ paintLikes(); filterReels(FEED.filter); }catch(e){}
     }
     FEED.loaded = true;
@@ -5722,7 +5722,7 @@ $("reelsPublish").addEventListener("click", async ()=>{
     return;
   }
   const F = window.QCFB; let left = null; try{ if (F && F.user) left = await F.left(); }catch(e){}
-  tipToast(left===0 ? "وصلت حدّ اليوم: عشرة مقاطع في اليوم" : "صمّم مقطعك، ثم «إنشاء»، ثم «انشره في القرآن كروما»");
+  tipToast(left===0 ? "وصلت حدّ النشر لهذا اليوم. تستطيع النشر غداً إن شاء الله." : "صمّم مقطعك، ثم «إنشاء»، ثم «انشره في القرآن كروما»");
 });
 /* الحساب والصفحة الشخصية: اسم ورقم محليان، وإحصاءات حقيقية من الإعجابات */
 const DEVN = /^أبو عبد الرحمن( أحمد)? الأثري$/;
@@ -7726,18 +7726,18 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=196"></script>
-<script src="qc3.js?v=22"></script>
+<script src="qc2.js?v=197"></script>
+<script src="qc3.js?v=23"></script>
 <script src="qc4.js?v=15"></script>
 <script src="qc5.js?v=6"></script>
-<script src="qc6.js?v=14"></script>
+<script src="qc6.js?v=15"></script>
 <script src="qc7.js?v=3"></script>
 <script src="i18n-langs.js?v=1"></script>
 <script src="i18n-rec.js?v=1"></script>
 <script src="i18n.js?v=5"></script>
 <script src="i18n-intro.js?v=1"></script>
 <script src="qc8.js?v=17"></script>
-<script src="i18n-app-data.js?v=11"></script>
+<script src="i18n-app-data.js?v=12"></script>
 <script src="i18n-more.js?v=1"></script>
 <script src="i18n-app.js?v=6"></script>
 <script src="qc9.js?v=2"></script>
@@ -7795,16 +7795,18 @@ try{
   };
   F.signOut = ()=> AU.signOut(auth);
   F.getConfig = async ()=>{ const sn = await FS.getDoc(FS.doc(db,"meta","config")); return sn.exists() ? sn.data() : null; };
-  F.setConfig = d => FS.setDoc(FS.doc(db,"meta","config"), d);
+  F.setConfig = d => FS.setDoc(FS.doc(db,"meta","config"), d, {mergeFields:Object.keys(d).filter(k=>k!=="daily" && k!=="repHide")}); // حفظ النماذج لا يمحو حدّ النشر ولا حدّ البلاغات
   F.getAlFix = async sur=>{ const sn = await FS.getDoc(FS.doc(db,"alignfix",String(sur))); return sn.exists() ? sn.data() : null; };
   F.setAlFix = (sur, d) => FS.setDoc(FS.doc(db,"alignfix",String(sur)), d);
   F.setName = async name=>{ await AU.updateProfile(auth.currentUser, {displayName:name}); await FS.setDoc(FS.doc(db,"users",auth.currentUser.uid), {name, at:Date.now()}); try{ fetch(VID_WORKER+"/v/recap", {method:"POST", headers:{authorization:"Bearer "+await auth.currentUser.getIdToken()}}).catch(()=>{}); }catch(e){} };
   const ar = n=> String(n);
-  /* حدّ النشر: عشرة مقاطع في اليوم لكل شخص (يتجدد عند منتصف الليل بتوقيت أمريكا الشرقي)، وقواعد Firestore تمنع تجاوزه */
-  const DAILY = 10, today = ()=> Math.floor((Date.now() - 5*3600000)/86400000);
+  /* حدّ النشر: خمسة مقاطع في اليوم لكل شخص، ويغيّره المطوّر من 1 إلى 10 (meta/config.daily) (يتجدد عند منتصف الليل بتوقيت أمريكا الشرقي)، وقواعد Firestore تمنع تجاوزه */
+  let DAILY = 5, dAt = 0; const today = ()=> Math.floor((Date.now() - 5*3600000)/86400000);
   F.DAILY = DAILY;
+  F.daily = async force =>{ if (force || Date.now() - dAt > 600000){ try{ const c = await F.getConfig(), n = c && c.daily; DAILY = Math.max(1, Math.min(10, n==null ? 5 : +n || 5)); dAt = Date.now(); F.DAILY = DAILY; }catch(e){} } return DAILY; };
+  F.setDaily = async n=>{ n = Math.max(1, Math.min(10, Math.round(+n)||5)); await FS.setDoc(FS.doc(db,"meta","config"), {daily:n}, {merge:true}); DAILY = F.DAILY = n; dAt = Date.now(); try{ CFG.daily = n; localStorage.setItem("qc_cfg", JSON.stringify(CFG)); }catch(e){} return n; };
   F.isAdmin = ()=> !!(auth.currentUser && auth.currentUser.email==="www774475437@gmail.com");
-  F.left = async ()=>{ const u = auth.currentUser; if (!u) return DAILY; try{ const q = await FS.getDoc(FS.doc(db,"quota",u.uid)); const d = q.exists() ? q.data() : null; return d && d.d===today() ? Math.max(0, DAILY - d.n) : DAILY; }catch(e){ return DAILY; } };
+  F.left = async ()=>{ await F.daily(); const u = auth.currentUser; if (!u || F.isAdmin()) return DAILY; try{ const q = await FS.getDoc(FS.doc(db,"quota",u.uid)); const d = q.exists() ? q.data() : null; return d && d.d===today() ? Math.max(0, DAILY - d.n) : DAILY; }catch(e){ return DAILY; } };
   F.feed = async (after)=>{
     let q = FS.query(FS.collection(db,"videos"), FS.orderBy("num","desc"), FS.limit(15));
     if (after) q = FS.query(FS.collection(db,"videos"), FS.orderBy("num","desc"), FS.startAfter(after), FS.limit(15));
@@ -7814,7 +7816,7 @@ try{
   F.hide = async (v, on)=>{ await FS.updateDoc(FS.doc(db,"videos",v.id), {hidden:!!on}); };
   F.publish = async (it, say)=>{
     const u = auth.currentUser; if (!u) throw new Error("سجّل الدخول أولاً");
-    if ((await F.left()) <= 0) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
+    if ((await F.left()) <= 0) throw new Error("وصلت حدّ النشر لهذا اليوم. تستطيع النشر غداً إن شاء الله.");
     say && say("جاري أخذ رقم الفيديو…");
     const ref = FS.doc(db,"meta","counter");
     const num = await FS.runTransaction(db, async t=>{ const s = await t.get(ref); const n = s.exists() ? s.data().n+1 : 1; t.set(ref, {n}); return n; });
@@ -7836,7 +7838,7 @@ try{
     const up = await new Promise((res, rej)=>{ const x = new XMLHttpRequest(); x.open("POST", VID_WORKER+"/v/up?num="+num+(holdA || holdL ? "&hold=1" : "")+"&cap="+encodeURIComponent(caption)); x.setRequestHeader("authorization", "Bearer "+upTok); x.setRequestHeader("content-type", "video/mp4");
       x.upload.onprogress = e=>{ if (e.lengthComputable && say) say("جاري رفع المقطع… "+Math.round(e.loaded/e.total*100)+"%", e.loaded/e.total); };
       x.onload = ()=>res({status:x.status, ok:x.status>=200 && x.status<300, json:async ()=>JSON.parse(x.responseText)}); x.onerror = ()=>rej(new Error("انقطع الاتصال أثناء الرفع")); x.ontimeout = x.onerror; x.send(it.blob); });
-    if (up.status===429) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
+    if (up.status===429) throw new Error("وصلت حدّ النشر لهذا اليوم. تستطيع النشر غداً إن شاء الله.");
     if (up.status===413) throw new Error("المقطع أكبر من 40 ميغابايت. اصنعه بجودة 720 أو بمدة أقصر.");
     if (!up.ok) throw new Error("رفع المقطع: "+up.status);
     const R2 = await up.json();
@@ -7855,7 +7857,7 @@ try{
     }
     const qref = FS.doc(db,"quota",u.uid), qs = await FS.getDoc(qref), qd = qs.exists() ? qs.data() : null;
     const n = qd && qd.d===today() ? qd.n + 1 : 1;
-    if (n > DAILY) throw new Error("وصلت حدّ اليوم: عشرة مقاطع في اليوم، وتستطيع النشر غداً");
+    if (n > DAILY && !F.isAdmin()) throw new Error("وصلت حدّ النشر لهذا اليوم. تستطيع النشر غداً إن شاء الله.");
     const doc = {uid:u.uid, author:name, num, cap:it.cap, reciter:it.reciter||"", dur:Math.round(it.dur||0), surah:m?m.surah:0, from:m?m.from:0, to:m?m.to:0, w:it.w||0, h:it.h||0, url:R2.url, size:R2.size||0, tg:tg?tg.file_id:"", msg:tg?tg.message_id:0, at:Date.now(), hidden:false};
     // التصميم نفسه («استعمل هذا القالب»)، وبصمة الخلفية، والتحدّي إن كانت آياته من التحدّي القائم
     if (it.tpl) doc.tpl = it.tpl;
@@ -7909,6 +7911,6 @@ try{
   <div class="pkList" id="pkList"></div>
 <link rel="stylesheet" href="qc11.css?v=4">
 <link rel="stylesheet" href="qc13.css?v=5">
-<link rel="stylesheet" href="qc15.css?v=1">
+<link rel="stylesheet" href="qc15.css?v=2">
 </body>
 </html>

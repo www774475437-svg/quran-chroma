@@ -191,7 +191,7 @@ const PUBFLOW = (function(){
     if (it.pubState==="pending"){ showTab("p-reels"); UP.show(it); PUBQ.run(); return; }
     try{ if (BAN3.blocksPublish()){ BAN3.explain(); return; } }catch(e){}
     let left = 1; try{ left = await F.left(); }catch(e){}
-    if (left <= 0){ tipToast("وصلت حدّ اليوم: عشرة مقاطع في اليوم. تستطيع النشر غداً إن شاء الله"); return; }
+    if (left <= 0){ tipToast("وصلت حدّ النشر لهذا اليوم. تستطيع النشر غداً إن شاء الله."); return; }
     // التكرار: الشخص نفسه نشر المقطع نفسه (القارئ والآيات والتصميم) من قبل
     try{ const all = await libList(), k = key(it), dup = all.find(x=>x.id!==it.id && (x.pubNum || x.pubState==="pending" || x.pubState==="review") && key(x)===k);
       if (dup){ const c = await ACT.choose("نشرتَ هذا المقطع من قبل"+(dup.pubNum ? " (رقم "+toAr(dup.pubNum)+")" : "")+" بالقارئ والآيات والتصميم نفسها. هل تريد نشره مرة أخرى؟", ["نعم، انشره مرة أخرى"]); if (!c) return; } }catch(e){}
@@ -345,7 +345,7 @@ qcTry("hints", ()=>{
       ["#feed .rUse", "اصنع مقطعك", "أعجبك مقطع؟ اضغط هنا فيُفتح بآياته وتصميمه في صفحة النشر، وتضيف صورتك أو فيديوك."],
       ["#feed .rChip.tplUse", "استعمل هذا القالب", "خذ تصميم المقطع فقط، أو احفظه في قوالبك، أو انسخ منه ما تختار."],
       ["#feed .rRec", "القارئ", "اضغط اسم القارئ لترى كل المقاطع المنشورة بصوته."],
-      ["#reelsPublish", "انشر مقطعك", "لكل شخص عشرة مقاطع في اليوم."]]],
+      ["#reelsPublish", "انشر مقطعك", "صمّم مقطعك ثم انشره ليراه الناس."]]],
     "p-settings": ["set", [[null, "الإعدادات", "هنا المظهر، وحفظ الفيديو في الصور تلقائياً، وتنزيل القرّاء للعمل بلا إنترنت، ومراسلتنا."]]]
   };
   const fire = id => { const p = PAGES[id]; if (!p) return; setTimeout(()=>{ if (document.body.dataset.tab===id && !document.querySelector("#mkOv.show, #pick.show, .q2Page.show, #mq.show, .actSheet.show, .upCard")) HINT3.run(p[0], p[1]); }, 900); };
@@ -483,6 +483,15 @@ const REP3 = {async open(){
   const c = await ACT.choose("بعد كم بلاغ يُخفى المقطع وحده؟ (يُحسب لكل حساب بلاغ واحد، والمخفي يبقى في «المخفيات» حتى تراجعه)", O.map(o=>o[1]), null, (O.find(o=>+o[0]===cur)||[])[1]);
   if (!c) return; const n = +O.find(o=>o[1]===c)[0];
   try{ await f.setRepHide(n); tipToast(n ? "الحدّ الآن: "+c+" ✓" : "أُوقف الإخفاء التلقائي ✓"); }catch(e){ tipToast("تعذّر الحفظ"); }
+}};
+
+/* حدّ النشر: كم مقطعاً ينشر الشخص الواحد في اليوم (الأصل خمسة) */
+const DAY3 = {async open(){
+  const F = window.QCFB; if (!F || !F.setDaily){ tipToast("تحقق من الإنترنت"); return; } let n = 5; try{ n = await F.daily(true); }catch(e){}
+  const bx = GLASS15.open('<div class="g15H">حدّ النشر في اليوم</div><p class="d15P">كم مقطعاً ينشر الشخص الواحد في اليوم؟ يسري على الجميع خلال دقائق، وحدّك أنت 10 دائماً.</p><div class="d15"><button type="button" data-d="-1" aria-label="أقل">−</button><b></b><button type="button" data-d="1" aria-label="أكثر">+</button></div><button type="button" class="btn primary r15Y">احفظ</button>', {center:true});
+  const p = ()=>{ bx.querySelector(".d15 b").textContent = n; bx.querySelector('[data-d="-1"]').disabled = n <= 1; bx.querySelector('[data-d="1"]').disabled = n >= 10; }; p();
+  bx.querySelector(".d15").onclick = e=>{ const b = e.target.closest("[data-d]"); if (!b) return; n = Math.max(1, Math.min(10, n + +b.dataset.d)); p(); try{ hap("select"); }catch(x){} };
+  bx.querySelector(".r15Y").onclick = async ()=>{ try{ await F.setDaily(n); GLASS15.close(); tipToast("صار الحدّ "+n+" في اليوم ✓"); }catch(e){ tipToast("تعذّر الحفظ"); } };
 }};
 
 /* ================== كشف الموسيقى تحت التلاوة (للصوت الذي يرفعه المستخدم) ==================
@@ -787,7 +796,7 @@ window.ABOUT3 = (function(){
     ["اصنع مقطعك", "من أي مقطع يعجبك في «المقاطع»: يُفتح بآياته وتصميمه لتضيف صورتك أو فيديوك."],
     ["استعمل هذا القالب", "خذ تصميم المقطع فقط، أو احفظه في قوالبك، أو انسخ منه ما تختار: القارئ والآيات والقالب."],
     ["بحث أسهل", "بحث الآيات والقرّاء في ورقة من الأسفل، ومصحف كامل لاختيار الآيات."],
-    ["النشر في القرآن كروما", "نسبة الرفع أمامك، وإعادة الرفع إن انقطع، وعشرة مقاطع في اليوم."],
+    ["النشر في القرآن كروما", "نسبة الرفع أمامك، وإعادة الرفع إن انقطع."],
     ["حفظ تلقائي في الصور", "يُحفظ المقطع في الصور فور انتهائه، ويمكن إيقاف ذلك من الإعدادات."],
     ["توقيت كل كلمة", "قرّاء أكثر تُلوَّن كلماتهم مع التلاوة كلمة كلمة."]
   ]};

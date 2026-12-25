@@ -121,6 +121,7 @@ qcTry("feedOrder", ()=>{
     let out = _f.call(this, list);
     const un = out.filter(v=>!COUNTS.seen.has(v.id)), se = out.filter(v=>COUNTS.seen.has(v.id)).sort((a, b)=>score(b) - score(a));
     out = un.concat(se);
+    if (FEED.mixing){ const sh = L => L.map(v=>[Math.random(), v]).sort((a, b)=>a[0] - b[0]).map(x=>x[1]); out = sh(un).concat(sh(se)); const i = out.findIndex(v=>v.id===FEED.mixing); if (i > -1 && out.length > 1) out.push(out.splice(i, 1)[0]); return out; }
     const c = COTD.item(); if (c && REELTABS.mode==="for") out = [Object.assign({}, c, {__day:1})].concat(out.filter(v=>v.id!==c.id));
     return out;
   };
