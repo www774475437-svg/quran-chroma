@@ -690,18 +690,18 @@ function tgCaption(v, u) {
 // إصلاح ما نُشر في القناة في مكانه (لا يُحذف ولا يُعاد نشره): الأبعاد الصحيحة، والنص باسم الناشر والقارئ الحاليين
 async function runTgFix(env) {
   if (!tgOn(env)) return;
-  const SEED = 'tgq-state/fix-seed-1.json';
+  const SEED = 'tgq-state/fix-seed-2.json';
   if (!(await env.ALIGN.head(SEED))) {
     const all = await fsVideos('num', 'GREATER_THAN', { integerValue: '0' }, 300);
     for (const v of all) if (v.hidden !== true && v.url) { await putJSON(env, `tgfix/${v.num}.json`, { num: +v.num, media: 1, tries: 0 }); await env.ALIGN.delete(`tgbad/${v.num}.json`); }
     await putJSON(env, SEED, { at: Date.now(), n: all.length });
   }
-  if (!(await env.ALIGN.head('tgq-state/photo-1.json'))) {
+  if (!(await env.ALIGN.head('tgq-state/photo-2.json'))) {
     const ic = await fetch(`${SITE}/tg-photo.jpg`);
     if (ic.ok && /image/.test(ic.headers.get('content-type') || '')) {
       const fd = new FormData(); fd.append('chat_id', env.TG_CHAT_ID || ''); fd.append('photo', new File([await ic.arrayBuffer()], 'photo.jpg', { type: 'image/jpeg' }));
       const r = await tgCall(env, 'setChatPhoto', fd);
-      await putJSON(env, 'tgq-state/photo-1.json', { ok: !!r.d.ok, why: r.d.description || r.d.error || 'http ' + r.status, at: Date.now() });
+      await putJSON(env, 'tgq-state/photo-2.json', { ok: !!r.d.ok, why: r.d.description || r.d.error || 'http ' + r.status, at: Date.now() });
     }
   }
   const list = await env.ALIGN.list({ prefix: 'tgfix/', limit: 3 });
@@ -731,7 +731,7 @@ async function runTgFix(env) {
 async function tgStatus(env) {
   const on = tgOn(env); const n = async (p) => (await env.ALIGN.list({ prefix: p, limit: 1000 })).objects.map((o) => o.key.slice(p.length).replace('.json', ''));
   const bad = []; for (const k of (await n('tgbad/')).slice(0, 10)) bad.push(await getJSON(env, `tgbad/${k}.json`));
-  return jres({ on, waiting: (await n('tgq/')).length, held: (await n('tgh/')).length, fixing: await n('tgfix/'), bad, seed: await getJSON(env, 'tgq-state/fix-seed-1.json'), photo: await getJSON(env, 'tgq-state/photo-1.json') });
+  return jres({ on, waiting: (await n('tgq/')).length, held: (await n('tgh/')).length, fixing: await n('tgfix/'), bad, seed: await getJSON(env, 'tgq-state/fix-seed-2.json'), photo: await getJSON(env, 'tgq-state/photo-2.json') });
 }
 const ADMIN_MAIL = 'www774475437@gmail.com';
 const bearer = (req) => verifyFb((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''));

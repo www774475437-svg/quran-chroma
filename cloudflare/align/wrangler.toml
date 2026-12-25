@@ -14,7 +14,9 @@ crons = ["* * * * *"]
 binding = "ALIGN"
 bucket_name = "quran-audio"
 
-# وسيط تيليجرام (tools/worker): رمز البوت عنده وحده، وهذا الخادم يكلّمه من الداخل
-[[services]]
-binding = "TGW"
-service = "quran-chroma-tg"
+# وسيط تيليجرام (tools/worker): يُفعَّل هذا الربط بعد لصق الوسيط الجديد (v:3) في لوحة Cloudflare، لا قبله:
+# الوسيط القديم يرفض النداء الداخلي، فتبقى المقاطع في الطابور ولا تصل القناة.
+# [[services]]
+# binding = "TGW"
+# service = "quran-chroma-tg"
+# entrypoint = "Tg"
