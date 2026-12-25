@@ -1,7 +1,8 @@
 // وسيط تيليجرام لتطبيق «القرآن كروما»: يستقبل الفيديو من مستخدم مسجّل ويرسله إلى القناة.
 // المتغيرات السرية (BOT_TOKEN, CHAT_ID, FB_KEY) تُضبط في إعدادات الـ Worker ولا تُكتب هنا.
 // 2026-12-25: يرسل مع المقطع عرضه وارتفاعه ومدته (بدونها يمطّ تيليجرام المقاطع الكبيرة مربعاً)،
-// ويخدم خادم quran-align من الداخل (ربط خدمة TGW، والعنوان tg.internal لا يصل من الإنترنت): إصلاح المنشور وحذفه وصورة القناة.
+// ويخدم خادم quran-align من الداخل (ربط خدمة TGW بالمدخل Tg، ولا يصل إليه أحد من الإنترنت): إصلاح المنشور وحذفه وصورة القناة.
+import { WorkerEntrypoint } from "cloudflare:workers";
 const cors = {"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type,range","access-control-allow-methods":"GET,POST,OPTIONS"};
 const J = (o, s=200) => new Response(JSON.stringify(o), {status:s, headers:{...cors,"content-type":"application/json"}});
 const METHODS = new Set(["sendVideo", "editMessageMedia", "editMessageCaption", "deleteMessage", "setChatPhoto"]);
@@ -23,17 +24,21 @@ function mp4Dims(ab){
   try{ walk(0, L); }catch(e){}
   return out;
 }
+// مدخل داخلي لخادم quran-align وحده (service binding بالاسم)
+export class Tg extends WorkerEntrypoint {
+  async fetch(req){
+    try{
+      const m = new URL(req.url).pathname.slice(1); if (req.method !== "POST" || !METHODS.has(m)) return J({ok:false, description:"method "+m}, 400);
+      const fd = await req.formData(); fd.set("chat_id", this.env.CHAT_ID);
+      const r = await fetch("https://api.telegram.org/bot"+this.env.BOT_TOKEN+"/"+m, {method:"POST", body:fd}), t = await r.text();
+      return new Response(t[0]==="{" ? t : JSON.stringify({ok:false, description:"tg "+r.status}), {status:r.status, headers:{"content-type":"application/json"}});
+    }catch(e){ return J({ok:false, description:"relay "+String(e && e.message || e)}, 500); }
+  }
+}
 export default {
   async fetch(req, env){
     if (req.method === "OPTIONS") return new Response(null, {headers:cors});
     const url = new URL(req.url);
-    // من خادم quran-align وحده (service binding)
-    if (url.hostname === "tg.internal"){
-      const m = url.pathname.slice(1); if (req.method !== "POST" || !METHODS.has(m)) return J({ok:false, description:"method"}, 400);
-      const fd = await req.formData(); fd.set("chat_id", env.CHAT_ID);
-      const r = await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+m, {method:"POST", body:fd});
-      return new Response(await r.text(), {status:r.status, headers:{"content-type":"application/json"}});
-    }
     if (req.method === "POST"){
       const tok = (req.headers.get("authorization")||"").replace(/^Bearer /,"");
       if (!tok) return J({error:"auth"}, 401);
@@ -61,6 +66,6 @@ export default {
       const f = await fetch("https://api.telegram.org/file/bot"+env.BOT_TOKEN+"/"+g.result.file_path, {headers:h});
       return new Response(f.body, {status:f.status, headers:{...cors,"content-type":"video/mp4","accept-ranges":"bytes","content-length":f.headers.get("content-length")||"","content-range":f.headers.get("content-range")||""}});
     }
-    return J({ok:true, v:2});
+    return J({ok:true, v:3});
   }
 };
