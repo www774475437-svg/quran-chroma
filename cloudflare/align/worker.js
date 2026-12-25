@@ -1380,6 +1380,7 @@ async function pushStatus(env) {
   try { const r = await fcmSend(env, 'x'.repeat(140), 'x', 'x', '', true); o.fcm = r.status === 400 ? 'ok' : r.status + ' ' + r.why; } catch (e) { o.fcm = cut(e.message, 80); }
   try { const r = await apnsToFcm(env, 'a'.repeat(64)); o.apns = r.status + ' ' + cut(r.why, 80); } catch (e) { o.apns = cut(e.message, 80); }
   try { await gQuery(env, { from: [{ collectionId: 'notifs' }], limit: 1 }); o.db = true; } catch (e) { o.db = cut(e.message, 80); }
+  { const L = await env.ALIGN.list({ prefix: 'push/t/', limit: 1000 }); o.phones = L.objects.length + (L.truncated ? '+' : ''); }
   o.last = await getJSON(env, 'push/state.json'); return jres(o);
 }
 
