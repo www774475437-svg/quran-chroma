@@ -2018,6 +2018,8 @@ async function altAudioUrls(edition, surah){
    يُجلب من الملف الجزء المطلوب فقط (طلب نطاق بايتات)، فلا تُحمَّل السورة الطويلة كلها. */
 const MQ_API = "https://mp3quran.net/api/v3/";
 let timedReads = null;
+/* طلبه (2026-12-27): لا قارئات من النساء. يُعرفن بمجلد ملفاتهن في MP3Quran، وهو واحد في كل قوائمه */
+const noWomen = l => l.filter(r=>!/rodziah-abdulrahman|rogayah-sulong|sapinah-mamat/.test(String(r.base||"")));
 /* قرّاء صوتهم محفوظ عندنا (Cloudflare R2) وتوقيت آياتهم من الموقع نفسه، لا من MP3Quran */
 const OWN_READS = [{id:90001, name:"يحيى الحجوري", rewaya:"حفص عن عاصم", base:"https://quran-align.www774475437.workers.dev/a/hajuri/", own:"rt/hajuri/"}];
 const withOwn = l => l.concat(OWN_READS.filter(o=>!l.some(r=>r.id===o.id)));
@@ -2031,7 +2033,7 @@ async function loadTimedReads(){
     let raw;
     try{ raw = await fetchWithRetry(MQ_API+"ayat_timing/reads", "json", 2); }
     catch(e){ // بلا إنترنت: القائمة القديمة المحفوظة تكفي
-      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = withOwn(c.l.filter(r=>!r.own && !(/ماهر/.test(r.name) && typeof READ_KIND!=="undefined" && READ_KIND[r.id]==="المصحف المعلّم"))); }catch(_){}
+      try{ const c = JSON.parse(localStorage.getItem("qc_reads")||"null"); if (c && c.l && c.l.length) return timedReads = withOwn(noWomen(c.l).filter(r=>!r.own && !(/ماهر/.test(r.name) && typeof READ_KIND!=="undefined" && READ_KIND[r.id]==="المصحف المعلّم"))); }catch(_){}
       throw e;
     }
     const list = Array.isArray(raw) ? raw : (raw.reads || raw.data || []);
@@ -2047,7 +2049,7 @@ async function loadTimedReads(){
   }
   // طلبه: «ماهر المعيقلي (المصحف المعلّم)» لا يظهر في القائمة
   j = j.filter(r=>!(/ماهر/.test(r.name) && typeof READ_KIND!=="undefined" && READ_KIND[r.id]==="المصحف المعلّم"));
-  return timedReads = withOwn(j);
+  return timedReads = withOwn(noWomen(j));
 }
 /* التلاوة المتصلة للقارئ نفسه إن وُجدت */
 function timedFor(rec, reads){
@@ -5571,7 +5573,14 @@ function initTimedReciters(){
     fillReciters();
   }).catch(e=>console.warn("timed reads:", e));
 }
+/* من كان اختيارُه المحفوظ (أو قالبُه) إحداهن يرجع إلى ماهر المعيقلي */
+function dropWomen(){
+  if (![183,184,185].includes(S.timedId|0)) return;
+  const i = RECITERS.findIndex(r=>r.name.includes("المعيقلي"));
+  S.timedId = 133; S.timedNoAyah = false; if (i >= 0) S.reciter = i;
+}
 function syncUI(){
+  dropWomen();
   $("surah").value = S.surah;
   const n = AYAH_COUNTS[S.surah-1];
   S.from = clamp(S.from|0,1,n); S.to = clamp(S.to|0,S.from,n);
