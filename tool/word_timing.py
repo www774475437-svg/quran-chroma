@@ -35,8 +35,16 @@ TOK=[l.rstrip('\n').rsplit(' ',1)[0] for l in open(get(STORE+'tokens.txt',CACHE+
 so=ort.SessionOptions(); so.intra_op_num_threads=int(os.environ.get('WT_THREADS','2'))
 S=ort.InferenceSession(M,so,providers=['CPUExecutionProvider'])
 def load(f):
-    p=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar','16000','-f','f32le','-'],capture_output=True,check=True).stdout
-    return np.frombuffer(p,np.float32).copy()
+    def rd(*o): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,*o,'-ar','16000','-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).copy()
+    x=rd('-ac','1')
+    # some recordings carry the two channels upside down to each other, so mixing them to mono leaves near silence: read one channel
+    n=len(x)//16000
+    if n:
+        l=rd('-af','pan=mono|c0=c0'); m=min(n,len(l)//16000)
+        if m:
+            e=lambda y:np.sqrt((y[:m*16000].reshape(m,-1)**2).mean(1)); a,b=e(x),e(l)
+            if ((b>.003)&(a<b*.1)).sum()>=max(1,.03*m): return l
+    return x
 def feats(x):
     o=knf.FbankOptions(); o.frame_opts.dither=0; o.frame_opts.snip_edges=False; o.frame_opts.samp_freq=16000
     o.mel_opts.num_bins=80; o.mel_opts.high_freq=-400
