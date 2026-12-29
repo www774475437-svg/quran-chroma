@@ -609,6 +609,9 @@ html.light :is(#mkOv,#rcgOv) .ring .bg{stroke:rgba(0,0,0,.10)}
 #welc .wBtn svg{width:22px;height:22px}
 #welc .wApple{background:#000;color:#fff}
 html:not(.light) #welc .wApple{background:#fff;color:#000}
+#welc .wTb{background:var(--accent);color:#fff}
+#welc .wTb img{width:30px;height:30px;border-radius:8px}
+#welc .wTb:disabled{opacity:.6}
 #welc .wGoogle{background:#fff;color:#1f1f1f;box-shadow:inset 0 0 0 1.5px #dadce0}
 #welc .wBox{text-align:center}
 #welc .wIco{display:block;width:96px;height:96px;border-radius:50%;margin:4px auto 16px;box-shadow:0 12px 28px -12px rgba(0,0,0,.55)}
@@ -6324,19 +6327,43 @@ const WELC = (function(){
   el.innerHTML = '<div class="wBox"><i class="wGrab"></i><img class="wIco" src="icon-512.png" alt=""><h2>تسجيل الدخول</h2><p></p>'
     + '<div class="wActs"><button class="wBtn wApple" id="wApple" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9c-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 1.3 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.3zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg><span>المتابعة بحساب أبل</span></button>'
     + '<button class="wBtn wGoogle" id="wGoogle" type="button"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>المتابعة بحساب جوجل</span></button></div>'
+    + '<div class="wActs"><button class="wBtn wTb" id="wTb" type="button" style="display:none"><img src="apps/tibyan.png" alt=""><span></span></button></div>'
     + '<div class="hint" id="wMsg" style="text-align:center;min-height:20px;margin-top:10px"></div>'
     + '<div id="wOldBox"></div><button class="wSkip" id="wOld" type="button">عندي حساب قديم بالبريد</button><div class="wLock"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>لا نأخذ من حسابك غير الاسم والبريد.</div></div>';
   document.body.appendChild(el);
   const q = id => document.getElementById(id);
   const close = ()=>{ el.classList.remove("show"); try{ localStorage.setItem("qc_welcome","1"); }catch(e){} };
+  /* داخل «تبيان القرآن» لا يعمل زرّا Apple وجوجل (صفحة مضمّنة): يحلّ محلّهما زر واحد يدخل بحساب تبيان نفسه.
+     والنسخة القديمة من تبيان لا تعرف ذلك، فيُدَلّ صاحبها على ما يعمل عنده */
+  const APPLE_DEV = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  let lastWhy = "";
+  function paintTb(){
+    const F = window.QCFB, old = !!(F && F.tbOld), b = q("wTb"), img = b.querySelector("img");
+    b.style.display = "";
+    img.src = old && APPLE_DEV ? "icon-192.png" : "apps/tibyan.png";
+    b.querySelector("span").textContent = !old ? "ادخل بحساب تبيان القرآن" : APPLE_DEV ? "افتح تطبيق القرآن كروما" : "حدّث تبيان القرآن";
+    el.querySelector("p").textContent = !old ? (lastWhy || DEF).replace(/[،.]?\s*بضغطة واحدة بحساب Apple أو جوجل.*$/, ".")
+      : APPLE_DEV ? "الإعجاب والنشر من تطبيق القرآن كروما." : "يعمل الدخول هنا مع تحديث تبيان القرآن من المتجر.";
+  }
+  async function goTb(){
+    const F = window.QCFB; if (!F){ acMsg("خدمة الحساب غير متاحة الآن، تحقق من الإنترنت.", true); return; }
+    if (F.tbOld){ location.href = APPLE_DEV ? "https://apps.apple.com/app/id6840540132" : "https://play.google.com/store/apps/details?id=com.abualathari.smart_mushaf"; return; }
+    q("wTb").disabled = true; acMsg("لحظة…");
+    const v = await F.tibyan("login", (lastWhy || "").split(/[.،]/)[0]);
+    q("wTb").disabled = false;
+    if (v==="old"){ acMsg(""); paintTb(); return; }
+    acMsg(v==="in" || v==="same" || v==="out" ? "" : v==="disabled" ? "هذا الحساب موقوف." : "تعذّر الدخول. تحقق من الإنترنت وأعد المحاولة.", true);
+  }
   function open(why){
+    lastWhy = why || "";
     el.querySelector("p").textContent = why || DEF;
+    if (IN_TB) paintTb();
     q("wApple").style.display = CAN_APPLE ? "" : "none"; q("wGoogle").style.display = CAN_GOOGLE ? "" : "none";
     q("wOld").style.display = ""; const o = $("acOld"); if (o) o.style.display = "none"; acMsg("");
     el.classList.add("show");
   }
   el.addEventListener("click", e=>{ if (e.target===el) close(); });
-  q("wApple").onclick = ()=> acProv("apple"); q("wGoogle").onclick = ()=> acProv("google");
+  q("wApple").onclick = ()=> acProv("apple"); q("wGoogle").onclick = ()=> acProv("google"); q("wTb").onclick = goTb;
   q("wOld").onclick = ()=>{ const o = $("acOld"); q("wOldBox").appendChild(o); o.style.display = ""; q("wOld").style.display = "none"; setTimeout(()=>{ try{ $("acEmail").focus(); }catch(e){} }, 60); };
   window.addEventListener("qcfb", ()=>{ if (window.QCFB && window.QCFB.user) close(); });
   return {open, close};
@@ -7758,7 +7785,7 @@ async function loadAlFix(s){
 })();
 </script>
 <script src="mushaf.js?v=1"></script>
-<script src="qc2.js?v=222"></script>
+<script src="qc2.js?v=223"></script>
 <script src="qc3.js?v=23"></script>
 <script src="qc4.js?v=15"></script>
 <script src="qc5.js?v=6"></script>
@@ -7769,7 +7796,7 @@ async function loadAlFix(s){
 <script src="i18n.js?v=5"></script>
 <script src="i18n-intro.js?v=1"></script>
 <script src="qc8.js?v=17"></script>
-<script src="i18n-app-data.js?v=14"></script>
+<script src="i18n-app-data.js?v=15"></script>
 <script src="i18n-more.js?v=1"></script>
 <script src="i18n-app.js?v=6"></script>
 <script src="qc9.js?v=2"></script>
@@ -7826,7 +7853,29 @@ try{
     const c = await AU.signInWithCredential(auth, cred);
     await afterProv(c.user, r.name || "");
   };
-  F.signOut = ()=> AU.signOut(auth);
+  /* داخل «تبيان القرآن»: من كان مسجّلاً في تبيان يدخل هنا بحسابه نفسه بلا سؤال. التطبيق يتحقق من حسابه عند الخادم
+     (/v/sso) ويعطي الصفحة رمز دخول إلى حسابه في كروما وحده؛ فلا يصل إلى الصفحة شيء من حساب تبيان.
+     tbWho: الحساب الذي دخل من تبيان. tbOff: خرج هنا بنفسه، فلا يُدخَل تلقائياً حتى يطلب. */
+  const TB = window.QC_NATIVE && window.QC_NATIVE.tb ? window.QC_NATIVE : null;
+  const LS = (k, v)=>{ try{ if (v===undefined) return localStorage.getItem(k) || ""; v==="" ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} return ""; };
+  let tbBusy = null;
+  const tbAsk = async (op, why)=>{
+    const u = auth.currentUser, who = LS("qc_tbWho");
+    const r = await Promise.race([TB.postMessage({op, why:why||"", have: u && who ? who : ""}), new Promise(z=> setTimeout(()=> z({error:"slow"}), op==="login" ? 180000 : 25000))]);
+    if (!r){ F.tbOld = true; return "old"; }          // نسخة من تبيان لا تعرف هذا الطلب بعد
+    F.tbOld = false;
+    if (r.error) return r.error;
+    if (r.out){ if (u && who){ LS("qc_tbWho", ""); await AU.signOut(auth); } return "out"; }   // خرج من تبيان، فيخرج هنا
+    if (!r.token) return r.who && r.who===who ? "same" : "failed";
+    const c = await AU.signInWithCustomToken(auth, r.token);
+    LS("qc_tbWho", r.who || "1"); LS("qc_tbOff", "");
+    await Promise.race([afterProv(c.user, ""), new Promise(z=> setTimeout(z, 8000))]);
+    return "in";
+  };
+  F.tibyan = (op, why)=>{ if (!TB) return Promise.resolve("no"); if (tbBusy) return op!=="login" ? tbBusy : tbBusy.then(v=> v==="in" || v==="same" || v==="old" ? v : F.tibyan(op, why)); tbBusy = tbAsk(op, why).catch(e=>{ console.warn("tibyan:", e); return "failed"; }).then(v=>{ tbBusy = null; return v; }); return tbBusy; };
+  /* عند الفتح، وعند الرجوع إلى الصفحة من تبيان. من دخل هنا بحساب قديم بالبريد يبقى على حسابه */
+  window.qcTbSync = async ()=>{ if (!TB) return; try{ await auth.authStateReady(); }catch(e){} if (LS("qc_tbOff") || (auth.currentUser && !LS("qc_tbWho"))) return; await F.tibyan("account"); };
+  F.signOut = ()=>{ if (TB){ LS("qc_tbOff", "1"); LS("qc_tbWho", ""); } return AU.signOut(auth); };
   F.getConfig = async ()=>{ const sn = await FS.getDoc(FS.doc(db,"meta","config")); return sn.exists() ? sn.data() : null; };
   F.setConfig = d => FS.setDoc(FS.doc(db,"meta","config"), d, {mergeFields:Object.keys(d).filter(k=>k!=="daily" && k!=="repHide")}); // حفظ النماذج لا يمحو حدّ النشر ولا حدّ البلاغات
   F.getAlFix = async sur=>{ const sn = await FS.getDoc(FS.doc(db,"alignfix",String(sur))); return sn.exists() ? sn.data() : null; };
@@ -7922,6 +7971,7 @@ try{
     for (const d of sn.docs) await FS.deleteDoc(d.ref);
     try{ await FS.deleteDoc(FS.doc(db,"users",u.uid)); }catch(e){}
     await AU.deleteUser(u);
+    if (TB){ LS("qc_tbOff", "1"); LS("qc_tbWho", ""); } // حُذف بطلبه، فلا يُنشأ من جديد تلقائياً
     F.user = null; fire();
   };
   F.videoUrl = v=> v.url || ""; // المصدر الوحيد مستودع المقاطع؛ تليجرام للنشر فقط ولا يُجلب منه شيء
@@ -7930,6 +7980,7 @@ try{
   F.liveCheck = async blob=>{ const c = new AbortController(), t = setTimeout(()=>c.abort(), 32000); try{ const r = await fetch(VID_WORKER+"/v/live", {method:"POST", headers:{authorization:await tok(), "content-type":"image/jpeg"}, body:blob, signal:c.signal}); return await r.json(); } finally { clearTimeout(t); } };
   F.tgAct = async (num, act)=>{ try{ return await (await fetch(VID_WORKER+"/v/tg?num="+num+"&do="+act, {method:"POST", headers:{authorization:await tok()}})).json(); }catch(e){ return {ok:false}; } };
   window.QCFB = F; fire();
+  if (TB) window.qcTbSync();
 }catch(e){ console.warn("firebase:", e); }
 </script>
 <script type="module" src="qc2m.js?v=18"></script>

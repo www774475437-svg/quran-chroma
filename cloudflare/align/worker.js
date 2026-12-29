@@ -560,11 +560,11 @@ let JWKS = null, JWKS_AT = 0;
 const b64uStr = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
 const b64uBytes = (s) => Uint8Array.from(b64uStr(s), (c) => c.charCodeAt(0));
 // يتحقق من دخول المستخدم بحسابه في Firebase (توقيع Google)
-async function verifyFb(token) {
+async function verifyFb(token, proj = FB_PROJECT) {
   try {
     const [h, p, sg] = String(token || '').split('.');
     const hdr = JSON.parse(b64uStr(h)), pl = JSON.parse(b64uStr(p));
-    if (pl.aud !== FB_PROJECT || pl.iss !== 'https://securetoken.google.com/' + FB_PROJECT || !pl.sub || pl.exp * 1000 < Date.now()) return null;
+    if (pl.aud !== proj || pl.iss !== 'https://securetoken.google.com/' + proj || !pl.sub || pl.exp * 1000 < Date.now()) return null;
     if (!JWKS || Date.now() - JWKS_AT > 3600e3) {
       JWKS = (await (await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')).json()).keys;
       JWKS_AT = Date.now();
@@ -1308,6 +1308,74 @@ async function gQuery(env, q) {
   if (!r.ok) throw new Error('fs ' + r.status);
   return (await r.json()).filter((x) => x.document).map((x) => { const o = { id: x.document.name.split('/').pop() }; for (const [k, v] of Object.entries(x.document.fields || {})) o[k] = fsVal(v); return o; });
 }
+// ===== الدخول بحساب «تبيان القرآن» (صفحة كروما داخله) =====
+// التطبيق يرسل رمز دخول صاحبه في تبيان، ويُتحقق من توقيعه عند Google، ثم يُعطى رمز دخول إلى حسابه نفسه في كروما:
+// يُعرف أولاً برقم حسابه عند Google أو Apple (واحد في التطبيقين)، ثم ببريده الموثَّق، فإن لم يكن له حساب أُنشئ له.
+const SSO_FROM = 'tibyan-quran', IDT = 'https://identitytoolkit.googleapis.com/v1/projects/' + FB_PROJECT + '/accounts';
+async function saSign(env, claims, aud) {
+  const k = JSON.parse(env.FCM_KEY), now = Math.floor(Date.now() / 1000);
+  const der = Uint8Array.from(atob(k.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const s = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64u(JSON.stringify({ iss: k.client_email, aud, iat: now, exp: now + 3600, ...claims(k) }));
+  return s + '.' + b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(s)));
+}
+const customToken = (env, uid) => saSign(env, (k) => ({ sub: k.client_email, uid }), 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit');
+let ATK = null, ATK_AT = 0;
+async function idt(env, path, body) {
+  if (!ATK || Date.now() - ATK_AT > 3000e3) {
+    const a = await saSign(env, () => ({ scope: 'https://www.googleapis.com/auth/identitytoolkit' }), 'https://oauth2.googleapis.com/token');
+    const d = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + a })).json();
+    if (!d.access_token) throw new Error('google ' + (d.error || ''));
+    ATK = d.access_token; ATK_AT = Date.now();
+  }
+  const r = await fetch(IDT + path, { method: 'POST', headers: { authorization: 'Bearer ' + ATK, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || 'auth ' + r.status);
+  return d;
+}
+async function ssoFind(env, feds, email) {
+  for (const f of feds) { const u = ((await idt(env, ':lookup', { federatedUserId: [f] })).users || [])[0]; if (u) return u; }
+  return email ? ((await idt(env, ':lookup', { email: [email] })).users || [])[0] || null : null;
+}
+async function vSso(req, env) {
+  const pl = await verifyFb((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), SSO_FROM);
+  if (!pl) return jres({ error: 'login' }, 401);
+  const ids = (pl.firebase && pl.firebase.identities) || {};
+  const feds = ['google.com', 'apple.com'].flatMap((p) => (ids[p] || []).slice(0, 1).map((rawId) => ({ providerId: p, rawId: String(rawId) })));
+  if (!feds.length) return jres({ error: 'guest' }, 403); // زائر بلا حساب
+  const email = pl.email && pl.email_verified === true ? String(pl.email).toLowerCase() : '';
+  // الاسم الذي اختاره في تبيان؛ ومن أخفى اسمه هناك لا يُكتب له هنا اسم حسابه في Google
+  let name = null; try { const b = await req.json(); if (typeof b.name === 'string') name = b.name; } catch (_) {}
+  name = cut(name === null ? pl.name : name, 40).replace(/[\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\u00ad\u115f\u1160\u3164]/g, '').trim();
+  try {
+    let u = await ssoFind(env, feds, email);
+    if (!u) {
+      try {
+        const n = await idt(env, '', { ...(email ? { email, emailVerified: true } : {}), ...(name ? { displayName: name } : {}) });
+        u = { localId: n.localId };
+        // يُربط بحساب Google أو Apple نفسه، فإذا دخل من تطبيق كروما وجد الحساب ذاته
+        for (const f of feds) await idt(env, ':update', { localId: n.localId, linkProviderUserInfo: { ...f, ...(email ? { email } : {}) } }).catch(() => {});
+      } catch (e) {
+        u = await ssoFind(env, feds, email); if (!u) throw e; // طلبان في لحظة واحدة
+      }
+    }
+    if (u.disabled) return jres({ error: 'disabled' }, 403);
+    return jres({ token: await customToken(env, u.localId) });
+  } catch (e) { return jres({ error: 'server', why: cut(e.message, 80) }, 502); }
+}
+// فحص بلا أسرار: هل يستطيع المفتاح أن يبحث عن حساب ويفتح دخولاً؟ يُجرَّب مرة على حساب فحص يُحذف في الحال، ثم يُحفظ الجواب
+async function ssoCheck(env) {
+  const was = await getJSON(env, 'sso/check.json'); if (was && was.ok) return 'ok';
+  let at = 'lookup';
+  try {
+    await idt(env, ':lookup', { email: ['sso-check@chromaquran.com'] });
+    at = 'token'; const token = await customToken(env, 'sso-check');
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=AIzaSyBh7TcG9G91e8qkGUrUYLG3yqFUDRNS2k4', { method: 'POST', headers: { 'content-type': 'application/json', referer: 'https://chromaquran.com/' }, body: JSON.stringify({ token, returnSecureToken: true }) });
+    const d = await r.json(); if (!r.ok) throw new Error((d.error && d.error.message) || r.status);
+    at = 'delete'; await idt(env, ':delete', { localId: 'sso-check' });
+    await putJSON(env, 'sso/check.json', { ok: true, at: Date.now() }); return 'ok';
+  } catch (e) { return at + ': ' + cut(e.message, 120); }
+}
 const PID = /^[a-f0-9]{24,40}$/, cut = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').slice(0, n);
 async function pushReg(req, env) {
   let b; try { b = JSON.parse((await req.text()).slice(0, 6000)); } catch (_) { return jres({ error: 'json' }, 400); }
@@ -1380,6 +1448,7 @@ async function pushStatus(env) {
   try { const r = await fcmSend(env, 'x'.repeat(140), 'x', 'x', '', true); o.fcm = r.status === 400 ? 'ok' : r.status + ' ' + r.why; } catch (e) { o.fcm = cut(e.message, 80); }
   try { const r = await apnsToFcm(env, 'a'.repeat(64)); o.apns = r.status + ' ' + cut(r.why, 80); } catch (e) { o.apns = cut(e.message, 80); }
   try { await gQuery(env, { from: [{ collectionId: 'notifs' }], limit: 1 }); o.db = true; } catch (e) { o.db = cut(e.message, 80); }
+  o.sso = await ssoCheck(env).catch((e) => cut(e.message, 80));
   { const L = await env.ALIGN.list({ prefix: 'push/t/', limit: 1000 }); o.phones = L.objects.length + (L.truncated ? '+' : ''); }
   o.last = await getJSON(env, 'push/state.json'); return jres(o);
 }
@@ -1437,6 +1506,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/v/thumb') return vThumb(req, env, url);
       if (req.method === 'POST' && url.pathname === '/v/live') return vLive(req, env);
       if (req.method === 'POST' && url.pathname === '/v/recap') return vRecap(req, env);
+      if (req.method === 'POST' && url.pathname === '/v/sso') return vSso(req, env);
       if (req.method === 'POST' && url.pathname === '/v/tg') return vTg(req, env, url);
       if (url.pathname === '/v/tg/status') return tgStatus(env);
       { const lm = url.pathname.match(/^\/v\/live\/(\d{1,7})$/); if (lm) return vLiveNum(env, +lm[1]); }
