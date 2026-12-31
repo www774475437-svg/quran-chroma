@@ -45,8 +45,9 @@ async function urls(v, s){
   if (!c.precise && (c.timedId || c.cont)){
     try{
       const reads = await loadTimedReads(), read = c.timedId ? reads.find(r=>r.id===c.timedId) : timedFor(c.rec, reads);
-      if (read){ out.add(read.base + pad3(s) + ".mp3"); if ((window.MP3_IDX||[]).includes(read.id)) out.add(TBASE+"timings/idx/"+read.id+".bin"); out.add(typeof timingUrl==="function" ? timingUrl(read, s) : MQ_API+"ayat_timing?surah="+s+"&read="+read.id); cont = true; }
-    }catch(e){}
+      if (read && window.AYT && !AYT.has(read, s)){ if (c.timedId) throw AYT.lacks(s); }
+      else if (read){ out.add(read.base + pad3(s) + ".mp3"); if ((window.MP3_IDX||[]).includes(read.id)) out.add(TBASE+"timings/idx/"+read.id+".bin"); out.add(typeof timingUrl==="function" ? timingUrl(read, s) : MQ_API+"ayat_timing?surah="+s+"&read="+read.id); cont = true; }
+    }catch(e){ if (e && e.noSurah) throw e; }
   }
   if (!cont){
     if (c.timedId) throw new Error("تعذّر الوصول إلى هذه التلاوة، تحقق من الإنترنت");

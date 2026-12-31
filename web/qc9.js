@@ -94,12 +94,14 @@ async function readOf(o){
     const n = normName(o.short); return reads.find(r=>normName(r.name)===n) || reads.find(r=>normName(r.name).includes(n)) || null;
   }catch(e){ return null; }
 }
-const SURL = (o, read, s)=> read ? [read.base + pad3(s) + ".mp3"]
+// سورة لم يسجّلها في تلاوته المتصلة: تُقرأ آية بآية إن وُجدت له، ولا تُؤخذ تلاوة غيره
+const HASS = (read, s)=> !window.AYT || AYT.has(read, s);
+const SURL = (o, read, s)=> read && HASS(read, s) ? [read.base + pad3(s) + ".mp3"]
   : o.rec ? Array.from({length:AYAH_COUNTS[s-1]}, (_, k)=>"https://everyayah.com/data/"+o.rec.folder+"/"+pad3(s)+pad3(k + 1)+".mp3") : [];
 async function local(u){ try{ const c = await caches.open(OFF), m = await c.match(u); if (m) return URL.createObjectURL(await m.blob()); }catch(e){} return u; }
 
 const RLISTEN = (function(){
-  let au = null, bar = null, st = null; // st = {o, read, s, q, i}
+  let au = null, bar = null, st = null, tok = 0; // tok: آخر ما طُلب، فلا يغلبه طلب أقدم تأخر   st = {o, read, s, q, i}
   const auto = ()=> LS2.get("qc_rlnext", 1)===1;
   function ui(){
     if (!st){ if (bar){ bar.remove(); bar = null; } return; }
@@ -121,13 +123,14 @@ const RLISTEN = (function(){
     try{ if (!("mediaSession" in navigator) || !st) return;
       navigator.mediaSession.metadata = new MediaMetadata({title:"سورة "+SURAH_NAMES[st.s-1], artist:st.o.short, album:"القرآن كروما", artwork:[{src:"https://chromaquran.com/icon-512.png", sizes:"512x512", type:"image/png"}]});
       navigator.mediaSession.setActionHandler("nexttrack", ()=>next());
-      navigator.mediaSession.setActionHandler("previoustrack", ()=>{ if (st && st.s > 1) play(st.o, st.s - 1); });
+      navigator.mediaSession.setActionHandler("previoustrack", ()=>{ if (!st) return; let n = st.s - 1; while (n >= 1 && !SURL(st.o, st.read, n).length) n--; if (n >= 1) play(st.o, n); });
       navigator.mediaSession.setActionHandler("play", ()=>au && au.play());
       navigator.mediaSession.setActionHandler("pause", ()=>au && au.pause());
     }catch(e){}
   }
-  async function src(){ const u = st.q[st.i]; au.src = await local(u); const p = au.play(); if (p && p.catch) p.catch(()=>{}); }
+  async function src(){ const my = tok, u = st.q[st.i], f = await local(u); if (my !== tok || !st) return; au.src = f; const p = au.play(); if (p && p.catch) p.catch(()=>{}); }
   async function play(o, s){
+    const my = ++tok;
     try{ if (typeof LISTEN!=="undefined" && LISTEN.on) LISTEN.stop(false); }catch(e){}
     try{ REELPLAY.pauseAll(); }catch(e){}
     if (!au){ au = new Audio(); au.preload = "auto"; au.setAttribute("playsinline", "");
@@ -137,11 +140,12 @@ const RLISTEN = (function(){
       au.onerror = ()=>{ if (st){ tipToast("تعذّر تشغيل السورة، تحقق من الإنترنت"); au.pause(); ui(); } };
     }
     const read = st && st.o.short===o.short ? st.read : await readOf(o);
-    const q = SURL(o, read, s); if (!q.length){ tipToast("لا تلاوة كاملة لهذا القارئ في التطبيق"); return; }
+    if (my !== tok) return;
+    const q = SURL(o, read, s); if (!q.length){ tipToast(read ? AYT.lacks(s).message : "لا تلاوة كاملة لهذا القارئ في التطبيق"); return; }
     st = {o, read, s, q, i:0}; ui(); session(); src();
   }
-  function next(){ if (!st) return; if (st.s >= 114){ tipToast("انتهى المصحف — ختمة مباركة"); stop(); return; } play(st.o, st.s + 1); }
-  function stop(){ if (au){ try{ au.pause(); au.removeAttribute("src"); au.load(); }catch(e){} } st = null; ui(); try{ navigator.mediaSession.metadata = null; }catch(e){} }
+  function next(){ if (!st) return; let n = st.s + 1; while (n <= 114 && !SURL(st.o, st.read, n).length) n++; if (n > 114){ tipToast("انتهى المصحف — ختمة مباركة"); stop(); return; } play(st.o, n); }
+  function stop(){ tok++; if (au){ try{ au.pause(); au.removeAttribute("src"); au.load(); }catch(e){} } st = null; ui(); try{ navigator.mediaSession.metadata = null; }catch(e){} }
   return {el:()=>au, seekAyah:i=>{ if (!st) return; st.i = i; src(); }, play, stop, next, auto, setAuto:v=>LS2.set("qc_rlnext", v ? 1 : 0), get cur(){ return st; }, ui};
 })();
 window.RLISTEN = RLISTEN;
