@@ -100,7 +100,7 @@ try{
   F.bump = async (vid, key)=>{ if (key!=="views" && key!=="shares") return; try{ await FS.updateDoc(D("videos", vid), {[key]: FS.increment(1)}); }catch(e){} };
   /* ---------- مقاطع بحسب القارئ أو الخلفية أو التحدّي ---------- */
   const vids = snap=> snap.docs.map(d=>Object.assign({id:d.id}, d.data())).filter(v=>!v.hidden && (v.url || v.tg));
-  F.videosWhere = async (field, val)=>{ if (!["reciter","bg","ch","uid","surah"].includes(field) || !val) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where(field,"==",val), FS.limit(120))); return vids(s).sort((a,b)=>b.num-a.num); };
+  F.videosWhere = async (field, val)=>{ if (!["reciter","bg","ch","uid","surah","num"].includes(field) || !val) return []; const s = await FS.getDocs(FS.query(C("videos"), FS.where(field,"==",val), FS.limit(120))); return vids(s).sort((a,b)=>b.num-a.num); };
   F.countWhere = async (field, val)=>{ try{ const r = await FS.getCountFromServer(FS.query(C("videos"), FS.where(field,"==",val))); return r.data().count; }catch(e){ return (await F.videosWhere(field, val)).length; } };
 
   /* ---------- المتابعة: قرّاء ومصمّمون ---------- */

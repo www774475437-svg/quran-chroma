@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>القرآن كروما</title>
+<meta name="description" content="اصنع مقطعاً قرآنياً جميلاً في دقيقة: اختر السورة والآيات والقارئ، وصمّم الخط والألوان والخلفية، ثم انشر مقطعك.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="القرآن كروما">
+<meta property="og:title" content="القرآن كروما — اصنع مقطعاً قرآنياً في دقيقة">
+<meta property="og:description" content="اختر السورة والآيات والقارئ، وصمّم الخط والألوان والخلفية، ثم انشر مقطعك للجميع.">
+<meta property="og:image" content="https://chromaquran.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://chromaquran.com/og.jpg">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f1e8;color:#2b241a;font:18px system-ui;text-align:center}img{width:120px;border-radius:28px}a{color:#8a5e24;font-weight:700}@media(prefers-color-scheme:dark){body{background:#12110e;color:#f3ead8}a{color:#e2b25f}}</style></head>
+<body><div><img src="icon-512.png" alt=""><p>جاري فتح «القرآن كروما»…</p><p><a id="a" href="https://chromaquran.com/">اضغط هنا إن لم يفتح</a></p></div>
+<script>
+// رابط واحد: الآيفون إلى App Store، وغيره إلى الموقع. ويُعدّ من فتحه مرة واحدة لكل جهاز لصاحب الرابط
+(function(){
+  var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua), to=ios?"https://apps.apple.com/app/id6840540132":"https://chromaquran.com/";
+  document.getElementById("a").href=to;
+  var r=(location.search.match(/[?&]r=([a-z0-9]{8})(?:&|$)/)||[])[1], k="qc_refed";
+  function go(){ location.replace(to); }
+  try{ if(r && localStorage.getItem("qc_ref")!==r && localStorage.getItem(k)!==r){ localStorage.setItem(k,r); navigator.sendBeacon("https://quran-align.www774475437.workers.dev/ref/"+r); } }catch(e){}
+  setTimeout(go,350);
+})();
+</script></body></html>

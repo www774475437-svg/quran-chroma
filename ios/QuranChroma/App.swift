@@ -11,6 +11,20 @@ import UserNotifications
 private let siteURL = URL(string: "https://chromaquran.com/")!   // للروابط الخارجية ولنقل إعدادات النسخ القديمة فقط
 private let bg = UIColor(red: 0.071, green: 0.067, blue: 0.055, alpha: 1)
 
+/// غطاء هادئ فيه شعار التطبيق وحده: عند الفتح حتى تجهز الصفحة، وبين التطبيقات المفتوحة
+final class CoverView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = UIColor(named: "LaunchBg") ?? bg
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        let logo = UIImageView(image: UIImage(named: "LaunchLogo"))
+        logo.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(logo)
+        NSLayoutConstraint.activate([logo.centerXAnchor.constraint(equalTo: centerXAnchor), logo.centerYAnchor.constraint(equalTo: centerYAnchor)])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+}
+
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     var window: UIWindow?
@@ -25,10 +39,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         w.rootViewController = vc
         w.makeKeyAndVisible()
         window = w
+        showCover()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.launched() }   // لا يبقى الغطاء ولو تعثّرت الصفحة
         UNUserNotificationCenter.current().delegate = self
         if let item = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem { vc.runAction(item.type) ; return false }
         return true
     }
+
+    private var cover: CoverView?
+    private var launching = true
+    private func showCover() {
+        guard cover == nil, let w = window else { return }
+        let c = CoverView(frame: w.bounds)
+        w.addSubview(c); cover = c
+    }
+    private func hideCover() {
+        guard let c = cover else { return }
+        cover = nil
+        UIView.animate(withDuration: 0.25, animations: { c.alpha = 0 }, completion: { _ in c.removeFromSuperview() })
+    }
+    /// الصفحة جهزت: يُرفع غطاء البداية
+    func launched() { guard launching else { return }; launching = false; hideCover() }
+    func applicationDidEnterBackground(_ application: UIApplication) { showCover() }
+    func applicationWillEnterForeground(_ application: UIApplication) { if !launching { hideCover() } }
 
     // رمز الجهاز لإشعارات الخادم: يُطلب من الصفحة (pushToken)، ولا يُطلب من أبل إلا إذا كان الإذن موجوداً
     static var pushWait: [(String) -> Void] = []
@@ -261,6 +294,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         pageReady = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { (UIApplication.shared.delegate as? AppDelegate)?.launched() }
         applyOldData()
         #if targetEnvironment(simulator)
         SelfTest.run(webView)

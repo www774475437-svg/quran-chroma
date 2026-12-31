@@ -50,6 +50,11 @@ function special(g, sec, grp, repaint){
       { const p = document.createElement("button"); p.type = "button"; p.id = "pushRow"; p.hidden = !(window.PUSH && PUSH.supported()); p.className = "setRow set2Row"; p.innerHTML = tile2("bell", "red")+'<span class="tx"><b>ماذا يصلك؟</b><small>المتابعون، والإعجابات، وجديد من تتابعهم</small></span><span class="chev">‹</span>'; p.onclick = ()=>{ tapH("select"); PUSH.panel(); }; grp.appendChild(p); } }
     return;
   }
+  if (g.ajr){
+    const b = document.createElement("button"); b.type = "button"; b.className = "setRow set2Row";
+    b.innerHTML = tile2("share", "gold")+'<span class="tx"><b>الأجر بالنشر</b><small>ادعُ غيرك إلى التطبيق</small></span><span class="chev">‹</span>';
+    b.onclick = ()=>{ tapH(); SHARE17.open(); }; grp.appendChild(b); return;
+  }
   if (g.apps){
     grp.classList.add("set3Apps");
     let h = "";

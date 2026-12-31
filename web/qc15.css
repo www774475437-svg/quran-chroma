@@ -149,3 +149,42 @@ body:has(.edSheet[data-for].open:not(.side .edSheet)) :is(.edHome .cxActs,.edHom
 .d15P{font-size:14px;line-height:1.7;color:var(--g15sub);text-align:center;margin:0 6px 14px}
 .d15{display:flex;align-items:center;justify-content:center;gap:22px;margin:0 0 18px;direction:ltr}.d15 b{min-width:70px;text-align:center;font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.d15 button{width:54px;height:54px;border-radius:50%;border:1px solid var(--g15e);background:var(--g15on);color:var(--accent);font-size:28px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.08)}.d15 button:active{transform:scale(.92)}.d15 button:disabled{opacity:.3}
 #pushRow[hidden]{display:none}
+
+/* 2026.12.138: مربع الأصل، وصفحته، و«الأجر بالنشر» */
+.reel2 .rOrig{position:relative;width:38px;height:38px;border-radius:11px;border:2px solid #fff;padding:0;overflow:hidden;background:linear-gradient(145deg,#d6a85a,#7a5320);color:#fff;font:inherit;font-size:16px;font-weight:900;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.reel2 .rOrig img.avaI{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:9px}.reel2 .rOrig:active{transform:scale(.92)}
+.o17{padding-bottom:92px}.o17H{display:flex;gap:14px;align-items:center;margin:4px 2px 14px}.o17H>div{min-width:0;flex:1}.o17P{flex:none;width:92px;height:128px;border-radius:14px;overflow:hidden;background:#111;box-shadow:0 6px 18px rgba(0,0,0,.18)}.o17P img{width:100%;height:100%;object-fit:cover;display:block}
+.o17H h3{margin:0 0 8px;font-size:19px;line-height:1.45;font-weight:800}.o17A{display:flex;align-items:center;gap:8px;border:none;background:none;color:inherit;font:inherit;font-size:14.5px;padding:0;cursor:pointer;max-width:100%}.o17A b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.o17A .ibAv{width:30px;height:30px;font-size:13px;flex:none}.o17H small{display:block;margin-top:8px;opacity:.65;font-size:13px}
+.o17B{display:flex;gap:10px;margin-bottom:14px}.o17B button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:999px;border:1px solid var(--g15e);background:var(--g15on);color:inherit;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.o17B svg{width:20px;height:20px}.o17B .s.on{color:var(--accent)}
+.o17U{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));width:auto !important;min-width:230px;display:flex !important;align-items:center;justify-content:center;gap:9px;height:52px;border-radius:999px !important;padding:0 24px !important;box-shadow:0 10px 28px rgba(0,0,0,.28)}.o17U svg{width:21px;height:21px}
+.s17{display:grid;gap:14px}.s17C{border-radius:24px;padding:18px;background:var(--g15on);border:1px solid var(--g15e);box-shadow:0 4px 16px rgba(0,0,0,.05)}.s17C.top{text-align:center}.s17L{width:84px;height:84px;color:#8a5e24;margin:4px auto 10px;display:block}html:not(.light) .s17L{color:#e2b25f}
+.s17 h3{margin:0;font-size:19px;line-height:1.9;font-weight:800}.s17 small{opacity:.6;font-size:12.5px}.s17 p{margin:10px 0 0;line-height:1.8;opacity:.75;font-size:14.5px}.s17C.num{text-align:center;display:grid;gap:4px}.s17C.num b{font-size:32px;line-height:1.1}.s17C.num span,.s17 .lb{font-size:13px;opacity:.65;font-weight:700}
+.s17 .lk{display:flex;align-items:center;gap:8px;margin-top:8px}.s17 .lk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:11px 12px;border-radius:14px;background:rgba(127,127,127,.12);font-size:13px;text-align:left}.s17 .lk button{width:44px;height:44px;border:none;border-radius:14px;background:rgba(127,127,127,.12);color:inherit;display:grid;place-items:center;cursor:pointer}.s17 .lk svg{width:21px;height:21px}
+.s17 .go{display:flex;align-items:center;justify-content:center;gap:9px}.s17 .go svg{width:21px;height:21px}
+
+/* ===== 2026.12.138: زجاج صفحة المقاطع بقيم «تبيان القرآن» نفسها (Glass: ضباب 26، من 0.12 إلى 0.05 ليلاً ومن 0.50 إلى 0.33 نهاراً، وحدّ أبيض) بدل اللون الثابت =====
+   وتحت الزجاج ليلاً ظلّ خفيف حتى تُقرأ الكلمات فوق أي خلفية فاتحة */
+:root:root:root:root:not(.tb) body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs,
+:root:root:root:root:not(.tb) body.reels2 #p-reels :is(.rTabsMid,.rIco,#reelsPublish,.fChip),
+:root:root:root:root:not(.tb) .reel2 .rChip{
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05)),rgba(24,24,27,.40) !important;border:1.2px solid rgba(255,255,255,.18) !important;color:#fff !important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.5) !important;backdrop-filter:blur(26px) saturate(1.5) !important;box-shadow:0 8px 22px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.10) !important}
+:root:root:root:root:not(.tb) body.reels2[data-tab="p-reels"]:not(.pgOpen) nav.tabs :is(.lens,.lens.mv,.lens:not(.mv)),
+:root:root:root:root:not(.tb) body.reels2 #p-reels .rTabsMid button.on{background:rgba(255,255,255,.18) !important}
+html.light:root:root:root:root:not(.tb) body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs,
+html.light:root:root:root:root:not(.tb) body.reels2.reelLand #p-reels :is(.rTabsMid,.rIco,#reelsPublish,.fChip),
+html.light:root:root:root:root:not(.tb) .reel2.land .rChip{
+  background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.40)) !important;border:1.2px solid rgba(255,255,255,.9) !important;color:#1f1b14 !important;
+  box-shadow:0 8px 22px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.04) !important}
+html.light:root:root:root:root:not(.tb) body.reels2.reelLand[data-tab="p-reels"]:not(.pgOpen) nav.tabs :is(.lens,.lens.mv,.lens:not(.mv)),
+html.light:root:root:root:root:not(.tb) body.reels2.reelLand #p-reels .rTabsMid button.on{background:rgba(60,50,30,.10) !important}
+html.light:root:root:root:root:not(.tb) body.reels2.reelLand #p-reels #reelsPublish,html.light:root:root:root:root:not(.tb) .reel2.land .rChip{color:#8a5e24 !important}
+/* الأزرار كلها بارتفاع واحد */
+body.reels2 #p-reels .reelsBar #reelsPublish{height:38px;padding:0 15px !important;display:inline-flex;align-items:center;top:46px}
+.reel2 .rChip{min-height:36px;padding:0 13px}
+/* مربع الأصل لا يزاحم ما فوقه */
+.reel2 .rSide:has(.rOrig){gap:12px}
+:root:not(.tb) body.reels2 #p-reels .fChip{height:38px}
+@media (max-width:428px){body.reels2 #p-reels .rTabs{gap:6px}:root:not(.tb) body.reels2 #p-reels .fChip{width:38px;padding:0 !important;justify-content:center;font-size:0;gap:0}body.reels2 #p-reels .rTabsMid button{padding:7px 11px}}
+html.light:not(.tb) .reel2.land .rSide svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45)) !important}
+.o17P{outline:1px solid rgba(127,127,127,.28)}

@@ -45,12 +45,26 @@ public class MainActivity extends Activity {
     private File savedFile;
     private String savedMime = "video/mp4";
 
+    private android.view.View cover;
+    private void hideCover() {
+        final android.view.View c = cover; if (c == null) return; cover = null;
+        c.animate().alpha(0f).setDuration(250).withEndAction(() -> { if (c.getParent() != null) ((android.view.ViewGroup) c.getParent()).removeView(c); });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
         web.setBackgroundColor(0xFF12110E);
-        setContentView(web);
+        // شعار التطبيق وحده حتى تجهز الصفحة، ثم يُرفع
+        final android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        cover = new android.view.View(this);
+        cover.setBackgroundResource(R.drawable.splash);
+        cover.setClickable(true);
+        root.addView(cover, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        cover.postDelayed(this::hideCover, 6000);
         // Android 15+ draws apps edge to edge: keep the page clear of the status and navigation bars
         web.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -75,6 +89,9 @@ public class MainActivity extends Activity {
                 .build();
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) { view.postDelayed(MainActivity.this::hideCover, 250); }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 WebResourceResponse r = loader.shouldInterceptRequest(request.getUrl());

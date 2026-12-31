@@ -700,6 +700,7 @@ qcTry("settings2", ()=>{
       {k:"info", c:"gray", t:"عن التطبيق", kw:"اصدار مقدمة اندرويد تحميل تيليجرام تثبيت", fn:()=> window.ABOUT3 ? ABOUT3.open() : PAGE2.open("عن التطبيق", r=>{ if (appGrp) r.move(appGrp); const f = P.querySelector("footer"); if (f){ const c = f.cloneNode(true); c.style.marginTop = "18px"; r.body.appendChild(c); } })},
       {k:"shield", c:"green", t:"الخصوصية والشروط", kw:"خصوصية شروط سياسة", fn:()=>window.open("privacy.html", "_blank")}
     ]},
+    {t:"شارك في الأجر", ajr:true, rows:[]},
     {t:"تطبيقاتنا", apps:true, rows:[]},
     {t:"الإدارة", id:"set2Admin", rows:[
       {k:"code", c:"orange", t:"خانة المطوّر", s:"الرسائل، البلاغات، المشرفون، الإحصائيات", kw:"مطور ادارة مشرف بلاغ", fn:()=>{ const d = q2("devRow"); if (d && d.style.display!=="none") d.click(); else if (QC2.devHub) QC2.devHub(); }}
@@ -711,7 +712,7 @@ qcTry("settings2", ()=>{
       const sec = document.createElement("div"); sec.className = "set2Sec"; if (g.id) sec.id = g.id;
       sec.innerHTML = '<div class="setTitle">'+esc2(g.t)+'</div><div class="setGroup set2Grp"></div>';
       const grp = sec.querySelector(".set2Grp");
-      if (g.seg || g.clip || g.apps){ box.appendChild(sec); try{ window.SET3 && SET3.special(g, sec, grp, paint); }catch(e){} continue; }
+      if (g.seg || g.clip || g.apps || g.ajr){ box.appendChild(sec); try{ window.SET3 && SET3.special(g, sec, grp, paint); }catch(e){} continue; }
       for (const r of g.rows){
         const b = document.createElement("button"); b.type = "button"; b.className = "setRow set2Row"; b.dataset.kw = r.t+" "+(r.kw||"");
         const sub = typeof r.s==="function" ? r.s() : r.s;
@@ -772,7 +773,9 @@ const REELPLAY = (function(){
    تُقرأ وثيقة الشخص مرة واحدة ثم تُحفظ صورته مصغّرة (96) مع اسمه في الهاتف ثلاثة أيام،
    فالمقاطع والمنتدى والرسائل والإحصائيات كلها تأخذ من الحفظ نفسه بلا قراءة جديدة. */
 const AVA = (function(){
-  const K = "qc_ava", TTL = 3*86400000, TTL0 = 86400000, MAX = 60, wait = new Map();
+  /* الصورة الحالية دائماً (طلبه 2026-12-30): المحفوظ يظهر فوراً، ثم تُقرأ وثيقة الناشر مرة في كل نصف ساعة، فإن غيّر صورته أو اسمه
+     تبدّلت في كل موضع ظاهر، وفي مقاطعه القديمة أيضاً. وكانت تُحفظ يوماً بلا صورة فيبقى الحرف مكانها */
+  const K = "qc_ava", TTL = 1800000, MAX = 60, wait = new Map();
   let store = null;
   const load = ()=>{ if (!store){ try{ store = JSON.parse(localStorage.getItem(K) || "{}") || {}; }catch(e){ store = {}; } } return store; };
   const old = s => Object.keys(s).sort((a, b)=>(s[a].at||0) - (s[b].at||0));
@@ -783,23 +786,25 @@ const AVA = (function(){
   const whenFB = ()=> new Promise(res=>{ const f = FB2(); if (f && f.userDoc) return res(f); let n = 0; const t = setInterval(()=>{ const x = FB2(); if ((x && x.userDoc) || ++n > 60){ clearInterval(t); res(x && x.userDoc ? x : null); } }, 500); });
   const me = ()=>{ const f = FB2(); return (f && f.user && f.user.uid) || ""; };
   const good = n => (typeof nmGood==="function" ? nmGood(n) : !!n) ? String(n) : "";
-  async function put(uid, d){ if (!uid) return {p:"", n:""}; const e = {p:await thumb(d && d.photo), n:good(d && d.name), at:Date.now()}; load()[uid] = e; save(); return e; }
+  async function put(uid, d){ if (!uid || !d) return load()[uid] || {p:"", n:""}; const o = load()[uid], e = {p:await thumb(d.photo), n:good(d.name), at:Date.now()}; load()[uid] = e; save(); if (!o || o.p!==e.p) repaint(uid, e); return e; }
+  function show(el, e){ let im = el.querySelector("img.avaI"); if (!e || !e.p){ if (im) im.remove(); return; } if (!im){ im = document.createElement("img"); im.className = "avaI"; im.alt = ""; im.decoding = "async"; el.insertBefore(im, el.firstChild); } if (im.getAttribute("src")!==e.p) im.src = e.p; }
+  function repaint(uid, e){ document.querySelectorAll("[data-avau]").forEach(el=>{ if (el.dataset.avau===uid) show(el, e); }); }
   function peek(uid){ if (!uid) return null; if (uid===me() && typeof PROF!=="undefined") return {p:PROF.photo || "", n:good(PROF.name), at:Date.now()}; return load()[uid] || null; }
   function get(uid){
     if (!uid) return Promise.resolve({p:"", n:""});
-    const s = peek(uid), fresh = s && Date.now() - (s.at||0) < (s.p ? TTL : TTL0);
+    const s = peek(uid), fresh = s && Date.now() - (s.at||0) < TTL;
     if (fresh) return Promise.resolve(s);
     if (!wait.has(uid)) wait.set(uid, whenFB().then(f=> f ? f.userDoc(uid) : Promise.reject(0)).then(d=>put(uid, d)).catch(()=> s || {p:"", n:""}).finally(()=>wait.delete(uid)));
     return s ? Promise.resolve(s) : wait.get(uid);   // القديم يظهر فوراً ويتجدد في الخلف
   }
   const letter = n => { const m = String(n||"").match(/\p{L}/u); return m ? m[0] : "ح"; };
   function fill(el, uid, name){ if (!el) return; el.classList.add("ava"); if (!el.querySelector(".avaL") && !el.firstElementChild && !el.textContent.trim()) el.innerHTML = '<span class="avaL">'+esc2(letter(name))+'</span>';
-    get(uid).then(e=>{ if (!e || !e.p || !el.isConnected && !el.parentNode) return; let im = el.querySelector("img.avaI"); if (!im){ im = document.createElement("img"); im.className = "avaI"; im.alt = ""; im.decoding = "async"; el.insertBefore(im, el.firstChild); } if (im.getAttribute("src")!==e.p) im.src = e.p; }); }
+    el.dataset.avau = uid || ""; get(uid).then(e=> show(el, e)); }
   const html = (uid, name, cls)=> '<span class="ava '+(cls||"")+'" data-ava="'+esc2(uid||"")+'"><span class="avaL">'+esc2(letter(name))+'</span></span>';
   function scan(root){ (root || document).querySelectorAll("[data-ava]").forEach(el=>{ const u = el.dataset.ava; el.removeAttribute("data-ava"); if (u) fill(el, u); }); }
   function forget(uid){ if (uid){ delete load()[uid]; save(); } }
   // وثيقة شخص قُرئت لسبب آخر (الإحصائيات، صفحة الناشر): تُحفظ منها الصورة والاسم بلا قراءة ثانية
-  function know(uid, d){ if (!uid || !d || uid===me()) return; const s = load()[uid]; if (s && Date.now() - (s.at||0) < TTL0) return; if (!wait.has(uid)) wait.set(uid, put(uid, d).catch(()=>({p:"", n:""})).finally(()=>wait.delete(uid))); }
+  function know(uid, d){ if (!uid || !d || uid===me()) return; if (!wait.has(uid)) wait.set(uid, put(uid, d).catch(()=>({p:"", n:""})).finally(()=>wait.delete(uid))); }
   // كل عنصر عليه data-ava يُملأ بصورة صاحبه أينما رُسم
   try{ let st = 0; new MutationObserver(()=>{ if (st) return; st = setTimeout(()=>{ st = 0; try{ scan(document); }catch(e){} }, 140); }).observe(document.documentElement, {childList:true, subtree:true}); }catch(e){}
   return {get, put, peek, fill, html, scan, letter, forget, know};
@@ -1648,7 +1653,7 @@ QC2.isStaff = ()=>{ const f = FB2(); return !!(f && f.isStaff && f.isStaff()); }
 /* رقم الإصدار على طريقة «تبيان القرآن» (طلبه بالاسم، 2026-12-22): السنة.الشهر.رقم الإصدار في ذلك الشهر.
    مثال: 2026.12.1 ثم 2026.12.2 …، وفي يناير يبدأ 2027.1.1. لا يُرجَع إلى 5.x ولا إلى 1.0.x.
    من هذا السطر تأخذ نسخة الأندرويد (build.yml) ونسخة الآيفون (chroma-ios.yml) رقمهما في المتجر، فلا يُكتب في مكان آخر. */
-QC2.VERSION = "2026.12.137";
+QC2.VERSION = "2026.12.138";
 qcTry("ver2", ()=>{ const v = q2("verRow"); if (v){ const sm = v.querySelector("small"); if (sm) sm.textContent = QC2.VERSION; } });
 
 /* ================== [١٤] ضبط توقيت القرّاء كلمة كلمة، والنشر للجميع ================== */
@@ -2196,15 +2201,15 @@ const REEL3 = (function(){
     const info = a.querySelector(".rInfo"); if (!info) return;
     const ch = document.createElement("div"); ch.className = "rChips";
     if (v.ch) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip gold" data-x="ch">'+svgL("trophy")+'تحدّي</button>');
-    if (v.bg) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="bg">'+svgL("image")+esc2(v.bgName || "الخلفية")+'</button>');
+    // زر «الخلفية» حُذف (طلبه 2026-12-30). وكروما بلا خلفية يستطيع أي أحد أن يضع خلفه خلفيته
+    if (v.surah && !v.bg && !v.hasBg) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="addbg">'+svgL("image")+'ضع خلفيتك</button>');
     const og = vSrc(v);
-    if (og) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip" data-x="from">'+svgL("apps")+'قالب '+esc2(og.a || ("#"+toAr(og.r)))+'</button>');
+    // أصل المقطع: مربع صغير أسفل الأزرار كما في يوتيوب (qc17.js)
+    try{ window.ORIG17 && ORIG17.add(a, v); }catch(e){}
     if (v.tpl || v.surah) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip tplUse" data-x="tpl">'+svgL("magic")+'استعمل هذا القالب'+(v.tplUses > 0 ? '<b class="tplN" title="عدد من استعملوا هذا القالب">'+toAr(v.tplUses)+'</b>' : '')+'</button>');
-    // صاحب القالب الأصلي يرى من استعمل قالبه (طلبه 2026-12-22): تفتح صفحة كل المقاطع المصنوعة به
-    if (!og && v.tplUses > 0 && v.num) ch.insertAdjacentHTML("beforeend", '<button type="button" class="rChip tplWho" data-x="who">'+svgL("apps")+'من استعمله<b class="tplN">'+toAr(v.tplUses)+'</b></button>');
     if (!ch.children.length) return;
     ch.onclick = e=>{ const b = e.target.closest("[data-x]"); if (!b) return; e.stopPropagation(); hap("tap"); const x = b.dataset.x;
-      if (x==="ch") CHAL.open(); else if (x==="bg") BGV.open(v.bg, v.bgName); else if (x==="from") TPLV.open(og.r, og.a); else if (x==="who") TPLV.open(v.num, v.author); else TPLUSE.open(v); };
+      if (x==="ch") CHAL.open(); else if (x==="addbg") REMIX17.open(v); else TPLUSE.open(v); };
     info.appendChild(ch);
   }
   function enhance(a, v){ try{ blur(a, v); swipe(a, v); extras(a, v); followPlus(a, v); }catch(e){ console.warn("reel3", e); } return a; }
