@@ -51,10 +51,10 @@ TPLV.open = function(r, a){
 };
 
 /* ---------- رابط المقطع: بطاقته أول لقطة منه ----------
-   حين يُنقل النطاق إلى Cloudflare يجيب /c/on، فيصير الرابط chromaquran.com/c/<المقطع> وفيه صورة المقطع. وقبلها يبقى الرابط كما هو */
+   بعد نقل النطاق إلى Cloudflare يصير الرابط chromaquran.com/s/<المقطع> وفيه صورة المقطع. الملف links.json على الموقع يشغّله، فلا يلزم تحديث التطبيق */
 let CL = 0; try{ CL = +localStorage.getItem("qc_cl") || 0; }catch(e){}
-setTimeout(()=>{ if (!navigator.onLine) return; fetch(SITE+"c/on", {cache:"no-store"}).then(r=>r.ok ? r.json() : null).then(j=>{ CL = j && j.on ? 1 : 0; try{ localStorage.setItem("qc_cl", CL); }catch(e){} }).catch(()=>{}); }, 9000);
-REEL2.appLink = v => SITE+(v && v.id ? (CL ? "c/"+encodeURIComponent(v.id) : "?v="+encodeURIComponent(v.id)) : "");
+setTimeout(()=>{ if (!navigator.onLine) return; fetch(SITE+"links.json", {cache:"no-store"}).then(r=>r.ok ? r.json() : null).then(j=>{ if (!j) return; CL = j.s ? 1 : 0; try{ localStorage.setItem("qc_cl", CL); }catch(e){} }).catch(()=>{}); }, 4000);
+REEL2.appLink = v => SITE+(v && v.id ? (CL ? "s/"+encodeURIComponent(v.id) : "?v="+encodeURIComponent(v.id)) : "");
 
 /* ---------- «شارك في الأجر» ---------- */
 function code(){ let c = ""; try{ c = localStorage.getItem("qc_ref") || ""; if (!/^[a-z0-9]{8}$/.test(c)){ c = [...crypto.getRandomValues(new Uint8Array(8))].map(b=>"abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); localStorage.setItem("qc_ref", c); } }catch(e){} return c; }

@@ -5687,7 +5687,7 @@ function reelEl(v){
   a.querySelector(".cap").textContent = where + (v.reciter ? " · "+String(v.reciter).split(" — ")[0] : "");
   const lb = a.querySelector(".likeBtn"); lb.dataset.id = id;
   lb.onclick = ()=>{ LIKES[id] = !LIKES[id]; try{ localStorage.setItem("qc_likes", JSON.stringify(LIKES)); }catch(e){} paintLikes(); };
-  a.querySelector(".shareBtn").onclick = async ()=>{ const link = "https://chromaquran.com/" + (v.id ? "?v="+encodeURIComponent(v.id) : "");
+  a.querySelector(".shareBtn").onclick = async ()=>{ const link = window.REEL2 && REEL2.appLink ? REEL2.appLink(v) : "https://chromaquran.com/" + (v.id ? "?v="+encodeURIComponent(v.id) : "");
     try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); setStatus("تم نسخ الرابط ✓", "ok"); } }catch(e){} };
   a.querySelector(".reportBtn").onclick = async ()=>{
     if (!confirm("الإبلاغ عن هذا المقطع؟ يراجعه المطوّر، ويُخفى إن كان مخالفاً.")) return;

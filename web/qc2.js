@@ -897,7 +897,7 @@ const REEL2 = (function(){
     return a;
   }
   // رابط المشاركة دائماً على موقع التطبيق نفسه (يفتح المقطع داخل التطبيق)، لا رابط الملف ولا أي موقع آخر
-  function appLink(v){ return "https://chromaquran.com/" + (v && v.id ? "?v="+encodeURIComponent(v.id) : ""); }
+  function appLink(v){ if (window.REEL2 && REEL2.appLink && REEL2.appLink !== appLink) return REEL2.appLink(v); return "https://chromaquran.com/" + (v && v.id ? "?v="+encodeURIComponent(v.id) : ""); }
   async function share(v, url, where){
     const link = appLink(v), F = FB2();
     try{ if (navigator.share) await navigator.share({title:"القرآن كروما — "+where, url:link}); else { await navigator.clipboard.writeText(link); tipToast("تم نسخ الرابط ✓"); } F && F.bump && F.bump(v.id, "shares"); }catch(e){}
