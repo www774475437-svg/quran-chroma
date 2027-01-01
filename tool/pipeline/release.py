@@ -80,6 +80,7 @@ for k in range(5):
     o=sh(f'cd {W} && timeout 600 node auto_t.js {rid}',False)
     if not re.search(r'^OK ',o,re.M):
         # only a few words inside a passage the reciter read again: accept, and list those verses for review
+        if not re.search(r'^FAIL \d+$',o,re.M): stop('app test did not run')
         bads=re.findall(r'^(\d+) \d+ \d+ \d+ bad (\d+) (\[.*?\]) ',o,re.M); allrep=all(b=='0' or ('"rep"' in t and t.count('[')-1==t.count('"rep"')) for _,b,t in bads)
         nb=sum(int(b) for _,b,_ in bads)
         if not (allrep and nb<=(int(open(f'{W}/{R}.applimit').read()) if os.path.exists(f'{W}/{R}.applimit') else 12)): stop('app test')
