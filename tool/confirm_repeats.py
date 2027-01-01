@@ -49,5 +49,5 @@ def one(t):
     if 'r' in d and not d['r']: del d['r']
     json.dump(d,open(p,'w',encoding='utf8'),separators=(',',':')); return n,log
 if __name__=='__main__':
-    with Pool(2) as P: L=P.map(one,[(sys.argv[1],s) for s in range(1,115)],chunksize=1)
+    with Pool(2) as P: L=P.map(one,[(sys.argv[1],s) for s in range(1,115) if os.path.exists(f"{ROOT}/data/timings/{sys.argv[1]}/{s}.json")],chunksize=1)
     print('checked',sum(n for n,_ in L),'merged',sum(len(l) for _,l in L)); print(sum((l for _,l in L),[]))
